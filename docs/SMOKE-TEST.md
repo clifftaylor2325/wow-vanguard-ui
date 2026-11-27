@@ -7947,25 +7947,25 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.987 The talking head and the Cooldown Manager rows stay on Vanguard's spots in a fight (H63-1-31, H63-2-31; WoW Forever and Retail)
 
-- Do: with the Cooldown Manager on and Combat tools, Talking head (reload) on Vanguard look, top left, start a fight and let a talking head play, or cast with the game's cast bar showing. Then paste `/dump select(2, EssentialCooldownViewer:GetPoint(1)):GetName(), TalkingHeadFrame:IsProtected()`. [Client: Forever and Retail.]
+- Do: with the Cooldown Manager on and Combat tools, Talking head (reload) on Vanguard look, top left, start a fight and let a talking head play, or cast with the game's cast bar showing. Then paste `/run local _, r = EssentialCooldownViewer:GetPoint(1) print(issecretvalue(r) and "secret" or r and r:GetName(), TalkingHeadFrame:IsProtected())`. [Client: Forever and Retail.]
 - Expect: the head and the cooldown rows stay on Vanguard's spots during the fight, a shrunk row keeps its size, and there is no "Interface action failed because of an AddOn" message. [Needs in game: all of it; the game lays these frames out again whenever one of them shows.]
-- If it fails, paste: the /dump line's output and /vg errors
+- If it fails, paste: the /run line's output and /vg errors
 
 ### 33.988 A moved window opens on your spot in a fight (H63-1-61; WoW Forever and Retail)
 
 - Do: move the character pane out of a fight, start a fight and open the character pane. Try to drag it. Then paste `/dump CharacterFrame:IsProtected(), PlayerSpellsFrame and PlayerSpellsFrame:IsProtected()`. [Client: Forever and Retail.]
-- Expect: the pane opens on your spot, not the game's. Dragging it in the fight does nothing, and works again after the fight. The spellbook and talents window still waits for the fight to end before it goes back to its spot. [Needs in game: that no "Interface action failed because of an AddOn" message shows.]
+- Expect: the pane opens on your spot, not the game's. Dragging it in the fight does nothing, and works again after the fight. The spellbook and talents window goes back at once too unless the /dump's second value is true; then it waits for the fight to end. [Needs in game: that no "Interface action failed because of an AddOn" message shows.]
 - If it fails, paste: the /dump line's output and /vg errors
 
 ### 33.989 After a reload in a fight only Vanguard's cast bar shows (H63-1-33; WoW Forever and Retail)
 
-- Do: start a long cast in a fight, `/reload` during it, then cast again in the same fight. Then paste `/dump PlayerCastingBarFrame:IsEventRegistered('UNIT_SPELLCAST_START'), PlayerCastingBarFrame:IsShown()`. [Client: Forever and Retail.]
+- Do: start a long cast in a fight, `/reload` during it, then cast again in the same fight. Then paste `/dump PlayerCastingBarFrame and PlayerCastingBarFrame:IsEventRegistered('UNIT_SPELLCAST_START'), PlayerCastingBarFrame and PlayerCastingBarFrame:IsShown()`. [Client: Forever and Retail.]
 - Expect: only Vanguard's cast bar shows for the new cast. The game's bar from before the reload finishes and fades by itself. [Needs in game: that the game's bar fades by itself.]
 - If it fails, paste: the /dump line's output and /vg errors
 
 ### 33.990 Calm HUD switched in a battleground raises no error (H63-2-1; WoW Forever and Retail)
 
-- Do: in a battleground between fights, open /vg, Unit frames, and switch Calm HUD off and on. [Client: Forever and Retail.]
+- Do: in a battleground between fights, open /vg, General, and switch "Calm HUD out of combat" off and on. [Client: Forever and Retail.]
 - Expect: your buffs dim with the rest of the HUD and wake when the mouse is over them, and `/vg errors` has no new line.
 - If it fails, paste: /vg errors
 
