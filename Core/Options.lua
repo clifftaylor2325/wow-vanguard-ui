@@ -247,10 +247,17 @@ local function append(a, b)
   return a
 end
 
--- Applies a module's visibility now, when the module runs (built and still switched on: one switched off in a
+-- Applies a module's visibility when the module runs (built and still switched on: one switched off in a
 -- fight is still marked enabled until its stop runs).
-local function applyModuleVisibility(module)
+local function applyVisibilityIfRunning(module)
   if moduleRunning(module) then ns.GetModule(module).ApplyVisibility() end
+end
+
+-- Applies a module's visibility now when the module runs. One that does not run is asked again when the fight
+-- ends: a module switched off and on again within one fight is never stopped, so nothing else would apply the row.
+local function applyModuleVisibility(module)
+  if moduleRunning(module) then return ns.GetModule(module).ApplyVisibility() end
+  ns.OutOfCombat(function() applyVisibilityIfRunning(module) end, "visibility row " .. module)
 end
 
 -- The visibility rows (Core/Visibility.lua) of a module's frame, applied at once
