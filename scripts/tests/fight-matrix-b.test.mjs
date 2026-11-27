@@ -129,6 +129,7 @@ const DRIVER_ENV = `
     b:SetAttribute("unit", unit)
   end
   function __fm.hover(w)
+    __wfgWorld.mouseFoci = { w }
     local body = w.__wraps and w.__wraps.OnEnter
     if body then __fm.run(w, body) end
   end
@@ -335,9 +336,13 @@ CHANGES.raid = (a) => {
 // A third member joins: the header points its waiting tile at the unit (SecureGroupHeaders.lua configureChildren
 // sets each child's "unit" attribute, in a fight too).
 CHANGES.joins = (a) => { a.world.setUnit("raid3", { name: "TEST-ONLY Mage", isPlayer: true, class: "MAGE" }); a.eval("Vanguard_RaidUnitButton2:SetAttribute('unit', 'raid3')"); };
-// The mouse onto the first raid tile: its wrapped OnEnter snippet binds the hover keys (RestrictedFrames.lua
-// HANDLE:SetBindingClick and HANDLE:ClearBindings own the bindings by the frame, both clients).
+// The mouse onto the first raid tile: the tile has the mouse's motion focus, and its wrapped OnEnter snippet binds the
+// hover keys (RestrictedFrames.lua HANDLE:SetBindingClick and HANDLE:ClearBindings own the bindings by the frame,
+// both clients; SecureHandlers.lua runs the wrap on OnEnter only).
 CHANGES.hoverTile = (a) => a.eval("__fm.hover(Vanguard_RaidUnitButton1)");
+
+// The Click casting page: G focuses the unit under the mouse (a hover key).
+CHANGES.hoverKey = (a) => a.eval(`ns.GetModule("ClickCast").Add("G", "focus")`);
 
 // The Calm HUD on, its bars faded away out of a fight (V.CALM, Core/Visibility.lua).
 const CALM = "\nVanguardDB.profiles.Default.UnitFrames = { calm = true, calmBars = 'hide' }";
@@ -367,6 +372,7 @@ const CELLS = [
   { name: "keybind mode open as it starts", before: ["keybindOn"], change: ["noChange"], calmChange: ["keybindOff"] },
   { name: "a raid member joining (click casting on the new tile)", before: ["raid"], change: ["joins"] },
   { name: "the mouse onto a raid tile (hover keys)", before: ["raid"], change: ["hoverTile"] },
+  { name: "a hover key added on the Click casting page, then the mouse onto a raid tile", before: ["raid"], change: ["hoverKey", "hoverTile"] },
   { name: "the Calm HUD: a vehicle entered", saved: CALM, change: ["enterVehicle"] },
   { name: "hidden geometry: bar 1's button count changed", geometry: "strict", change: ["barButtons"] },
   { name: "auras hidden from the start: cat form", before: ["hidden"], change: ["catForm"] },
@@ -405,6 +411,34 @@ for (const cell of CELLS) {
     expect(differences(inFight, calm)).toEqual([]);
   });
 }
+
+// The talent group swapped to 2 and back to 1, with the bindings applied after each (out of a fight).
+function swapAndBack(addon) {
+  addon.eval(`__wfgWorld.specGroup = 2`);
+  addon.fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1);
+  addon.eval(`__wfgWorld.specGroup = 1`);
+  addon.fire("ACTIVE_TALENT_GROUP_CHANGED", 1, 2);
+}
+
+// H63-5-31: an apply while the mouse rests on a tile gives that tile its hover keys again (no OnEnter comes).
+it("click casting: an apply while the mouse rests on a raid tile keeps its hover keys", () => {
+  const addon = login({});
+  make(addon, ["raid", "hoverTile"]);
+  const before = snap(addon).overrides;
+  swapAndBack(addon);
+  expect(before).toContain("F=Vanguard_RaidUnitButton1:vg2");
+  expect(snap(addon).overrides).toBe(before);
+});
+
+// H63-5-31: a tile that lies under the mouse behind a window (the Click casting page) never had an OnEnter, so an
+// apply binds no key on it: no OnLeave would ever clear one.
+it("click casting: an apply while a window covers the tile under the mouse binds nothing on it", () => {
+  const addon = login({});
+  make(addon, ["raid"]);
+  addon.eval(`Vanguard_RaidUnitButton1.__mouseOver = true __wfgWorld.mouseFoci = { UIParent }`);
+  swapAndBack(addon);
+  expect(snap(addon).overrides).not.toContain("Vanguard_RaidUnitButton1");
+});
 
 // A /reload in a fight: the login runs in combat, then the fight ends; against a login out of combat and a fight. The
 // third is a /reload while in a vehicle, in cat form with combo points on a target (driver flags set before the login).
