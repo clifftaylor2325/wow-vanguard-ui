@@ -624,9 +624,24 @@ end
 local holds = ns.NewScope("DataBars frames")
 holds.on = true
 
+-- The game's frames Suppress may hold that sit in a managed container (BottomManagedFrameTemplate: TalkingHeadFrame,
+-- Blizzard_FrameXML/TalkingHeadUI.xml, both clients): hiding one lays the container out again (ManagedFrameSystem.lua
+-- OnHide -> RemoveManagedFrame -> Layout), which the client blocks from addon code in a fight when the container
+-- holds a protected frame (the extra action button's). Edit Mode can show the head in a fight.
+DB.MANAGED = { TalkingHeadFrame = true }
+
+-- Hides a frame Suppress holds: at once, but a managed one in a fight once the fight ends (keyed by the frame, as
+-- DB.Release's show), asking again then whether it is still held.
+local function hideHeld(f)
+  if ns.InCombat() and DB.MANAGED[f:GetName()] then
+    return ns.OutOfCombat(function() if vgSuppressed[f] then f:Hide() end end, f)
+  end
+  f:Hide()
+end
+
 -- Hides a frame again when the game shows it, while Suppress holds it (a Suppress released since lets it show).
 local function holdHidden(f)
-  if vgSuppressed[f] then f:Hide() end
+  if vgSuppressed[f] then hideHeld(f) end
 end
 
 -- Hooks the frame's Show and SetShown to hold it hidden, once a session.
@@ -639,15 +654,16 @@ end
 -- under another parent (the game and Edit Mode call methods on its own parent;
 -- moving it broke Edit Mode), and whenever the game shows it, it's hidden again.
 -- A protected frame gets no hook (the hook's Hide is blocked in combat): it is
--- hidden once, out of combat. Its state is true while held and false once released (DB.Release): the hooks
--- go in only the first time, and do nothing while it is released.
+-- hidden once, out of combat; a managed one shown in a fight stays up until it ends (hideHeld). Its state is
+-- true while held and false once released (DB.Release): the hooks go in only the first time, and do nothing while it
+-- is released.
 function DB.Suppress(name)
   local f = _G[name]
   if type(f) ~= "table" or not f.Hide or vgSuppressed[f] then return end
   vgSuppressed[f] = true
   ns.EditModeReplaced(f)
   if protected(f) then return ns.OutOfCombat(function() f:Hide() end, f) end
-  f:Hide()
+  hideHeld(f)
   if type(hooksecurefunc) == "function" then holdFrame(name, f) end
 end
 

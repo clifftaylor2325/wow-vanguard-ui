@@ -171,7 +171,8 @@ end
 -- Keeps the talking head from playing at all: the game shows it only from TALKINGHEAD_REQUESTED (TalkingHeadUI.lua
 -- PlayCurrent), so with that event taken it never shows, in a fight too. Hiding a shown head from a hook instead would
 -- lay out the game's bottom container from addon code, blocked in a fight while the extra action button is in it
--- (ManagedFrameSystem.lua OnHide). Its voice goes with it. Suppress still holds it hidden against Edit Mode's show.
+-- (ManagedFrameSystem.lua OnHide). Its voice goes with it. Suppress still holds it hidden against Edit Mode's show
+-- (which can come in a fight: then once the fight ends, DataBars hideHeld).
 local function hideTalkingHead(f)
   f:UnregisterEvent("TALKINGHEAD_REQUESTED")
   ns.GetModule("DataBars").Suppress("TalkingHeadFrame")

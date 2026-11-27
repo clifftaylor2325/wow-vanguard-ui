@@ -71,10 +71,10 @@ const FRAMES = `__frames = { "TalkingHeadFrame", "LossOfControlFrame", "Essentia
   "ContainerFrameCombinedBags", "Minimap", "MinimapCluster" }`;
 
 // A client logged in with the game above: saved is appended to the saved variables, the six heavy modules are off,
-// the extra action button is up. With fighting, the login (a /reload) is in a fight.
-function client(which, saved, fighting = false) {
+// the extra action button is up. With fighting, the login (a /reload) is in a fight; before is game Lua run before it.
+function client(which, saved, fighting = false, before = "") {
   const addon = createAddon({ client: which, savedVariables: SETUP_DONE + saved + modulesOffLua(HEAVY) });
-  addon.eval(`${GAME_ENV}\n${FRAMES}\n__headBox = true`);
+  addon.eval(`${GAME_ENV}\n${FRAMES}\n__headBox = true\n${before}`);
   if (fighting) addon.eval("__wfgStub.inCombat = true");
   addon.login();
   addon.eval("ExtraAbilityContainer:Show()");
@@ -96,8 +96,9 @@ function calmFight(addon) {
 }
 
 // Runs a cell's change in a fight on one client and out of one on another (then a fight, so both have had one), and
-// returns both states. setup runs before the fight on both; outside is the out-of-fight change when it differs.
-function cell(which, { saved = "", setup = nothing, change, outside = change }) {
+// returns both states. setup runs before the fight on both; outside is the out-of-fight change when it differs;
+// after runs on both once the fight is over.
+function cell(which, { saved = "", setup = nothing, change, outside = change, after = nothing }) {
   const inFight = client(which, saved), calm = client(which, saved);
   for (const addon of [inFight, calm]) setup(addon);
   inFight.world.combat(true);
@@ -106,6 +107,7 @@ function cell(which, { saved = "", setup = nothing, change, outside = change }) 
   endFight(inFight);
   outside(calm);
   calmFight(calm);
+  for (const addon of [inFight, calm]) after(addon);
   return [inFight.eval(STATE), calm.eval(STATE)];
 }
 
@@ -153,7 +155,7 @@ function hiddenGeometry(addon) {
   addon.world.secretGeometry(null);
 }
 
-// The cells: name, the clients to run on, and the cell (setup, change, outside, saved).
+// The cells: name, the clients to run on, and the cell (setup, change, outside, after, saved).
 const CELLS = [
   ["the game plays a talking head (placed on its spot)", "both", { change: game("__play()") }],
   ["the game closes a talking head that was playing", "forever", {
@@ -170,6 +172,9 @@ const CELLS = [
     setup: game("EditModeManagerFrame:Show()"),
     change: game("__play() EditModeManagerFrame:Hide()") }],
   ["Edit Mode opens in the fight (the head box ticked) and closes", "both", { change: game("EditModeManagerFrame:Show() EditModeManagerFrame:Hide()") }],
+  ["Edit Mode opens in the fight (the head box ticked), the talking head set to Hidden, closed after it", "both", {
+    saved: HEAD_HIDDEN, change: game("EditModeManagerFrame:Show()"), after: game("EditModeManagerFrame:Hide()") }],
+  ["Edit Mode opens and closes in the fight, the talking head set to Hidden", "forever", { saved: HEAD_HIDDEN, change: game("EditModeManagerFrame:Show() EditModeManagerFrame:Hide()") }],
   ["the game hides the minimap (Toggle Minimap)", "forever", { change: game("Minimap:Hide()") }],
   ["the game hides the minimap and shows it again", "forever", { change: game("Minimap:Hide() Minimap:Show()") }],
   ["the screen size changes (a smaller display)", "both", { change: smallerScreen }],
@@ -215,3 +220,26 @@ for (const [label, which] of CLIENTS.both) {
     expect(inFight.eval(STATE)).toEqual(calm.eval(STATE));
   });
 }
+
+// H63-5-91: a /reload in a fight while a head plays, the head set to Hidden, the extra action button up: the head the
+// addon finds showing is hidden once the fight ends (hiding it in the fight would lay the bottom container out).
+for (const [label, which] of CLIENTS.both) {
+  it(`fight matrix h (${label}): a /reload in a fight while a Hidden talking head plays: it ends as a login out of one`, () => {
+    const playing = "ExtraAbilityContainer:Show() __play()";
+    const inFight = client(which, HEAD_HIDDEN, true, playing), calm = client(which, HEAD_HIDDEN, false, playing);
+    expect(inFight.eval("return TalkingHeadFrame:IsShown()"), "up for the fight").toBe(true);
+    endFight(inFight);
+    calm.world.combat(true);
+    endFight(calm);
+    expect(inFight.eval(STATE)).toEqual(calm.eval(STATE));
+  });
+}
+
+// H63-5-91: the game's XP bar, which no managed container holds, is still hidden at once when the game shows it in a fight.
+it("fight matrix h (Forever): the game shows its XP bar in a fight: hidden at once", () => {
+  const addon = client(FOREVER_CLIENT, "", false, 'CreateFrame("Frame", "StatusTrackingBarManager", UIParent)');
+  addon.world.combat(true);
+  addon.eval("StatusTrackingBarManager:Show()");
+  expect(addon.eval("return StatusTrackingBarManager:IsShown()")).toBe(false);
+  endFight(addon);
+});
