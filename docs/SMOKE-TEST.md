@@ -7945,6 +7945,60 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: chat prints the error once, and the window's last entry is `error  x1` with `skin for Smoke test: ... smoke test` under it, without typing anything more; the game took one screenshot when it happened. No leaves the log as it was; Clear empties it and chat says `Bug log cleared.`; the error is still in `/vg errors` until the reload.
 - If it fails, paste: the Open the bug log text and /vg errors
 
+### 33.987 The talking head and the Cooldown Manager rows stay on Vanguard's spots in a fight (H63-1-31, H63-2-31; WoW Forever and Retail)
+
+- Do: with the Cooldown Manager on and Combat tools, Talking head (reload) on Vanguard look, top left, start a fight and let a talking head play, or cast with the game's cast bar showing. Then paste `/dump select(2, EssentialCooldownViewer:GetPoint(1)):GetName(), TalkingHeadFrame:IsProtected()`. [Client: Forever and Retail.]
+- Expect: the head and the cooldown rows stay on Vanguard's spots during the fight, a shrunk row keeps its size, and there is no "Interface action failed because of an AddOn" message. [Needs in game: all of it; the game lays these frames out again whenever one of them shows.]
+- If it fails, paste: the /dump line's output and /vg errors
+
+### 33.988 A moved window opens on your spot in a fight (H63-1-61; WoW Forever and Retail)
+
+- Do: move the character pane out of a fight, start a fight and open the character pane. Try to drag it. Then paste `/dump CharacterFrame:IsProtected(), PlayerSpellsFrame and PlayerSpellsFrame:IsProtected()`. [Client: Forever and Retail.]
+- Expect: the pane opens on your spot, not the game's. Dragging it in the fight does nothing, and works again after the fight. The spellbook and talents window still waits for the fight to end before it goes back to its spot. [Needs in game: that no "Interface action failed because of an AddOn" message shows.]
+- If it fails, paste: the /dump line's output and /vg errors
+
+### 33.989 After a reload in a fight only Vanguard's cast bar shows (H63-1-33; WoW Forever and Retail)
+
+- Do: start a long cast in a fight, `/reload` during it, then cast again in the same fight. Then paste `/dump PlayerCastingBarFrame:IsEventRegistered('UNIT_SPELLCAST_START'), PlayerCastingBarFrame:IsShown()`. [Client: Forever and Retail.]
+- Expect: only Vanguard's cast bar shows for the new cast. The game's bar from before the reload finishes and fades by itself. [Needs in game: that the game's bar fades by itself.]
+- If it fails, paste: the /dump line's output and /vg errors
+
+### 33.990 Calm HUD switched in a battleground raises no error (H63-2-1; WoW Forever and Retail)
+
+- Do: in a battleground between fights, open /vg, Unit frames, and switch Calm HUD off and on. [Client: Forever and Retail.]
+- Expect: your buffs dim with the rest of the HUD and wake when the mouse is over them, and `/vg errors` has no new line.
+- If it fails, paste: /vg errors
+
+### 33.991 Aura icon size changed in a battleground raises no error (H63-2-2; WoW Forever and Retail)
+
+- Do: in a battleground between fights, with a target that has debuffs, open /vg, Unit frames, and move Aura icon size one step. [Client: Forever and Retail.]
+- Expect: the icons change size (at once, or when the game lets go of them) and `/vg errors` has no new line.
+- If it fails, paste: /vg errors
+
+### 33.992 A talking head set to Hidden does not play in a fight (H63-4-R1; WoW Forever and Retail)
+
+- Do: set Combat tools, Talking head (reload) to Hidden and `/reload`. In a fight with an extra action button showing, let a talking head play. Then set it back to Vanguard look, top left, `/reload`, and let one play. [Client: Forever and Retail.]
+- Expect: with Hidden, no head and no voice, and no "Interface action failed because of an AddOn" message. Set back, the head and its voice are back. [Needs in game: all of it.]
+- If it fails, paste: /vg errors
+
+### 33.993 Hover keys keep working on the tile under the mouse after a talent swap (H63-5-31; WoW Forever and Retail)
+
+- Do: give a hover key a heal on the Click casting page (Q, say). Rest the mouse on a raid tile, swap talent group (Forever) or change spec (Retail) without moving the mouse, then press the key. [Client: Forever and Retail.]
+- Expect: the heal is cast on that tile's unit without moving the mouse off the tile and back.
+- If it fails, paste: whether it cast before you moved the mouse, and /vg errors
+
+### 33.994 Raid tile icons keep their place when the raid grows past 10 (H63-5-1; WoW Forever and Retail)
+
+- Do: in a raid of 10 or fewer, `/reload`. Let the raid grow past 10 and look at a tile that has a crowd-control effect and missing health. [Client: Forever and Retail.]
+- Expect: the small right-edge icon sits under the missing-health number, not over it.
+- If it fails, paste: a screenshot of the tile
+
+### 33.995 Edit Mode opened in a fight with the talking head Hidden blocks nothing (H63-5-91; WoW Forever and Retail)
+
+- Do: set Combat tools, Talking head (reload) to Hidden, `/reload`, and tick Edit Mode's Talking Head box. In a fight with an extra action button up, open Edit Mode, close it, and end the fight. [Client: Forever and Retail.]
+- Expect: no "Interface action failed because of an AddOn" message. The head's placeholder may show until the fight ends, and after it the extra action button sits where it did. [Needs in game: whether the game lets Edit Mode open in a fight at all.]
+- If it fails, paste: /vg errors
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
