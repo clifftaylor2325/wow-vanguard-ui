@@ -264,8 +264,46 @@ function reloadCase() {
   expect(differences(inFight.eval(SNAP), calm.eval(SNAP))).toEqual([]);
 }
 
+// A Lua list as a JS array (an empty one comes back as {}).
+const asList = (v) => (Array.isArray(v) ? v : []);
+
+// The grid's scale, each raid tile whose second indicator is off its slot at that scale (RA.IndicatorSpec) or over
+// the status text's zone, and each tile whose center marks (RaidStatus) are not the size its zones ask for.
+const INDICATORS = `
+  local RF, RA = ns.GetModule("RaidFrames"), ns.GetModule("RaidAuras")
+  local z, out = RF.TileZones(), { scale = RF.tileScale, stale = {}, overlaps = {}, marks = {} }
+  local st = z.status
+  for _, b in ipairs(RF.buttons) do
+    local row, spec = b.indRows and b.indRows[2], RA.IndicatorSpec(b, z, 2)
+    if row and spec then
+      local x, y = -row.frame.__points.TOPRIGHT.x, -row.frame.__points.TOPRIGHT.y
+      if y ~= -spec.point[5] then out.stale[#out.stale + 1] = b:GetName() .. " at " .. y .. ", slot " .. -spec.point[5] end
+      local left = z.width - x - RA.IND_SIZE
+      if left < st[1] + st[3] and left + RA.IND_SIZE > st[1] and y < st[2] + st[4] and y + RA.IND_SIZE > st[2] then out.overlaps[#out.overlaps + 1] = b:GetName() end
+    end
+    if b.ready and b.ready:GetWidth() ~= z.icon + 4 then out.marks[#out.marks + 1] = b:GetName() end
+  end
+  return out
+`;
+
+// H63-5-1: nine players join a raid of three (the grid drawn at 80%), in a fight or out of one; once things settle
+// every tile's parts sit where the zones at the new scale put them.
+function growthCase(inFight) {
+  const addon = client();
+  addon.advance(3);
+  expect(asList(addon.eval(INDICATORS).stale), "at full size every indicator is on its slot").toEqual([]);
+  const joins = 'for i = 4, 12 do __mxJoin(i, "PRIEST", "DAMAGER") end';
+  if (inFight) fight(addon, joins); else addon.eval(joins);
+  addon.advance(3);
+  const after = addon.eval(INDICATORS);
+  expect(after.scale, "the grid is drawn at 80%").toBeCloseTo(0.8);
+  expect({ stale: asList(after.stale), overlaps: asList(after.overlaps), marks: asList(after.marks) }).toEqual({ stale: [], overlaps: [], marks: [] });
+}
+
 describe("fight matrix, unit and raid frames", () => {
   it("a /reload in a fight: once it ends, the frames are the ones a login out of it shows", reloadCase);
+  it("the raid grows past ten out of a fight: the tiles' indicators move to their slots at the smaller scale", () => growthCase(false));
+  it("the raid grows past ten in a fight: once it ends, the tiles' indicators move to their slots at the smaller scale", () => growthCase(true));
 
   chainCase(`WoW Forever: ${CHAIN.length} changes, each made in a fight, converge with the same made out of one`, CHAIN, "");
   chainCase(`Retail: ${RETAIL_CHAIN.length} changes, each made in a fight, converge with the same made out of one`, RETAIL_CHAIN, RETAIL_CLIENT);
