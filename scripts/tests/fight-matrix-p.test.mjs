@@ -165,13 +165,18 @@ const CELLS = [
     change: "__addPlate('nameplate1', { name = __wfgWorld.secret('TEST-ONLY Boar'), class = __wfgWorld.secret('WARRIOR'), isPlayer = __wfgWorld.secret(true), reaction = 2 }) __wfgStub.fire('UNIT_NAME_UPDATE', 'nameplate1') __wfgWorld.units.target = __wfgWorld.units.nameplate1 __wfgStub.fire('PLAYER_TARGET_CHANGED') __wfgStub.fire('UPDATE_MOUSEOVER_UNIT') ns.Theme.Refresh()" }],
   ["plates: names only on friendly plates switched on (the click area follows after the fight)", { before: "__addPlate('nameplate1', { name = 'TEST-ONLY Friend', reaction = 5 }) __addPlate('nameplate2')", change: "ns.Settings('Nameplates').friendlyNames = true ns.GetModule('Nameplates').RefreshAll()" }],
   ["plates: secret geometry and aspects, plates and dots, a target, a scale and a theme change", { before: "__wfgWorld.secretGeometry('strict') __wfgWorld.secretAspects('strict')",
-    change: "__addPlate('nameplate1') __dot('nameplate1') __addPlate('nameplate2') __dot('nameplate2') __plates.nameplate1:SetScale(0.6) __wfgWorld.units.target = __wfgWorld.units.nameplate1 __wfgStub.fire('PLAYER_TARGET_CHANGED') __wfgStub.fire('UI_SCALE_CHANGED') ns.Theme.Refresh()",
+    change: "__addPlate('nameplate1') __dot('nameplate1') __addPlate('nameplate2') __dot('nameplate2') __wfgWorld.holdSecret(__plates.nameplate1, 'Scale') __plates.nameplate1:SetScale(0.6) __wfgWorld.units.target = __wfgWorld.units.nameplate1 __wfgStub.fire('PLAYER_TARGET_CHANGED') __wfgStub.fire('UI_SCALE_CHANGED') ns.Theme.Refresh()",
     after: "__wfgWorld.secretGeometry(nil) __wfgWorld.secretAspects(nil)" }],
   ["plates: a plate's unit casts with its cast hidden, then is interrupted", { before: "__addPlate('nameplate1')", change: "__wfgWorld.setUnit('nameplate1', { cast = " + HIDDEN_CAST + " }) __wfgWorld.units.nameplate1.cast = nil __wfgStub.fire('UNIT_SPELLCAST_INTERRUPTED', 'nameplate1')" }],
   ["plates (Retail): a plate added and removed with aura information secret", { client: RETAIL_CLIENT, before: SECRET_AURAS, change: "__addPlate('nameplate1') __dot('nameplate1') __wfgWorld.removeUnit('nameplate1') __addPlate('nameplate2') __dot('nameplate2')" }],
   // Cast bars
-  ["cast bars: a /reload in a fight with the extra action button up", { reload: true, env: "ExtraAbilityContainer:Show()" }],
-  ["cast bars: the game brings its parked bar back in a fight with the extra action button up", { before: "ExtraAbilityContainer:Show()", change: "PlayerCastingBarFrame:SetParent(BottomManagedFrameContainer) PlayerCastingBarFrame:SetAlpha(1) PlayerCastingBarFrame:Show()" }],
+  // TEST-ONLY state: the game's bar showing in the bottom container when the addon loads in the fight, so parking it
+  // lays the container out (a showing managed frame that hides: ManagedFrameSystem.lua RemoveManagedFrame -> Layout).
+  ["cast bars: a /reload in a fight with the extra action button up", { reload: true, env: "ExtraAbilityContainer:Show() PlayerCastingBarFrame:Hide() PlayerCastingBarFrame:Show()" }],
+  // The game's order when Edit Mode puts a system back in its default place: the frame already shown, then handed to its
+  // container (EditModeSystemTemplates.lua ApplySystemAnchor -> frameContainer:AddManagedFrame; its OnShow script is
+  // ManagedFrameMixin:OnShow, the same AddManagedFrame).
+  ["cast bars: the game brings its parked bar back in a fight with the extra action button up", { before: "ExtraAbilityContainer:Show()", change: "PlayerCastingBarFrame:Show() PlayerCastingBarFrame:SetAlpha(1) PlayerCastingBarFrame:GetScript('OnShow')(PlayerCastingBarFrame)" }],
   ["cast bars: Edit Mode's layout apply shows the parked bar, extra action button up", { env: "function PlayerCastingBarFrame:UpdateShownState() self:SetParent(UIParent) self:Show() end", before: "ExtraAbilityContainer:Show()", change: "PlayerCastingBarFrame:UpdateShownState()" }],
   ["cast bars: a theme and UI scale change", { change: "ns.Theme.SetAccent(1, 0, 0) UIParent:SetScale(0.8) __wfgStub.fire('UI_SCALE_CHANGED')" }],
   // Your buffs and debuffs

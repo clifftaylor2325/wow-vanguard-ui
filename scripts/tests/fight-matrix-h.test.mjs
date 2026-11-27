@@ -22,6 +22,7 @@ const GAME_ENV = `${TOOLS_ENV}${WINDOWS_ENV}
   end
   CreateFrame("Button", "ExtraActionButton1", ExtraAbilityContainer, "SecureActionButtonTemplate")
   TalkingHeadFrame:SetSize(570, 155)
+  if not _G.QueueStatusButton then CreateFrame("Button", "QueueStatusButton", UIParent):SetSize(32, 32) end
   TalkingHeadFrame:RegisterEvent("TALKINGHEAD_REQUESTED")
   function TalkingHeadFrame:UpdateShownState() self:SetShown(self.isInEditMode or self.isPlaying) end
   TalkingHeadFrame:SetScript("OnEvent", function(self) self.isPlaying = true self:UpdateShownState() end)
@@ -68,7 +69,7 @@ const STATE = `
 // The game's frames the lot places or that share their containers.
 const FRAMES = `__frames = { "TalkingHeadFrame", "LossOfControlFrame", "EssentialCooldownViewer", "UtilityCooldownViewer",
   "BuffIconCooldownViewer", "DamageMeter", "ExtraAbilityContainer", "BottomManagedFrameContainer", "CharacterFrame",
-  "ContainerFrameCombinedBags", "Minimap", "MinimapCluster" }`;
+  "ContainerFrameCombinedBags", "Minimap", "MinimapCluster", "QueueStatusButton" }`;
 
 // A client logged in with the game above: saved is appended to the saved variables, the six heavy modules are off,
 // the extra action button is up. With fighting, the login (a /reload) is in a fight; before is game Lua run before it.
@@ -165,6 +166,15 @@ const CELLS = [
   ["the game hides a Cooldown Manager row", "both", { change: game("UtilityCooldownViewer:Hide()") }],
   ["the game shows a Cooldown Manager row again", "forever", { setup: game("UtilityCooldownViewer:Hide()"), change: game("UtilityCooldownViewer:Show()") }],
   ["the game lays a row out again, wider", "forever", { change: game("EssentialCooldownViewer:SetSize(472, 40) EssentialCooldownViewer:RefreshLayout()") }],
+  // TEST-ONLY: a secure child makes the row protected, the case ns.PinLive's live pin waits for (ns.FrameWaits).
+  ["the game lays out a row the client protects", "forever", {
+    setup: game("CreateFrame('Button', nil, EssentialCooldownViewer, 'SecureActionButtonTemplate')"),
+    change: game("EssentialCooldownViewer:SetSize(472, 40) EssentialCooldownViewer:RefreshLayout()") }],
+  // The game re-anchors the queue eye, a plain pin's frame (QueueStatusButtonMixin:UpdateDefaultAnchor,
+  // Blizzard_QueueStatusFrame/Mainline/QueueStatusFrameOverrides.lua: ClearAllPoints, then a BOTTOMLEFT point; run on
+  // Minimap.OnScaleUpdated and by Edit Mode). The point it is given here is TEST-ONLY.
+  ["the game moves a pinned minimap button (the queue eye)", "forever", {
+    change: game("QueueStatusButton:ClearAllPoints() QueueStatusButton:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 0, 0)") }],
   ["loss of control shows and hides", "forever", { change: game("LossOfControlFrame:Show() LossOfControlFrame:ClearAllPoints() LossOfControlFrame:SetPoint('CENTER') LossOfControlFrame:Hide()") }],
   ["Edit Mode closes (opened before the fight)", "both", { setup: game("EditModeManagerFrame:Show()"), change: game("EditModeManagerFrame:Hide()") }],
   ["Edit Mode opens and closes, the head box unticked", "forever", { setup: game("__headBox = false"), change: game("EditModeManagerFrame:Show() EssentialCooldownViewer:ClearAllPoints() EssentialCooldownViewer:SetPoint('TOP', UIParent, 'TOP', 0, -50) EditModeManagerFrame:Hide()") }],

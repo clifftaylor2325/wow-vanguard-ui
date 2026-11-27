@@ -31,6 +31,9 @@ const GAME_FRAMES = `
   Boss1TargetFrame = CreateFrame("Button", "Boss1TargetFrame", BossTargetFrameContainer, "SecureUnitButtonTemplate")
   Boss1TargetFrame:SetSize(200, 60)
   Boss1TargetFrame:SetPoint("TOP")
+  -- The game's BossTargetFrameMixin:UpdateShownState, SetShown(ShouldShow()), with a boss up (Blizzard_UnitFrame/
+  -- Mainline/TargetFrame.lua): what the boss holder's frames do when an encounter brings them in.
+  function Boss1TargetFrame:UpdateShownState() self:SetShown(true) end
 `;
 
 // TEST-ONLY world: a raid of three in world.units (raid2 is you, raid1 the main tank), the headers' part
@@ -215,7 +218,7 @@ const CHAIN = [
   ...["RaidAuras", "RaidHealing", "MainTanks"].map((m) => ({ id: `${m}: off and on`, lua: toggle(m) })),
   { id: "UI scale and display size", lua: '__wfgStub.setScreen(2560, 1440) __wfgStub.fire("DISPLAY_SIZE_CHANGED") __wfgStub.fire("UI_SCALE_CHANGED")' },
   { id: "Edit Mode closes", before: "EditModeManagerFrame:Show()", lua: "EditModeManagerFrame:Hide()" },
-  { id: "boss encounter starts (the game shows its parked boss holder)", lua: '__wfgStub.fire("ENCOUNTER_START", 610, "TEST-ONLY Boss", 9, 40) __wfgWorld.setUnit("boss1", { name = "TEST-ONLY Boss", hp = 9000, maxhp = 10000, reaction = 2, classification = "worldboss" }) BossTargetFrameContainer:Show()' },
+  { id: "boss encounter starts (the game shows its parked boss holder)", lua: '__wfgStub.fire("ENCOUNTER_START", 610, "TEST-ONLY Boss", 9, 40) __wfgWorld.setUnit("boss1", { name = "TEST-ONLY Boss", hp = 9000, maxhp = 10000, reaction = 2, classification = "worldboss" }) BossTargetFrameContainer:Show() Boss1TargetFrame:UpdateShownState()' },
   { id: "boss encounter ends", lua: '__wfgWorld.removeUnit("boss1") __wfgStub.fire("ENCOUNTER_END", 610, "TEST-ONLY Boss", 9, 40, 1)' },
   { id: "instance: aura information, health and threat turn hidden", lua: "__mxHidden()" },
   { id: "hidden: a player joins", lua: '__mxJoin(4, "DRUID", "HEALER")' },
