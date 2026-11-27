@@ -82,6 +82,8 @@ for (const [label, client] of [["Forever", FOREVER_CLIENT], ["Retail", RETAIL_CL
     setCombat(addon, true);
     addon.fire("TALKINGHEAD_REQUESTED");
     addon.advance(1);
+    const duringFight = addon.eval("return { TalkingHeadFrame:IsShown(), TalkingHeadFrame:IsEventRegistered('TALKINGHEAD_REQUESTED') }");
+    expect(duringFight, "never shown in the fight: the head no longer hears its request (H63-9-1)").toEqual([false, false]);
     setCombat(addon, false);
     addon.advance(1);
     expect(addon.eval("return TalkingHeadFrame:IsShown()"), "no head (the setup's error guard fails a blocked call)").toBe(false);
