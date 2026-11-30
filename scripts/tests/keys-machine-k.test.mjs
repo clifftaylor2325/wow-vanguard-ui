@@ -320,3 +320,37 @@ function learnerStandsBack() {
 describe("H63-7-R4: the learner stands back while key setup is shown", () => {
   it("a spell learned over an open list does not make a change the player unticked", learnerStandsBack);
 });
+
+// H63-7-R1: key 1 does something else and its change is unticked on every page; a page that only becomes a change
+// later (a macro dragged off its button) stays unticked when the list is made again, and Apply leaves key 1 alone.
+function keyOneStaysUnticked() {
+  const addon = warrior();
+  addon.eval('SetBinding("1", "TOGGLEBACKPACK") SaveBindings(1) __wfgWorld.setAction(85, { type = "macro", id = 3 })');
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  untick(addon, "^1 in Battle Stance");
+  addon.eval("__wfgWorld.setAction(85, nil)");
+  expect(pressApply(addon, "R1 macro"), "Apply relists").toBe("relisted");
+  expect(ready(addon).filter((r) => /^\[x\] 1 in /.test(r)), "no key 1 row comes back ticked").toEqual([]);
+  expect(applyThrough(addon, "R1 then")).toBe("applied");
+  expect(addon.eval('return GetBindingAction("1")')).toBe("TOGGLEBACKPACK");
+}
+
+// H63-7-R1: the same through a stance learned while Ready is open and a fight's end.
+function keyOneStaysUntickedForNewStance() {
+  const addon = warrior();
+  addon.eval('SetBinding("1", "TOGGLEBACKPACK") SaveBindings(1)');
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")'); untick(addon, "^1 in Battle Stance");
+  addon.eval('__wfgWorld.setStances({ { spellID = 2457, icon = "a" }, { spellID = 71, icon = "b" }, { spellID = 2458, icon = "c" } })');
+  learnSpell(addon, 2458, "Berserker Stance");
+  addon.eval("__wfgWorld.combat(true) __wfgWorld.combat(false)");
+  expect(ready(addon).filter((r) => /^\[x\] 1 in /.test(r)).length, "no key 1 row is ticked").toBe(0);
+  expect(applyThrough(addon, "R1 stance")).toBe("applied");
+  expect(addon.eval('return GetBindingAction("1")')).toBe("TOGGLEBACKPACK");
+}
+
+describe("H63-7-R1: an unticked key stays unticked when the list is made again", () => {
+  it("a page whose row became a change later (a macro removed)", keyOneStaysUnticked);
+  it("a stance page learned while Ready is open", keyOneStaysUntickedForNewStance);
+});
