@@ -358,13 +358,15 @@ end
 -- Looks at the bars once spells or the level changed (out of combat): asks a player who never applied a preset,
 -- or takes note of what the player changed and, with the switch on, updates the keys (or waits while key setup
 -- isn't offered: another bar addon, Vanguard's bars off, the gamepad). `learned`: a spell was
--- learned since the last look. WoW Forever only.
+-- learned since the last look. It stands back while key setup is shown (the list on screen is not to be acted on
+-- behind the player's ticks) and tries again at the next spell, level or load screen. WoW Forever only.
 function KN.Check(learned)
   local s = state()
   if not ns.IsForever() or not ns.KeybindsLayouts then return end
   if not s.preset then return ask(s, learned) end
   claimSlots(s)
-  if s.on and ns.KeybindsWizard and not ns.KeybindsWizard.Offered() then s.pending = true return end
+  local KW = ns.KeybindsWizard
+  if s.on and KW and (not KW.Offered() or KW.Showing()) then s.pending = true return end
   if s.on then update(s) end
 end
 

@@ -302,3 +302,21 @@ describe("H63-7-1: a spell trained while Ready is open (decide: Apply notices th
   it("a spell learned: Apply relists with it ticked, the next Apply binds it", learnedWhileReady);
   it("a rank learned: Apply relists and puts the top rank", rankWhileReady);
 });
+
+// H63-7-R4: Place new spells already on, a second run listing a spell the learner had not placed, its change
+// unticked, another spell learned: the learner does not make the change behind the open list.
+function learnerStandsBack() {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  addon.eval(`__click("Show me") __click("Next") ${TICK_PLACE_NEW} __click("Apply") ns.KeybindsLearn.SetOn(false)`);
+  learnSpell(addon, 20230, "Retaliation");
+  addon.eval("ns.KeybindsLearn.SetOn(true)");
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  untick(addon, "^X: "); learnSpell(addon, 845, "Cleave");
+  expect(addon.eval('return { GetBindingAction("X"), GetActionInfo(64) == nil }'), "X stays as the list shows it").toEqual(["", true]);
+}
+
+describe("H63-7-R4: the learner stands back while key setup is shown", () => {
+  it("a spell learned over an open list does not make a change the player unticked", learnerStandsBack);
+});
