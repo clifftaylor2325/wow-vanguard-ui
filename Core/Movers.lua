@@ -486,10 +486,11 @@ end
 
 -- Queues a frame's pin for after combat, one entry per frame however often the
 -- game moves it; nothing happens while pins are paused (Edit Mode open) or for a frame let go.
--- A live pin runs at once in a fight while the client does not protect its frame.
+-- A live pin runs at once in a fight while the client does not protect its frame, and once more when the fight
+-- ends: what the client hid from it in the fight (a row's width) is plain again then.
 local function runPin(frame)
   if pinsPaused or not pinned[frame] then return end
-  if live[frame] and not ns.FrameWaits(frame) then return applyPin(frame) end
+  if live[frame] and ns.InCombat() and not ns.FrameWaits(frame) then applyPin(frame) end
   ns.OutOfCombat(runs[frame], frame)
 end
 

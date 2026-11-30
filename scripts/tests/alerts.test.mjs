@@ -400,6 +400,7 @@ it("H63-2-31 the game's tools: a row whose width the client hides in a fight kee
     expect(addon.eval("return { EssentialCooldownViewer:GetScale(), EssentialCooldownViewer.__points.CENTER ~= nil and EssentialCooldownViewer.__points.CENTER.rel == Vanguard_EssentialCooldownViewerSpot }"), `half size kept, on its spot (${client ? "Retail" : "Forever"})`).toEqual([0.5, true]);
     addon.world.secretGeometry(null);
     setCombat(addon, false);
+    expect(addon.eval("return EssentialCooldownViewer:GetScale()"), "fitted again when the fight ends: at 100 wide it fits at full size (code review)").toBe(1);
   }
 });
 it("the game's tools: a Cooldown Manager row wider than its spot shrinks to fit it, again whenever the game lays it out", () => {
@@ -706,10 +707,11 @@ it("H63-1-31 game alerts: a talking head the game moves in a fight goes back to 
   const addon = loggedIn(ALERTS_ENV + TOAST_ENV);
   setCombat(addon, true);
   addon.eval("__cont = CreateFrame('Frame', 'TestBottomManagedContainer', UIParent) TalkingHeadFrame:ClearAllPoints() TalkingHeadFrame:SetPoint('TOP', __cont, 'TOP', 0, 0) TalkingHeadFrame:Show()");
-  expect(addon.eval("return { TalkingHeadFrame.__points.CENTER.rel == Vanguard_TalkingHeadFrameSpot, ns.QueuedCount() }"), "on its spot in the fight, nothing queued").toEqual([true, 0]);
+  expect(addon.eval("return { TalkingHeadFrame.__points.CENTER.rel == Vanguard_TalkingHeadFrameSpot, ns.QueuedCount() }"), "on its spot in the fight, and one fit queued for its end (what a fight hides is plain again then)").toEqual([true, 1]);
   addon.eval("__toast:ClearAllPoints() __toast:SetPoint('BOTTOM', TalkingHeadFrame, 'TOP', 0, 10) AlertFrame:UpdateAnchors()");
   expect(addon.eval("return __toast.__points.BOTTOM.rel == TestToastBase"), "the toasts are laid out from the base").toBe(true);
   setCombat(addon, false);
+  expect(addon.eval("return { TalkingHeadFrame.__points.CENTER.rel == Vanguard_TalkingHeadFrameSpot, ns.QueuedCount() }"), "still on its spot after the fight, the queue empty").toEqual([true, 0]);
 });
 
 it("H30-18-1 game alerts: toasts stack from the base anchor, not the moved talking head, and not while pins are paused", () => {
