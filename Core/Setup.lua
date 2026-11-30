@@ -150,11 +150,11 @@ function ns.SetupOwed()
 end
 
 -- The backup an owed setup already has (made by Start over, or by an earlier run closed before Done),
--- while that profile is still there and is still the backup of the profile in use.
+-- while that profile is still there and is still recorded as the backup of the profile in use.
 local function keptBackup()
   local name = VanguardCharDB.setupBackup
   local kept = owed() and type(name) == "string" and VanguardDB.profiles[name] ~= nil
-  if kept and name == ns.BackupName(ns.ProfileName()) then return name end
+  if kept and type(VanguardDB.backupOf) == "table" and VanguardDB.backupOf[name] == ns.ProfileName() then return name end
 end
 
 -- Saves the profile in use to its backup when setup is not open (a /vg graphics apply): every time, so the
@@ -168,12 +168,14 @@ end
 -- per run, and once until Done or Skip while setup is owed, so a later run never copies a
 -- half-set-up profile over it) and says so in chat. From then on Back doesn't return to the
 -- Profile step: a profile of its own made after a change would leave that change in the shared profile,
--- and setup opened again doesn't ask again.
+-- and setup opened again doesn't ask again. The backup is held (ns.HoldBackup) until the run ends, so a reset or an
+-- import meanwhile backs up elsewhere and Undo setup still finds the profile as it was.
 function S.Backup()
   if state.backup then return end
   if not S.Step() then return backupOutsideRun() end
   if state.order[1] == "profile" then state.floor, VanguardCharDB.pickProfile = math.max(state.floor, 2), nil end
   state.backup, state.backupOf = keptBackup() or ns.BackupProfile(), ns.ProfileName()
+  ns.HoldBackup(state.backup)
   if owed() then VanguardCharDB.setupBackup = state.backup end
   ns.Chat(ns.Format(L["Profile {profile} as it was before setup is saved as profile {backup}."], { profile = ns.ProfileName(), backup = state.backup }))
 end
@@ -1079,6 +1081,7 @@ end
 -- by the Combat step's "Key setup at your next login" row (Core/SetupGuide.lua), which starts off.
 local function markDone()
   VanguardDB.setupDone, VanguardCharDB.setupDone, VanguardCharDB.pickProfile = true, true, nil
+  ns.ReleaseBackup(VanguardCharDB.setupBackup)
   VanguardCharDB.setupBackup = nil
   ns.Chat(AGAIN)
 end
@@ -1115,6 +1118,7 @@ local function finished()
   if ns.Unlocked() then ns.Lock() end
   if state.complete then markDone() elseif state.owed then ns.Chat(LATER) end
   afterSetup(state.complete and state.owed and state.done and not state.undone, reloadReason())
+  if state.backup ~= VanguardCharDB.setupBackup then ns.ReleaseBackup(state.backup) end
   state.reload, state.retile, state.role, state.backup, state.look, state.undone, state.scale = false, false, false, nil, false, false, nil
   for _, fn in ipairs(S.onEnd) do fn() end
 end
@@ -1297,6 +1301,9 @@ end)
 -- A login while setup is owed (the account's first, a new character's, or after closing it early
 -- or starting over) opens it, after the modules have built.
 -- Not while the saved settings didn't load (Core/SettingsGuard.lua offers the restore; Start fresh opens setup).
+-- The backup an owed setup kept (Start over's, or a run closed early) is held at login, so a reset or an import
+-- before the next run's first change backs up elsewhere.
 ns.On("PLAYER_LOGIN", function()
+  if owed() then ns.HoldBackup(VanguardCharDB.setupBackup) end
   if owed() and not ns.SettingsGuard.Lost() then S.Open() end
 end)

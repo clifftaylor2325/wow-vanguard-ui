@@ -299,6 +299,41 @@ it("setup after Start over keeps Start over's backup: its first change doesn't c
   expect(addon.eval("return VanguardDB.profiles['Default backup'].positions.raid.y"), "the backup still holds the settings from before Start over").toBe(-300);
   expect(chatHas(addon, /Profile Default as it was before setup is saved as profile Default backup\./), "and chat names it").toBe(true);
 });
+// Resets the profile in use as Profiles' Reset profile does, answering Yes.
+const resetYes = (addon) => {
+  addon.slash("profile reset");
+  addon.eval('Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
+};
+it("H63-8-31 a reset while setup is owed after Start over backs up elsewhere: setup keeps Start over's backup", () => {
+  const sv = "VanguardDB = { version = 2, setupDone = true, backupOf = { ['Default backup'] = 'Default' }, profiles = { Default = {}, ['Default backup'] = { positions = { raid = { point = 'TOP', relPoint = 'TOP', x = 0, y = -300 } } } } }\nVanguardCharDB = { setupDone = false, setupBackup = 'Default backup' }";
+  const addon = loggedIn("", { firstRun: true, savedVariables: sv });
+  resetYes(addon);
+  expect(addon.eval("return { VanguardDB.profiles['Default backup'].positions.raid.y, VanguardDB.backupOf['Default backup 2'] }"), "the reset's copy went to Default backup 2").toEqual([-300, "Default"]);
+  addon.eval("ns.Setup.Backup()");
+  expect(addon.eval("return VanguardCharDB.setupBackup"), "setup's first change keeps Start over's backup").toBe("Default backup");
+});
+it("H63-8-31 Start over, then a reset before the reload: Start over's backup stays", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.SetMoverPoint("raid", "TOP", "TOP", 0, -300) ns.Options.Show("profiles") __click("Start over")');
+  addon.eval('Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
+  resetYes(addon);
+  expect(addon.eval("return { VanguardDB.profiles['Default backup'].positions.raid.y, VanguardDB.profiles['Default backup 2'] ~= nil }"), "the second reset backs up into Default backup 2").toEqual([-300, true]);
+});
+it("H63-8-31 setup closed early keeps its backup through a reset: the next owed run reuses it, and Done lets it go", () => {
+  const addon = loggedIn("", { firstRun: true });
+  // The action button size a profile holds.
+  const size = (name) => addon.eval(`return VanguardDB.profiles['${name}'].ActionBars.size`);
+  addon.eval("ns.Settings('ActionBars').size = 40 ns.Setup.Backup() ns.Settings('ActionBars').size = 50 Vanguard_Setup:Hide()");
+  resetYes(addon);
+  expect([size("Default backup"), size("Default backup 2")], "the reset backs up beside setup's backup").toEqual([40, 50]);
+  addon.slash("setup");
+  addon.eval("ns.Setup.Backup()");
+  expect([addon.eval("return VanguardCharDB.setupBackup"), size("Default backup")], "the next run reuses the kept backup, not a copy").toEqual(["Default backup", 40]);
+  for (let i = 0; i < 9; i += 1) setupClick(addon, "next");
+  addon.eval("ns.Settings('ActionBars').size = 60");
+  resetYes(addon);
+  expect(size("Default backup"), "after Done the rolling backup is Default backup again").toBe(60);
+});
 it("setup closed early keeps its backup for the next owed run, until Done; a run after Done backs up afresh", () => {
   const addon = loggedIn("", { firstRun: true });
   // The action button size the backup profile holds.

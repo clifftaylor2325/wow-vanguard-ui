@@ -11,12 +11,10 @@ import { it } from "vitest";
 import { ACCOUNTS, MOVES, OPS, QUESTIONS, STATES, runCell, runQuestion } from "./profiles-machine-helpers.mjs";
 
 // The cells that fail at this commit, each a finding with its probe (scripts/tests/h63-8p-profiles.test.mjs, kept out
-// of the repo): "account|state|operation". H63-8-31: Reset profile or an import while setup is open writes its backup
-// over setup's, so Undo setup puts back the profile as it was just before that, not before setup. H63-8-32: a profile
-// switch that applies at once while the frames are unlocked leaves the drags made before it saved in the profile left,
+// of the repo): "account|state|operation". (H63-8-31's cells, a reset or an import during setup, pass since setup holds
+// its backup.) H63-8-32: a profile switch that applies at once while the frames are unlocked leaves the drags made before it saved in the profile left,
 // though Exit without saving then says every frame is back.
 const PROBES = new Set([
-  ...["full", "slim"].flatMap((account) => ["reset", "import a whole string", "import a partial string", "import a damaged string"].map((op) => `${account}|during setup|${op}`)),
   "slim|unlocked|switch to Twin",
   "slim|unlocked|swap talents",
 ]);

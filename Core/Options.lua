@@ -886,10 +886,12 @@ end
 O.AskResetProfile = resetProfile
 
 -- Start over: after asking, the profile back to defaults (backed up first), and setup opens after the reload that applies it.
--- Setup keeps that backup (Core/Setup.lua), so its first change doesn't copy the reset profile over it.
+-- Setup keeps that backup (Core/Setup.lua), so its first change doesn't copy the reset profile over it; it is held
+-- (ns.HoldBackup) until then, so a reset or an import before the reload backs up elsewhere.
 local function startOver()
   confirmReset(L["Start over?"], L["Start over"], function(backup)
     VanguardCharDB.setupDone, VanguardCharDB.setupBackup = false, backup
+    ns.HoldBackup(backup)
     O.ProfileReplaced()
   end)
 end
