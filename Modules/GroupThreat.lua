@@ -52,11 +52,14 @@ end
 -- The units to compare, each member once (a list filled again on the next call): in a raid raid1..n, one of which is
 -- you, as the client's own group header walks it (Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.lua,
 -- GetGroupRosterInfo); in a party you, then party1..n, which never name you. So no "is this you" comparison is
--- needed, which the client may hide (UnitIsUnit: SecretWhenUnitComparisonRestricted, UnitDocumentation.lua).
+-- needed, which the client may hide (UnitIsUnit: SecretWhenUnitComparisonRestricted, UnitDocumentation.lua). A raid
+-- whose size the client gives no plain number for walks every raid token (the read skips a unit that isn't there),
+-- so your own row is never lost.
 function GT.Units()
   local units = emptied(scratch.units)
   local raid = type(IsInRaid) == "function" and IsInRaid()
-  local n = (type(GetNumGroupMembers) == "function" and ns.PlainNumber(GetNumGroupMembers()) or 1) - (raid and 0 or 1)
+  local count = type(GetNumGroupMembers) == "function" and ns.PlainNumber(GetNumGroupMembers())
+  local n = count and count - (raid and 0 or 1) or (raid and GT.MAX_GROUP or 0)
   local tokens = raid and GT.TOKENS.raid or GT.TOKENS.party
   if not raid then units[1] = "player" end
   for i = 1, math.min(n, GT.MAX_GROUP) do units[#units + 1] = tokens[i] end

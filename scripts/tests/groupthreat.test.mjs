@@ -123,6 +123,20 @@ it("group threat: in a raid with unit comparisons hidden you are listed once", (
   expect(panel(addon), "the tank, the mage, then you, once").toEqual([true, [["TEST-ONLY Tank", "100%"], ["TEST-ONLY Mage", "62%"], ["TEST-ONLY You", "30%"]]]);
 });
 
+// H63-CR2-5: the raid's size hidden or missing must not shrink the list to raid1.
+it("group threat: a raid whose size is no plain number still lists every member, you included", () => {
+  const addon = party();
+  addon.eval(`local w = __wfgWorld
+    w.removeUnit("party1") w.removeUnit("party2")
+    w.setUnit("raid1", { name = "TEST-ONLY Tank", threat = 3, threatPct = 100 })
+    w.units.raid2 = w.units.player
+    w.setUnit("raid3", { name = "TEST-ONLY Mage", threat = 1, threatPct = 62.4 })
+    GetNumGroupMembers = function() return w.secret() end`);
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.fire("UNIT_THREAT_LIST_UPDATE", "target");
+  expect(panel(addon), "the tank, the mage, then you").toEqual([true, [["TEST-ONLY Tank", "100%"], ["TEST-ONLY Mage", "62%"], ["TEST-ONLY You", "30%"]]]);
+});
+
 it("group threat: no group, no target, a friendly target or a client without the calls show nothing", () => {
   const addon = party();
   // Whether the panel shows now.
