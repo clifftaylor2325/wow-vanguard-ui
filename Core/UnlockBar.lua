@@ -12,10 +12,11 @@ local L = ns.L
 local T, W = ns.Theme, ns.Widgets
 
 local bar
--- Every saved spot as it was when unlock started (a copy), until the frames lock.
-local before
--- The profile's HUD layout as it was when unlock started (nil is Centered), kept with `before`.
-local beforeLayout
+-- Per profile name, until the frames lock: { spots = a copy of every saved spot, layout = its HUD layout (nil is
+-- Centered) } as they were the first time that profile was in use while unlocked (or when it was replaced since).
+local snapshots
+-- The profile in use when the last snapshot was taken or checked: a profile change under the same name is a replace.
+local inUse
 -- The options page unlock was started from, until the frames lock.
 local fromPage
 
@@ -23,14 +24,37 @@ local fromPage
 local BAR = { hint = L["Drag to move · right-click for anchor, scale, opacity · arrows nudge (Shift ×10)"],
   pad = 12, gap = 6, edge = 8, save = 110, exit = 140, height = 36 }
 
--- Puts every saved spot back as it was when unlock started, places every frame again, tells what
--- follows each one (ns.MoverChanged: linked frames, the raid grid's growth) once all are back, and locks. Each frame
--- runs under its own guard, so one that fails is reported and the rest go back and the frames still lock.
+-- Remembers the spots and HUD layout of the profile in use now under its name.
+local function remember()
+  inUse = ns.ProfileName()
+  snapshots[inUse] = { spots = ns.Copy(ns.Settings("positions")), layout = ns.Profile().hudLayout }
+end
+
+-- The snapshot of the profile in use, or nil while locked.
+local function current()
+  return snapshots and snapshots[ns.ProfileName()]
+end
+
+-- Puts back the spots and HUD layout of each remembered profile that is not in use now (one left by a switch that
+-- applied at once), straight into its saved table, when that profile still exists.
+local function restoreLeft()
+  for name, snap in pairs(snapshots or {}) do
+    local profile = VanguardDB.profiles[name]
+    if name ~= ns.ProfileName() and type(profile) == "table" then
+      profile.positions, profile.hudLayout = ns.Copy(snap.spots), snap.layout
+    end
+  end
+end
+
+-- Puts every saved spot back as it was when unlock started (in every profile used while unlocked), places every frame
+-- again, tells what follows each one (ns.MoverChanged: linked frames, the raid grid's growth) once all are back, and
+-- locks. Each frame runs under its own guard, so one that fails is reported and the rest go back and the frames still lock.
 function ns.ExitWithoutSaving()
-  local positions, movers = ns.Settings("positions"), ns.MoverList()
-  if before and ns.Profile().hudLayout ~= beforeLayout then ns.RestoreHudLayout(beforeLayout) end
+  local positions, movers, snap = ns.Settings("positions"), ns.MoverList(), current()
+  if snap and ns.Profile().hudLayout ~= snap.layout then ns.RestoreHudLayout(snap.layout) end
   for key in pairs(positions) do positions[key] = nil end
-  for key, spot in pairs(before or {}) do positions[key] = type(spot) == "table" and ns.Copy(spot) or spot end
+  for key, spot in pairs(snap and snap.spots or {}) do positions[key] = type(spot) == "table" and ns.Copy(spot) or spot end
+  restoreLeft()
   for _, m in ipairs(movers) do ns.Try("place " .. m.key, ns.PlaceMover, m.key) end
   for _, m in ipairs(movers) do ns.Try("mover changed " .. m.key, ns.MoverChanged, m.key) end
   ns.Lock()
@@ -41,9 +65,10 @@ end
 -- just put an override or the base there, and that is not a move the player made).
 ---@param key string
 function ns.RememberUnlockSpot(key)
-  if not before then return end
+  local snap = current()
+  if not snap then return end
   local spot = ns.Settings("positions")[key]
-  before[key] = type(spot) == "table" and ns.Copy(spot) or spot
+  snap.spots[key] = type(spot) == "table" and ns.Copy(spot) or spot
 end
 
 -- Whether the options window is open now.
@@ -112,10 +137,10 @@ function ns.UnlockFromOptions(page)
   fromPage = page
 end
 
--- Remembers every saved spot (once, until the frames lock) and makes the bar ready to show.
+-- Remembers every saved spot (once per profile, until the frames lock) and makes the bar ready to show.
 local function prepareBar()
-  if not before then beforeLayout = ns.Profile().hudLayout end
-  before = before or ns.Copy(ns.Settings("positions"))
+  snapshots = snapshots or {}
+  if not current() then remember() end
   if not bar then build() end
   fitBar()
 end
@@ -132,15 +157,18 @@ function ns.UnlockStartedForEditMode()
   bar:Hide()
 end
 
--- The frames locked: what was remembered is forgotten (the changes stay) and the bar hides.
+-- The frames locked: what was remembered, for every profile, is forgotten (the changes stay) and the bar hides.
 function ns.UnlockEnded()
-  before, beforeLayout, fromPage = nil, nil, nil
+  snapshots, inUse, fromPage = nil, nil, nil
   if bar then bar:Hide() end
 end
 
--- The profile in use was switched or replaced while unlocked (a switch that applied at once, Reset profile, Copy
--- here, an import): the spots remembered were the old settings', so Exit without saving would write them over the
--- new ones. It remembers the new profile's spots as they are now instead.
+-- The profile in use was switched or replaced while unlocked. Replaced under the same name (Reset profile, Copy here,
+-- an import): the spots remembered were the old settings', so its snapshot is taken again from the new ones. Switched
+-- (a switch that applied at once): the profile left keeps its snapshot for Exit without saving, and the new one gets
+-- a snapshot the first time it is in use (switching back reuses the first).
 ns.OnProfileChanged(ns.Guard("unlock spots after a profile change", function()
-  if before then before, beforeLayout = ns.Copy(ns.Settings("positions")), ns.Profile().hudLayout end
+  if not snapshots then return end
+  if ns.ProfileName() == inUse or not current() then return remember() end
+  inUse = ns.ProfileName()
 end))

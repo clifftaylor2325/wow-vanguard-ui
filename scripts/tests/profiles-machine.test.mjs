@@ -10,14 +10,10 @@
 import { it } from "vitest";
 import { ACCOUNTS, MOVES, OPS, QUESTIONS, STATES, runCell, runQuestion } from "./profiles-machine-helpers.mjs";
 
-// The cells that fail at this commit, each a finding with its probe (scripts/tests/h63-8p-profiles.test.mjs, kept out
-// of the repo): "account|state|operation". (H63-8-31's cells, a reset or an import during setup, pass since setup holds
-// its backup.) H63-8-32: a profile switch that applies at once while the frames are unlocked leaves the drags made before it saved in the profile left,
-// though Exit without saving then says every frame is back.
-const PROBES = new Set([
-  "slim|unlocked|switch to Twin",
-  "slim|unlocked|swap talents",
-]);
+// The cells that fail at this commit, each a finding with its probe kept out of the repo: "account|state|operation".
+// None now: H63-8-31's (a reset or an import during setup) pass since setup holds its backup, and H63-8-32's (a live
+// switch while unlocked) since Exit without saving puts back every profile used while unlocked.
+const PROBES = new Set([]);
 
 for (const account of Object.keys(ACCOUNTS)) {
   for (const state of Object.keys(STATES)) {
