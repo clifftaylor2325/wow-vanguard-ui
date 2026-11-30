@@ -222,22 +222,29 @@ for name, field in pairs(LAZY) do rewrap(name, lazyRegion(field)) end
 -- The methods the client blocks on a protected frame while insecure code runs in combat: the ones
 -- Blizzard_APIDocumentationGenerated marks IsProtectedFunction, grouped by its file, plus SetAttribute. The
 -- flags match on both clients, except that Forever also protects FocusEnter, FocusExit, MouseDown and MouseUp
--- (SimpleScriptRegionAPIDocumentation.lua). A documented name no kind in wow-widget-api.lua carries (those four
--- among them) is left out until it is listed.
+-- (SimpleScriptRegionAPIDocumentation.lua). Every documented name is here (checked against both clients'
+-- documents, H63-4-34); one no kind in wow-widget-api.lua carries (today the ones from AddRoleset on, and Forever's
+-- four) is guarded once it is listed there (the loop below makes no method of its own for it). So those names have no
+-- effect until one is added to wow-widget-api.lua: addon code calling one meets a nil method, not a block. Gate Forever's
+-- four by client when that happens.
 local PROTECTED_CALLS = {
   -- SimpleFrameAPIDocumentation.lua
   "Show", "Hide", "SetShown", "SetScale", "StartMoving", "StartSizing", "StopMovingOrSizing", "Raise", "Lower",
   "SetFrameLevel", "SetFrameStrata", "SetFixedFrameLevel", "SetFixedFrameStrata", "SetToplevel", "SetID",
   "SetHitRectInsets", "SetClampedToScreen", "SetClampRectInsets", "EnableKeyboard", "SetIgnoreParentScale",
-  "SetHyperlinksEnabled", "SetAttribute",
-  -- SimpleScriptRegionAPIDocumentation.lua
+  "SetHyperlinksEnabled", "SetAttribute", "AddRoleset", "RemoveRoleset", "SetRolesets", "ClearAttribute",
+  "ClearAttributes", "EnableGamePadButton", "EnableGamePadStick", "ResizeToBoundsRect", "SetUsingParentLevel",
+  -- SimpleFrameScriptObjectAPIDocumentation.lua
+  "SetToDefaults",
+  -- SimpleScriptRegionAPIDocumentation.lua (FocusEnter, FocusExit, MouseDown and MouseUp: Forever only)
   "SetParent", "EnableMouse", "EnableMouseMotion", "EnableMouseWheel", "SetMouseClickEnabled",
-  "SetMouseMotionEnabled", "SetPassThroughButtons",
+  "SetMouseMotionEnabled", "SetPassThroughButtons", "SetPropagateMouseClicks", "SetPropagateMouseMotion",
+  "SetCollapsesLayout", "SetRoundLayoutToNearestPixel", "FocusEnter", "FocusExit", "MouseDown", "MouseUp",
   -- SimpleScriptRegionResizingAPIDocumentation.lua
   "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "ClearPoint",
-  "ClearPointsOffset", "AdjustPointsOffset",
+  "ClearPointsOffset", "AdjustPointsOffset", "SetPointsOffset",
   -- SimpleButtonAPIDocumentation.lua
-  "Enable", "Disable", "SetEnabled", "RegisterForClicks",
+  "Enable", "Disable", "SetEnabled", "RegisterForClicks", "RegisterForMouse",
   -- SimpleScrollFrameAPIDocumentation.lua
   "SetScrollChild", "SetVerticalScroll", "SetHorizontalScroll",
 }
@@ -356,8 +363,10 @@ end
 
 -- Protected methods whose name another kind also carries unprotected (a ScrollingMessageFrame's Clear is a plain
 -- method): blocked on that kind only. Blizzard_APIDocumentationGenerated/FrameAPICooldownDocumentation.lua marks
--- these four IsProtectedFunction on both clients.
-local PROTECTED_BY_KIND = { Cooldown = { "Clear", "SetCooldown", "SetCooldownDuration", "SetCooldownFromDurationObject" } }
+-- these six IsProtectedFunction on both clients.
+local PROTECTED_BY_KIND = {
+  Cooldown = { "Clear", "SetCooldown", "SetCooldownDuration", "SetCooldownFromDurationObject", "SetCooldownFromExpirationTime", "SetCooldownUNIX" },
+}
 
 -- A protected method of one kind: blocked as lockable blocks it, on a widget of that kind.
 local function lockableOn(kind, name)
@@ -444,6 +453,45 @@ for _, row in ipairs({
   { C_ClickBindings, "ExecuteBinding", "C_ClickBindings.ExecuteBinding" },
 }) do guardCall(row[1], row[2], row[3]) end
 
+-- State drivers and unit watches: each of the six calls ends in SecureStateDriverManager:SetAttribute, and the
+-- manager is made from SecureFrameTemplate (Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua
+-- RegisterAttributeDriver, UnregisterAttributeDriver, RegisterStateDriver, UnregisterStateDriver, RegisterUnitWatch,
+-- UnregisterUnitWatch and `SecureStateDriverManager = CreateFrame(..., "SecureFrameTemplate")`, identical on both
+-- clients). So in a fight a run with addon code in it meets the standing SetAttribute rule on a protected frame: the
+-- call is blocked, nothing is registered or removed, and ADDON_ACTION_BLOCKED fires.
+-- (The harness has no SecureFrameTemplate, so the manager is marked protected instead.)
+local driverManager = ownByGame(createFrame("Frame", "SecureStateDriverManager"))
+stub.protect(driverManager)
+
+-- The calls the harness has wrapped with a client rule (a driver's manager, a secret argument): a second pass of the
+-- same rule over a global finds them here and leaves them as they are.
+local wrappedByRule = setmetatable({}, { __mode = "k" })
+
+-- Marks a call as wrapped by a client rule and hands it back.
+local function ruled(wrapped)
+  wrappedByRule[wrapped] = true
+  return wrapped
+end
+
+-- A driver call that goes through the manager's SetAttribute first, and stops there when that is blocked.
+local function throughDriverManager(call)
+  -- The call as the client runs it.
+  return ruled(function(...)
+    if blocked(driverManager, "SetAttribute") then return end
+    return call(...)
+  end)
+end
+
+-- Puts the six driver calls through the manager: at load, and again at login (lua-harness.mjs) over any stand-in a
+-- test's env put in their place, so a test's own RegisterStateDriver meets the rule too. A call already wrapped is kept.
+function world.blockDriversInFight()
+  for _, name in ipairs({ "RegisterStateDriver", "UnregisterStateDriver", "RegisterAttributeDriver", "UnregisterAttributeDriver", "RegisterUnitWatch", "UnregisterUnitWatch" }) do
+    local call = rawget(_G, name)
+    if type(call) == "function" and not wrappedByRule[call] then rawset(_G, name, throughDriverManager(call)) end
+  end
+end
+world.blockDriversInFight()
+
 -- Secret arguments --------------------------------------------------------------------------
 -- The aura calls Blizzard documents with SecretArguments = "AllowedWhenUntainted" take a
 -- secret argument (a hidden aura instance id) only from the game's own code, and the
@@ -479,6 +527,113 @@ local function untaintedOnly(name, call)
   end
 end
 for _, name in ipairs(UNTAINTED_ONLY) do C_UnitAuras[name] = untaintedOnly(name, C_UnitAuras[name]) end
+
+-- The rest of the game calls the harness models that Blizzard_APIDocumentationGenerated tags SecretArguments =
+-- "AllowedWhenUntainted" or "NotAllowed" on both clients (forever and live, every argument but a LuaValueReference
+-- one): addon code that hands one a secret gets the same error. The docs set them apart from the calls made to take a
+-- secret from addon code, which carry "AllowedWhenTainted" (UnitName, C_Spell.GetSpellInfo, AbbreviateNumbers,
+-- C_StringUtil.*); issecretvalue, whose argument is a LuaValueReference, is left out. Listed from the docs of both
+-- clients against the names the harness defines (the six C_UnitAuras calls above keep their own wrapper). Five are
+-- Forever's alone, AllowedWhenUntainted there and absent from Retail's documents: C_Item.GetWeaponEnchantInfo,
+-- C_SkillInfo.GetSkillLineInfoByID, C_SwingTimer.EnableRangeCheck, C_SwingTimer.IsTargetWithinSwingRange and
+-- UnitDefenseSkill (the five C_CVar names are NotAllowed on both).
+local UNTAINTED_ARGS = {
+  "C_ActionBar.EnableActionRangeCheck", "C_ActionBar.GetActionText", "C_ActionBar.GetActionTexture",
+  "C_ActionBar.HasAction", "C_ActionBar.IsEquippedAction", "C_ActionBar.PutActionInSlot",
+  "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoaded", "C_AddOns.LoadAddOn",
+  "C_AuctionHouse.CalculateCommodityDeposit", "C_AuctionHouse.CalculateItemDeposit",
+  "C_AuctionHouse.CanCancelAuction", "C_AuctionHouse.CancelAuction", "C_AuctionHouse.ConfirmPostCommodity",
+  "C_AuctionHouse.ConfirmPostItem", "C_AuctionHouse.GetAvailablePostCount", "C_AuctionHouse.GetCancelCost",
+  "C_AuctionHouse.GetCommoditySearchResultInfo", "C_AuctionHouse.GetItemCommodityStatus",
+  "C_AuctionHouse.GetItemKeyFromItem", "C_AuctionHouse.GetItemKeyInfo", "C_AuctionHouse.GetItemSearchResultInfo",
+  "C_AuctionHouse.GetNumCommoditySearchResults", "C_AuctionHouse.GetNumItemSearchResults",
+  "C_AuctionHouse.GetReplicateItemInfo", "C_AuctionHouse.GetReplicateItemLink",
+  "C_AuctionHouse.HasFullCommoditySearchResults", "C_AuctionHouse.HasFullItemSearchResults",
+  "C_AuctionHouse.IsSellItemValid", "C_AuctionHouse.MakeItemKey", "C_AuctionHouse.PlaceBid",
+  "C_AuctionHouse.PostCommodity", "C_AuctionHouse.PostItem", "C_AuctionHouse.QueryOwnedAuctions",
+  "C_AuctionHouse.RequestMoreCommoditySearchResults", "C_AuctionHouse.RequestMoreItemSearchResults",
+  "C_AuctionHouse.SearchForItemKeys", "C_AuctionHouse.SendBrowseQuery", "C_AuctionHouse.SendSearchQuery",
+  "C_AuctionHouse.SendSellSearchQuery", "C_AuctionHouse.StartCommoditiesPurchase", "C_CVar.GetCVar",
+  "C_CVar.GetCVarBitfield", "C_CVar.GetCVarBool", "C_CVar.SetCVar", "C_CVar.SetCVarBitfield",
+  "C_CampaignInfo.GetCampaignChapterInfo", "C_CampaignInfo.GetCampaignID", "C_CampaignInfo.GetCampaignInfo",
+  "C_CampaignInfo.GetCurrentChapterID", "C_CampaignInfo.IsCampaignQuest", "C_ChallengeMode.GetAffixInfo",
+  "C_ChallengeMode.GetMapUIInfo", "C_ChatBubbles.GetAllChatBubbles", "C_ChatInfo.SendChatMessage",
+  "C_ClickBindings.ExecuteBinding", "C_ClickBindings.GetBindingType", "C_ClickBindings.SetProfileByInfo",
+  "C_Container.GetContainerItemInfo", "C_Container.GetContainerItemQuestInfo",
+  "C_Container.GetContainerNumFreeSlots", "C_Container.GetContainerNumSlots", "C_Container.UseContainerItem",
+  "C_ContentTracking.GetCurrentTrackingTarget", "C_ContentTracking.GetObjectiveText", "C_ContentTracking.GetTitle",
+  "C_ContentTracking.GetTrackedIDs", "C_ContentTracking.StopTracking", "C_DamageMeter.GetCombatSessionFromType",
+  "C_DamageMeter.GetSessionDurationSeconds", "C_EventUtils.IsEventValid", "C_GossipInfo.SelectActiveQuest",
+  "C_GossipInfo.SelectAvailableQuest", "C_GossipInfo.SelectOption", "C_GossipInfo.SelectOptionByIndex",
+  "C_Item.DoesItemExist", "C_Item.GetDetailedItemLevelInfo", "C_Item.GetItemCount", "C_Item.GetItemID",
+  "C_Item.GetItemIcon", "C_Item.GetItemInfo", "C_Item.GetItemInfoInstant", "C_Item.GetItemQualityColor",
+  "C_Item.GetItemStats", "C_Item.GetStackCount", "C_Item.GetWeaponEnchantInfo", "C_Item.IsEquippableItem",
+  "C_MajorFactions.GetMajorFactionData", "C_MajorFactions.HasMaximumRenown", "C_Map.GetBestMapForUnit",
+  "C_Map.GetPlayerMapPosition", "C_MerchantFrame.GetItemInfo", "C_MerchantFrame.IsMerchantItemRefundable",
+  "C_NeighborhoodInitiative.GetInitiativeTaskInfo", "C_NeighborhoodInitiative.RemoveTrackedInitiativeTask",
+  "C_PartyInfo.DoCountdown", "C_PerksActivities.GetPerksActivityInfo",
+  "C_PerksActivities.RemoveTrackedPerksActivity", "C_PlayerInfo.CanUseItem",
+  "C_QuestInfoSystem.GetQuestRewardSpellInfo", "C_QuestInfoSystem.GetQuestRewardSpells", "C_QuestLog.AddQuestWatch",
+  "C_QuestLog.GetDistanceSqToQuest", "C_QuestLog.GetInfo", "C_QuestLog.GetLogIndexForQuestID",
+  "C_QuestLog.GetQuestDifficultyLevel", "C_QuestLog.GetQuestIDForQuestWatchIndex",
+  "C_QuestLog.GetQuestIDForWorldQuestWatchIndex", "C_QuestLog.GetQuestObjectives",
+  "C_QuestLog.GetQuestRewardCurrencies", "C_QuestLog.GetQuestWatchType", "C_QuestLog.GetTimeAllowed",
+  "C_QuestLog.IsComplete", "C_QuestLog.IsFailed", "C_QuestLog.IsPushableQuest", "C_QuestLog.IsQuestFlaggedCompleted",
+  "C_QuestLog.IsRepeatableQuest", "C_QuestLog.IsWorldQuest", "C_QuestLog.RemoveQuestWatch",
+  "C_QuestLog.RemoveWorldQuestWatch", "C_QuestLog.SetSelectedQuest", "C_QuestLog.UnitIsRelatedToActiveQuest",
+  "C_Reputation.IsMajorFaction", "C_ScenarioInfo.GetCriteriaInfo", "C_ScenarioInfo.GetScenarioStepInfo",
+  "C_Secrets.CanCompareUnitTokens", "C_Secrets.ShouldUnitAuraInstanceBeSecret",
+  "C_Secrets.ShouldUnitThreatValuesBeSecret", "C_SkillInfo.GetSkillLineInfoByID",
+  "C_SpecializationInfo.GetActiveSpecGroup", "C_SpecializationInfo.GetSpecialization",
+  "C_SpecializationInfo.GetSpecializationInfo", "C_Spell.PickupSpell", "C_SpellBook.GetSpellBookItemInfo",
+  "C_SpellBook.GetSpellBookItemName", "C_SpellBook.GetSpellBookSkillLineInfo", "C_SpellBook.IsSpellInSpellBook",
+  "C_SpellBook.IsSpellKnown", "C_SwingTimer.EnableRangeCheck", "C_SwingTimer.IsTargetWithinSwingRange",
+  "C_TaskQuest.GetQuestInfoByQuestID", "C_TaskQuest.GetQuestZoneID", "C_Texture.GetAtlasInfo", "C_Timer.After",
+  "C_Timer.NewTicker", "C_Timer.NewTimer", "C_TooltipInfo.GetUnit", "C_TradeSkillUI.GetProfessionInfoBySkillLineID",
+  "C_TradeSkillUI.GetRecipeSchematic", "C_TradeSkillUI.GetRecipesTracked", "C_TradeSkillUI.OpenRecipe",
+  "C_TradeSkillUI.SetRecipeTracked", "C_UIWidgetManager.GetAllWidgetsBySetID",
+  "C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo", "C_UnitAuras.AddPrivateAuraAnchor",
+  "C_UnitAuras.RemovePrivateAuraAnchor", "C_WeeklyRewards.GetActivities", "CanBeRaidTarget", "GetCombatRating",
+  "GetCombatRatingBonus", "GetComboPoints", "GetPowerRegenForPowerType", "GetRaidTargetIndex", "GetRealZoneText",
+  "GetRuneCooldown", "GetStringFromModifiers", "GetTotemDuration", "GetTotemInfo", "GetUnitChargedPowerPoints",
+  "GetUnitEmpowerHoldAtMaxTime", "GetUnitEmpowerStageDuration", "SetPortraitTexture", "SetRaidTarget",
+  "SetUnitCursorTexture", "UnitAffectingCombat", "UnitCastingInfo", "UnitChannelInfo", "UnitClass",
+  "UnitClassification", "UnitDefenseSkill", "UnitDetailedThreatSituation", "UnitEffectiveLevel", "UnitExists",
+  "UnitFactionGroup", "UnitGUID", "UnitGetDetailedHealPrediction", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs",
+  "UnitGroupRolesAssigned", "UnitHealth", "UnitHealthMax", "UnitHealthMissing", "UnitHealthPercent", "UnitHonor",
+  "UnitHonorLevel", "UnitHonorMax", "UnitInRange", "UnitIsAFK", "UnitIsConnected", "UnitIsDeadOrGhost",
+  "UnitIsFeignDeath", "UnitIsGhost", "UnitIsGroupAssistant", "UnitIsGroupLeader", "UnitIsPlayer", "UnitIsTapDenied",
+  "UnitIsUnit", "UnitLevel", "UnitNameplateShowsWidgetsOnly", "UnitOnTaxi", "UnitPartialPower",
+  "UnitPlayerControlled", "UnitPower", "UnitPowerDisplayMod", "UnitPowerMax", "UnitPowerType",
+  "UnitQuestTrivialLevelRange", "UnitReaction", "UnitStagger", "UnitThreatSituation", "UnitXP", "UnitXPMax"
+}
+
+-- A call that refuses a secret argument from addon code, at the addon's line; the game's and the tests' code pass.
+local function secretArgsRefused(name, call)
+  -- The call as the client runs it.
+  local wrapped = function(...)
+    local i = __wfgSecretAt(...)
+    if i then
+      local at = callerOf(1)
+      if byAddon(at) then error(string.format("%s: bad argument #%d to '?' (Usage: %s(). Secret values are only allowed during untainted execution for this argument.)", where(at), i, name), 0) end
+    end
+    return call(...)
+  end
+  stub.transparent[wrapped] = true
+  return ruled(wrapped)
+end
+
+-- Wraps each listed call the client has (a Retail world's own stubs included): lua-harness.mjs runs it before the
+-- addon loads, and again at login over any stand-in a test's env put in a listed call's place (helpers.mjs UNITS_ENV,
+-- PLATE_ENV and the like), so a stand-in refuses a secret too. A call already wrapped is kept, so a second run adds nothing.
+function world.refuseSecretArgs()
+  for _, name in ipairs(UNTAINTED_ARGS) do
+    local space, key = name:match("^(.-)%.?([^.]+)$")
+    local holder = space == "" and _G or _G[space]
+    local call = type(holder) == "table" and rawget(holder, key)
+    if type(call) == "function" and not wrappedByRule[call] then rawset(holder, key, secretArgsRefused(name, call)) end
+  end
+end
 
 -- Secret geometry ---------------------------------------------------------------------------
 -- The client hides a region's position and size from addons when they come from a
@@ -646,17 +801,30 @@ end
 -- world.releaseAccess(frame) lets them go again, as the end of a fight does.
 local held = setmetatable({}, { __mode = "k" })
 
--- Whether the current Lua may reach this object: false for addon code while the object is held.
-function methods:CanBeAccessedInContext()
-  return not (held[self] and byAddon(callerOf(1)))
+-- Aura buttons that carry the container's restriction (DenyTaintedAccessWhenAurasAreSecret): denied whenever aura
+-- information is secret, whatever a test held (stub.auraButtonMade below).
+local restricted = setmetatable({}, { __mode = "k" })
+
+-- Whether addon code is denied this object now: held, or restricted while aura information is secret.
+local function denied(w)
+  return held[w] == true or (restricted[w] == true and world.aurasSecret == true)
 end
 
--- A method that refuses addon code while its widget is held, and runs as it was otherwise.
+-- Whether the current Lua may reach this object: false for addon code while the object is denied.
+function methods:CanBeAccessedInContext()
+  return not (denied(self) and byAddon(callerOf(1)))
+end
+
+-- A method that refuses addon code while its widget is denied, and runs as it was otherwise. The copy only passes the
+-- call on (stub.transparent), so the method under it still sees the addon as its caller.
 local function refusingWhileHeld(orig)
-  return function(self, ...)
-    if held[self] and byAddon(callerOf(1)) then error(FORBIDDEN, 2) end
+  -- The refusing copy.
+  local copy = function(self, ...)
+    if denied(self) and byAddon(callerOf(1)) then error(FORBIDDEN, 2) end
     return orig(self, ...)
   end
+  stub.transparent[copy] = true
+  return copy
 end
 
 -- The refusing copies a hold put on each held widget, by name: { fn = the copy, prev = the raw value it covered }.
@@ -699,8 +867,64 @@ end
 -- the container's access restriction to each new frame right after the post-creation callback
 -- (Blizzard_AuraContainer/Blizzard_AuraContainerFrameProviders.lua:79-86, Blizzard_AuraContainerUtil.lua:403-419,
 -- both clients).
+--
+-- And every button a container makes carries that restriction for good, the container itself none: each group's frame
+-- provider and each aura slot frame is made with accessRestrictions = DenyTaintedAccessWhenAurasAreSecret
+-- (Blizzard_CustomAuraContainer.lua:298 AddAuraGroup and :781 CreateAuraSlotFrame, Blizzard_AuraContainerShared.lua:108),
+-- applied by ApplyAccessRestrictions at once when the player is logged in, else at PLAYER_ENTERING_WORLD
+-- (Blizzard_AuraContainerUtil.lua:403-419). So the button refuses addon code whenever aura information is secret
+-- (world.aurasSecret: C_Secrets.ShouldAurasBeSecret), in a fight or out of one (a battleground, an encounter, a keystone
+-- run), with no test asking. Only the button: whether the restriction reaches the regions an addon hangs on it is not
+-- in the source (game sheet). The harness's login listener runs before the addon's, so a button made at load is
+-- restricted before the addon's own PLAYER_ENTERING_WORLD handler runs (the client does not say which runs first).
+local pendingRestrict, loggedIn = {}, false
+
+-- The method a restricted button runs for a name, looked up at call time, so a getter wrapped later still reaches it.
+local function liveMethod(w, name)
+  local own = rawget(w, name)
+  if own then return own end
+  -- The method as the widget resolves it now.
+  local live = function(self, ...)
+    local index = getmetatable(self).__index
+    local method = type(index) == "function" and index(self, name) or index[name]
+    return method(self, ...)
+  end
+  stub.transparent[live] = true
+  return live
+end
+
+-- Puts the restriction on one button: every listed method but the two that always answer refuses the addon while denied.
+-- A button that is held now is let go first and held again after, so the hold's copies sit over the restriction and a
+-- release takes them off again (under them, the restriction would pin the hold's copies for good).
+local function restrict(w)
+  local wasHeld = held[w]
+  if wasHeld then release(w) end
+  restricted[w] = true
+  for name in pairs(listedNames(w.__kind)) do
+    if not ALWAYS_ANSWERED[name] and type(w[name]) == "function" then rawset(w, name, refusingWhileHeld(liveMethod(w, name))) end
+  end
+  if wasHeld then hold(w) end
+end
+
+-- Holds a new button as its held container is, and restricts it now or when the player enters the world.
 function stub.auraButtonMade(container, button)
   if held[container] then world.holdAccess(button) end
+  if loggedIn then restrict(button) else pendingRestrict[#pendingRestrict + 1] = button end
+end
+
+-- Logged in from PLAYER_LOGIN on; the buttons made before then are restricted at PLAYER_ENTERING_WORLD, before any
+-- frame hears it (the harness watches its own event dispatch rather than making a frame of its own).
+local function watchLogin(event)
+  if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then loggedIn = true end
+  if event ~= "PLAYER_ENTERING_WORLD" then return end
+  for _, w in ipairs(pendingRestrict) do restrict(w) end
+  pendingRestrict = {}
+end
+local fireEvent = stub.fire
+-- The stub's event dispatch, with the login watch first.
+function stub.fire(event, ...)
+  watchLogin(event)
+  return fireEvent(event, ...)
 end
 
 -- Lets a held frame and everything under it go again (aura information is plain again).

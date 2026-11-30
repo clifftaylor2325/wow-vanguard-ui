@@ -903,13 +903,21 @@ function RF.LookScale(n)
   return n > RF.GROW_MAX and math.min(scale, 1) or scale
 end
 
+-- Tells the tile modules (RF.sizeHooks) that the tiles' zones moved, each under ns.Try: after a new width or height,
+-- and after a new grid scale (RF.TileZones takes RF.tileScale: the status text's zone grows as the grid shrinks).
+local function runSizeHooks()
+  for _, hook in ipairs(RF.sizeHooks) do ns.Try("raid tile size", hook) end
+end
+
 -- Sets the grid's scale and the mover's Opacity (the header is the holder's sibling, not its child, so it
--- inherits neither); when the scale changed, borders and pixel sizes are worked out again for it.
+-- inherits neither); when the scale changed, borders and pixel sizes are worked out again for it and the tile
+-- modules lay their parts out again (out of combat, as fitFor runs).
 local function scaleHeader()
   RF.header:SetAlpha(select(2, ns.MoverLook("raid")))
   if math.abs(RF.header:GetScale() - RF.tileScale) < RF.SCALE_EPSILON then return end
   RF.header:SetScale(RF.tileScale)
   T.Rescale()
+  runSizeHooks()
 end
 
 -- Fits the grid for n players now (out of combat), then the raid preview while it is on, so the
@@ -997,7 +1005,7 @@ local function resize()
   RF.header:SetAttribute("vg-height", s.height)
   RF.SizeHolder(RF.holder, RF.builtSize, RF.layoutKey)
   RF.Fit()
-  for _, hook in ipairs(RF.sizeHooks) do ns.Try("raid tile size", hook) end
+  runSizeHooks()
 end
 
 -- Applies the width and height now set, out of combat (resize); the tiles' icons follow through RF.sizeHooks.

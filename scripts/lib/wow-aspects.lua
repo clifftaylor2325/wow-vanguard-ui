@@ -119,7 +119,10 @@ local REFUSED = {
 -- SimpleFontStringAPIDocumentation.lua GetText, GetTextColor; SimpleStatusBarAPIDocumentation.lua GetValue, GetMinMaxValues,
 -- GetStatusBarColor; SimpleButtonAPIDocumentation.lua GetText, IsEnabled, GetButtonState; SimpleTextureBaseAPIDocumentation.lua
 -- GetTexCoord, GetRotation, IsDesaturated; FrameAPICooldownDocumentation.lua GetCooldownTimes, GetCooldownDuration;
--- SimpleScrollFrameAPIDocumentation.lua the scroll offsets; SimpleObjectAPIDocumentation.lua GetParent).
+-- SimpleScrollFrameAPIDocumentation.lua the scroll offsets; SimpleObjectAPIDocumentation.lua GetParent; the ObjectSecurity
+-- reads, which share the object aspects' value 1 and so read as Hierarchy here: SimpleFrameScriptObjectAPIDocumentation.lua
+-- CanBeAccessedInContext :47, IsForbidden :244, SimpleScriptRegionAPIDocumentation.lua IsProtected (forever :542, live :518),
+-- both clients; IsAnchoringRestricted carries the same tag but the stub answers nothing for it).
 local GETTERS = {
   IsShown = { "Shown" }, GetAlpha = { "Alpha" }, GetVertexColor = COLOR, GetTextColor = COLOR, GetStatusBarColor = COLOR,
   GetText = { "Text" }, GetValue = { "BarValue" }, GetMinMaxValues = { "BarValue" }, GetScale = { "Scale" },
@@ -129,6 +132,7 @@ local GETTERS = {
   IsDesaturated = { "Desaturation" }, GetVerticalScroll = { "ScrollOffset" }, GetHorizontalScroll = { "ScrollOffset" },
   GetChildren = { "Hierarchy" }, GetRegions = { "Hierarchy" }, GetNumChildren = { "Hierarchy" }, GetParent = { "Hierarchy" },
   GetCursorPosition = { "Cursor", "Text" },
+  IsForbidden = { "Hierarchy" }, CanBeAccessedInContext = { "Hierarchy" }, IsProtected = { "Hierarchy" },
 }
 
 -- Retail 12.1.5 has no FrameStrata aspect: live SecretAspectConstantsDocumentation.lua ends at RadialProgress, live
@@ -203,9 +207,10 @@ end
 
 -- The client holds a widget's aspects secret, as its own code would by handing their setters secrets: "Shown",
 -- "Alpha", "Text", "BarValue" (any Enum.SecretAspect name), or "Anchoring" for secret anchoring. The values stay.
+-- The object aspects (ObjectSecurity, ObjectName, Attributes ...) are one bit, so any of them holds Hierarchy.
 function world.holdSecret(w, ...)
   for _, name in ipairs({ ... }) do
-    if name == "Anchoring" then holdValues(w) else hold(w, { name }) end
+    if name == "Anchoring" then holdValues(w) else hold(w, { ASPECT_NAME[Enum.SecretAspect[name]] or name }) end
   end
 end
 
@@ -243,6 +248,45 @@ local function plainValues(...)
     if marked(out[i]) then out[i] = rawget(out[i], "n") end
   end
   return unpackN(out, 1, out.n)
+end
+
+-- Text made from a secret ------------------------------------------------------------------------------
+-- string.format with a secret argument gives a secret string, and neither it nor tostring of a secret raises
+-- (Dump.lua, below). That tostring's result is secret too is assumed until the game sheet answers (H63-4-2b): the source
+-- shows only that it does not raise. tonumber stays unmodelled (plain nil).
+-- Blizzard_ScriptErrorsFrame/Blizzard_ScriptErrorsFrame.lua (live :95-105, forever :100-110) checks issecretvalue on a message key
+-- "formatted with a secret value", and Blizzard_SharedXML/Dump.lua (both clients), whose comment calls the
+-- dump code tainted (:183), runs tostring and string.format("%q") on secret values (prepSimple :97-114,
+-- DevTools_DumpValue :312-313). Only the addon's code gets the secret back: the harness and the tests read the plain text.
+
+local SECRET_META = getmetatable(world.secret(0))
+-- Lua's own two, kept as fields so an error inside them still names 'format' or 'tostring'.
+local raw = { tostring = tostring, format = string.format }
+
+-- Whether a value is a secret world.secret made (a test's plain stand-in is left to Lua).
+local function madeSecret(v)
+  return type(v) == "table" and getmetatable(v) == SECRET_META
+end
+
+-- Each secret world.secret made as the plain value it hides.
+local function hiddenValues(...)
+  local out = pack(...)
+  for i = 1, out.n do
+    if madeSecret(out[i]) then out[i] = rawget(out[i], "n") end
+  end
+  return unpackN(out, 1, out.n)
+end
+
+-- tostring as the client runs it.
+_G.tostring = function(v)
+  if madeSecret(v) and byAddon(callerOf(1)) then return world.secret(raw.tostring(rawget(v, "n"))) end
+  return raw.tostring(v)
+end
+
+-- string.format as the client runs it: a secret anywhere in it makes the result secret.
+string.format = function(fmt, ...)
+  if (madeSecret(fmt) or secretAt(...)) and byAddon(callerOf(1)) then return world.secret(raw.format(hiddenValues(fmt, ...))) end
+  return raw.format(fmt, ...)
 end
 
 -- Wrapping -------------------------------------------------------------------------------------------

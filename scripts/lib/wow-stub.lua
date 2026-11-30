@@ -443,6 +443,10 @@ function methods:SetMouseMotionEnabled(on) self.__mouseMotion = on == true end
 -- Whether clicks land on the frame (false lets them through to what's under it).
 function methods:SetMouseClickEnabled(on) self.__mouseClick = on == true end
 function methods:IsMouseOver() return self.__mouseOver == true end
+-- Whether the frame has the mouse's motion focus (the one OnEnter went to): the topmost of world.mouseFoci. A
+-- boolean, never nil (Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua IsMouseMotionFocus,
+-- both clients).
+function methods:IsMouseMotionFocus() return GetMouseFoci()[1] == self end
 -- Whether clicks land on it: as set, else whether it takes the mouse (a Button does from the start, as in game).
 function methods:IsMouseClickEnabled()
   if self.__mouseClick ~= nil then return self.__mouseClick end

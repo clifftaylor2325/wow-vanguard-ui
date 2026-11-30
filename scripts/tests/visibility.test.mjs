@@ -149,6 +149,17 @@ it("info strip: Always by default; in combat, on mouseover or hidden from its op
   expect(strip(addon), "back to Always").toMatchObject({ shown: true, alpha: 1 });
 });
 
+// The info strip waits for a reload: switched off it is still on screen, so its Visibility row still has to move it.
+it("info strip switched off but still up until the reload follows its visibility row", () => {
+  const addon = loggedIn(UNITS_ENV + STRIP_ENV);
+  addon.eval('ns.SetModuleEnabled("InfoStrip", false)');
+  expect(strip(addon).shown, "still on screen: it goes at the reload").toBe(true);
+  setRow(addon, "Strip visibility", '"hidden"');
+  expect(strip(addon).shown, "Hidden hides it").toBe(false);
+  setRow(addon, "Strip visibility", '"always"');
+  expect([strip(addon).shown, addon.eval("return #ns.errors")], "and Always shows it again").toEqual([true, 0]);
+});
+
 it("data bars: one visibility for both; a hidden bar stays hidden at max level", () => {
   const addon = loggedIn(DATA_ENV, { savedVariables: 'VanguardDB.profiles.Default = { DataBars = { visibility = "custom", showWhen = { resting = true } } }' });
   // Both bars shown, and their state.

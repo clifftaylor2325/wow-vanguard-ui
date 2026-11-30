@@ -418,7 +418,9 @@ it("boat timer: off by default, and quiet where a ride can't be judged", () => {
   expect(quiet("UnitOnTaxi = function() return true end"), "a flight is not a boat").toBe(false);
   expect(quiet("UnitOnTaxi = function() return false end IsInInstance = function() return true end"), "an instance is not a boat").toBe(false);
   expect(quiet("IsInInstance = function() return false end UnitIsDeadOrGhost = function() return true end"), "a ghost is not a boat").toBe(false);
-  expect(quiet("UnitIsDeadOrGhost = function() return false end C_Map.GetBestMapForUnit = function() return { __secret = true } end"), "a hidden map is not judged").toBe(false);
+  // (No hidden map: C_Map.GetBestMapForUnit carries no SecretReturns on either client,
+  // Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua, and the game refuses a secret map id to
+  // GetPlayerMapPosition from addon code, wow-taint.lua.)
   expect(quiet("C_Map.GetBestMapForUnit = function() return 37 end IsInInstance = function() return false end UnitIsDeadOrGhost = function() return false end UnitOnTaxi = function() return { __secret = true } end"), "a hidden flight answer is not judged").toBe(false);
   expect(quiet("UnitOnTaxi = function() return false end UnitIsDeadOrGhost = function() return { __secret = true } end"), "a hidden death answer is not judged").toBe(false);
   expect(quiet("UnitIsDeadOrGhost = function() return false end C_Map.GetPlayerMapPosition = function() return { __secret = true } end"), "a hidden position is not judged").toBe(false);
@@ -857,10 +859,11 @@ it("the game's extras: each switch off leaves the game's frame alone, and missin
   expect(["StatusTrackingBarManager", "TimeManagerClockButton"].map((n) => putAway(off, n)), "replacements off: the game's own stay").toEqual([false, false]);
   expect(putAway(off, "DurabilityFrame"), "the durability block off: the game's armoured man is still put away while the strip is on (R1.9)").toBe(true);
   const noStrip = loggedIn(UI_ENV + TIDY_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { InfoStrip = false } } }" });
-  expect([putAway(noStrip, "DurabilityFrame"), noStrip.eval("return DurabilityFrame:IsShown() and DurabilityFrame:GetParent() == UIParent")], "the info strip module off: the game's durability figure is left where it was").toEqual([false, true]);
+  // (Shown at login, the figure is in the game's right container: wow-managed.lua.)
+  expect([putAway(noStrip, "DurabilityFrame"), noStrip.eval("return DurabilityFrame:IsShown() and DurabilityFrame:GetParent() == RightManagedFrameContainer")], "the info strip module off: the game's durability figure is left where it was").toEqual([false, true]);
   expect(off.eval("return MinimapCluster.Tracking:GetParent() == MinimapCluster"), "minimap buttons off: tracking stays where the game put it").toBe(true);
   expect(off.eval("return { Vanguard_MenuStrip:GetAlpha(), Vanguard_MenuStrip.__scripts.OnUpdate == nil }"), "menu strip set to Always: always shown, nothing polling").toEqual([1, true]);
-  expect(off.eval("return next(ObjectiveTrackerFrame.__points) == nil and Vanguard_QuestTracker == nil"), "tracker off: the game's tracker is left alone").toBe(true);
+  expect(off.eval("local p = ObjectiveTrackerFrame.__points.TOPRIGHT return p ~= nil and p.rel == RightManagedFrameContainer and Vanguard_QuestTracker == nil"), "tracker off: the game's tracker is left alone, in the game's right container").toBe(true);
   const bare = loggedIn(UI_ENV);
   expect(bare.eval("return Vanguard_MenuStrip ~= nil and Vanguard_QuestTracker ~= nil"), "a client without these frames still gets the strip and the spot, with nothing to pin").toBe(true);
 });

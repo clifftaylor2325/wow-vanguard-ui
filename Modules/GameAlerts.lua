@@ -137,9 +137,9 @@ function GA.SkinTalkingHead(f)
   watchTalkingHead(f)
 end
 
--- True while the head sits on Vanguard's spot. In a fight the head's move is queued, so it stays in the game's own
--- container (and at a login in combat the spot does not exist yet): the toasts then belong above it. Not while the
--- client hides the head's anchoring.
+-- True while the head sits on Vanguard's spot. While its move waits for a fight to end (a head the client calls
+-- protected) it stays in the game's own container (and at a login in combat the spot does not exist yet): the
+-- toasts then belong above it. Not while the client hides the head's anchoring.
 local function headOnSpot(head)
   local _, relative = ns.PlainPoint(head, 1)
   return relative ~= nil and relative == _G["Vanguard_TalkingHeadFrameSpot"]
@@ -148,7 +148,7 @@ end
 -- Lays the game's pop-up toasts out again without the talking head. The game stacks them above it while it is shown
 -- and Edit Mode thinks it is still in its own spot, but Vanguard has moved it; so the toasts start from the base anchor
 -- instead (the game's own chain, minus the talking head). Not while pins are paused: the head is then in the game's spot;
--- nor while the head is hidden, when the game's chain already skips it; nor while it has not reached its spot (a fight).
+-- nor while the head is hidden, when the game's chain already skips it; nor while it has not reached its spot (its move waits for a fight to end).
 function GA.ReanchorToasts(alerts)
   local head = _G.TalkingHeadFrame
   if ns.PinsPaused() or not (head and head:IsShown() and headOnSpot(head)) then return end
@@ -168,12 +168,22 @@ local function watchToasts()
   hooksecurefunc(alerts, "UpdateAnchors", ns.Guard("hook UpdateAnchors", GA.ReanchorToasts))
 end
 
+-- Keeps the talking head from playing at all: the game shows it only from TALKINGHEAD_REQUESTED (TalkingHeadUI.lua
+-- PlayCurrent), so with that event taken it never shows, in a fight too. Hiding a shown head from a hook instead would
+-- lay out the game's bottom container from addon code, blocked in a fight while the extra action button is in it
+-- (ManagedFrameSystem.lua OnHide). Its voice goes with it. Suppress still holds it hidden against Edit Mode's show
+-- (which can come in a fight: then once the fight ends, DataBars hideHeld).
+local function hideTalkingHead(f)
+  f:UnregisterEvent("TALKINGHEAD_REQUESTED")
+  ns.GetModule("DataBars").Suppress("TalkingHeadFrame")
+end
+
 -- The talking head, as chosen: moved and restyled, hidden, or left to the game. Done once at login:
 -- on the 12.x engine the frame is part of the base UI (Blizzard_FrameXML), there from the start.
 local function talkingHead(choice)
   local f = _G.TalkingHeadFrame
   if type(f) ~= "table" or choice == "game" then return end
-  if choice == "hide" then return ns.GetModule("DataBars").Suppress("TalkingHeadFrame") end
+  if choice == "hide" then return hideTalkingHead(f) end
   GA.SkinTalkingHead(f)
   ns.OutOfCombat(function() place("TalkingHeadFrame") end)
   watchToasts()

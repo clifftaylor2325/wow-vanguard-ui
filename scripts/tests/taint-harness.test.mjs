@@ -158,6 +158,24 @@ it("an aura button a held container makes is held once the addon's initializeFra
   expect(tryAddon("TestLate:SetAlpha(0.5) return TestLate:CanBeAccessedInContext()"), "released with the container").toEqual([true, true]);
 });
 
+// The restriction goes under a hold, not over it: a button made after login while its container is held gives the
+// hold's copies back at the release, so a getter the aspects wrap later (wow-aspects.lua) still reaches it.
+it("an aura button made while its container is held loses the hold's copies at the release, the restriction staying", () => {
+  const addon = createAddon();
+  addon.login();
+  addon.eval(`TestBox = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    __wfgWorld.holdAccess(TestBox)
+    TestBox:AddAuraGroup("g", "HELPFUL", { maxFrameCount = 40, layout = {} })
+    TestButton = TestBox.__groups[1].buttons[1]`);
+  // What the addon's own code gets back from `lua`.
+  const fromAddon = (lua) => addon.eval(`return assert(loadstring(${JSON.stringify(lua)}, "@Modules/TEST-ONLY.lua"))()`);
+  expect(fromAddon("return TestButton:CanBeAccessedInContext()"), "held with its container").toBe(false);
+  addon.eval('__wfgWorld.releaseAccess(TestBox) __wfgWorld.holdSecret(TestButton, "Alpha")');
+  expect(fromAddon("return issecretvalue(TestButton:GetAlpha())"), "released: the getter wrapped since reaches the button").toBe(true);
+  addon.eval("__wfgWorld.aurasSecret = true");
+  expect(fromAddon("return TestButton:CanBeAccessedInContext()"), "and the restriction still denies it while auras are secret").toBe(false);
+});
+
 it("a secret answers type() as the value it hides, to the addon and to test code; the harness reads the raw type", () => {
   const addon = createAddon();
   expect(addon.eval(`local s, t = __wfgWorld.secret(5), __wfgWorld.secret("TEST-ONLY")
@@ -235,4 +253,104 @@ it("the raid window's group buttons, the target-of-target frames and the spell f
   addon.world.combat(true);
   asAddon(addon, "RaidGroupButton12:SetPoint('CENTER')");
   expect(violations(addon)).toEqual(["blocked in combat: Modules/TEST-ONLY.lua:1 called SetPoint on the protected frame RaidGroupButton12"]);
+});
+
+// H63-4-3: the game calls Blizzard_APIDocumentationGenerated tags SecretArguments = "AllowedWhenUntainted" (or "NotAllowed")
+// on both clients refuse the addon's secret; the "AllowedWhenTainted" ones take it (Interface/AddOns/
+// Blizzard_APIDocumentationGenerated/UnitDocumentation.lua UnitHealth, UnitIsUnit; SpellDocumentation.lua GetSpellName).
+it("a game call that takes a secret only from untainted code refuses the addon's at its line; an AllowedWhenTainted call and test code take it", () => {
+  const addon = createAddon();
+  addon.eval("__s = __wfgWorld.secret('target')");
+  // The addon's call under pcall, as { ok, error }.
+  const tryAddon = (lua) => addon.eval(`return { pcall(assert(loadstring(${JSON.stringify(lua)}, "@Modules/TEST-ONLY.lua"))) }`);
+  const usage = (i, name) => `Modules/TEST-ONLY.lua:1: bad argument #${i} to '?' (Usage: ${name}(). Secret values are only allowed during untainted execution for this argument.)`;
+  expect(tryAddon("return UnitHealth(__s)"), "UnitHealth").toEqual([false, usage(1, "UnitHealth")]);
+  expect(tryAddon("return UnitIsUnit('player', __s)"), "UnitIsUnit, second argument").toEqual([false, usage(2, "UnitIsUnit")]);
+  expect(tryAddon("return C_Item.GetItemInfo(__s)"), "a namespaced call").toEqual([false, usage(1, "C_Item.GetItemInfo")]);
+  expect(tryAddon("C_Spell.GetSpellName(__wfgWorld.secret(1)) return true")[0], "C_Spell.GetSpellName is AllowedWhenTainted").toBe(true);
+  expect(tryAddon("return UnitHealth('player') > 0"), "a plain argument as ever").toEqual([true, true]);
+  expect(addon.eval("return { pcall(UnitHealth, __s) }")[0], "test code may").toBe(true);
+});
+
+// The six driver calls end in SecureStateDriverManager:SetAttribute on a SecureFrameTemplate frame
+// (Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua, both clients): in a fight addon code's
+// call is blocked there and registers nothing; game and test code still register.
+it("state drivers and unit watches from addon code are blocked in a fight at the driver manager, and land out of it", () => {
+  const addon = createAddon();
+  addon.eval('CreateFrame("Frame", "TestDriven", UIParent)');
+  const DRIVE = "RegisterStateDriver(TestDriven, 'page', '1') RegisterAttributeDriver(TestDriven, 'x', '2') RegisterUnitWatch(TestDriven)";
+  // What the frame has registered: the page state, the x attribute driver, the unit watch.
+  const read = () => addon.eval("return { TestDriven.__states and TestDriven.__states.page or false, TestDriven.__drivers and TestDriven.__drivers.x or false, TestDriven.__watched == true }");
+  addon.world.combat(true);
+  asAddon(addon, DRIVE);
+  const text = "blocked in combat: Modules/TEST-ONLY.lua:1 called SetAttribute on the protected frame SecureStateDriverManager";
+  expect(addon.eval("return { #__wfgStub.violations, __wfgStub.violations[1].text, __wfgStub.violations[1].count }")).toEqual([1, text, 3]);
+  addon.eval("__wfgStub.clearViolations()");
+  expect(read(), "nothing registered").toEqual([false, false, false]);
+  addon.eval(DRIVE);
+  expect(read(), "test code still registers in a fight").toEqual(["1", "2", true]);
+  asAddon(addon, "UnregisterStateDriver(TestDriven, 'page') UnregisterAttributeDriver(TestDriven, 'x') UnregisterUnitWatch(TestDriven)");
+  expect(violations(addon)).toEqual([text]);
+  expect(read(), "nothing removed").toEqual(["1", "2", true]);
+  addon.world.combat(false);
+  asAddon(addon, "UnregisterStateDriver(TestDriven, 'page') UnregisterAttributeDriver(TestDriven, 'x') UnregisterUnitWatch(TestDriven)");
+  expect(addon.eval("return #__wfgStub.violations"), "out of a fight nothing is blocked").toBe(0);
+  expect(read()).toEqual([false, false, false]);
+});
+
+// A test's env that puts its own stand-in in place of a listed call (helpers.mjs UNITS_ENV, ACTIONS_ENV and the like)
+// gets the same two rules at login, wrapped once however often the rules run again.
+it("a stand-in a test's env puts in place of a listed call refuses the addon's secret and its drivers are blocked in a fight, from login", () => {
+  const addon = createAddon();
+  addon.eval(`UnitExists = function() return true end
+    RegisterStateDriver = function(frame, state, value) frame.__states = frame.__states or {} frame.__states[state] = value end
+    CreateFrame("Frame", "TestDriven", UIParent) __s = __wfgWorld.secret("target")`);
+  addon.login();
+  const again = addon.eval("local a, b = UnitExists, RegisterStateDriver __wfgWorld.refuseSecretArgs() __wfgWorld.blockDriversInFight() return a == UnitExists and b == RegisterStateDriver");
+  expect(again, "a second run of the rules keeps the wrapped calls").toBe(true);
+  const usage = "Modules/TEST-ONLY.lua:1: bad argument #1 to '?' (Usage: UnitExists(). Secret values are only allowed during untainted execution for this argument.)";
+  expect(addon.eval(`return { pcall(assert(loadstring("return UnitExists(__s)", "@Modules/TEST-ONLY.lua"))) }`), "refused").toEqual([false, usage]);
+  addon.world.combat(true);
+  asAddon(addon, "RegisterStateDriver(TestDriven, 'page', '1')");
+  expect(violations(addon), "blocked once at the manager").toEqual(["blocked in combat: Modules/TEST-ONLY.lua:1 called SetAttribute on the protected frame SecureStateDriverManager"]);
+  expect(addon.eval("return TestDriven.__states == nil"), "the stand-in registered nothing").toBe(true);
+});
+
+// Every aura button a container makes carries DenyTaintedAccessWhenAurasAreSecret, the container none
+// (Interface/AddOns/Blizzard_AuraContainer/Blizzard_CustomAuraContainer.lua:298, Blizzard_AuraContainerShared.lua:108,
+// Blizzard_AuraContainerUtil.lua:403-419, both clients): the button refuses addon code whenever aura information is
+// secret, in a fight or out of one, with no test holding anything.
+it("an aura button refuses addon code whenever aura information is secret, out of a fight too; its container stays open", () => {
+  const addon = createAddon();
+  addon.login();
+  addon.eval(`TestBox = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    TestBox:AddAuraGroup("g", "HELPFUL", { maxFrameCount = 40, layout = {} })
+    TestBox:SetUnit("player") TestBox:SetEnabled(true) TestButton = TestBox.__groups[1].buttons[1]`);
+  // Whether an addon call raised, and what it returned or raised with.
+  const tryAddon = (lua) => addon.eval(`local ok, e = pcall(assert(loadstring(${JSON.stringify(lua)}, "@Modules/TEST-ONLY.lua"))) if ok then return { true, e } end return { false, tostring(e) }`);
+  expect(tryAddon("TestButton:SetAlpha(0.5) return TestButton:CanBeAccessedInContext()"), "plain: open").toEqual([true, true]);
+  addon.eval("__wfgWorld.aurasSecret = true");
+  expect(tryAddon("TestButton:SetAlpha(0.5)"), "secret, out of a fight: refused").toEqual([false, "Modules/TEST-ONLY.lua:1: Attempt to access forbidden object from code tainted by an AddOn"]);
+  expect(tryAddon("return TestButton:IsForbidden() or TestButton:CanBeAccessedInContext()"), "not forbidden, not reachable").toEqual([true, false]);
+  expect(tryAddon("TestBox:SetAlpha(0.5) return TestBox:CanBeAccessedInContext()"), "the container stays open").toEqual([true, true]);
+  expect(addon.eval("TestButton:SetAlpha(0.25) return TestButton:GetAlpha()"), "test code still reaches it").toBe(0.25);
+  addon.eval("__wfgWorld.aurasSecret = false");
+  expect(tryAddon("TestButton:SetAlpha(0.5) return TestButton:GetAlpha()"), "plain again: open").toEqual([true, 0.5]);
+});
+
+it("an aura button made before login is restricted from PLAYER_ENTERING_WORLD on", () => {
+  const addon = createAddon();
+  addon.eval(`TestBox = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    TestBox:AddAuraGroup("g", "HELPFUL", { maxFrameCount = 40, layout = {} }) TestButton = TestBox.__groups[1].buttons[1]
+    __wfgWorld.aurasSecret = true`);
+  // Whether addon code may reach the button now.
+  const reach = () => addon.eval(`return assert(loadstring("return TestButton:CanBeAccessedInContext()", "@Modules/TEST-ONLY.lua"))()`);
+  expect(reach(), "before login: not yet restricted").toBe(true);
+  addon.fire("ADDON_LOADED", "Vanguard");
+  addon.fire("PLAYER_LOGIN");
+  expect(reach(), "logging in alone does not restrict it").toBe(true);
+  addon.fire("PLAYER_ENTERING_WORLD", true, false);
+  expect(reach(), "entering the world does").toBe(false);
+  addon.eval(`TestBox:AddAuraGroup("h", "HARMFUL", { maxFrameCount = 40, layout = {} }) TestButton = TestBox.__groups[2].buttons[1]`);
+  expect(reach(), "a button made after login is restricted at once").toBe(false);
 });

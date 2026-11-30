@@ -597,6 +597,19 @@ local function wrap(f)
   f.vgWrapped = true
 end
 
+-- Binds the hover keys again on the frame that really has the mouse, as its enter snippet did: the apply's clear took
+-- them and no OnEnter comes while the mouse stays. Not IsMouseOver, a geometry test that is true under a covering
+-- window, where no OnLeave would ever clear the keys. Out of combat only, like every apply (SetOverrideBindingClick).
+local function rebindHovered(f)
+  local name = f:GetName()
+  if name and f:IsVisible() and f:IsMouseMotionFocus() == true then
+    for i = 1, f:GetAttribute("vg-count") or 0 do
+      local key = f:GetAttribute("vg-key" .. i)
+      if key then SetOverrideBindingClick(f, true, key, name, "vg" .. i) end
+    end
+  end
+end
+
 -- Whether this client compiles secure snippets (probed on first use, Core/Client.lua); without the probe, assume yes.
 function CC.SnippetsOn()
   local probe = ns.Client and ns.Client.ProbeSnippets
@@ -610,7 +623,8 @@ function CC.UsesGame()
 end
 
 -- Applies the current spec's bindings to one frame, or (using the game's click bindings) clears Vanguard's, leaving
--- the enter snippet nothing to bind; either way the keys bound while the pointer was over it go.
+-- the enter snippet nothing to bind; either way the keys bound while the pointer was over it go, and the frame
+-- the pointer is still on gets the new list's keys at once.
 function CC.ApplyFrame(f)
   clearAttrs(f)
   ClearOverrideBindings(f)
@@ -621,7 +635,7 @@ function CC.ApplyFrame(f)
     if prefix then setAction(f, prefix, n, b) else setAction(f, "*", "-vg" .. i, b) end
   end
   setHoverKeys(f, bindings)
-  if CC.SnippetsOn() then wrap(f) end
+  if CC.SnippetsOn() then wrap(f) rebindHovered(f) end
 end
 
 -- The key of the list the frames were last given, to tell whether a change of talent group needs another apply even

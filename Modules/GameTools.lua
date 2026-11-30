@@ -72,8 +72,8 @@ end
 -- the frame last took it }. GT.FitScaled fits the frame again when the spot's scale moves on.
 GT.scaledSpots = {}
 
--- Sets a game frame's scale to its spot's scale times `own` (the scale the game gives the frame itself), both
--- frames being UIParent children, so a scaled spot scales what sits on it. Set through the client's own method,
+-- Sets a game frame's scale to its spot's scale times `own` (the scale the game gives the frame itself), so a scaled
+-- spot scales what sits on it (a managed row's parent is the game's container, laid out at UIParent's scale). Set through the client's own method,
 -- kept aside as SetScaleBase on an Edit Mode system: Edit Mode's override moves the frame to keep its corner in place.
 function GT.ScaleWithSpot(frame, spot, own)
   local setScale = frame.SetScaleBase or frame.SetScale
@@ -91,8 +91,11 @@ ns.Theme.OnScale(GT.FitScaled)
 
 -- Puts a Cooldown Manager row centered on its spot, shrunk to the spot's width when it's wider (it grows with
 -- what it tracks and Edit Mode's icon size), at the spot's scale: the room is the spot's width in the row's units.
+-- A width the client hides (in a fight) keeps the scale the row has, as it can't tell whether the row fits. Only
+-- anchors and scale: it runs inside the game's managed layout in a fight, so it never shows, hides or reparents.
 function GT.FitRow(frame, spot)
-  GT.ScaleWithSpot(frame, spot, GT.FitScale(frame:GetWidth(), spot:GetWidth()))
+  local width = ns.PlainNumber(frame:GetWidth())
+  if width then GT.ScaleWithSpot(frame, spot, GT.FitScale(width, spot:GetWidth())) end
   GT.RepaintItems(frame)
   GT.FitCenter(frame, spot)
 end
@@ -129,7 +132,10 @@ function GT.FitRoomy()
 end
 ns.Theme.OnScale(GT.FitRoomy)
 
--- A movable spot (its SPOTS row or the alert's) for one of the game's frames, with the frame kept on it by `fit`.
+-- A movable spot (its SPOTS row or the alert's) for one of the game's frames, with the frame kept on it by `fit`,
+-- in a fight too: none of these frames is protected on either client (TalkingHeadUI.xml, CooldownViewer.xml,
+-- DamageMeter.xml, LossOfControlFrame.xml), and `fit` only sets its anchors and scale; one the client calls
+-- protected all the same waits for the fight to end (ns.PinLive).
 function GT.PlaceSpot(name, spot, fit)
   local f = _G[name]
   if type(f) ~= "table" or not f.SetPoint or not spot then return end
@@ -137,10 +143,10 @@ function GT.PlaceSpot(name, spot, fit)
   holder:SetSize(GT.SpotWidth(spot), spot[5])
   if spot.roomy then GT.roomyHolders[holder] = { spot = spot, frame = f } end
   ns.Mover(holder, spot[1], spot[2], spot[3])
-  ns.Pin(f, function(frame) fit(frame, holder) end)
+  ns.PinLive(f, function(frame) fit(frame, holder) end)
 end
 
--- Fits a cooldown row to its spot again each time the game lays it out (after combat, if in one).
+-- Fits a cooldown row to its spot again each time the game lays it out.
 local function refitOnLayout(viewer)
   if type(viewer) ~= "table" or type(viewer.RefreshLayout) ~= "function" or type(hooksecurefunc) ~= "function" then return end
   hooksecurefunc(viewer, "RefreshLayout", ns.Guard("hook RefreshLayout", ns.Repin))

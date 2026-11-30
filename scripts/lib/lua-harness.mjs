@@ -238,7 +238,7 @@ function traceback(L) {
   const msg = lua.lua_tojsstring(L, 1) ?? "<non-string error>";
   lauxlib.luaL_traceback(L, L, to_luastring(msg), 1);
   const [first, ...rest] = lua.lua_tojsstring(L, -1).split("\n");
-  const lines = [first, ...rest.filter((l) => !/\[C\]: in \?$|wow-stub\.lua|wow-world\.lua|wow-keybinds\.lua|wow-layout\.lua|wow-taint\.lua|wow-aspects\.lua|wow-inspect\.lua|wow-retail-[\w-]+\.lua/.test(l))];
+  const lines = [first, ...rest.filter((l) => !/\[C\]: in \?$|wow-stub\.lua|wow-world\.lua|wow-keybinds\.lua|wow-layout\.lua|wow-taint\.lua|wow-managed\.lua|wow-aspects\.lua|wow-inspect\.lua|wow-retail-[\w-]+\.lua/.test(l))];
   lua.lua_pushstring(L, to_luastring(lines.join("\n")));
   return 1;
 }
@@ -379,7 +379,7 @@ function loadStub(S, aspects) {
   runLib(S, "wow-stub.lua");
   loadText(S);
   runLib(S, "wow-layout.lua");
-  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua"]) runLib(S, file);
+  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua", "wow-managed.lua"]) runLib(S, file);
   if (aspects) runLib(S, "wow-aspects.lua");
   S.run("__wfgNs = {}; __wfgStub.firstAddonFrame = #__wfgStub.frames", "=ns");
 }
@@ -395,7 +395,8 @@ function worldClient(S) {
 }
 
 // Runs the client Lua before the addon's files load, with the font metrics on for the text-fit
-// audit, then a Retail world's own stubs, then gives the addon the client's type() for secrets;
+// audit, then a Retail world's own stubs, then gives the addon the client's type() for secrets and the refusal of a
+// secret argument (wow-taint.lua world.refuseSecretArgs);
 // returns the client the world is.
 function startClient(S, client, textFit) {
   if (textFit) S.run('__wfgStub.textMetrics = "font"', "=textFit");
@@ -403,6 +404,7 @@ function startClient(S, client, textFit) {
   const name = worldClient(S);
   if (name === "retail") for (const file of retailStubs()) runLib(S, file);
   S.run("__wfgWorld.secretTypes()", "=secretTypes");
+  S.run("__wfgWorld.refuseSecretArgs()", "=secretArgs");
   return name;
 }
 
@@ -447,6 +449,8 @@ function lifecycle(addon) {
     // ADDON_LOADED, PLAYER_LOGIN, PLAYER_ENTERING_WORLD, with the gold and item moves watched first (world.moves).
     login: () => {
       addon.eval("__wfgWorld.watchMoves()");
+      // The client's refusals again, over the stand-ins a test's env put in place of the calls they cover (wow-taint.lua).
+      addon.eval("__wfgWorld.refuseSecretArgs() __wfgWorld.blockDriversInFight()");
       addon.fire("ADDON_LOADED", ADDON);
       addon.fire("PLAYER_LOGIN");
       addon.fire("PLAYER_ENTERING_WORLD", true, false);

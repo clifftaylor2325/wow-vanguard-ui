@@ -1,6 +1,7 @@
 // alerts: Vanguard's real Lua in the TEST-ONLY headless client (scripts/lib/lua-harness.mjs).
 
 import { expect, it } from "vitest";
+import { FOREVER_CLIENT, RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { CLICK_LUA, RAID_ENV, TIDY_ENV, TOOLS_ENV, UNITS_ENV, chatHas, expectErrors, gridLines, isTok, loggedIn, px, setCombat } from "./helpers.mjs";
 
 // TEST-ONLY extra windows: friends, a book (its page text records the colors it's given), and
@@ -62,6 +63,32 @@ it("game alerts: loss of control and the talking head, styled and placed (or hid
   expect(partial.eval("return Vanguard_LossOfControlFrameSpot ~= nil and Vanguard_TalkingHeadFrameSpot ~= nil"), "frames without their usual parts are still placed").toBe(true);
   expect(loggedIn("").eval("return Vanguard_LossOfControlFrameSpot == nil"), "a client without them loads cleanly").toBe(true);
 });
+// H63-4-R1: the game plays a talking head from its TALKINGHEAD_REQUESTED event (PlayCurrent -> UpdateShownState ->
+// SetShown, Interface/AddOns/Blizzard_FrameXML/TalkingHeadUI.lua, both clients). The head is a BottomManagedFrameTemplate
+// frame (TalkingHeadUI.xml:3), so a Hide from addon code in a fight lays out the bottom container with the protected
+// extra action button in it (Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua ManagedFrameMixin:OnHide).
+const HEAD_IN_FIGHT_ENV = `
+  for _, name in ipairs({ "ExtraAbilityContainer", "TalkingHeadFrame" }) do
+    if not _G[name] then CreateFrame("Frame", name, UIParent):SetSize(120, 30) end _G[name]:Hide()
+  end
+  if not _G.ExtraActionButton1 then CreateFrame("Button", "ExtraActionButton1", ExtraAbilityContainer, "SecureActionButtonTemplate") end
+  TalkingHeadFrame:RegisterEvent("TALKINGHEAD_REQUESTED")
+  TalkingHeadFrame:SetScript("OnEvent", function(self, event) if event == "TALKINGHEAD_REQUESTED" then self:SetShown(true) end end)
+`;
+for (const [label, client] of [["Forever", FOREVER_CLIENT], ["Retail", RETAIL_CLIENT]]) {
+  it(`game alerts (${label}): with the talking head Hidden, one the game plays in a fight with an extra action button up stays unseen, no call blocked`, () => {
+    const addon = loggedIn(HEAD_IN_FIGHT_ENV, { client, savedVariables: "VanguardDB.profiles = { Default = { GameAlerts = { talkingHead = 'hide' } } }" });
+    addon.eval("ExtraAbilityContainer:Show()");
+    setCombat(addon, true);
+    addon.fire("TALKINGHEAD_REQUESTED");
+    addon.advance(1);
+    const duringFight = addon.eval("return { TalkingHeadFrame:IsShown(), TalkingHeadFrame:IsEventRegistered('TALKINGHEAD_REQUESTED') }");
+    expect(duringFight, "never shown in the fight: the head no longer hears its request (H63-9-1)").toEqual([false, false]);
+    setCombat(addon, false);
+    addon.advance(1);
+    expect(addon.eval("return TalkingHeadFrame:IsShown()"), "no head (the setup's error guard fails a blocked call)").toBe(false);
+  });
+}
 it("game alerts: scaling the talking head or loss of control spot scales the game's frame", () => {
   const addon = loggedIn(ALERTS_ENV);
   addon.eval("ns.SetMoverScale('talkinghead', 2) ns.SetMoverScale('lossofcontrol', 1.5)");
@@ -220,8 +247,9 @@ it("game alerts: a rare nearby is announced with a sound and a chat line, out of
   expect(rares().length, "a rare elite after the fight").toBe(2);
 });
 // What the game's boss holder and its first and last boss button look like: shown, parked, listening, hooked.
+// (The holder is shown at login, so the game keeps it in its right container: wow-managed.lua, BossTargetFrameContainer.)
 const bossHolder = (addon) => addon.eval(`local c, b1, b5 = BossTargetFrameContainer, Boss1TargetFrame, Boss5TargetFrame
-  return { c:IsShown(), c:GetParent() == UIParent, c:IsEventRegistered("PLAYER_ENTERING_WORLD"), __wfgStub.ownField(c, "Show") == nil and __wfgStub.ownField(c, "SetShown") == nil,
+  return { c:IsShown(), c:GetParent() == RightManagedFrameContainer, c:IsEventRegistered("PLAYER_ENTERING_WORLD"), __wfgStub.ownField(c, "Show") == nil and __wfgStub.ownField(c, "SetShown") == nil,
     b1:IsEventRegistered("INSTANCE_ENCOUNTER_ENGAGE_UNIT"), b5:IsEventRegistered("INSTANCE_ENCOUNTER_ENGAGE_UNIT"), b1:GetParent() == c, b5:GetParent() == c }`);
 it("boss frames: five in a column at the top left, the game's put away", () => {
   const addon = loggedIn(UNITS_ENV + BOSS_ENV);
@@ -302,6 +330,79 @@ it("the game's tools: an Edit Mode system is fitted through the client's own Set
   addon.eval("__ran = {} ns.GetModule('GameTools').FitFill(TESTONLY_EditModeSystem, Vanguard_TESTONLY_EditModeSystemSpot)");
   expect(addon.eval("return __ran"), "filling a spot goes the same way").toEqual(["ClearAllPointsOverride", "SetPointBase TOPLEFT", "SetPointBase BOTTOMRIGHT"]);
 });
+// A Cooldown Manager row's scale (fitted at half size first) after the game lays it out 300 wide in a fight, and once
+// the fight ends (236 wide spot).
+const fightFit = (addon) => {
+  addon.eval("EssentialCooldownViewer:SetSize(472, 40) EssentialCooldownViewer:RefreshLayout()");
+  setCombat(addon, true);
+  const during = addon.eval("EssentialCooldownViewer:SetSize(300, 40) EssentialCooldownViewer:RefreshLayout() return EssentialCooldownViewer:GetScale()");
+  setCombat(addon, false);
+  return [during, addon.eval("return EssentialCooldownViewer:GetScale()")];
+};
+// H63-1-31: the rows are not protected on either client (Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.xml
+// CooldownViewerTemplate: EditModeCooldownViewerSystemTemplate, GridLayoutFrame, no SecureFrameTemplate), so they are
+// fitted at once in a fight; one the client calls protected (itself, through a frame inside it, or with a hidden answer:
+// IsProtected is secret for ObjectSecurity, SimpleScriptRegionAPIDocumentation.lua) waits, with no blocked call.
+it("H63-1-31 the game's tools: a row the client protects in a fight waits for the fight to end, without a blocked call", () => {
+  const screen = "__wfgStub.setScreen(1365, 768) ";
+  const itself = loggedIn(TOOLS_ENV + screen + "__wfgStub.protect(EssentialCooldownViewer)");
+  expect(fightFit(itself), "protected itself: the old size in the fight, fitted after it").toEqual([0.5, 236 / 300]);
+  const inside = loggedIn(TOOLS_ENV + screen + "__wfgStub.protect(CreateFrame('Button', nil, EssentialCooldownViewer))");
+  expect(fightFit(inside), "protected through a button inside it: the same").toEqual([0.5, 236 / 300]);
+  const hidden = loggedIn(TOOLS_ENV + screen + "EssentialCooldownViewer.IsProtected = function() return __wfgWorld.secret(false) end");
+  expect(fightFit(hidden), "a hidden answer waits too").toEqual([0.5, 236 / 300]);
+});
+// H63-2-31: the game's bottom container lays its shown children out again in a fight, one after another
+// (Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua UpdateFrame -> Layout;
+// Blizzard_SharedXML/LayoutFrame.lua VerticalLayoutMixin:LayoutChildren: child:ClearAllPoints, child:SetPoint, no
+// InCombatLockdown check; the same on both clients). TEST-ONLY: the container, a layout pass over the three rows, and a
+// count of each row's SetPoint calls and of any Show, Hide or SetParent made on a row.
+const MANAGED_ENV = `
+  __container = CreateFrame("Frame", "BottomManagedFrameContainer", UIParent)
+  __rows, __setPoints, __shownParented = { EssentialCooldownViewer, UtilityCooldownViewer, BuffIconCooldownViewer }, {}, 0
+  for _, row in ipairs(__rows) do
+    local set = row.SetPoint
+    row.SetPoint = function(self, ...) __setPoints[self] = (__setPoints[self] or 0) + 1 return set(self, ...) end
+    for _, name in ipairs({ "Show", "Hide", "SetParent" }) do
+      local call = row[name]
+      row[name] = function(self, ...) __shownParented = __shownParented + 1 return call(self, ...) end
+    end
+  end
+  function __layoutRows()
+    local previous = __container
+    for _, row in ipairs(__rows) do row:ClearAllPoints() row:SetPoint("BOTTOM", previous, "TOP", 0, 4) previous = row end
+  end
+`;
+// Each row's anchor (on its own spot or not) and SetPoint calls after a layout pass in a fight, and the Show, Hide and
+// SetParent calls made on the rows.
+const managedPass = (addon) => {
+  setCombat(addon, true);
+  addon.eval("__setPoints, __shownParented = {}, 0 __layoutRows()");
+  const out = addon.eval(`local out = {}
+    for i, row in ipairs(__rows) do out[i] = { row.__points.CENTER ~= nil and row.__points.CENTER.rel == _G["Vanguard_" .. row:GetName() .. "Spot"], __setPoints[row] } end
+    return { out, __shownParented }`);
+  setCombat(addon, false);
+  return out;
+};
+it("H63-2-31 the game's tools: the game's container laying the rows out in a fight puts each back on its spot once, with no show, hide or reparent", () => {
+  const onSpot = [[[true, 2], [true, 2], [true, 2]], 0];
+  expect(managedPass(loggedIn(TOOLS_ENV + MANAGED_ENV)), "each row: the game's SetPoint, then the pin's one, which is not seen as the game's").toEqual(onSpot);
+  expect(managedPass(loggedIn(TOOLS_ENV + MANAGED_ENV, { client: RETAIL_CLIENT })), "the same on Retail").toEqual(onSpot);
+});
+// H63-2-31: in a fight the client can hide a row's size (secret geometry), which says nothing about whether it fits.
+it("H63-2-31 the game's tools: a row whose width the client hides in a fight keeps the scale it has, still on its spot", () => {
+  for (const client of ["", RETAIL_CLIENT]) {
+    const addon = loggedIn(TOOLS_ENV + "__wfgStub.setScreen(1365, 768)", { client });
+    addon.eval("EssentialCooldownViewer:SetSize(472, 40) EssentialCooldownViewer:RefreshLayout()");
+    setCombat(addon, true);
+    addon.world.secretGeometry("strict");
+    addon.eval("EssentialCooldownViewer:SetSize(100, 40) EssentialCooldownViewer:RefreshLayout() EssentialCooldownViewer:ClearAllPoints() EssentialCooldownViewer:SetPoint('BOTTOM', UIParent, 'BOTTOM', 0, 0)");
+    expect(addon.eval("return { EssentialCooldownViewer:GetScale(), EssentialCooldownViewer.__points.CENTER ~= nil and EssentialCooldownViewer.__points.CENTER.rel == Vanguard_EssentialCooldownViewerSpot }"), `half size kept, on its spot (${client ? "Retail" : "Forever"})`).toEqual([0.5, true]);
+    addon.world.secretGeometry(null);
+    setCombat(addon, false);
+    expect(addon.eval("return EssentialCooldownViewer:GetScale()"), "fitted again when the fight ends: at 100 wide it fits at full size (code review)").toBe(1);
+  }
+});
 it("the game's tools: a Cooldown Manager row wider than its spot shrinks to fit it, again whenever the game lays it out", () => {
   // On a canvas 768 tall the essential row sits in the 236-wide gap between your frames (a taller one gives it 560).
   const addon = loggedIn(TOOLS_ENV + "__wfgStub.setScreen(1365, 768)");
@@ -312,9 +413,8 @@ it("the game's tools: a Cooldown Manager row wider than its spot shrinks to fit 
   expect(scaleAt(900), "never under half size, so its icons stay readable").toBe(0.5);
   expect(addon.eval("return EssentialCooldownViewer.__points.CENTER.rel == Vanguard_EssentialCooldownViewerSpot"), "still centered on its spot").toBe(true);
   setCombat(addon, true);
-  expect(scaleAt(300), "laid out again in a fight: nothing changes until it ends").toBe(0.5);
+  expect(scaleAt(300), "laid out again in a fight: it fits at once, as the row is not protected").toBeCloseTo(236 / 300);
   setCombat(addon, false);
-  expect(addon.eval("return EssentialCooldownViewer:GetScale()"), "then it fits again").toBeCloseTo(236 / 300);
   addon.eval("EditModeManagerFrame:Show()");
   expect(scaleAt(200), "while Edit Mode is open, Vanguard stands aside").toBeCloseTo(236 / 300);
   addon.eval("EditModeManagerFrame:Hide()");
@@ -589,13 +689,29 @@ const TOAST_ENV = `
   }
 `;
 it("H34-15-1 game alerts: a talking head still in the game's container (a fight) keeps the toasts above it until its pin runs", () => {
-  const addon = loggedIn(ALERTS_ENV + TOAST_ENV);
+  // A head the client calls protected (a stand-in: the game's own is not, see the H63-1-31 test) keeps its move for after the fight.
+  const addon = loggedIn(ALERTS_ENV + TOAST_ENV + "__wfgStub.protect(TalkingHeadFrame)");
   setCombat(addon, true);
   addon.eval("__cont = CreateFrame('Frame', 'TestBottomManagedContainer', UIParent) TalkingHeadFrame:ClearAllPoints() TalkingHeadFrame:SetPoint('TOP', __cont, 'TOP', 0, 0) TalkingHeadFrame:Show()");
   addon.eval("__toast:ClearAllPoints() __toast:SetPoint('BOTTOM', TalkingHeadFrame, 'TOP', 0, 10) AlertFrame:UpdateAnchors()");
   expect(addon.eval("return __toast.__points.BOTTOM.rel == TalkingHeadFrame"), "in the fight the toast stays on the head").toBe(true);
   setCombat(addon, false);
   expect(addon.eval("return __toast.__points.BOTTOM.rel == TestToastBase"), "once the head is moved the toast is laid out from the base").toBe(true);
+});
+
+// H63-1-31: the game's managed layout puts the talking head back in its own container on every show, in a fight too
+// (Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua ManagedFrameMixin:OnShow -> AddManagedFrame
+// -> Layout, no InCombatLockdown check), and the head is not protected on either client (Interface/AddOns/Blizzard_FrameXML/
+// TalkingHeadUI.xml: BottomManagedFrameTemplate, EditModeTalkingHeadFrameSystemTemplate, no SecureFrameTemplate).
+it("H63-1-31 game alerts: a talking head the game moves in a fight goes back to its spot at once, the toasts off it", () => {
+  const addon = loggedIn(ALERTS_ENV + TOAST_ENV);
+  setCombat(addon, true);
+  addon.eval("__cont = CreateFrame('Frame', 'TestBottomManagedContainer', UIParent) TalkingHeadFrame:ClearAllPoints() TalkingHeadFrame:SetPoint('TOP', __cont, 'TOP', 0, 0) TalkingHeadFrame:Show()");
+  expect(addon.eval("return { TalkingHeadFrame.__points.CENTER.rel == Vanguard_TalkingHeadFrameSpot, ns.QueuedCount() }"), "on its spot in the fight, and one fit queued for its end (what a fight hides is plain again then)").toEqual([true, 1]);
+  addon.eval("__toast:ClearAllPoints() __toast:SetPoint('BOTTOM', TalkingHeadFrame, 'TOP', 0, 10) AlertFrame:UpdateAnchors()");
+  expect(addon.eval("return __toast.__points.BOTTOM.rel == TestToastBase"), "the toasts are laid out from the base").toBe(true);
+  setCombat(addon, false);
+  expect(addon.eval("return { TalkingHeadFrame.__points.CENTER.rel == Vanguard_TalkingHeadFrameSpot, ns.QueuedCount() }"), "still on its spot after the fight, the queue empty").toEqual([true, 0]);
 });
 
 it("H30-18-1 game alerts: toasts stack from the base anchor, not the moved talking head, and not while pins are paused", () => {

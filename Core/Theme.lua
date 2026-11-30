@@ -1946,9 +1946,13 @@ end
 -- A themed button's press overlay, or nil for a button T.Button never painted.
 function T.PressOverlay(button) return pressOf[button] and pressOf[button].overlay end
 
--- Whether a widget is enabled. A widget without IsEnabled (a plain frame) counts as enabled.
+-- Whether a widget is enabled. A widget without IsEnabled (a plain frame) counts as enabled, and so does one whose
+-- answer the client hides: IsEnabled is secret for the ButtonState aspect (SimpleButtonAPIDocumentation.lua, both
+-- clients), and a secret is never tested.
 local function isEnabled(widget)
-  return type(widget.IsEnabled) ~= "function" or widget:IsEnabled()
+  if type(widget.IsEnabled) ~= "function" then return true end
+  local enabled = widget:IsEnabled()
+  return ns.IsSecret(enabled) or enabled
 end
 
 -- Shows or hides a button's press look; only an enabled button shows it. A shade marked `keepsLabel` (a check
@@ -2069,8 +2073,8 @@ end
 -- A button's press and disabled looks (#257): the hidden overlay (T.FillParts, so it follows rounded
 -- corners), and hooks on the mouse and on its state (pcall: a widget without OnEnable/OnDisable can't
 -- have them hooked). A game button of kind "secondary" (Accept, Open All, Train) also gets the theme's label
--- copies (T.ButtonLabel), set out of combat; a primary's label is its own, and Vanguard's own have no font objects, so
--- nothing waits on a fight for them.
+-- copies (T.ButtonLabel), in a fight too (its font object setters are no protected calls); a primary's label is its
+-- own, and Vanguard's own have no font objects.
 local function stateParts(button, kind)
   local fill = T.FillParts(button, "BACKGROUND", 3, T.PRESS.token, T.PRESS.alpha)
   T.ShowFill(fill, false)
@@ -2079,7 +2083,7 @@ local function stateParts(button, kind)
   button:HookScript("OnMouseUp", ns.Guard("button press", function(b) T.PressButton(b, false) end))
   pcall(button.HookScript, button, "OnDisable", ns.Guard("button state", function(b) T.DisabledLook(b, true) end))
   pcall(button.HookScript, button, "OnEnable", ns.Guard("button state", function(b) T.DisabledLook(b, false) end))
-  if kind ~= "primary" and T.WantsLabelFonts(button) then ns.OutOfCombat(function() T.ButtonLabel(button) end) end
+  if kind ~= "primary" and T.WantsLabelFonts(button) then T.ButtonLabel(button) end
 end
 
 -- The panel options of each button kind: the secondary is an inset panel with a bevel; the primary
@@ -3658,14 +3662,28 @@ do
     for _, region in ipairs({ frame:GetRegions() }) do forgetOne(region) end
   end
 
+  -- Frames T.Forget met while the client held them back from addon code, to be forgotten once it lets go.
+  T.forgetLater = setmetatable({}, { __mode = "k" })
+
   -- Drops a frame, its regions and every child below it from the theme's registries, so a page thrown away stays out of
-  -- T.Refresh's walks (the game never frees a frame, and a hidden one would be repainted on every theme change).
+  -- T.Refresh's walks (the game never frees a frame, and a hidden one would be repainted on every theme change). A frame
+  -- the client holds back (T.Held) is kept for T.ForgetHeld; one it closed for good (T.Closed) is dropped, not walked.
   ---@param frame Frame
   function T.Forget(frame)
+    if T.Held(frame) then T.forgetLater[frame], T.heldBack = true, true return end
     forgetOne(frame)
+    if T.Closed(frame) then return end
     forgetRegions(frame)
     if type(frame.GetChildren) ~= "function" then return end
     for _, child in ipairs({ frame:GetChildren() }) do T.Forget(child) end
+  end
+
+  -- Forgets the frames T.Forget found held, now the client lets go. The set is swapped for a fresh one first, so a
+  -- frame still held is noted again by its own T.Forget.
+  function T.ForgetHeld()
+    local waiting = T.forgetLater
+    T.forgetLater = setmetatable({}, { __mode = "k" })
+    for frame in pairs(waiting) do ns.Try("forget held", T.Forget, frame) end
   end
 end
 
@@ -4330,6 +4348,7 @@ end
 function T.CatchUpHeld()
   if not T.heldBack or ns.AurasSecret() then return end
   T.heldBack = nil
+  T.ForgetHeld()
   T.Refresh()
 end
 
