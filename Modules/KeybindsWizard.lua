@@ -707,13 +707,25 @@ local function stale()
   return relist()
 end
 
+-- The entries as text (each one's id and spell), to tell whether the list on screen was made from the spells known now.
+local function entriesText(entries)
+  local out = {}
+  for i, entry in ipairs(entries) do out[i] = entryId(entry) .. "=" .. tostring(entry.spell or "") end
+  return table.concat(out, ",")
+end
+
+-- Whether a spell, rank or stance was learned (or lost) since the list was made: the resolver now gives other entries.
+local function outdated()
+  return entriesText(KL.Resolve(state.preset)) ~= entriesText(state.entries)
+end
+
 -- Applies the kept changes in the scope picked, as the list shows them (KA.Apply changes nothing when its plan is
 -- not the list's); on success the window closes, placing new spells is told of the preset and its tick box, and the
 -- listeners hear of it. With every change unticked it says so and stays; with nothing to change it closes and keeps
 -- the tick box.
 local function apply()
   if WZ.Blocked() then return WZ.Show(1) end
-  if KA.SharesKeys() ~= state.shared then return stale() end
+  if KA.SharesKeys() ~= state.shared or outdated() then return stale() end
   local set = state.shared and state.scope == "char" and Enum.BindingSet.Character or nil
   local entries, changes, declined, keys = kept()
   if changes == 0 and #declined > 0 then return ns.Chat(L["Nothing is ticked, so no key changes."]) end

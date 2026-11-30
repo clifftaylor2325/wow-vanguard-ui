@@ -271,3 +271,34 @@ describe("H63-7-2: the learner's question and an open key setup", () => {
   it("the question up first, key setup then opened to Ready: its Set up keys keeps the step and the unticks", questionThenOpenSetup);
   it("the question's Yes with no window open still opens key setup", questionYesOpens);
 });
+
+const TICK_PLACE_NEW = "local box = Vanguard_KeysWizard.steps.ready.placeNew if not box.get() then box.__scripts.OnClick(box) end";
+
+// H63-7-1: a spell learned while Ready is open. The first Apply changes nothing and says so; the list then holds it.
+function learnedWhileReady() {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  addon.eval(`__click("Show me") __click("Next") ${TICK_PLACE_NEW}`);
+  learnSpell(addon, 20230, "Retaliation");
+  expect(pressApply(addon, "learned"), "Apply relists").toBe("relisted");
+  expect(chatHas(addon, /bars or keys changed/)).toBe(true);
+  expect(ready(addon), "the new spell is listed ticked").toContain("[x] X: Retaliation added to your bar");
+  expect(pressApply(addon, "again")).toBe("applied");
+  expect(addon.eval('return { GetBindingAction("X"), (select(2, GetActionInfo(64))) }')).toEqual(["MULTIACTIONBAR1BUTTON4", 20230]);
+}
+
+// H63-7-1: a new rank learned while Ready is open (the box unticked): Apply puts the top rank, never the old one.
+function rankWhileReady() {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  learnSpell(addon, 284, "Heroic Strike", ", rank = 2");
+  expect(applyThrough(addon, "rank")).toBe("applied");
+  const held = addon.eval("local out = {} for s = 1, 120 do local _, id = GetActionInfo(s) if id == 78 then out[#out + 1] = s end end return #out");
+  expect(held, "no button holds rank 1 with rank 2 known").toBe(0);
+}
+
+describe("H63-7-1: a spell trained while Ready is open (decide: Apply notices the list is out of date)", () => {
+  it("a spell learned: Apply relists with it ticked, the next Apply binds it", learnedWhileReady);
+  it("a rank learned: Apply relists and puts the top rank", rankWhileReady);
+});
