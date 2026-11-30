@@ -462,6 +462,13 @@ const BUILT = `local RF, RA = ns.GetModule("RaidFrames"), ns.GetModule("RaidAura
   for i = 1, RA.TilesAhead() do if not RF.buttons[i].debuffRow then return false end end
   return true`;
 
+// Lets a client finish building its aura rows ahead (one tile a frame, at most 60 frames). A new grid scale makes
+// every tile's rows again (H63-5-1): a client part-way through that is not yet where it ends, and the tile it has
+// reached depends on how many tiles a fight made wait.
+function buildAhead(addon) {
+  for (let frame = 0; frame < 60 && !addon.eval(BUILT); frame++) addon.advance(0.25);
+}
+
 // A client logged in out of a fight with the lot's modules on, its tiles made, and the group of `start` (Lua) on
 // them; the aura rows built ahead (one tile a frame) before the night starts.
 function client(start, clientLua = "") {
@@ -469,7 +476,7 @@ function client(start, clientLua = "") {
   addon.eval(WORLD);
   addon.login();
   addon.eval(`__rnSpawn() ${start}`);
-  for (let frame = 0; frame < 60 && !addon.eval(BUILT); frame++) addon.advance(0.25);
+  buildAhead(addon);
   addon.advance(0.5);
   return addon;
 }
@@ -481,6 +488,7 @@ function fight(addon, lua = "") {
   addon.advance(0.25);
   addon.world.combat(false);
   addon.advance(1);
+  buildAhead(addon);
 }
 
 // The view of a client's lot frames (SNAP, one line per widget) as { label: reading }.
