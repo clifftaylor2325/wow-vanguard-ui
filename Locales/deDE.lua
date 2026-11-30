@@ -2864,6 +2864,7 @@ L["the group's /roll results this session, newest first; clear forgets them"] = 
 L["the item isn't in your bags"] = "der Gegenstand ist nicht in deinen Taschen"
 L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] = "Unterbrechungen, Bannungen, erlittener Schaden und Tode des letzten Kampfes aus dem Schadensmesser des Spiels, in deinem Chat oder an diesen Kanal gesendet"
 L["the minimap"] = "die Minikarte"
+L["the price or length on the card changed"] = "der Preis oder die Dauer auf der Karte hat sich geändert"
 L["the raid frames filled with sample players, to check them without a group (not saved)"] = "die Schlachtzugsfenster mit Beispielspielern gefüllt, um sie ohne Gruppe zu prüfen (nicht gespeichert)"
 L["the recent chat of the shown tab as plain text, ready to copy"] = "der letzte Chat des gezeigten Reiters als reiner Text, bereit zum Kopieren"
 L["the settings in it can't be read"] = "die Einstellungen darin lassen sich nicht lesen"

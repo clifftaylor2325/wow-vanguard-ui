@@ -2864,6 +2864,7 @@ L["the group's /roll results this session, newest first; clear forgets them"] = 
 L["the item isn't in your bags"] = "아이템이 가방에 없습니다"
 L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] = "게임 피해 미터기 기준 마지막 전투의 차단, 해제, 받은 피해, 죽음을 내 대화창이나 지정한 채널로"
 L["the minimap"] = "미니맵"
+L["the price or length on the card changed"] = "카드의 가격 또는 기간이 바뀌었습니다"
 L["the raid frames filled with sample players, to check them without a group (not saved)"] = "파티 없이 확인할 수 있게 예시 플레이어로 채운 공격대 창 (저장 안 됨)"
 L["the recent chat of the shown tab as plain text, ready to copy"] = "표시된 탭의 최근 대화를 일반 텍스트로, 바로 복사 가능"
 L["the settings in it can't be read"] = "안에 있는 설정을 읽을 수 없습니다"

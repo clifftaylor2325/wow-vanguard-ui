@@ -340,6 +340,7 @@ end
 local function onDisplayMode(_, mode)
   AH.lastMode, AH.mode = AH.mode, mode
   for _, f in ipairs(AH.pages) do f:SetShown(mode == f.vgMode) end
+  AH.PaintSell() -- the game's own Sell tab may have changed the length meanwhile
 end
 
 -- The window named its title for the tab picked: a page's name while one of ours is.

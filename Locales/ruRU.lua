@@ -2864,6 +2864,7 @@ L["the group's /roll results this session, newest first; clear forgets them"] = 
 L["the item isn't in your bags"] = "предмета нет в сумках"
 L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] = "прерывания, рассеивания, полученный урон и смерти последнего боя по измерителю урона игры, в ваш чат или в указанный канал"
 L["the minimap"] = "мини-карта"
+L["the price or length on the card changed"] = "цена или срок на карточке изменились"
 L["the raid frames filled with sample players, to check them without a group (not saved)"] = "рамки рейда, заполненные образцами игроков, чтобы проверить их без группы (не сохраняется)"
 L["the recent chat of the shown tab as plain text, ready to copy"] = "недавний чат показанной вкладки обычным текстом, готовым для копирования"
 L["the settings in it can't be read"] = "настройки в ней не читаются"

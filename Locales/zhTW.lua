@@ -2864,6 +2864,7 @@ L["the group's /roll results this session, newest first; clear forgets them"] = 
 L["the item isn't in your bags"] = "該物品不在你的背包中"
 L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] = "來自遊戲傷害統計的上一場戰鬥的中斷、驅散、承受傷害和死亡，顯示在你的聊天中或傳送到該頻道"
 L["the minimap"] = "小地圖"
+L["the price or length on the card changed"] = "卡片上的價格或時長已改變"
 L["the raid frames filled with sample players, to check them without a group (not saved)"] = "用範例玩家填滿團隊框架，無需隊伍即可檢查（不儲存）"
 L["the recent chat of the shown tab as plain text, ready to copy"] = "目前分頁的最近聊天，以純文字顯示，可直接複製"
 L["the settings in it can't be read"] = "無法讀取其中的設定"
