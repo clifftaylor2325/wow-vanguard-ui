@@ -333,10 +333,12 @@ end
 
 -- The one question -----------------------------------------------------------------------------------
 
--- The question's Yes: an open key setup keeps its step and only gets its Place new spells box ticked; else it opens.
+-- The question's Yes: an open key setup keeps its step and only gets its Place new spells box ticked; else it opens
+-- (staged in keysOffer first, so a fight or a reload before it opens still gets the window at the next login).
 local function answeredYes(KW)
   state().yes = true
   if KW.Showing() then return KW.TickPlaceNew() end
+  VanguardCharDB.keysOffer = true
   KW.Open()
 end
 

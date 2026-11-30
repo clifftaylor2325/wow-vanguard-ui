@@ -354,3 +354,18 @@ describe("H63-7-R1: an unticked key stays unticked when the list is made again",
   it("a page whose row became a change later (a macro removed)", keyOneStaysUnticked);
   it("a stance page learned while Ready is open", keyOneStaysUntickedForNewStance);
 });
+
+// H63-7-R2: the question's Yes in a fight is staged in the saved file, and the window opens when the fight ends.
+function yesInFightIsStaged() {
+  const addon = warrior();
+  learnSpell(addon, 20230, "Retaliation");
+  addon.eval(`__wfgWorld.combat(true) ${answerQuestion}`);
+  expect(addon.eval("return VanguardCharDB.keysOffer"), "staged for the next login").toBe(true);
+  addon.eval("__wfgWorld.combat(false)");
+  addon.advance(1);
+  expect([win(addon).shown, addon.eval("return VanguardCharDB.keysOffer")], "opened, nothing left staged").toEqual([true, false]);
+}
+
+describe("H63-7-R2: Set up keys answered in a fight", () => {
+  it("is staged in keysOffer until the window opens", yesInFightIsStaged);
+});
