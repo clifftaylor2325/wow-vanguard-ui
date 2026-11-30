@@ -519,11 +519,12 @@ end
 
 -- The one path for a move that can't be undone (gold spent, items sold, mail returned, an auction cancelled):
 -- refused in a fight, asked as a "danger" question (Enter alone never answers it), and on Yes the target is read
--- again before anything moves. move: { question, yes, act, still (optional), gone (optional) }.
+-- again before anything moves. move: { question, yes, act, still (optional), gone (optional), no (optional:
+-- the handler ns.CancelAsk finds the question by, to put it away when what it asks about ends) }.
 ---@param move table
 function ns.Irreversible(move)
   if ns.InCombat() then return ns.Chat(L["Not in a fight: try again after it."]) end
-  ns.Ask(move.question, move.yes, function() moveConfirmed(move) end, nil, "danger")
+  ns.Ask(move.question, move.yes, function() moveConfirmed(move) end, move.no, "danger")
 end
 
 -- Whether the question dialog shows a question now (another ns.Ask would replace it).

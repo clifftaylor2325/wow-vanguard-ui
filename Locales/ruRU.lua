@@ -1363,6 +1363,7 @@ L["Note a bug adds your own words and a screenshot; /vg bug also notes what the 
 L["Nothing bought: still buying the last order; try again when it is done."] = "Ничего не куплено: еще идет прошлая покупка; попробуйте, когда она закончится."
 L["Nothing bought: the merchant closed or changed what it sells."] = "Ничего не куплено: торговец закрылся или изменил товары."
 L["Nothing bound yet."] = "Пока ничего не назначено."
+L["Nothing cancelled: the auction house closed or the auction changed."] = "Ничего не отменено: аукционный дом закрылся или аукцион изменился."
 L["Nothing caught this session."] = "За этот сеанс ничего не поймано."
 L["Nothing changed: the list this asked about is no longer the one shown. Ask again."] = "Ничего не изменилось: список, о котором шёл вопрос, больше не показан. Спросите снова."
 L["Nothing chosen yet. Drag an item or spell here, or type its name."] = "Пока ничего не выбрано. Перетащите сюда предмет или заклинание или введите название."

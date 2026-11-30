@@ -1363,6 +1363,7 @@ L["Note a bug adds your own words and a screenshot; /vg bug also notes what the 
 L["Nothing bought: still buying the last order; try again when it is done."] = "No se compró nada: aún se está comprando el último pedido; inténtalo de nuevo cuando termine."
 L["Nothing bought: the merchant closed or changed what it sells."] = "No se compró nada: el mercader se cerró o cambió lo que vende."
 L["Nothing bound yet."] = "Aún no hay nada asignado."
+L["Nothing cancelled: the auction house closed or the auction changed."] = "No se canceló nada: la casa de subastas se cerró o la subasta cambió."
 L["Nothing caught this session."] = "No se filtró nada en esta sesión."
 L["Nothing changed: the list this asked about is no longer the one shown. Ask again."] = "No cambió nada: la lista por la que se preguntó ya no es la que se muestra. Pregunta de nuevo."
 L["Nothing chosen yet. Drag an item or spell here, or type its name."] = "Aún no se ha elegido nada. Arrastra aquí un objeto o hechizo, o escribe su nombre."

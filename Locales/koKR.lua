@@ -1363,6 +1363,7 @@ L["Note a bug adds your own words and a screenshot; /vg bug also notes what the 
 L["Nothing bought: still buying the last order; try again when it is done."] = "구매 안 함: 지난 주문을 아직 구매 중입니다. 끝나면 다시 시도하세요."
 L["Nothing bought: the merchant closed or changed what it sells."] = "구매 안 함: 상인이 닫혔거나 판매 목록이 바뀌었습니다."
 L["Nothing bound yet."] = "아직 지정된 것이 없습니다."
+L["Nothing cancelled: the auction house closed or the auction changed."] = "취소된 것이 없습니다: 경매장이 닫혔거나 경매가 바뀌었습니다."
 L["Nothing caught this session."] = "이번 세션에 걸러낸 것이 없습니다."
 L["Nothing changed: the list this asked about is no longer the one shown. Ask again."] = "변경된 것이 없습니다. 질문한 목록이 더 이상 표시된 목록이 아닙니다. 다시 요청하세요."
 L["Nothing chosen yet. Drag an item or spell here, or type its name."] = "아직 고른 것이 없습니다. 아이템이나 주문을 여기로 끌거나 이름을 입력하세요."

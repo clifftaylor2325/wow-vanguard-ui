@@ -212,9 +212,15 @@ function AH.NextUndercut()
   end
 end
 
--- Cancels auction id when the game still allows it; true when the cancel was sent.
+-- Says that a cancel went nowhere: the house closed, the auction can no longer be cancelled, or its cost changed.
+local function nothingCancelled()
+  ns.Chat(L["Nothing cancelled: the auction house closed or the auction changed."])
+end
+
+-- Cancels auction id when the house is open and the game still allows it; true when the cancel was sent,
+-- else chat says nothing was.
 local function sendCancel(id)
-  if not C_AuctionHouse.CanCancelAuction(id) then return false end
+  if not (AH.open and C_AuctionHouse.CanCancelAuction(id)) then return nothingCancelled() end
   C_AuctionHouse.CancelAuction(id)
   return true
 end
@@ -241,13 +247,29 @@ local function cancelQuestion(cost, name)
   return ns.Format(text or L["Cancel this auction? It costs {money}."], named)
 end
 
+-- The question's No handler: it only marks the question as this addon's, for AH.CloseCancelQuestion to find.
+local function cancelDeclined() end
+
+-- The auction house closed: its "Cancel auction?" question goes, as the game closes its own popup.
+function AH.CloseCancelQuestion()
+  ns.CancelAsk(cancelDeclined)
+end
+
+-- Whether a cancel is still what the question said: the house open, the auction cancellable, the same cost.
+local function stillAsked(id, cost)
+  return AH.open and C_AuctionHouse.CanCancelAuction(id) and ns.PlainNumber(C_AuctionHouse.GetCancelCost(id)) == cost
+end
+
 -- Cancels auction id from a click, then runs onSent. A cancel that costs anything, or whose cost the game
 -- hides, asks first (the game's own CANCEL_AUCTION always does); the Yes click is the click the cancel needs.
 local function cancelOrAsk(id, onSent)
   local cost = ns.PlainNumber(C_AuctionHouse.GetCancelCost(id))
   if cost == 0 then return sendCancel(id) and onSent() end
   local question = cancelQuestion(cost, ownedName(id))
-  ns.Irreversible({ question = question, yes = L["Cancel auction"], act = function() if sendCancel(id) then onSent() end end })
+  -- Yes checks the house, the auction and its cost again, then cancels.
+  local function stillSame() return stillAsked(id, cost) end
+  local function cancelIt() if sendCancel(id) then onSent() end end
+  ns.Irreversible({ question = question, yes = L["Cancel auction"], no = cancelDeclined, gone = nothingCancelled, still = stillSame, act = cancelIt })
 end
 
 -- The row of auction id and its place in the list, or nil.
@@ -272,7 +294,8 @@ end
 -- undercut's is, so a second click on the row cannot send or ask again.
 function AH.Cancel(id)
   local a = findOwned(id)
-  if not (id and C_AuctionHouse.CanCancelAuction(id)) or (a and onItsWay(a)) then return end
+  if not id or (a and onItsWay(a)) then return end
+  if not C_AuctionHouse.CanCancelAuction(id) then return nothingCancelled() end
   cancelOrAsk(id, function() markSent(id) end)
 end
 

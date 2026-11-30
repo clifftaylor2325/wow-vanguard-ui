@@ -1363,6 +1363,7 @@ L["Note a bug adds your own words and a screenshot; /vg bug also notes what the 
 L["Nothing bought: still buying the last order; try again when it is done."] = "未購買：上一筆訂單仍在購買中；完成後再試。"
 L["Nothing bought: the merchant closed or changed what it sells."] = "未購買：商人已關閉或變更了出售的物品。"
 L["Nothing bound yet."] = "尚未綁定任何按鍵。"
+L["Nothing cancelled: the auction house closed or the auction changed."] = "未取消任何拍賣：拍賣行已關閉或拍賣已變更。"
 L["Nothing caught this session."] = "本次登入沒有攔截任何訊息。"
 L["Nothing changed: the list this asked about is no longer the one shown. Ask again."] = "沒有任何變更：所詢問的清單已不是目前顯示的清單。請重新詢問。"
 L["Nothing chosen yet. Drag an item or spell here, or type its name."] = "尚未選擇。把物品或法術拖曳到這裡，或輸入其名稱。"

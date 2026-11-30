@@ -1363,6 +1363,7 @@ L["Note a bug adds your own words and a screenshot; /vg bug also notes what the 
 L["Nothing bought: still buying the last order; try again when it is done."] = "Rien acheté : la dernière commande est encore en cours ; réessayez quand elle sera finie."
 L["Nothing bought: the merchant closed or changed what it sells."] = "Rien acheté : le marchand a fermé ou changé ce qu’il vend."
 L["Nothing bound yet."] = "Rien d’assigné pour l’instant."
+L["Nothing cancelled: the auction house closed or the auction changed."] = "Rien d'annulé : l'hôtel des ventes s'est fermé ou l'enchère a changé."
 L["Nothing caught this session."] = "Rien d’intercepté cette session."
 L["Nothing changed: the list this asked about is no longer the one shown. Ask again."] = "Rien n’a changé : la liste concernée n’est plus celle affichée. Demandez de nouveau."
 L["Nothing chosen yet. Drag an item or spell here, or type its name."] = "Rien de choisi pour l’instant. Glissez un objet ou un sort ici, ou tapez son nom."

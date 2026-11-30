@@ -2,7 +2,7 @@
 // (Modules/AuctionPrices.lua), at the TEST-ONLY auction house of the headless client.
 
 import { expect, it } from "vitest";
-import { CLICK_LUA, isTok, loggedIn } from "./helpers.mjs";
+import { CLICK_LUA, chatHas, isTok, loggedIn } from "./helpers.mjs";
 
 // TEST-ONLY: a wall clock (a test moves __now), the tooltip data API the Tooltips module
 // hooks, and a way to show an item's tooltip (the client's own price shown, so only the added
@@ -1003,4 +1003,48 @@ it("H50-33 deals: an item that fails to load is not judged, and a closed house f
   expect(addon.eval(`return { ${HELPER}.dealPending[99001] == nil, ${HELPER}.dealPending[99002] ~= nil }`), "a failed load takes the note off, no second ask").toEqual([true, true]);
   addon.fire("AUCTION_HOUSE_CLOSED");
   expect(addon.eval(`return next(${HELPER}.dealPending)`), "forgotten at close").toBe(null);
+});
+
+// H63-8-R3: the "Cancel auction?" question checks again on Yes, says so when it cancels nothing, and goes with the house.
+const NOTHING = /Nothing cancelled: the auction house closed or the auction changed/;
+// A paid Cancel on row 1 asked, with the owned list read.
+function askedPaidCancel() {
+  const addon = atAuctionHouse(BAGS + OWNED);
+  addon.fire("OWNED_AUCTIONS_UPDATED");
+  addon.click(`${OWNED_CARD}.table.rows[1].cancel`);
+  return addon;
+}
+it("H63-8-R3 the question goes when the auction house closes, as the game closes its own popup", () => {
+  // Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua, AuctionHouseFrameMixin:OnHide calls CloseStaticPopups (CANCEL_AUCTION is listed).
+  const addon = askedPaidCancel();
+  expect(cancelAsk(addon)[0], "asked").toBe(true);
+  addon.world.closeAuctionHouse();
+  addon.advance(0.05);
+  expect([cancelAsk(addon)[0], restrictedLog(addon).length], "closed with the house, nothing sent").toEqual([false, 0]);
+});
+it("H63-8-R3 a Yes after the cost rose cancels nothing and says so", () => {
+  const addon = askedPaidCancel();
+  addon.eval("__wfgWorld.ah.cancelCost = 5000");
+  addon.click("Vanguard_Question.confirm");
+  expect([restrictedLog(addon).length, chatHas(addon, NOTHING)]).toEqual([0, true]);
+});
+it("H63-8-R3 a Yes with the house closed (the question left open) sends nothing", () => {
+  const addon = askedPaidCancel();
+  addon.eval(`${HELPER}.open = false`);
+  addon.click("Vanguard_Question.confirm");
+  expect([restrictedLog(addon).length, chatHas(addon, NOTHING)]).toEqual([0, true]);
+});
+it("H63-8-R3 a Cancel on an auction that can no longer be cancelled says so", () => {
+  const addon = atAuctionHouse(BAGS + OWNED + "\n__wfgWorld.ah.cancelCost = 0");
+  addon.fire("OWNED_AUCTIONS_UPDATED");
+  addon.eval("__wfgWorld.ah.noCancel[501] = true");
+  addon.click(`${OWNED_CARD}.table.rows[1].cancel`);
+  expect([restrictedLog(addon).length, chatHas(addon, NOTHING)]).toEqual([0, true]);
+});
+it("H63-8-R3 a free Cancel with the house closed sends nothing and says so", () => {
+  const addon = atAuctionHouse(BAGS + OWNED + "\n__wfgWorld.ah.cancelCost = 0");
+  addon.fire("OWNED_AUCTIONS_UPDATED");
+  addon.eval(`${HELPER}.open = false`);
+  addon.click(`${OWNED_CARD}.table.rows[1].cancel`);
+  expect([restrictedLog(addon).length, chatHas(addon, NOTHING)]).toEqual([0, true]);
 });
