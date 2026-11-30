@@ -158,6 +158,24 @@ it("an aura button a held container makes is held once the addon's initializeFra
   expect(tryAddon("TestLate:SetAlpha(0.5) return TestLate:CanBeAccessedInContext()"), "released with the container").toEqual([true, true]);
 });
 
+// The restriction goes under a hold, not over it: a button made after login while its container is held gives the
+// hold's copies back at the release, so a getter the aspects wrap later (wow-aspects.lua) still reaches it.
+it("an aura button made while its container is held loses the hold's copies at the release, the restriction staying", () => {
+  const addon = createAddon();
+  addon.login();
+  addon.eval(`TestBox = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    __wfgWorld.holdAccess(TestBox)
+    TestBox:AddAuraGroup("g", "HELPFUL", { maxFrameCount = 40, layout = {} })
+    TestButton = TestBox.__groups[1].buttons[1]`);
+  // What the addon's own code gets back from `lua`.
+  const fromAddon = (lua) => addon.eval(`return assert(loadstring(${JSON.stringify(lua)}, "@Modules/TEST-ONLY.lua"))()`);
+  expect(fromAddon("return TestButton:CanBeAccessedInContext()"), "held with its container").toBe(false);
+  addon.eval('__wfgWorld.releaseAccess(TestBox) __wfgWorld.holdSecret(TestButton, "Alpha")');
+  expect(fromAddon("return issecretvalue(TestButton:GetAlpha())"), "released: the getter wrapped since reaches the button").toBe(true);
+  addon.eval("__wfgWorld.aurasSecret = true");
+  expect(fromAddon("return TestButton:CanBeAccessedInContext()"), "and the restriction still denies it while auras are secret").toBe(false);
+});
+
 it("a secret answers type() as the value it hides, to the addon and to test code; the harness reads the raw type", () => {
   const addon = createAddon();
   expect(addon.eval(`local s, t = __wfgWorld.secret(5), __wfgWorld.secret("TEST-ONLY")

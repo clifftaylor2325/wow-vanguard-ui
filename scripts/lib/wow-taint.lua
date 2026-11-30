@@ -894,11 +894,16 @@ local function liveMethod(w, name)
 end
 
 -- Puts the restriction on one button: every listed method but the two that always answer refuses the addon while denied.
+-- A button that is held now is let go first and held again after, so the hold's copies sit over the restriction and a
+-- release takes them off again (under them, the restriction would pin the hold's copies for good).
 local function restrict(w)
+  local wasHeld = held[w]
+  if wasHeld then release(w) end
   restricted[w] = true
   for name in pairs(listedNames(w.__kind)) do
     if not ALWAYS_ANSWERED[name] and type(w[name]) == "function" then rawset(w, name, refusingWhileHeld(liveMethod(w, name))) end
   end
+  if wasHeld then hold(w) end
 end
 
 -- Holds a new button as its held container is, and restricts it now or when the player enters the world.
