@@ -226,3 +226,48 @@ describe("keys machine (lot k): a put-back's Yes acts on the keys the question n
     for (const e of QUESTION_CELLS[name]) it(`${name} × ${e}`, () => runQuestion(q, QUESTION_EVENTS[e]));
   }
 });
+
+// A trainer teaches a spell: the learned event, then the frames after it.
+function learnSpell(addon, id, name, extra = "") {
+  addon.eval(`__wfgWorld.learn(${id}, { name = "${name}", icon = "TEST-ONLY-${id}"${extra} }) __wfgStub.fire("LEARNED_SPELL_IN_SKILL_LINE", ${id}, 1, false)`);
+  addon.advance(2);
+}
+
+const QUESTION = "Want Vanguard to put your new spells on keys? It won't ask again: you can set up keys any time from Action bars, Your keys.";
+const answerQuestion = 'Vanguard_Question.confirm.__scripts.OnClick(Vanguard_Question.confirm)';
+
+// A spell learned while key setup is open on Ready: the question is not asked over it.
+function learnedOverOpenSetup() {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  learnSpell(addon, 20230, "Retaliation");
+  expect([addon.texts(QUESTION).length, win(addon)]).toEqual([0, { shown: true, step: 3 }]);
+}
+
+// The question up first, then key setup opened and taken to Ready with F unticked, then the question answered Yes.
+function questionThenOpenSetup() {
+  const addon = warrior();
+  learnSpell(addon, 20230, "Retaliation");
+  expect(addon.texts(QUESTION).length, "asked").toBe(1);
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  untick(addon, "^F: ");
+  const before = ready(addon);
+  addon.eval(answerQuestion);
+  expect([win(addon), ready(addon), addon.eval("return ns.KeybindsWizard.state.placeNew")]).toEqual([{ shown: true, step: 3 }, before, true]);
+}
+
+// The question's Yes with no window open opens key setup on step 1.
+function questionYesOpens() {
+  const addon = warrior();
+  learnSpell(addon, 20230, "Retaliation");
+  addon.eval(answerQuestion);
+  expect(win(addon)).toEqual({ shown: true, step: 1 });
+}
+
+describe("H63-7-2: the learner's question and an open key setup", () => {
+  it("a spell learned while key setup is open does not ask the question over it", learnedOverOpenSetup);
+  it("the question up first, key setup then opened to Ready: its Set up keys keeps the step and the unticks", questionThenOpenSetup);
+  it("the question's Yes with no window open still opens key setup", questionYesOpens);
+});

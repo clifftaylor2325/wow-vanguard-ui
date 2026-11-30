@@ -781,6 +781,18 @@ function WZ.Open()
   WZ.frame:Show()
 end
 
+-- Whether key setup's window is on screen now.
+---@return boolean
+function WZ.Showing()
+  return WZ.frame ~= nil and WZ.frame:IsShown() == true
+end
+
+-- Ticks step 3's Place new spells box of the open window (the learner's question was answered Yes over it).
+function WZ.TickPlaceNew()
+  state.placeNew = true
+  if WZ.frame then WZ.frame.steps.ready.placeNew:Refresh() end
+end
+
 -- In a fight ----------------------------------------------------------------------------------------
 
 -- The fight is over: key setup comes back on the step it was on, its plan worked out again (the changes the player

@@ -333,6 +333,13 @@ end
 
 -- The one question -----------------------------------------------------------------------------------
 
+-- The question's Yes: an open key setup keeps its step and only gets its Place new spells box ticked; else it opens.
+local function answeredYes(KW)
+  state().yes = true
+  if KW.Showing() then return KW.TickPlaceNew() end
+  KW.Open()
+end
+
 -- Asks a player who never applied a preset, once, whether Vanguard should put their new spells on keys, when the
 -- wizard would be offered: a spell was learned, or a level of 10 or more reached. Not while the wizard waits to
 -- open after first-run setup (keysOffer) or another question shows (it waits for the next try). "Set up keys"
@@ -340,10 +347,10 @@ end
 local function ask(s, learned)
   local KW, now = ns.KeybindsWizard, level()
   if s.asked or not (learned or (now ~= nil and now >= KN.LEVEL)) then return end
-  if not (KW and KW.Offered()) or VanguardCharDB.keysOffer == true or ns.Asking() then return end
+  if not (KW and KW.Offered()) or VanguardCharDB.keysOffer == true or ns.Asking() or KW.Showing() then return end
   s.asked = true
   ns.Ask(L["Want Vanguard to put your new spells on keys? It won't ask again: you can set up keys any time from Action bars, Your keys."],
-    L["Set up keys"], function() state().yes = true KW.Open() end)
+    L["Set up keys"], function() answeredYes(KW) end)
 end
 
 -- Running ------------------------------------------------------------------------------------------------

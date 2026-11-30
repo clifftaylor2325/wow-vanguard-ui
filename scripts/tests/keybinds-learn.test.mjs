@@ -49,7 +49,8 @@ const STANDINS = `__keys = ${DATA}
     return out
   end }
   for _, command in ipairs({ "ASSISTTARGET", "TOGGLEAUTORUN" }) do __wfgWorld.registerBinding(command, "TEST-ONLY") end
-  ns.KeybindsWizard = { Offered = function() return __offered ~= false end, Open = function() __opened = (__opened or 0) + 1 end }`;
+  ns.KeybindsWizard = { Offered = function() return __offered ~= false end, Open = function() __opened = (__opened or 0) + 1 end,
+    Showing = function() return __showing == true end, TickPlaceNew = function() __ticked = true end }`;
 
 // The preset the wizard would keep.
 const PRESET = '{ class = "WARRIOR", role = "levelling", sides = true }';
