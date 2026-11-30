@@ -242,7 +242,7 @@ it("pins: in a fight a live pin on an unprotected frame runs at once, a plain pi
     ns.PinLive(__live, function(f) __liveCalls = __liveCalls + 1 f:ClearAllPoints() f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end)`);
   setCombat(addon, true);
   addon.eval("__pinTarget:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 1, 1) __live:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 1, 1)");
-  expect(addon.eval("return { __calls, __liveCalls, ns.QueuedCount() }"), "the plain pin queued, the live one ran").toEqual([1, 2, 1]);
+  expect(addon.eval("return { __calls, __liveCalls, ns.QueuedCount() }"), "the plain pin queued; the live one ran and queued its fit for after the fight").toEqual([1, 2, 2]);
   addon.eval("ns.Unpin(__live) __live:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 2, 2)");
   expect(addon.eval("return __liveCalls"), "let go: the game's move stays").toBe(2);
   setCombat(addon, false);
