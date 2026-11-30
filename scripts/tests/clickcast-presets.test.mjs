@@ -625,3 +625,56 @@ it("H46-19-51 a spell learned on one talent group is told on it, and on the othe
   addon.update(0.1); addon.update(0.1);
   expect([primary, chatHas(addon, /you can put Flash Heal on Middle click now/)]).toEqual([true, true]);
 });
+
+// Takes spells out of the book (a talent reset) and tells the addon.
+const unlearn = (addon, ids) => addon.eval(`local gone = { ${ids.map((i) => `[${i}] = true`).join(",")} }
+  for i = #__wfgWorld.book, 1, -1 do if gone[__wfgWorld.book[i].id] then table.remove(__wfgWorld.book, i) end end
+  __wfgStub.fire("SPELLS_CHANGED")`);
+
+// A priest on the Click casting page with Flash Heal offered on the middle click, then its spell unlearned.
+function offerThenUnlearned() {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('__wfgWorld.units.player.class = "PRIEST"');
+  addon.world.learn(2054, { name: "Heal", rank: 1, helpful: true });
+  addon.eval(`${CP}.Apply("select")`);
+  addon.world.learn(2061, { name: "Flash Heal", rank: 1, helpful: true });
+  addon.update(0.1); addon.update(0.1);
+  addon.eval('ns.Options.Show("clickcast")');
+  return addon;
+}
+
+const FLASH_OFFER = "Middle click could cast Flash Heal";
+
+it("H63-7-R5 an offer whose spell is unlearned leaves the page", () => {
+  const addon = offerThenUnlearned();
+  expect(textsWith(addon, FLASH_OFFER).length, "the offer shows").toBe(1);
+  unlearn(addon, [2061]);
+  addon.update(0.1); addon.update(0.1);
+  expect(textsWith(addon, FLASH_OFFER).length, "the offer went with its spell").toBe(0);
+});
+
+it("H63-7-R5 using an offer whose spell is unlearned binds nothing", () => {
+  const addon = offerThenUnlearned();
+  const before = bindings(addon);
+  unlearn(addon, [2061]);
+  addon.eval(`${CP}.Use({ key = "BUTTON3", to = "Flash Heal", spellID = 2061 })`);
+  expect(bindings(addon)).toEqual(before);
+});
+
+it("H63-CR2-4 a spellbook change that leaves the offers as they were reads no options page again", () => {
+  const addon = offerThenUnlearned();
+  addon.eval("__reads = 0 local was = ns.Options.RefreshShown ns.Options.RefreshShown = function() __reads = __reads + 1 return was() end");
+  for (let i = 0; i < 3; i += 1) { addon.fire("SPELLS_CHANGED"); addon.update(0.1); addon.update(0.1); }
+  expect(addon.eval("return __reads"), "the offers did not change").toBe(0);
+  unlearn(addon, [2061]);
+  addon.update(0.1); addon.update(0.1);
+  expect([addon.eval("return __reads"), textsWith(addon, FLASH_OFFER).length], "an offer that went is read once").toEqual([1, 0]);
+});
+
+it("H63-CR2-7 using an offer binds the spell ID the book has now, not the one the row was drawn with", () => {
+  const addon = offerThenUnlearned();
+  unlearn(addon, [2061]);
+  addon.world.learn(9472, { name: "Flash Heal", rank: 1, helpful: true });
+  addon.eval(`${CP}.Use({ key = "BUTTON3", to = "Flash Heal", spellID = 2061 })`);
+  expect(bindings(addon).BUTTON3, "the new ID").toBe("spell:Flash Heal:9472:nil");
+});

@@ -23,6 +23,7 @@ export const FULL_FILES = [
   "scripts/tests/movers.test.mjs", // moving the frames of every module that has one
   "scripts/login-scope.test.mjs", // its logins test the scoping rules under each mode, so the data must not scope them
   "scripts/tests/savedvariables.test.mjs", // an old save must reach every module's Enable, so no module may be switched off for it
+  "scripts/tests/savedvariables-lived-in.test.mjs", // the same for a lived-in save: every setting off its default reaches its module
   "scripts/tests/lifecycle-world.test.mjs", // every live module switched off and on in a populated world; a scoped login would switch only some
 ];
 

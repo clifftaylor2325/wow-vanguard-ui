@@ -35,10 +35,11 @@ WZ.onApply = {}
 -- State while the window is open: preset { class, role, sides }, step, tab, page, later (show what comes later),
 -- entries and rows (the resolver's entries and what each will do, one row per entry: see planTicks), live (the plan
 -- of the ticked entries), off ({ [entry id] = true } for an unticked change, by
--- entryId, so a plan worked out again keeps it), scope ("char" or "all"), lit (the chord pressed last), placeNew
+-- entryId, so a plan worked out again keeps it), offKeys ({ [key] = true } for a key whose change that rebinds it
+-- the player unticked, so a page that only becomes a change later stays unticked too), scope ("char" or "all"), lit (the chord pressed last), placeNew
 -- (step 3's tick box for new spells), shown (the signature of the plan the list was last drawn from), shared (whether
 -- the game shared the account's keys when step 3 was drawn, so the scope choice was or was not offered).
-local state = { step = 1, tab = "none", page = 1, later = false, off = {}, scope = "char" }
+local state = { step = 1, tab = "none", page = 1, later = false, off = {}, offKeys = {}, scope = "char" }
 WZ.state = state
 
 -- Why key setup changes nothing here ------------------------------------------------------------
@@ -120,11 +121,43 @@ local function planTicks()
   end
 end
 
--- Works the plan out again for the preset: the entries for what the character knows, and what each would do.
+-- What a key a change takes does now, by name, when it is bound to something else: "Sit/Move Down", "Bar 1 button
+-- 4"; nil for a free key or one already on the change's button.
+local function nowText(row)
+  local now = GetBindingAction(row.key)
+  if not KA.WRITES[row.kind] or type(now) ~= "string" or now == "" or now == row.command then return nil end
+  local entry = KV.Lookup(row.key)
+  return entry and entry.place
+end
+
+-- Whether the change of the entry at position i, as its row has it, would rebind a key that does something else now
+-- (the list says "(now ...)").
+local function rebinds(i)
+  return nowText(state.rows[i]) ~= nil
+end
+
+-- Unticks every change that rebinds a key the player left alone (a page whose row only became a change since: a
+-- macro dragged off its button, a stance learned). Whether it unticked any.
+local function unticksKept()
+  local any = false
+  for i, entry in ipairs(state.entries) do
+    if not unticked(i) and rebinds(i) and state.offKeys[state.rows[i].key] then
+      state.off[entryId(entry)], any = true, true
+    end
+  end
+  return any
+end
+
+-- Works the plan out again for the preset: the entries for what the character knows, and what each would do, with
+-- the keys the player left alone still left alone (an untick can turn another row into a change, so it repeats).
 local function replan()
   state.entries = KL.Resolve(state.preset)
   state.laterEntries = state.later and KL.Resolve(state.preset, nil, KL.KnowsLater) or {}
   planTicks()
+  for _ = 1, #state.entries do
+    if not unticksKept() then break end
+    planTicks()
+  end
 end
 
 -- The bar a slot is on: 2 for 61 to 72, 3 for 49 to 60, else 1.
@@ -195,15 +228,6 @@ local KEPT_TEXT = {
   full = L["{key}: unchanged, bar 3 has no free button to move a spell to"], barOff = L["{key}: unchanged, bar {bar} is off"],
   used = L["{key}: unchanged, another key already uses that button"], keys = L["{key}: unchanged, its button already has two keys"],
 }
-
--- What a key a change takes does now, by name, when it is bound to something else: "Sit/Move Down", "Bar 1 button
--- 4"; nil for a free key or one already on the change's button.
-local function nowText(row)
-  local now = GetBindingAction(row.key)
-  if not KA.WRITES[row.kind] or type(now) ~= "string" or now == "" or now == row.command then return nil end
-  local entry = KV.Lookup(row.key)
-  return entry and entry.place
-end
 
 -- The name of a bar page: its stance or form, else its label, else "Page n".
 local function pageName(i, page)
@@ -499,12 +523,6 @@ local LIST_W = CONTENT_W - T.SCROLL.thumb - T.SPACE.gap
 -- Fills step 3's list (defined below, with the list's parts).
 local fillReady
 
--- Whether the change of the entry at position i, as its row has it, would rebind a key that does something else now
--- (the list says "(now ...)").
-local function rebinds(i)
-  return nowText(state.rows[i]) ~= nil
-end
-
 -- The positions of the entries whose change rebinds the same key as the one at position i, i among them: keys 1 to
 -- 6 are one key on every bar 1 page, so leaving one alone leaves them all. Only i when its key needn't be rebound.
 local function siblingsOf(i)
@@ -519,6 +537,7 @@ end
 -- Ticks or unticks the change of the entry at position i, with every change that rebinds the same key, and lists
 -- again what Apply will now do.
 local function setTick(i, ticked)
+  if rebinds(i) then state.offKeys[state.rows[i].key] = not ticked or nil end
   for _, j in ipairs(siblingsOf(i)) do state.off[entryId(state.entries[j])] = not ticked or nil end
   planTicks()
   fillReady(WZ.frame.steps.ready)
@@ -707,13 +726,25 @@ local function stale()
   return relist()
 end
 
+-- The entries as text (each one's id and spell), to tell whether the list on screen was made from the spells known now.
+local function entriesText(entries)
+  local out = {}
+  for i, entry in ipairs(entries) do out[i] = entryId(entry) .. "=" .. tostring(entry.spell or "") end
+  return table.concat(out, ",")
+end
+
+-- Whether a spell, rank or stance was learned (or lost) since the list was made: the resolver now gives other entries.
+local function outdated()
+  return entriesText(KL.Resolve(state.preset)) ~= entriesText(state.entries)
+end
+
 -- Applies the kept changes in the scope picked, as the list shows them (KA.Apply changes nothing when its plan is
 -- not the list's); on success the window closes, placing new spells is told of the preset and its tick box, and the
 -- listeners hear of it. With every change unticked it says so and stays; with nothing to change it closes and keeps
 -- the tick box.
 local function apply()
   if WZ.Blocked() then return WZ.Show(1) end
-  if KA.SharesKeys() ~= state.shared then return stale() end
+  if KA.SharesKeys() ~= state.shared or outdated() then return stale() end
   local set = state.shared and state.scope == "char" and Enum.BindingSet.Character or nil
   local entries, changes, declined, keys = kept()
   if changes == 0 and #declined > 0 then return ns.Chat(L["Nothing is ticked, so no key changes."]) end
@@ -726,7 +757,7 @@ end
 -- Next: from step 1 the plan is worked out (and every change ticked again); on the last step, Apply.
 function WZ.Next()
   if state.step == #WZ.STEPS then return apply() end
-  if state.step == 1 then state.off = {} replan() end
+  if state.step == 1 then state.off, state.offKeys = {}, {} replan() end
   WZ.Show(state.step + 1)
 end
 
@@ -747,9 +778,16 @@ local function footer(f)
   f.back:SetPoint("RIGHT", f.next, "LEFT", -T.SPACE.gap, 0)
 end
 
+-- The window left the screen for good (X, Escape, Not now or Apply; not a fight's step aside): placing new spells
+-- takes the look it stood back from while the list was open.
+local function closed()
+  if not state.resume then ns.KeybindsLearn.Closed() end
+end
+
 -- Builds the window once: a dialog (its X and Escape close it) with the caption, the three steps and the footer.
 local function build()
   local f = ns.Dialog("Vanguard_KeysWizard", WZ.WIDTH, WZ.HEIGHT, L["Key setup"])
+  f:HookScript("OnHide", ns.Guard("key setup closed", closed))
   f.caption = T.Text(f:CreateFontString(nil, "OVERLAY"), "small", "muted")
   f.caption:SetPoint("TOPLEFT", T.SPACE.pad, -ns.DIALOG.head)
   f.steps = { start = buildStart(f), preview = buildPreview(f), ready = buildReady(f) }
@@ -781,6 +819,18 @@ function WZ.Open()
   WZ.frame:Show()
 end
 
+-- Whether key setup's window is on screen now, or stepped aside for a fight and coming back after it.
+---@return boolean
+function WZ.Showing()
+  return WZ.frame ~= nil and (WZ.frame:IsShown() == true or state.resume == true)
+end
+
+-- Ticks step 3's Place new spells box of the open window (the learner's question was answered Yes over it).
+function WZ.TickPlaceNew()
+  state.placeNew = true
+  if WZ.frame then WZ.frame.steps.ready.placeNew:Refresh() end
+end
+
 -- In a fight ----------------------------------------------------------------------------------------
 
 -- The fight is over: key setup comes back on the step it was on, its plan worked out again (the changes the player
@@ -796,8 +846,8 @@ end
 -- A fight starting: key setup steps aside, says so, and comes back after it.
 local function stepAside()
   if not (WZ.frame and WZ.frame:IsShown()) then return end
-  WZ.frame:Hide()
   state.resume = true
+  WZ.frame:Hide()
   ns.Chat(L["Key setup steps aside for the fight and comes back after it."])
   ns.AfterCombat(resume, "key setup resume")
 end

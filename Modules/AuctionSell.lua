@@ -463,6 +463,7 @@ AH.POST_REASONS = {
   vendor = L["under the vendor price"],
   money = L["not enough money for the deposit"],
   busy = L["waiting for the auction house"],
+  changed = L["the price or length on the card changed"],
 }
 
 -- A bid as the game takes it (rounded up to silver without copper prices, as the price is), or nil.
@@ -627,11 +628,19 @@ local function confirmPost(s, p)
   posted(s, p.args[3])
 end
 
+-- Whether what a post would send (the unit price and the length) is not what the card last painted:
+-- the price list or the game's own length list moved after the paint, and a post cannot be taken back.
+local function cardChanged(s)
+  local shown = s.painted
+  return not (shown and shown.price == AH.SellPrice(s) and shown.duration == (AH.Duration(s)))
+end
+
 -- Post (the button's click, never a timer or an event): puts the next stack up, one restricted
 -- call per click. A true answer means the game wants the post confirmed: the card asks, and the
 -- next click (Confirm) confirms it.
 function AH.Post()
   local s = AH.sell
+  if s and cardChanged(s) then return refused("changed") end
   local p = AH.Pending(s)
   if p then return confirmPost(s, p) end
   local why, price, loc = AH.PostCheck(s)
@@ -827,6 +836,13 @@ local function paintPost(c, s, why)
   enable(c.post, why == nil or asking)
 end
 
+-- AH.PostCheck's answer for the card about to be painted, and what it shows (the price and the
+-- length) kept on the sale, for AH.Post to compare before it sends.
+local function checkAndRemember(s)
+  if s then s.painted = { price = AH.SellPrice(s), duration = (AH.Duration(s)) } end
+  return AH.PostCheck(s)
+end
+
 -- The sell card: the item, the form, the posting guide (what to do next, or why Post is off), its
 -- history line, and Post, which works only when the next stack can go up (AH.PostCheck) or the game
 -- asks to confirm one (then it reads Confirm); the Up now card beside it (the listings, or Your history).
@@ -835,7 +851,7 @@ end
 function AH.PaintSell()
   local c, s = AH.sellCard, AH.sell
   if not (c and AH.open) then return end
-  local why = AH.PostCheck(s)
+  local why = checkAndRemember(s)
   paintItem(c, s)
   paintForm(c, s)
   paintGuide(c, s, why)
@@ -844,6 +860,9 @@ function AH.PaintSell()
   AH.PaintUp(s)
   AH.PaintHistory(AH.upCard, s)
 end
+
+-- A new price shows on the card before a post can send it.
+AP.OnChange(function() AH.PaintSell() end)
 
 -- The sell card's lines: a label on the left of the space beside the slot (T.SPACE.gap right of it),
 -- its value on the right.

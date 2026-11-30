@@ -393,14 +393,22 @@ function CP.MarkShown()
   if rec then markShown(rec) end
 end
 
+-- The offer the list has now for that spell on that key, or nil: a talent reset can take the spell while the offer is
+-- on screen, and a new rank gives the same name another spell ID.
+local function offerNow(u)
+  for _, o in ipairs(CP.Upgrades()) do
+    if o.key == u.key and o.to == u.to then return o end
+  end
+end
+
 -- Puts an offered spell on its key (out of combat, like any change), as the preset's own: on a list still as the
 -- preset made it, picking a preset after it doesn't ask (a list with the player's own clicks still does). An offer the
--- list no longer has (its record went) does nothing.
+-- list no longer has (its record went, or its spell is no longer known) does nothing.
 function CP.Use(u)
-  local rec = CP.Record()
-  if not rec then return end
+  local rec, now = CP.Record(), offerNow(u)
+  if not rec or not now then return end
   local clean = not CP.HasOwnClicks()
-  CC.Add(u.key, "spell", u.to, u.spellID)
+  CC.Add(now.key, "spell", now.to, now.spellID)
   if clean then rec.made = mouseText() end
   markShown(rec)
 end
@@ -423,15 +431,26 @@ local function tellOnce(rec, u)
   return true
 end
 
+-- The offers as one text (each key and its spell), to tell when the list of offers changed.
+local function offersText(offers)
+  local parts = {}
+  for i, u in ipairs(offers) do parts[i] = u.key .. ":" .. u.to end
+  return table.concat(parts, "|")
+end
+
 -- Says each offer chat hasn't told yet, once, and has the Click casting page built again for their rows (even one not
--- built yet: the window keeps the rows it read on opening). Not before the module has started.
+-- built yet: the window keeps the rows it read on opening); with nothing new to tell but other offers than at the last
+-- look, the page shown is read again, so an offer that went (its spell unlearned) goes from the page. A spellbook
+-- change that leaves the offers as they were reads nothing. Not before the module has started.
 local function tellUpgrades()
   local rec = CC.settings and CP.Record()
   if not rec then return end
   rec.told = rec.told or {}
-  local told = false
-  for _, u in ipairs(CP.Upgrades()) do told = tellOnce(rec, u) or told end
-  if told then ns.Options.RebuildPage("clickcast") end
+  local offers, told = CP.Upgrades(), false
+  for _, u in ipairs(offers) do told = tellOnce(rec, u) or told end
+  local text = offersText(offers)
+  if told then ns.Options.RebuildPage("clickcast") elseif text ~= CP.offersSeen then ns.Options.RefreshShown() end
+  CP.offersSeen = text
 end
 
 -- The spellbook changed (a spell learned, a talent taken): tell the new offers once the catalog is read again.

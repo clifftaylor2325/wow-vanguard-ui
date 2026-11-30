@@ -70,7 +70,7 @@ function ns.CopyProfile(from, into)
     return false
   end
   VanguardDB.profiles[into] = ns.KeepClientState(ownCopy(source), VanguardDB.profiles[into])
-  if into == ns.ProfileName() then ns.ProfileChanged() end
+  if into == ns.ProfileName() then ns.ProfileChanged() else ns.UnlockProfileReplaced(into) end
   return into
 end
 
@@ -82,6 +82,7 @@ function ns.DeleteProfile(name)
     return false
   end
   VanguardDB.profiles[name] = nil
+  ns.UnlockProfileReplaced(name)
   if type(VanguardDB.backupOf) == "table" then VanguardDB.backupOf[name] = nil end
   ns.ProfileStagedChanged()
   return true
@@ -209,10 +210,26 @@ local function characterUses(name)
   return false
 end
 
+-- The backup profiles a run of setup holds (Core/Setup.lua): Undo setup copies one back, so no other backup may
+-- be written over it. Per character and per session: another character's import of the same profile is not held off.
+local heldBackups = {}
+
+-- Holds the backup profile called name (nil holds nothing) until ns.ReleaseBackup lets it go.
+---@param name string|nil
+function ns.HoldBackup(name)
+  if name then heldBackups[name] = true end
+end
+
+-- Lets the backup profile called name (nil lets nothing go) be the rolling backup again.
+---@param name string|nil
+function ns.ReleaseBackup(name)
+  if name then heldBackups[name] = nil end
+end
+
 -- True when a backup must not replace the profile called name: this character uses it now, after
--- the reload, as its own profile or for a spec, or another character uses it.
+-- the reload, as its own profile or for a spec, setup holds it, or another character uses it.
 local function profileInUse(name)
-  if name == ns.ProfileName() or name == ns.SelectedProfileName() then return true end
+  if name == ns.ProfileName() or name == ns.SelectedProfileName() or heldBackups[name] then return true end
   for _, held in ipairs(ns.ProfilesHeld()) do
     if held == name then return true end
   end
@@ -361,6 +378,7 @@ end
 local function importParts(data, name)
   if type(data.theme) == "table" then ownPixelScale(data, name) end
   ns.MergeParts(VanguardDB.profiles[name], data)
+  ns.UnlockProfileReplaced(name)
   local parts = ns.PartsText(data)
   if not parts then return ns.Format(L["Imported its settings into profile {profile}."], { profile = name }) end
   return ns.Format(L["Imported {parts} settings into profile {profile}."], { parts = parts, profile = name })

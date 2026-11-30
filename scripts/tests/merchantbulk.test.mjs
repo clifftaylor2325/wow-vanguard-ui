@@ -234,6 +234,32 @@ it("/vg sell with a random-suffix link sells only that variant; an item ID sells
   expect(used(addon), "an item ID: the rest of them").toEqual([14, 15]);
 });
 
+// TEST-ONLY cloaks of one item, a Bear one (suffix -17) in slot 14 and an Owl one (-15) in slot 15.
+const CLOAKS = `
+    __wfgWorld.items[15001] = { name = "TEST-ONLY Heavy Cloak", sellPrice = 50 }
+    __bear = { itemID = 15001, hyperlink = "|cff1eff00|Hitem:15001::::::-17:::::::|h[TEST-ONLY Heavy Cloak of the Bear]|h|r" }
+    __owl = { itemID = 15001, hyperlink = "|cff1eff00|Hitem:15001::::::-15:::::::|h[TEST-ONLY Heavy Cloak of the Owl]|h|r" }
+    __bag[14], __bag[15] = __bear, __owl`;
+const BEAR = "sell |cff1eff00|Hitem:15001::::::-17:::::::|h[TEST-ONLY Heavy Cloak of the Bear]|h|r";
+
+it("H63-8-62 /vg sell of one variant never sells the other variant that took its slot on Yes", () => {
+  const addon = loggedIn(BULK_ENV + CLOAKS);
+  addon.fire("MERCHANT_SHOW");
+  addon.slash(BEAR);
+  addon.eval("__bag[14], __bag[15] = __owl, __bear");
+  addon.click("Vanguard_Question.confirm");
+  expect([used(addon), chatHas(addon, /Nothing sold: those items are no longer in your bags/)], "the Owl cloak in slot 14 is not sold").toEqual([{}, true]);
+});
+
+it("H63-8-62 a slot whose link cannot be read counts as changed and is not sold", () => {
+  const addon = loggedIn(BULK_ENV + CLOAKS);
+  addon.fire("MERCHANT_SHOW");
+  addon.slash(BEAR);
+  addon.eval("__bag[14] = { itemID = 15001, hyperlink = __wfgWorld.secret('x') }");
+  addon.click("Vanguard_Question.confirm");
+  expect([used(addon), chatHas(addon, /Nothing sold: those items are no longer in your bags/)]).toEqual([{}, true]);
+});
+
 it("the helpers are off when the Merchant module is", () => {
   const addon = loggedIn(BULK_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Merchant = false } } }" });
   addon.slash("junk");
@@ -424,6 +450,55 @@ it("Stack buys at once a refundable pack of 150g, and a non-refundable one under
   cheap.eval("__wfgWorld.merchant.items[5].price = 1500000 __wfgWorld.merchant.items[5].refundable = __wfgWorld.secret(false)");
   expect(cheap.eval("return ns.GetModule('Merchant').AsksFirst(5)"), "a secret answer counts as refundable").toBe(false);
 });
+// The quantity window of item 1 open at 20 copper (two packs), and its cost line.
+function windowAtTwoPacks() {
+  const addon = loggedIn(BUY_ENV + "__gold = 20");
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  expect(split(addon)[3], "20 copper buys 2 packs").toBe("Max 10 for 0s 20c");
+  return addon;
+}
+const NOT_SAME_COUNT = /Nothing bought: your gold, bag room or stock changed/;
+
+it("H63-8-61 the cost line follows gold while the quantity window is open (StackSplitFrame.lua registers no event and hides only on its own buttons)", () => {
+  const addon = windowAtTwoPacks();
+  addon.eval("__gold = 10000");
+  addon.fire("PLAYER_MONEY");
+  expect(split(addon)[3], "the line says what Max buys now").toBe("Max 40 for 0s 80c");
+  press(addon, "max");
+  expect([ask(addon)[1], bought(addon)], "Max asks for the 40 the line named (more than a stack), buying nothing yet").toEqual(["Buy 40 × TEST-ONLY Water for 0s 80c?", {}]);
+});
+
+it("H63-8-61 the line also follows the bags and the merchant's stock", () => {
+  const addon = windowAtTwoPacks();
+  addon.eval("__gold = 10000 C_Container.GetContainerNumFreeSlots = function(bag) return bag == 0 and 1 or 0 end");
+  addon.fire("BAG_UPDATE_DELAYED");
+  expect(split(addon)[3], "one free slot: 4 packs").toBe("Max 20 for 0s 40c");
+  addon.eval("__wfgWorld.merchant.items[1].left = 1");
+  addon.fire("MERCHANT_UPDATE");
+  expect(split(addon)[3], "one pack left in stock").toBe("Max 5 for 0s 10c");
+});
+
+it("H63-8-61 a click that would buy a count other than the line's buys nothing, says why and writes the line again", () => {
+  for (const which of ["max", "stack"]) {
+    const addon = windowAtTwoPacks();
+    addon.eval("__gold = 10000");
+    press(addon, which);
+    expect([bought(addon), chatHas(addon, NOT_SAME_COUNT), ask(addon)[0], split(addon)[3]], `${which}: nothing bought or asked, said, and the line is the new one`).toEqual([{}, true, false, "Max 40 for 0s 80c"]);
+    press(addon, which);
+    expect([bought(addon), ask(addon)[0]], "the next click goes on what the line shows now: Stack buys a stack, Max asks for more than one").toEqual(which === "stack" ? [[[1, 20]], false] : [{}, true]);
+  }
+});
+
+it("H63-8-61 a list that shifted under the open window leaves the line alone and the click refuses it", () => {
+  const addon = windowAtTwoPacks();
+  addon.eval("__wfgWorld.merchant.items[1].price = 5");
+  addon.fire("MERCHANT_UPDATE");
+  expect(split(addon)[3], "another price: the line stays for the item it was written for").toBe("Max 10 for 0s 20c");
+  press(addon, "max");
+  expect([bought(addon), chatHas(addon, /Nothing bought: the merchant closed or changed what it sells/)]).toEqual([{}, true]);
+});
+
 it("an item the client says cannot be bought gets no Stack or Max, and a run on it buys nothing and says nothing", () => {
   const addon = loggedIn(BUY_ENV + "__wfgWorld.merchant.items[1].purchasable = false");
   addon.fire("MERCHANT_SHOW");

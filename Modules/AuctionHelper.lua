@@ -340,6 +340,7 @@ end
 local function onDisplayMode(_, mode)
   AH.lastMode, AH.mode = AH.mode, mode
   for _, f in ipairs(AH.pages) do f:SetShown(mode == f.vgMode) end
+  AH.PaintSell() -- the game's own Sell tab may have changed the length meanwhile
 end
 
 -- The window named its title for the tab picked: a page's name while one of ours is.
@@ -441,6 +442,7 @@ function AH.OnClosed()
   AH.open, AH.scan, AH.pending, AH.queue, AH.progress, AH.sell, AH.sellAnswer = false, recording, nil, {}, nil, nil, nil
   AH.mode, AH.lastMode, AH.lateScan, AH.checkedItems = nil, nil, nil, nil
   AH.ForgetUndercuts()
+  AH.CloseCancelQuestion()
   if not recording then AH.walker:Hide() end
   ns.Every("auction scan countdown", nil)
 end

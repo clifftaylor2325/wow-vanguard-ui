@@ -258,20 +258,21 @@ RA.NOW_PER_FRAME = 2
 -- Tiles that showed a unit before they had rows (a set), built first.
 RA.waiting = {}
 
--- Whether the tile has its aura rows yet.
+-- Whether the tile has its aura rows yet, made from the settings and zones now (a stale tile keeps its old rows
+-- showing until build makes their replacements, so a fight that comes first leaves it its icons).
 local function built(b)
-  return b.debuffRow ~= nil
+  return b.debuffRow ~= nil and not b.auraStale
 end
 
 -- What is fixed in a tile's rows once they are made, as one string: the dispel switch and each row's signature
--- (ns.Auras.Signature), with where each indicator sits (its offsets move with the tile's height though its icon
--- size may not). A tile built with another string than the settings now give needs its rows made again.
+-- (ns.Auras.Signature), "-" for an indicator slot that is off or doesn't fit. Where an indicator sits is not in it
+-- (placeIndicators moves it). A tile built with another string than the settings now give needs its rows made again.
 local function rowsSignature(b)
   local z, s = RF.TileZones(), RA.settings
   local parts = { tostring(s.dispel), ns.Auras.Signature(RA.DebuffSpec(b, z, s)), ns.Auras.Signature(RA.HotSpec(b, z, s)) }
   for n = 1, RA.IND_SLOTS do
     local spec = RA.IndicatorSpec(b, z, n)
-    parts[#parts + 1] = spec and (ns.Auras.Signature(spec) .. "@" .. spec.point[4] .. "," .. spec.point[5]) or "-"
+    parts[#parts + 1] = spec and ns.Auras.Signature(spec) or "-"
   end
   return table.concat(parts, "|")
 end
@@ -283,8 +284,13 @@ local function tileRows(b)
   return rows
 end
 
--- Builds a tile's rows and indicators (out of combat), their icons kept on whole pixels as the grid's scale moves.
+-- Puts a stale tile's rows away for good (defined with the updating below).
+local retireRows
+
+-- Builds a tile's rows and indicators (out of combat), their icons kept on whole pixels as the grid's scale moves. A
+-- stale tile's old rows are put away in the same step, never before.
 local function build(b)
+  if b.debuffRow then retireRows(b) end
   addRows(b)
   addIndicators(b)
   b.auraSignature = rowsSignature(b)
@@ -352,7 +358,7 @@ end
 -- Points the rows at the button's unit, hides them on the dead and offline,
 -- and paints the fallback highlight (RF update hook).
 local function update(b, unit)
-  if not ensure(b) then return end
+  if not ensure(b) and not b.debuffRow then return end
   pointRow(b.debuffRow, unit, b.auraUnit)
   pointRow(b.hotRow, unit, b.auraUnit)
   b.auraUnit = unit
@@ -381,15 +387,32 @@ local function clearTile(b)
 end
 
 -- Puts a tile's rows away for good, so the next update makes them from the settings (Vanguard never reshapes one).
-local function retireRows(b)
+function retireRows(b)
   clearTile(b)
   for _, row in ipairs(tileRows(b)) do ns.Auras.Retire(row) end
-  b.debuffRow, b.hotRow, b.indRows, b.auraSignature = nil, nil, nil, nil
+  b.debuffRow, b.hotRow, b.indRows, b.auraSignature, b.auraStale = nil, nil, nil, nil, nil
 end
 
--- A tile whose rows were made from other settings than now loses them.
+-- Puts each indicator of a tile whose slots still fit on its slot's place now: the place moves with the tile's zones
+-- (the status text's zone grows as the grid shrinks), and a container can be moved (ns.Auras.Signature).
+local function placeIndicators(b)
+  local z, k = RF.TileZones(), 0
+  for n = 1, RA.IND_SLOTS do
+    local spec = RA.IndicatorSpec(b, z, n)
+    if spec then
+      k = k + 1
+      b.indRows[k].frame:ClearAllPoints()
+      b.indRows[k].frame:SetPoint(unpack(spec.point))
+    end
+  end
+end
+
+-- A tile whose rows were made from other settings than now is stale (built makes them again, the old ones kept on
+-- till then); one whose rows still fit has its indicators put on their places.
 local function reconcile(b)
-  if built(b) and b.auraSignature ~= rowsSignature(b) then retireRows(b) end
+  if not b.debuffRow then return end
+  b.auraStale = b.auraSignature ~= rowsSignature(b) or nil
+  if not b.auraStale then placeIndicators(b) end
 end
 
 -- Adds fn to one of the raid frames' tile hook lists (RF.updateHooks and the others) unless it is there already (the
@@ -460,6 +483,6 @@ function RA.Disable()
   RA.waiting = {}
   pauseDispel()
   for _, b in ipairs(RF.buttons) do
-    if built(b) then clearTile(b) end
+    if b.debuffRow then clearTile(b) end
   end
 end

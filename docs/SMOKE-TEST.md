@@ -7999,6 +7999,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "Interface action failed because of an AddOn" message. The head's placeholder may show until the fight ends, and after it the extra action button sits where it did. [Needs in game: whether the game lets Edit Mode open in a fight at all.]
 - If it fails, paste: /vg errors
 
+### 33.996 Raid tiles keep their icons in the fight after the raid passes 10 or 25 (H63-6-R1; WoW Forever and Retail)
+
+- Do: in a raid of 25 on trash, have a 26th player join during a fight, and pull the next pack as that fight ends (or: a raid of 10, and an 11th joins during a fight). [Client: Forever and Retail.]
+- Expect: every tile keeps its debuff icons, its dispel highlight and your HoTs through the second fight, and the small right-edge icon sits under the missing-health number.
+- If it fails, paste: /vg frame Vanguard_RaidUnitButton12, and which tile showed a debuffed player without icons
+
+### 33.997 Key setup's Apply shows a spell trained while Ready was open (H63-7-1; WoW Forever)
+
+- Do: at a trainer, open key setup and go on to Ready. With it open, train a spell your class layout gives a key, then press Apply. [Client: Forever.]
+- Expect: chat says your bars or keys changed and nothing is changed yet. The list now shows the new spell, ticked. A second Apply puts it on its key.
+- If it fails, paste: /vg errors
+
+### 33.998 Undo setup after a profile reset during setup puts back the profile from before setup (H63-8-31; WoW Forever and Retail)
+
+- Do: `/vg setup`, pick Centered: damage, Next. With setup still open, `/vg profile reset` and Reset. Back in setup: All set, Undo setup, Yes, then `/reload`. [Client: Forever and Retail.]
+- Expect: chat named a second backup for the reset's copy ("<your profile> backup 2"), and your nameplate and raid frame settings are the ones from before setup.
+- If it fails, paste: /dump VanguardDB.backupOf
+
+### 33.999 Max at a merchant buys what its line says (H63-8-61; WoW Forever and Retail)
+
+- Do: at a merchant with few coins, shift-click a stackable item so the quantity window opens. With it open, sell an item from your bags by right-click, and look at the Max line, then click Max. [Client: Forever and Retail.]
+- Expect: the Max line follows your gold, and Max buys the count the line shows. If the count changed between the line and the click, nothing is bought and chat says so.
+- If it fails, paste: the Max line's text and what was bought
+
+### 33.1000 The Posting card shows the auction length it posts for (H63-8-R2; WoW Forever and Retail)
+
+- Do: with Auction length on Last used, drop an item on Vanguard's Posting card, open the game's Sell tab, pick 48 Hours, and come back to Posting. [Client: Forever and Retail.]
+- Expect: the card shows 48 Hours and its deposit before Post is pressed, and Post posts at the price on the Your price line.
+- If it fails, paste: the card's length and deposit lines, and /vg errors
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

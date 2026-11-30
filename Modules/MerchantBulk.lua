@@ -127,15 +127,20 @@ function MC.LinkSuffix(link)
   return tonumber(suffix) or 0
 end
 
--- The slots holding item id; for a random-suffix link only that variant's, so one "of the Bear" cloak
--- sold never takes the "of the Owl" one with it.
+-- The bag slot's item link when the client says it plainly, else nil (a secret or missing link).
+local function slotLink(bag, slot)
+  local info = C_Container.GetContainerItemInfo(bag, slot)
+  local link = type(info) == "table" and not ns.IsSecret(info.hyperlink) and info.hyperlink
+  return type(link) == "string" and link or nil
+end
+
+-- The slots holding item id; for a random-suffix link only that variant's, each row keeping the suffix
+-- it was built from, so one "of the Bear" cloak sold never takes the "of the Owl" one with it.
 local function variantRows(id, suffix)
   local rows, out = MC.Listed(id), {}
   if suffix == 0 then return rows end
   for _, r in ipairs(rows) do
-    local info = C_Container.GetContainerItemInfo(r.bag, r.slot)
-    local link = type(info) == "table" and not ns.IsSecret(info.hyperlink) and info.hyperlink
-    if MC.LinkSuffix(link) == suffix then out[#out + 1] = r end
+    if MC.LinkSuffix(slotLink(r.bag, r.slot)) == suffix then r.suffix, out[#out + 1] = suffix, r end
   end
   return out
 end
@@ -197,14 +202,21 @@ function MC.SellQuestion(rows)
   return text .. "\n" .. ns.Format(L["Only the last {count} stacks can be bought back."], { count = MC.BUYBACK_SLOTS })
 end
 
--- A finder of the shown rows that still hold what was shown (the same item, the same count): a stack
--- picked up or unlocked since the question opened is never sold, nor is a slot that now holds another item.
+-- Whether a slot holds what its row was built from: the same item and count, and for a row of one
+-- random-suffix variant that suffix (a link that cannot be read counts as changed).
+local function holdsRow(r)
+  local id, count = slotItem(r.bag, r.slot)
+  if not (id == r.id and count == r.count) then return false end
+  return r.suffix == nil or (slotLink(r.bag, r.slot) ~= nil and MC.LinkSuffix(slotLink(r.bag, r.slot)) == r.suffix)
+end
+
+-- A finder of the shown rows that still hold what was shown: a stack picked up or unlocked since the
+-- question opened is never sold, nor is a slot that now holds another item or another variant of it.
 local function stillShown(rows)
   return function()
     local out = {}
     for _, r in ipairs(rows) do
-      local id, count = slotItem(r.bag, r.slot)
-      if id == r.id and count == r.count then out[#out + 1] = r end
+      if holdsRow(r) then out[#out + 1] = r end
     end
     return out
   end
@@ -474,9 +486,11 @@ local function zeroReason(index)
   return left == 0 and "stock" or "room"
 end
 
--- Writes what Max would buy under the quantity window's amount, or which limit stops a buy.
+-- Writes what Max would buy under the quantity window's amount, or which limit stops a buy. The counts
+-- Max and Stack would buy now are kept on the entry, for press to compare at the click.
 local function costLine(entry, index)
   local packs = MC.MaxPacks(index)
+  entry.counts = { [MC.MaxPacks] = packs, [MC.StackPacks] = MC.StackPacks(index) }
   local price, quantity = wares(index)
   entry.line:SetText(packs > 0 and ns.Format(L["Max {count} for {money}"], { count = packs * quantity, money = money(packs * price) }) or MC.ZERO_REASON[zeroReason(index)])
 end
@@ -503,15 +517,32 @@ local function costText(drawer, stack)
   return line
 end
 
+-- Whether the row at the entry's index still holds the item, at the pack price, that its cost line was worked out for.
+local function sameItem(entry)
+  return MC.Sells(entry.index, entry.id) and wares(entry.index) == entry.price
+end
+
 -- A Stack or Max press: buys only while the window is still for that item and the row still holds it, at the
--- pack price, that the cost line was worked out for (the list can shift under an open window, and a button
--- reads its row by place).
+-- pack price, and for the count its cost line showed (the list can shift under an open window, a button reads
+-- its row by place, and gold, stock or bag room can change). A changed count buys nothing: the line is
+-- written again and chat says why.
 local function press(entry, frame, packsOf)
-  local same = MC.SplitIndex(frame) == entry.index and MC.Sells(entry.index, entry.id) and wares(entry.index) == entry.price
-  if not same then return ns.Chat(L["Nothing bought: the merchant closed or changed what it sells."]) end
+  if not (MC.SplitIndex(frame) == entry.index and sameItem(entry)) then return ns.Chat(L["Nothing bought: the merchant closed or changed what it sells."]) end
   local packs = packsOf(entry.index)
+  if packs ~= entry.counts[packsOf] then
+    costLine(entry, entry.index)
+    return ns.Chat(L["Nothing bought: your gold, bag room or stock changed. Read the new line and click again."])
+  end
   if packs <= 0 then return ns.Chat(MC.ZERO_REASON[zeroReason(entry.index)]) end
   MC.Order(entry.index, packs, frame)
+end
+
+-- Gold, bag room or stock changed (or the merchant's list did) while the quantity window is open: each cost
+-- line is written again, but only for the item it was worked out for, so a list that shifted is left to press.
+function MC.RepaintCost()
+  for _, entry in pairs(vgSplit) do
+    if entry.drawer:IsVisible() and entry.line:IsShown() and sameItem(entry) then costLine(entry, entry.index) end
+  end
 end
 
 -- The window's drawer with its Stack and Max buttons and the cost line, made once.

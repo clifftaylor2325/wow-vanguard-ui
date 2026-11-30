@@ -793,6 +793,72 @@ it("H46-4-51 Exit without saving after a live profile switch keeps the new profi
   expect(addon.eval(RAID_SPOT), "Raid's own spot is still there").toEqual(raid);
 });
 
+// A profile's saved h46a spot as { x, y }, or "none".
+const spotIn = (addon, name) => addon.eval(`local p = VanguardDB.profiles.${name}.positions local s = p and p.h46a return s and { s.x, s.y } or "none"`);
+// Logged in with every reload-only module off (a pick applies at once), the h46a frame built and the frames unlocked.
+function unlockedLive() {
+  const addon = loggedIn(LIVE_OFF, { savedVariables: RAID_SAVED });
+  addon.eval(`__a = CreateFrame("Frame", nil, UIParent) __a:SetSize(100, 20) ns.Mover(__a, "h46a", "A", { "CENTER", "CENTER", 0, 0 })`);
+  addon.slash("unlock");
+  return addon;
+}
+
+it("H63-8-32 a drag, a live profile switch, then Exit without saving: the profile left gets its spots and layout back too", () => {
+  const addon = unlockedLive();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 123, 45) ns.Profile().hudLayout = "keep"');
+  expect(addon.eval('return ns.PickProfile("Raid")'), "the pick applied at once").toBe(true);
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 7, 8)');
+  addon.eval("ns.ExitWithoutSaving()");
+  expect([spotIn(addon, "Default"), addon.eval("return VanguardDB.profiles.Default.hudLayout")], "Default keeps no unsaved drag").toEqual(["none", null]);
+  expect(spotIn(addon, "Raid"), "Raid's own spot is back").toEqual([300, -300]);
+});
+
+it("H63-8-32 switch, drag, switch back, Exit without saving: each profile is back as it was the first time it was in use", () => {
+  const addon = unlockedLive();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 123, 45) ns.PickProfile("Raid")');
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 7, 8) ns.PickProfile("Default")');
+  addon.eval("ns.ExitWithoutSaving()");
+  expect([spotIn(addon, "Default"), spotIn(addon, "Raid")], "both profiles put back").toEqual(["none", [300, -300]]);
+});
+
+it("H63-8-32 switch, drag, switch back, Save and lock keeps both profiles' drags", () => {
+  const addon = unlockedLive();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 123, 45) ns.PickProfile("Raid")');
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 7, 8) ns.PickProfile("Default")');
+  addon.eval("ns.Lock()");
+  expect([spotIn(addon, "Default"), spotIn(addon, "Raid")], "both drags kept").toEqual([[123, 45], [7, 8]]);
+});
+
+// Unlocked on Default with a drag, switched at once to Raid, and Default staged to load after the reload again.
+function leftAndStagedAgain() {
+  const addon = unlockedLive();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 123, 45) ns.PickProfile("Raid") ns.UseProfile("Default")');
+  return addon;
+}
+
+it("H63-9-91 Copy here into the profile left (it loads after the reload), then Exit without saving: the copy stays whole", () => {
+  const addon = leftAndStagedAgain();
+  expect(addon.eval('return ns.CopyProfile("Raid")'), "the copy lands in the profile left").toBe("Default");
+  addon.eval("ns.ExitWithoutSaving()");
+  expect([spotIn(addon, "Default"), spotIn(addon, "Raid")], "Default keeps the copied spot").toEqual([[300, -300], [300, -300]]);
+});
+
+it("H63-9-91 a partial import into the profile left, then Exit without saving: the import stays", () => {
+  const addon = leftAndStagedAgain();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 7, 8)');
+  expect(addon.eval('return ns.ImportProfile(ns.ExportProfile("layout")) ~= nil'), "imported").toBe(true);
+  addon.eval("ns.ExitWithoutSaving()");
+  expect([spotIn(addon, "Default"), spotIn(addon, "Raid")], "Default keeps the imported spot, Raid goes back").toEqual([[7, 8], [300, -300]]);
+});
+
+it("H63-9-91 the profile left deleted and made again while unlocked gets nothing old from Exit without saving", () => {
+  const addon = unlockedLive();
+  addon.eval('ns.SetMoverPoint("h46a", "CENTER", "CENTER", 123, 45) ns.PickProfile("Raid")');
+  expect(addon.eval('local gone = ns.DeleteProfile("Default") VanguardDB.profiles.Default = { hudLayout = "keep" } return gone'), "deleted").toBe(true);
+  addon.eval("ns.ExitWithoutSaving()");
+  expect(addon.eval("return VanguardDB.profiles.Default.hudLayout"), "the new Default is left alone").toBe("keep");
+});
+
 it("H46-4-51 Exit without saving after Reset profile, Copy here or an import into the profile in use puts back that profile as it was then", () => {
   const addon = loggedIn("", { savedVariables: 'VanguardDB.profiles = { Default = { positions = { h46a = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -300 } } }, Other = {} }\n' });
   addon.eval(`__a = CreateFrame("Frame", nil, UIParent) __a:SetSize(100, 20) ns.Mover(__a, "h46a", "A", { "CENTER", "CENTER", 0, 0 })`);

@@ -91,7 +91,7 @@ it("group threat: hides while threat is hidden, and with no group, no target or 
   expect(shown(), "values that are not numbers: nothing to show").toBe(false);
 });
 
-it("group threat: a hidden 'exists' or 'is you' answer counts as no, without an error", () => {
+it("group threat: a hidden 'exists' answer counts as no, without an error, and no 'is you' question is asked", () => {
   const addon = party();
   addon.eval("realExists, realIs = UnitExists, UnitIsUnit");
   addon.fire("UNIT_THREAT_LIST_UPDATE", "target");
@@ -101,10 +101,40 @@ it("group threat: a hidden 'exists' or 'is you' answer counts as no, without an 
   expect(panel(addon)[1].map((r) => r[0]), "a member the client won't confirm is left out").toEqual(["TEST-ONLY Tank", "TEST-ONLY You"]);
   addon.eval("UnitExists = realExists UnitIsUnit = function() return __wfgWorld.secret() end");
   addon.fire("UNIT_THREAT_LIST_UPDATE", "target");
-  expect(panel(addon)[1].length, "a hidden 'is you' counts as no: everyone is listed").toBe(3);
+  expect(panel(addon)[1].length, "a hidden 'is you' changes nothing: everyone is listed once").toBe(3);
   addon.eval("UnitIsUnit = realIs UnitExists = function(u) if u == 'target' then return __wfgWorld.secret() end return realExists(u) end");
   addon.fire("PLAYER_TARGET_CHANGED");
   expect([panel(addon)[0], addon.eval("return #ns.errors")], "a target the client won't confirm: no panel, no error").toEqual([false, 0]);
+});
+
+// H63-6-1: in a raid you are one of raid1..n (no separate "player"), so with unit comparisons hidden
+// (world.unitComparisonSecret; UnitIsUnit is SecretWhenUnitComparisonRestricted,
+// Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua) you are still listed once.
+it("group threat: in a raid with unit comparisons hidden you are listed once", () => {
+  const addon = party();
+  addon.eval(`local w = __wfgWorld
+    w.removeUnit("party1") w.removeUnit("party2")
+    w.setUnit("raid1", { name = "TEST-ONLY Tank", threat = 3, threatPct = 100 })
+    w.units.raid2 = w.units.player
+    w.setUnit("raid3", { name = "TEST-ONLY Mage", threat = 1, threatPct = 62.4 })
+    w.unitComparisonSecret = true`);
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.fire("UNIT_THREAT_LIST_UPDATE", "target");
+  expect(panel(addon), "the tank, the mage, then you, once").toEqual([true, [["TEST-ONLY Tank", "100%"], ["TEST-ONLY Mage", "62%"], ["TEST-ONLY You", "30%"]]]);
+});
+
+// H63-CR2-5: the raid's size hidden or missing must not shrink the list to raid1.
+it("group threat: a raid whose size is no plain number still lists every member, you included", () => {
+  const addon = party();
+  addon.eval(`local w = __wfgWorld
+    w.removeUnit("party1") w.removeUnit("party2")
+    w.setUnit("raid1", { name = "TEST-ONLY Tank", threat = 3, threatPct = 100 })
+    w.units.raid2 = w.units.player
+    w.setUnit("raid3", { name = "TEST-ONLY Mage", threat = 1, threatPct = 62.4 })
+    GetNumGroupMembers = function() return w.secret() end`);
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.fire("UNIT_THREAT_LIST_UPDATE", "target");
+  expect(panel(addon), "the tank, the mage, then you").toEqual([true, [["TEST-ONLY Tank", "100%"], ["TEST-ONLY Mage", "62%"], ["TEST-ONLY You", "30%"]]]);
 });
 
 it("group threat: no group, no target, a friendly target or a client without the calls show nothing", () => {

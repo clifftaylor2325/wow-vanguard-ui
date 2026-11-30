@@ -1068,3 +1068,65 @@ it("H58-32 the undercut choices show the client's coin letters, as the prices be
   };
   expect([labels("enUS"), labels("ruRU"), labels("frFR")], "English keeps 1c and 1s; Russian and French use their own").toEqual([["1c", "1s"], ["1м", "1с"], ["1pc", "1pa"]]);
 });
+
+// H63-8-R1 H63-8-R2: Post sends what the card last painted. The card prices dust from its 7-day low (none up).
+const R1_WORLD = `${BAGS}
+  AUCTION_DURATION_THREE = "TEST-ONLY 48 Hours"`;
+// The Sell card with the dust on it, priced from the low seen six days ago, and the unit prices sent so far.
+function onLowCard() {
+  const addon = atAuctionHouse(R1_WORLD);
+  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[2].vgMode) ${AP}.RecordSeen(10940, 8000, __now - 6 * 86400)`);
+  dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
+  return addon;
+}
+const AP = "ns.AuctionPrices";
+// How many restricted calls the house has been sent.
+const callsSent = (addon) => addon.eval("return #__wfgWorld.ah.restricted");
+// The card's "Your price" line.
+const cardPrice = (addon) => addon.eval(`return ${CARD}.lines[4].value:GetText()`);
+
+it("H63-8-R1 a click that comes before the card is painted again sends nothing when the price moved", () => {
+  const addon = onLowCard();
+  const before = cardPrice(addon);
+  addon.eval(`${AP}.RecordSeen(10940, 4000, __now)`);
+  addon.click(`${CARD}.post`);
+  expect([callsSent(addon), chatHas(addon, /Can.t post yet: the price or length on the card changed/)], "nothing sent, and the player is told").toEqual([0, true]);
+  expect(cardPrice(addon), "the card was painted again with the new price").not.toBe(before);
+  addon.click(`${CARD}.post`);
+  expect([callsSent(addon), addon.eval("return #ns.errors")], "the next click posts what the card now shows").toEqual([1, 0]);
+});
+
+it("H63-8-R1 a new price repaints the card on the next frame, so the click posts what it shows", () => {
+  const addon = onLowCard();
+  addon.eval(`${AP}.RecordSeen(10940, 4000, __now)`);
+  addon.advance(0.05);
+  const shown = cardPrice(addon);
+  addon.click(`${CARD}.post`);
+  expect(addon.eval(`return ${AP}.Money(__wfgWorld.ah.restricted[1].args[4])`)).toBe(shown);
+});
+
+it("H63-8-R1 the day turning under the card (a low leaves the 7 days) sends nothing at the old price", () => {
+  const addon = onLowCard();
+  addon.eval(`${AP}.RecordSeen(10940, 12000, __now)`);
+  addon.advance(0.05);
+  addon.eval("__now = __now + 86400");
+  addon.click(`${CARD}.post`);
+  expect(callsSent(addon), "the six-day-old low is out of the 7 days: refused, not posted at the old price").toBe(0);
+});
+
+it("H63-8-R2 a length picked on the game's own Sell tab shows on the card when Posting comes back", () => {
+  const addon = onLowCard();
+  // Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.lua, AuctionHouseAlignedDurationMixin:SetDuration: SetCVar("auctionHouseDurationDropdown", index).
+  addon.eval(`local w = AuctionHouseFrame local mine = w.displayMode
+    w:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell) SetCVar("auctionHouseDurationDropdown", 3) w:SetDisplayMode(mine)`);
+  expect(addon.eval(`return ${CARD}.lines[3].value:GetText()`), "the deposit line names 48 hours").toContain("TEST-ONLY 48 Hours");
+  addon.click(`${CARD}.post`);
+  expect(addon.eval("return __wfgWorld.ah.restricted[1].args[2]"), "and the post is for it").toBe(3);
+});
+
+it("H63-8-R2 a length changed with no repaint sends nothing", () => {
+  const addon = onLowCard();
+  addon.eval(`SetCVar("auctionHouseDurationDropdown", 3)`);
+  addon.click(`${CARD}.post`);
+  expect([callsSent(addon), chatHas(addon, /price or length on the card changed/)]).toEqual([0, true]);
+});

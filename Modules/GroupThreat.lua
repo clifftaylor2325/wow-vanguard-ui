@@ -49,14 +49,20 @@ local function emptied(list)
   return list
 end
 
--- The units to compare: you, then your party or raid (a list filled again on the next call).
+-- The units to compare, each member once (a list filled again on the next call): in a raid raid1..n, one of which is
+-- you, as the client's own group header walks it (Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.lua,
+-- GetGroupRosterInfo); in a party you, then party1..n, which never name you. So no "is this you" comparison is
+-- needed, which the client may hide (UnitIsUnit: SecretWhenUnitComparisonRestricted, UnitDocumentation.lua). A raid
+-- whose size the client gives no plain number for walks every raid token (the read skips a unit that isn't there),
+-- so your own row is never lost.
 function GT.Units()
   local units = emptied(scratch.units)
   local raid = type(IsInRaid) == "function" and IsInRaid()
-  local n = (type(GetNumGroupMembers) == "function" and ns.PlainNumber(GetNumGroupMembers()) or 1) - (raid and 0 or 1)
+  local count = type(GetNumGroupMembers) == "function" and ns.PlainNumber(GetNumGroupMembers())
+  local n = count and count - (raid and 0 or 1) or (raid and GT.MAX_GROUP or 0)
   local tokens = raid and GT.TOKENS.raid or GT.TOKENS.party
-  units[1] = "player"
-  for i = 1, math.min(n, GT.MAX_GROUP) do units[i + 1] = tokens[i] end
+  if not raid then units[1] = "player" end
+  for i = 1, math.min(n, GT.MAX_GROUP) do units[#units + 1] = tokens[i] end
   return units
 end
 
@@ -64,7 +70,7 @@ end
 -- One unit's row { name, percent, status } on your target, written into `row` (a reused slot), nil when it
 -- has none; false when the client hid a value.
 local function read(unit, row)
-  if not ns.IsTrue(UnitExists(unit)) or ns.IsTrue(UnitIsUnit(unit, "player")) and unit ~= "player" then return nil end
+  if not ns.IsTrue(UnitExists(unit)) then return nil end
   local _, status, percent = UnitDetailedThreatSituation(unit, "target")
   local name = UnitName(unit)
   if ns.IsSecret(status) or ns.IsSecret(percent) or ns.IsSecret(name) then return false end

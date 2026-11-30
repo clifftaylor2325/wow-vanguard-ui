@@ -166,9 +166,22 @@ function IV.OnBankOpened()
   IV.Scan()
 end
 
+-- The read taken as the bank closes: a reading in which every slot is empty does not replace a remembered bank
+-- that holds items. Blizzard's source does not show what the game answers inside BANKFRAME_CLOSED (it reads no
+-- container there), so an answer that names the slots but no items would wipe the bank; a bank truly emptied
+-- in that same frame is recorded at the next visit. The reads at opening and while the bank is open have no such guard.
+local function readAtClose()
+  IV.bankDirty = false
+  if not IV.Active() then return end
+  local mine = IV.Mine()
+  local kept = mine.bank
+  IV.ReadBank(mine)
+  if kept and next(kept) and not next(mine.bank) then mine.bank = kept end
+end
+
 -- The bank closed: a change not read yet is read first (a closed bank is not read), then its last reading is kept.
 function IV.OnBankClosed()
-  if IV.bankDirty then IV.ReadOpenBank() end
+  if IV.bankDirty then readAtClose() end
   IV.bankOpen = false
 end
 

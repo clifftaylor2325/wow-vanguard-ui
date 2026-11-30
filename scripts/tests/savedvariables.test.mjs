@@ -13,7 +13,7 @@ import { loggedIn } from "./helpers.mjs";
 
 const DIR = path.join(root, "scripts/fixtures/savedvariables");
 // The released versions with a fixture, oldest first.
-const RELEASES = ["0.6.0", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.8.0", "0.9.0", "0.9.1", "0.9.2", "0.9.3", "0.9.4", "0.9.5", "0.9.6"];
+const RELEASES = ["0.6.0", "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.8.0", "0.9.0", "0.9.1", "0.9.2", "0.9.3", "0.9.4", "0.9.5", "0.9.6", "0.9.7", "0.9.8", "0.9.9"];
 // The first release that wrote the account file's version number (Core/DB.lua's DB_VERSION): a player's file from an
 // earlier one has none, and loads through every migration from 0 on.
 const FIRST_STAMPED = "0.9.3";
@@ -40,7 +40,7 @@ function asWritten(version, source) {
   return source.slice(0, at).replace(/^  version = \d+,\n/m, "") + source.slice(at);
 }
 
-it("there is a fixture for every release from 0.6.0 to 0.9.6", () => {
+it("there is a fixture for every release from 0.6.0 to 0.9.9", () => {
   expect(VERSIONS).toEqual(RELEASES);
 });
 
