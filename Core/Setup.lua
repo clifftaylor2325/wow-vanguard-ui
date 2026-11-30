@@ -169,12 +169,15 @@ end
 -- half-set-up profile over it) and says so in chat. From then on Back doesn't return to the
 -- Profile step: a profile of its own made after a change would leave that change in the shared profile,
 -- and setup opened again doesn't ask again. The backup is held (ns.HoldBackup) until the run ends, so a reset or an
--- import meanwhile backs up elsewhere and Undo setup still finds the profile as it was.
+-- import meanwhile backs up elsewhere and Undo setup still finds the profile as it was. A backup noted earlier that
+-- is no longer this profile's (deleted, or the profile changed) is let go first.
 function S.Backup()
   if state.backup then return end
   if not S.Step() then return backupOutsideRun() end
   if state.order[1] == "profile" then state.floor, VanguardCharDB.pickProfile = math.max(state.floor, 2), nil end
-  state.backup, state.backupOf = keptBackup() or ns.BackupProfile(), ns.ProfileName()
+  local kept = keptBackup()
+  if not kept then ns.ReleaseBackup(VanguardCharDB.setupBackup) end
+  state.backup, state.backupOf = kept or ns.BackupProfile(), ns.ProfileName()
   ns.HoldBackup(state.backup)
   if owed() then VanguardCharDB.setupBackup = state.backup end
   ns.Chat(ns.Format(L["Profile {profile} as it was before setup is saved as profile {backup}."], { profile = ns.ProfileName(), backup = state.backup }))
@@ -1118,7 +1121,7 @@ local function finished()
   if ns.Unlocked() then ns.Lock() end
   if state.complete then markDone() elseif state.owed then ns.Chat(LATER) end
   afterSetup(state.complete and state.owed and state.done and not state.undone, reloadReason())
-  if state.backup ~= VanguardCharDB.setupBackup then ns.ReleaseBackup(state.backup) end
+  if state.complete or not state.owed then ns.ReleaseBackup(state.backup) end
   state.reload, state.retile, state.role, state.backup, state.look, state.undone, state.scale = false, false, false, nil, false, false, nil
   for _, fn in ipairs(S.onEnd) do fn() end
 end
@@ -1304,6 +1307,6 @@ end)
 -- The backup an owed setup kept (Start over's, or a run closed early) is held at login, so a reset or an import
 -- before the next run's first change backs up elsewhere.
 ns.On("PLAYER_LOGIN", function()
-  if owed() then ns.HoldBackup(VanguardCharDB.setupBackup) end
+  ns.HoldBackup(keptBackup())
   if owed() and not ns.SettingsGuard.Lost() then S.Open() end
 end)

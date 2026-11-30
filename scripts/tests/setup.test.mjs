@@ -319,6 +319,30 @@ it("H63-8-31 Start over, then a reset before the reload: Start over's backup sta
   resetYes(addon);
   expect(addon.eval("return { VanguardDB.profiles['Default backup'].positions.raid.y, VanguardDB.profiles['Default backup 2'] ~= nil }"), "the second reset backs up into Default backup 2").toEqual([-300, true]);
 });
+// The name the next rolling backup of a profile would take.
+const rolling = (addon, name = "Default") => addon.eval(`return ns.BackupName('${name}')`);
+// A saved file whose account finished setup, with Default's recorded backup, and this character's note of it.
+const noted = (char) => `VanguardDB = { version = 2, setupDone = true, backupOf = { ['Default backup'] = 'Default' }, profiles = { Default = {}, ['Default backup'] = {} } }\nVanguardCharDB = ${char}`;
+it("H63-9-92 a run that is not owed lets its backup go when it closes, an old note of the same name or not", () => {
+  const addon = loggedIn("", { firstRun: true, savedVariables: noted("{ setupBackup = 'Default backup' }") });
+  expect([addon.eval("return ns.SetupOwed()"), rolling(addon)], "not owed, nothing held at login").toEqual([false, "Default backup"]);
+  addon.slash("setup");
+  addon.eval("ns.Setup.Backup()");
+  expect(rolling(addon), "held while the run is open").toBe("Default backup 2");
+  addon.eval("Vanguard_Setup:Hide()");
+  expect(rolling(addon), "the run ended, so its hold ends").toBe("Default backup");
+});
+it("H63-9-92 a login holds only a note that is still this profile's backup", () => {
+  const sv = "VanguardDB = { version = 2, setupDone = true, backupOf = { ['Other backup'] = 'Other' }, profiles = { Default = {}, Other = {}, ['Other backup'] = {} } }\nVanguardCharDB = { setupDone = false, setupBackup = 'Other backup' }";
+  const addon = loggedIn("", { firstRun: true, savedVariables: sv });
+  expect(rolling(addon, "Other"), "another profile's backup is not held by this character's old note").toBe("Other backup");
+});
+it("H63-9-92 a kept backup deleted before the run's first change is let go, so the new backup takes its name", () => {
+  const addon = loggedIn("", { firstRun: true, savedVariables: noted("{ setupDone = false, setupBackup = 'Default backup' }") });
+  expect([rolling(addon), addon.eval("return ns.DeleteProfile('Default backup')")], "held at login, and deleted").toEqual(["Default backup 2", true]);
+  addon.eval("ns.Setup.Backup()");
+  expect(addon.eval("return VanguardCharDB.setupBackup"), "the run's backup is Default backup again").toBe("Default backup");
+});
 it("H63-8-31 setup closed early keeps its backup through a reset: the next owed run reuses it, and Done lets it go", () => {
   const addon = loggedIn("", { firstRun: true });
   // The action button size a profile holds.
