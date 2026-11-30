@@ -457,9 +457,10 @@ const SNAP = `
   return table.concat(out, "\\n")
 `;
 
-// Lua: whether every tile the raid aura module keeps built ahead has its rows (RA.TilesAhead, one tile a frame).
+// Lua: whether every tile the raid aura module keeps built ahead has its rows, made for the zones now (RA.TilesAhead,
+// one tile a frame; a stale tile keeps its old rows until then).
 const BUILT = `local RF, RA = ns.GetModule("RaidFrames"), ns.GetModule("RaidAuras")
-  for i = 1, RA.TilesAhead() do if not RF.buttons[i].debuffRow then return false end end
+  for i = 1, RA.TilesAhead() do if not RF.buttons[i].debuffRow or RF.buttons[i].auraStale then return false end end
   return true`;
 
 // Lets a client finish building its aura rows ahead (one tile a frame, at most 60 frames). A new grid scale makes
@@ -583,6 +584,84 @@ function nightCase(title, start, cells, clientLua) {
     expect(cells.flatMap((cell) => failures(pair, cell)), "every change passes the tile check and converges").toEqual([]);
   });
 }
+
+// A frame of the client, 1/60 s.
+const FRAME = 1 / 60;
+
+// Lua: how many tiles show a unit, and how many of those have no aura rows.
+const BARE = `local RF = ns.GetModule("RaidFrames")
+  local shown, bare = 0, 0
+  for _, b in ipairs(RF.buttons) do
+    if b:IsShown() and b:GetAttribute("unit") then shown = shown + 1 if not b.debuffRow then bare = bare + 1 end end
+  end
+  return shown .. " shown, " .. bare .. " bare"`;
+
+// Lua: a debuff you can dispel and your HoT on the member the last shown tile holds; how many aura icons it shows.
+const AURAS_ON_LAST = `local RF, W = ns.GetModule("RaidFrames"), __wfgWorld
+  local last
+  for _, b in ipairs(RF.buttons) do if b:IsShown() and b:GetAttribute("unit") then last = b end end
+  local token = last:GetAttribute("unit")
+  W.addAura(token, { name = "TEST-ONLY Shadow Word", duration = 300, isHarmful = true, dispelName = "Magic", isRaid = true, spellId = 589 })
+  W.addAura(token, { name = "TEST-ONLY Renew", duration = 300, spellId = 774, sourceUnit = "player", isRaid = true })
+  __wfgStub.fire("UNIT_AURA", token)
+  __wfgStub.advance(0.5, 1 / 60)
+  local icons = 0
+  for _, row in ipairs({ last.debuffRow, last.hotRow }) do
+    for _, g in ipairs(row.frame.__groups or {}) do for _, btn in ipairs(g.buttons) do if btn:IsVisible() and btn.__aura then icons = icons + 1 end end end
+  end
+  return icons`;
+
+// H63-6-R1: a raid of `from` goes to `to` players in a fight (the grid's scale changes once it ends), and the next
+// fight starts `delay` seconds after, mid-way through the tiles' rows being made for the new scale. 20 s into it:
+// the tiles that show a unit and how many lack rows, the icons a dispellable debuff and a HoT on the last tile show,
+// and the tile check's problems.
+function pullAfterCrossing(from, to, delay) {
+  const addon = client(`__rnStart(${from})`);
+  addon.world.combat(true);
+  addon.eval(to > from ? `__rnFillTo(${to})` : `__rnShrink(${to})`);
+  addon.advance(2, FRAME);
+  addon.world.combat(false);
+  addon.advance(delay, FRAME);
+  addon.world.combat(true);
+  addon.advance(20, 0.25);
+  return { tiles: addon.eval(BARE), icons: addon.eval(AURAS_ON_LAST), problems: Object.values(addon.eval(CHECK) || {}) };
+}
+
+// Lua: the aura containers the client has made so far.
+const CONTAINERS = `local n = 0
+  for _, w in ipairs(__wfgStub.frames) do if w.__kind == "AuraContainer" then n = n + 1 end end
+  return n`;
+
+// A raid of 10 that goes to 11, 10 and 11 out of a fight: the aura containers the client has made since login, after
+// each crossing (its rows built ahead).
+function containersAcrossTen() {
+  const addon = client("__rnStart(10)");
+  const atLogin = addon.eval(CONTAINERS);
+  return ["__rnFillTo(11)", "__rnShrink(10)", "__rnFillTo(11)"].map((lua) => {
+    addon.eval(lua);
+    addon.advance(1, FRAME);
+    buildAhead(addon);
+    return addon.eval(CONTAINERS) - atLogin;
+  });
+}
+
+// The tiles of a raid of 10 that goes to 11, and of one of 11 that goes back to 10, and the tile check's problems, in
+// a fight 0.36 s after each crossing.
+const acrossTen = () => [pullAfterCrossing(10, 11, 0.36), pullAfterCrossing(11, 10, 0.36)].map((run) => [run.tiles, run.problems]);
+
+describe("raid night, the fight right after the raid crosses ten or 25 (H63-6-R1)", () => {
+  it("a fight 0.4 s after the raid passed 25 keeps every tile's debuffs, dispel wash and HoTs", () => {
+    expect(pullAfterCrossing(25, 26, 0.4)).toEqual({ tiles: "26 shown, 0 bare", icons: 2, problems: [] });
+  });
+
+  it("a fight 0.36 s after the raid passed ten, or came back to ten, keeps every tile's rows", () => {
+    expect(acrossTen()).toEqual([["11 shown, 0 bare", []], ["10 shown, 0 bare", []]]);
+  });
+
+  it("a raid going 10, 11, 10, 11 out of a fight makes no new aura containers", () => {
+    expect(containersAcrossTen(), "containers made since login, after each crossing").toEqual([0, 0, 0]);
+  });
+});
 
 describe("raid night, raid frames", () => {
   nightCase(`WoW Forever, a party of five that becomes a raid of 10: ${TEN_NIGHT.length} changes`, "__rnStart(5, true)", TEN_NIGHT, "");
