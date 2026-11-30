@@ -1,12 +1,14 @@
 // Raid night for the raid frames (H63 wave 6, lot g): generated chains of the changes a raid night brings, at 10, 20
 // and 40 players, each change made in a fight on one client and out of one on another, first with values plain and
-// then with them hidden as an instance hides them. After every change:
+// then with them hidden as an instance hides them. After every change, two frames into its fight on the client where
+// it came in one (H63-6-R2) as well as after the fights:
 //   * no error, blocked call or taint break (the error guard judges every client);
 //   * every shown tile shows the unit the group header gave it, and nothing left from the unit that held it before:
 //     its name, class colour, role mark, down word, aura icons (only that unit's, its HoTs shown, its dispel wash),
 //     raid icon, ready check and resurrection marks, range fade, threat strip and incoming heals; the tile filed as
 //     you (RF.byUnit.player, RaidStatus's isPlayer) is the one showing you (H59-R1); each main tank tile names its unit;
-//     the party pet tiles name their pets; the group threat panel lists nobody twice;
+//     the party pet tiles name their pets; the group threat panel lists nobody twice, and you and the tank after a pull;
+//   * a tile that has had aura rows keeps them (only one first given a unit in a fight waits for them, H63-6-R1);
 //   * the lot's frames converge: once the fight is over they are where and how the same change made out of a fight
 //     leaves them (a second client makes it before the same fight).
 // The raid is the world's own units (world.units: the secret-argument refusal and the driver block in force). The
@@ -253,14 +255,25 @@ const WORLD = String.raw`
     at(i).assignment = "MAINTANK"
     __rnApply()
   end
+  -- You pull a hostile non-boss unit: member i (the tank) holds it at 100%, you at 60%; the group threat panel lists
+  -- you both (RN.pulled names the tank while your target is that unit).
+  function __rnPull(i)
+    W.setUnit("target", { name = "TEST-ONLY Core Hound", hp = 5000, maxhp = 5000, reaction = 2 })
+    at(i).threat, at(i).threatPct, P.threat, P.threatPct = 3, 100, 1, 60
+    RN.pulled = __wfgRawType(at(i).name) == "string" and at(i).name or nil
+    __rnFire(P, "UNIT_THREAT_SITUATION_UPDATE")
+    __wfgStub.fire("UNIT_THREAT_LIST_UPDATE", "target")
+  end
   -- You target member i.
   function __rnTarget(i)
+    RN.pulled = nil
     W.units.target = at(i)
     __wfgStub.fire("PLAYER_TARGET_CHANGED")
   end
   -- You target a player outside the group whose identity the client hides (UnitDocumentation.lua,
   -- SecretWhenUnitIdentityRestricted / SecretWhenUnitNameIdentityRestricted).
   function __rnOutsider()
+    RN.pulled = nil
     W.units.target = { name = W.secret("TEST-ONLY Rogue"), guid = W.secret("TEST-ONLY-GUID"), class = W.secret("ROGUE"), className = W.secret("Rogue"),
       role = W.secret("NONE"), hp = W.secret(100), maxhp = W.secret(100), reaction = 2, isPlayer = true }
     __wfgStub.fire("PLAYER_TARGET_CHANGED")
@@ -275,7 +288,7 @@ const WORLD = String.raw`
 
   -- Out of the instance (a loading screen: PLAYER_ENTERING_WORLD): every value plain again (health, range), geometry plain.
   function __rnPlain()
-    RN.hidden = false
+    RN.hidden, RN.threatToggled = false, true
     W.aurasSecret, W.threatSecret, W.instance = false, false, false
     for _, m in ipairs(RN.members) do
       if __wfgRawType(m.hp) == "table" then m.hp, m.maxhp = rawget(m.hp, "n"), rawget(m.maxhp, "n") end
@@ -288,7 +301,7 @@ const WORLD = String.raw`
   -- An instance: aura information, health, threat and range hidden from addons (every unit's health secret; new
   -- members join with it secret), and derived secret geometry.
   function __rnHidden()
-    RN.hidden = true
+    RN.hidden, RN.threatToggled = true, true
     W.aurasSecret, W.threatSecret, W.instance = true, true, true
     for _, m in ipairs(RN.members) do
       if __wfgRawType(m.hp) == "number" then m.hp, m.maxhp = W.secret(m.hp), W.secret(m.maxhp) end
@@ -304,6 +317,7 @@ const CHECK = String.raw`
   local W, RF, RS, RH = __wfgWorld, ns.GetModule("RaidFrames"), ns.GetModule("RaidStatus"), ns.GetModule("RaidHealing")
   local UF = ns.GetModule("UnitFrames")
   local out = {}
+  RN.everRows = RN.everRows or {}
   local function raw(v) return __wfgRawType(v) == "table" and getmetatable(v) and rawget(v, "n") or v end
   local function bad(b, what, got, want) out[#out + 1] = b:GetName() .. " (" .. tostring(b:GetAttribute("unit")) .. ") " .. what .. ": " .. tostring(got) .. ", want " .. tostring(want) end
   local function visible(w) return w and w:IsVisible() end
@@ -361,6 +375,9 @@ const CHECK = String.raw`
   end
   local function checkHealing(b, u, down)
     if not b.heal then return end
+    -- In a fight whose change hides or shows threat, a strip keeps its last state until its unit's next threat event
+    -- (RH.TILE_EVENTS has none for the restriction changing; not held as a finding, H63-6-R2); the fight's end redraws it.
+    if RN.judgingFight and RN.threatToggled then return end
     local threat = not W.threatSecret and __wfgRawType(u.threat) == "number" and u.threat >= 1
     if (b.threat:IsShown() == true) ~= (threat or false) then bad(b, "threat strip", b.threat:IsShown(), threat or false) end
     if b.heal:IsShown() and raw(b.heal.__value) ~= (u.incomingHeals or 0) then bad(b, "incoming heals", raw(b.heal.__value), u.incomingHeals or 0) end
@@ -384,6 +401,7 @@ const CHECK = String.raw`
         if (RF.byUnit[unit] == b) ~= true then bad(b, "byUnit", tostring(RF.byUnit[unit] and RF.byUnit[unit]:GetName()), "this tile") end
         local you = u == W.units.player
         if (RF.byUnit.player == b) ~= you then bad(b, "filed as you", RF.byUnit.player == b, you) end
+        if RN.everRows[b] and not b.debuffRow then bad(b, "aura rows", "none", "the ones it had (only a tile first given a unit in a fight waits for them)") end
         if b.debuffRow then checkAuras(b, u, down) end
         checkMarks(b, u)
         checkHealing(b, u, down)
@@ -405,6 +423,9 @@ const CHECK = String.raw`
     if name and seen[name] then out[#out + 1] = "group threat lists " .. name .. " twice" end
     if name then seen[name] = true end
   end
+  local pulled = RN.pulled and not W.threatSecret
+  if pulled and not (seen[RN.pulled] and seen[raw(W.units.player.name)]) then out[#out + 1] = "group threat does not list you and " .. RN.pulled end
+  for _, b in ipairs(RF.buttons) do if b.debuffRow then RN.everRows[b] = true end end
   return out
 `;
 
@@ -413,10 +434,12 @@ const LOT = ["Raid", "RaidHolder", "RaidUnitButton%d+", "MainTanks", "MainTanksH
   "PartyExtras", "partypet%d", "party%dtarget"];
 
 // What the player sees of the lot's frames (fight matrix u's view, narrowed to the lot; the lot's widgets are listed
-// once as they are made, RNSNAP): each visible widget and each top frame, numbered under its top frame in creation order: shown, alpha, scale, anchors, size, text, bar value,
+// once as they are made, RNSNAP): each visible widget and each top frame, numbered under its top frame in creation order
+// (an aura container under its tile instead: a tile's rows are made again one tile a frame after the grid's scale
+// changes, in another order when a fight paused it; H63-6-R2): shown, alpha, scale, anchors, size, text, bar value,
 // texture and their colours, a hidden value written as <secret>.
 const SNAP = `
-  local stub, out, label, count, list = __wfgStub, {}, {}, {}, {}
+  local stub, out, label, count, list, auras = __wfgStub, {}, {}, {}, {}, {}
   local LOT = { ${LOT.map((x) => JSON.stringify(x)).join(", ")} }
   local function root(w) local r = w while r.__parent and r.__parent ~= UIParent do r = r.__parent end return r end
   local function plain(v) if __wfgRawType(v) == "table" then return "<secret>" end if __wfgRawType(v) == "number" then return math.floor(v * 100 + 0.5) / 100 end return v end
@@ -440,8 +463,13 @@ const SNAP = `
   for _, w in ipairs(RNSNAP.lot) do
     local top = root(w)
     if inLot(top.__name) and (top == w or w:IsVisible()) then
-      count[top.__name] = (count[top.__name] or 0) + 1
-      label[w] = top.__name .. "#" .. count[top.__name]
+      if w.__kind == "AuraContainer" and label[w.__parent] then
+        auras[w.__parent] = (auras[w.__parent] or 0) + 1
+        label[w] = label[w.__parent] .. ">aura" .. auras[w.__parent]
+      else
+        count[top.__name] = (count[top.__name] or 0) + 1
+        label[w] = top.__name .. "#" .. count[top.__name]
+      end
       list[#list + 1] = w
     end
   end
@@ -452,6 +480,7 @@ const SNAP = `
     if w.__kind == "Texture" then parts[#parts + 1] = "tex=" .. tostring(w.__texture) .. " " .. colour(w.__vertexColor) .. colour(w.__color) end
     if root(w) == w then parts[#parts + 1] = "unit=" .. tostring(w.__attributes and w.__attributes.unit) end
     out[#out + 1] = label[w] .. "\\t" .. table.concat(parts, " ")
+    if w.auraStale then out[#out + 1] = label[w] .. ">stale\\tyes" end
   end
   table.sort(out)
   return table.concat(out, "\\n")
@@ -482,14 +511,19 @@ function client(start, clientLua = "") {
   return addon;
 }
 
-// One fight on a client, with `lua` (a change) run inside it when given.
+// One fight on a client, with `lua` (a change) run inside it when given, judged two frames in by the tile check
+// (whatever a tile shows wrongly in the fight is repaired when it ends, RaidHealing's PLAYER_REGEN_ENABLED). Nothing
+// waits for the aura rows after it (H63-6-R2): the next change's fight may start while they are being made, as the
+// next pull can after the raid crossed ten or 25. Returns the in-fight check's problems.
 function fight(addon, lua = "") {
   addon.world.combat(true);
+  addon.eval("RN.threatToggled = nil");
   if (lua) addon.eval(lua);
-  addon.advance(0.25);
+  addon.advance(0.5);
+  const problems = Object.values(addon.eval(`RN.judgingFight = true local out = (function() ${CHECK} end)() RN.judgingFight = nil return out`) || {});
   addon.world.combat(false);
   addon.advance(1);
-  buildAhead(addon);
+  return problems;
 }
 
 // The view of a client's lot frames (SNAP, one line per widget) as { label: reading }.
@@ -500,16 +534,28 @@ function view(addon) {
 // One change on both clients of a pair: in a fight on one, before the same fight on the other. Returns, for each,
 // the tile check's problems and the view of the lot's frames.
 function step(pair, lua) {
-  fight(pair.fight, lua);
+  const during = fight(pair.fight, lua).map((p) => `during it: ${p}`);
   pair.calm.eval(lua);
   fight(pair.calm);
-  return [pair.fight, pair.calm].map((addon) => ({ problems: Object.values(addon.eval(CHECK) || {}), view: view(addon) }));
+  const [inFight, calm] = [pair.fight, pair.calm].map((addon) => ({ problems: Object.values(addon.eval(CHECK) || {}), view: view(addon) }));
+  inFight.problems.unshift(...during);
+  return [inFight, calm];
 }
 
-// The lines where two views differ, each with both readings.
+// Whether a view line is a tile's aura row, or its stale mark, for a tile that is stale on either client: its rows are
+// made again for the grid's new scale one tile a frame, and a fight pauses that (Modules/RaidAuras.lua), so the
+// client whose change came in a fight may be a few tiles behind; till then the tile keeps its old rows, which the
+// tile check judges (they show its unit).
+function rebuilding(key, staleTiles) {
+  return staleTiles.some((tile) => key === `${tile}>stale` || key.startsWith(`${tile}>aura`));
+}
+
+// The lines where two views differ, each with both readings (a tile still being made again on either client aside).
 function differences(inFight, calm) {
   const keys = [...new Set([...Object.keys(inFight), ...Object.keys(calm)])].sort();
-  return keys.filter((k) => inFight[k] !== calm[k]).map((k) => `${k}\n    in a fight: ${inFight[k]}\n    out of one: ${calm[k]}`);
+  const staleTiles = keys.filter((k) => k.endsWith(">stale")).map((k) => k.slice(0, -">stale".length));
+  return keys.filter((k) => inFight[k] !== calm[k] && !rebuilding(k, staleTiles))
+    .map((k) => `${k}\n    in a fight: ${inFight[k]}\n    out of one: ${calm[k]}`);
 }
 
 // One change of a chain: nothing when both clients pass the tile check and converge, else its name and what failed.
@@ -533,7 +579,8 @@ const PLAIN = [
   (n) => ({ id: `${n}: a member dies with a resurrection coming, another releases, one goes offline`, lua: "__rnDie(5, false, true) __rnDie(6, true) __rnOffline(7)" }),
   (n) => ({ id: `${n}: the resurrected member's tile reused, half the raid out of range (you among them), a skull`,
     lua: `__rnLeave(4) __rnRange(1, ${Math.floor(n / 2)}) __rnIcon(6)` }),
-  (n) => ({ id: `${n}: a main tank assigned, aggro on it, heals coming to another, a member moves group`, lua: "__rnTank(7) __rnThreatHeals(7, 8) __rnMove(8, 1)" }),
+  (n) => ({ id: `${n}: a main tank assigned, aggro on it, heals coming to another, a member moves group, a pull: the threat panel lists the tank and you`,
+    lua: "__rnTank(7) __rnThreatHeals(7, 8) __rnMove(8, 1) __rnPull(7)" }),
   (n) => ({ id: `${n}: the main tank leaves, you target a member, then an outsider whose identity is hidden`, lua: "__rnLeave(6) __rnTarget(4) __rnOutsider()" }),
 ];
 // The plain night's changes for a raid of n.
@@ -560,7 +607,9 @@ const TEN_NIGHT = [
   { id: "party to raid, filled to ten in the same moment, HoTs and a debuff on the newcomers", lua: "__rnConvert('raid') __rnJoin(5) __rnHot(8, 'Renew') __rnDebuff(9)" },
   ...plainNight(10),
   { id: "10: the raid goes past ten", lua: "__rnFillTo(11)" },
+  { id: "10: the next pull right after the raid went past ten", lua: "" },
   { id: "10: and back to ten", lua: "__rnShrink(10)" },
+  { id: "10: the next pull right after it came back to ten", lua: "" },
   ...hiddenNight(10),
   { id: "10 hidden: back to five", lua: "__rnShrink(5)" },
   { id: "10 hidden: raid to party", lua: "__rnConvert('party')" },
@@ -571,15 +620,20 @@ const FORTY_NIGHT = [
   ...plainNight(40),
   ...hiddenNight(40),
   { id: "40 hidden: the raid drops to 20", lua: "__rnShrink(20)" },
+  { id: "40 hidden: the next pull right after the raid dropped to 20", lua: "" },
   ...hiddenNight(20, false),
   { id: "20: out of the instance, values plain again", lua: "__rnPlain()" },
   ...plainNight(20).slice(1, 5),
   { id: "20: the raid drops to five", lua: "__rnShrink(5)" },
 ];
 
+// A chain plays 20 to 30 changes on two clients: on a busy machine that outlasts the local 30 s default
+// (vitest.config.mjs), so each long case gets the CI timeout's room and more (H63-6-R3).
+const LONG = 240_000;
+
 // Runs a chain on two fresh clients that start from `start`: every change passes the tile check and converges.
 function nightCase(title, start, cells, clientLua) {
-  it(title, () => {
+  it(title, { timeout: LONG }, () => {
     const pair = { fight: client(start, clientLua), calm: client(start, clientLua) };
     expect(cells.flatMap((cell) => failures(pair, cell)), "every change passes the tile check and converges").toEqual([]);
   });
@@ -650,15 +704,15 @@ function containersAcrossTen() {
 const acrossTen = () => [pullAfterCrossing(10, 11, 0.36), pullAfterCrossing(11, 10, 0.36)].map((run) => [run.tiles, run.problems]);
 
 describe("raid night, the fight right after the raid crosses ten or 25 (H63-6-R1)", () => {
-  it("a fight 0.4 s after the raid passed 25 keeps every tile's debuffs, dispel wash and HoTs", () => {
+  it("a fight 0.4 s after the raid passed 25 keeps every tile's debuffs, dispel wash and HoTs", { timeout: LONG }, () => {
     expect(pullAfterCrossing(25, 26, 0.4)).toEqual({ tiles: "26 shown, 0 bare", icons: 2, problems: [] });
   });
 
-  it("a fight 0.36 s after the raid passed ten, or came back to ten, keeps every tile's rows", () => {
+  it("a fight 0.36 s after the raid passed ten, or came back to ten, keeps every tile's rows", { timeout: LONG }, () => {
     expect(acrossTen()).toEqual([["11 shown, 0 bare", []], ["10 shown, 0 bare", []]]);
   });
 
-  it("a raid going 10, 11, 10, 11 out of a fight makes no new aura containers", () => {
+  it("a raid going 10, 11, 10, 11 out of a fight makes no new aura containers", { timeout: LONG }, () => {
     expect(containersAcrossTen(), "containers made since login, after each crossing").toEqual([0, 0, 0]);
   });
 });

@@ -422,7 +422,16 @@ function rollRound(addon, n, inFight) {
 // The officer loot tools hold reserves on the item being rolled for, by link, for Roller3 and Roller5 (one with a realm).
 const RESERVES = `local OL = ns.GetModule("OfficerLoot") OL.Add("Roller3", __lh.link) OL.Add("roller5-ForeverTest", "Thunderfury") OL.CmdFocus(__lh.link)`;
 
-// Each raid size: the round out of a fight and in one draws the same panel, ties and reserves flagged.
+// The next item, 5 s after a round of n: the last three rollers roll again (Roller{n} 50, Roller{n-1} 70,
+// Roller{n-2} 30). A name rolling again starts a new round (Modules/Rolls.lua R.Round), so the panel lists only these.
+function nextItemRound(addon, n) {
+  addon.advance(5);
+  for (const [i, roll] of [[n, 50], [n - 1, 70], [n - 2, 30]]) addon.fire("CHAT_MSG_SYSTEM", `Roller${i} rolls ${roll} (1-100)`);
+  return Object.values(addon.eval("return __lh.panel()"));
+}
+
+// Each raid size: the round out of a fight and in one draws the same panel, ties and reserves flagged; the next item's
+// rolls right after make a round of their own (H63-6-R4).
 for (const n of [10, 20, 40]) {
   it(`raid night (lot t): ${n} rollers, ties, a roller who leaves and a hidden line: the panel lists the round, in a fight as out of one`, () => {
     const addon = login({ env: ROLLS });
@@ -432,6 +441,7 @@ for (const n of [10, 20, 40]) {
     addon.slash("rolls clear");
     addon.advance(31);
     expect([calm, rollRound(addon, n, true)]).toEqual([expectedRolls(n), expectedRolls(n)]);
+    expect(nextItemRound(addon, n), "only the next item's rolls").toEqual(["Rolls 1-100|", `Roller${n - 1}|70`, `Roller${n}|50`, `Roller${n - 2}|30`]);
   });
 }
 
