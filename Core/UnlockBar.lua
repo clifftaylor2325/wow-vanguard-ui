@@ -157,6 +157,14 @@ function ns.UnlockStartedForEditMode()
   bar:Hide()
 end
 
+-- A profile that is not in use was replaced, merged into or deleted while unlocked (Copy here or a partial import
+-- lands in the profile that loads after the reload): what was remembered of it was the old settings', so it is
+-- forgotten, and Exit without saving leaves that profile as the change made it.
+---@param name string
+function ns.UnlockProfileReplaced(name)
+  if snapshots and name ~= ns.ProfileName() then snapshots[name] = nil end
+end
+
 -- The frames locked: what was remembered, for every profile, is forgotten (the changes stay) and the bar hides.
 function ns.UnlockEnded()
   snapshots, inUse, fromPage = nil, nil, nil
