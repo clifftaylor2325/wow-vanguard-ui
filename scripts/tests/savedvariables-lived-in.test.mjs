@@ -117,6 +117,19 @@ for (const version of VERSIONS) {
     expect(lost(before, tables(saved).db.profiles.Raid)).toEqual([]);
   });
 
+  // The test above restores from the backup the release wrote into the fixture; this one from the backup today's
+  // addon writes at logout (Core/SettingsGuard.lua), so a backup writer that drops a part (the positions) is caught.
+  it(`${version}'s lived-in file saved by today's addon, its account file then lost, restores positions and settings from today's backup`, () => {
+    const played = session(source(version), FOREVER_CLIENT);
+    const before = tables(played.saved).db.profiles.Raid;
+    expect(Object.keys(before.positions ?? {}).length, "the lived-in profile has placed frames").toBeGreaterThan(0);
+    const lostAccount = session(`${played.saved}\nVanguardDB = nil\n`, FOREVER_CLIENT, "", "ns.SettingsGuard.Restore()");
+    expect(lostAccount.errors).toEqual([0, ""]);
+    const { addon, saved } = session(lostAccount.saved, FOREVER_CLIENT);
+    expect(addon.eval("return ns.ProfileName()")).toBe("Raid");
+    expect(lost(before, tables(saved).db.profiles.Raid)).toEqual([]);
+  });
+
   it(`${version}'s lived-in file loads on Retail for the alt with no error and every profile kept`, () => {
     const text = `${source(version)}\nVanguardCharDB = nil\n`;
     const { errors, saved } = session(text, RETAIL_CLIENT, ALT);
