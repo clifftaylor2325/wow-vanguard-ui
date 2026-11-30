@@ -1946,9 +1946,13 @@ end
 -- A themed button's press overlay, or nil for a button T.Button never painted.
 function T.PressOverlay(button) return pressOf[button] and pressOf[button].overlay end
 
--- Whether a widget is enabled. A widget without IsEnabled (a plain frame) counts as enabled.
+-- Whether a widget is enabled. A widget without IsEnabled (a plain frame) counts as enabled, and so does one whose
+-- answer the client hides: IsEnabled is secret for the ButtonState aspect (SimpleButtonAPIDocumentation.lua, both
+-- clients), and a secret is never tested.
 local function isEnabled(widget)
-  return type(widget.IsEnabled) ~= "function" or widget:IsEnabled()
+  if type(widget.IsEnabled) ~= "function" then return true end
+  local enabled = widget:IsEnabled()
+  return ns.IsSecret(enabled) or enabled
 end
 
 -- Shows or hides a button's press look; only an enabled button shows it. A shade marked `keepsLabel` (a check

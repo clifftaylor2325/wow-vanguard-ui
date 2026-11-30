@@ -221,6 +221,20 @@ it("a game push button's label takes the theme's text tiers from T.Button; a pri
   setCombat(addon, false);
 });
 
+// IsEnabled is secret for the ButtonState aspect (Interface/AddOns/Blizzard_APIDocumentationGenerated/
+// SimpleButtonAPIDocumentation.lua IsEnabled: SecretReturnsForAspect, both clients). Skinned in a fight, such a button's
+// label must not test the hidden answer.
+it("a game button whose enabled state the client hides is skinned in a fight without an error, its label at the text tier", () => {
+  const addon = loggedIn();
+  addon.eval(`CreateFont("TEST_GameFontNormal")
+    local b = CreateFrame("Button", "TEST_Hidden", UIParent) b:SetFontString(b:CreateFontString()) b:SetNormalFontObject(TEST_GameFontNormal)`);
+  setCombat(addon, true);
+  addon.eval('__wfgWorld.holdSecret(TEST_Hidden, "ButtonState") ns.Try("skin", ns.Theme.Button, TEST_Hidden)');
+  expect(addon.eval("return { #ns.errors, ns.Theme.LabelFonts(TEST_Hidden) ~= nil }"), "no error, the copies given").toEqual([0, true]);
+  expect(isTok(addon, addon.eval("return TEST_Hidden:GetFontString().__textColor"), "text"), "a hidden answer counts as enabled").toBe(true);
+  setCombat(addon, false);
+});
+
 // A frame with a fake fader, shown; the fade tests below set its alpha by hand to stand in for the
 // client's animated alpha (Blizzard_NamePlates/Blizzard_NamePlateUnitFrame.lua reads GetAlpha mid-fade the same way).
 const fadeFrame = () => loggedIn(FAKE_FADES + 'local f = CreateFrame("Frame", "TEST_F", UIParent) __fakeFader(f) f:Show()');
