@@ -486,9 +486,11 @@ local function zeroReason(index)
   return left == 0 and "stock" or "room"
 end
 
--- Writes what Max would buy under the quantity window's amount, or which limit stops a buy.
+-- Writes what Max would buy under the quantity window's amount, or which limit stops a buy. The counts
+-- Max and Stack would buy now are kept on the entry, for press to compare at the click.
 local function costLine(entry, index)
   local packs = MC.MaxPacks(index)
+  entry.counts = { [MC.MaxPacks] = packs, [MC.StackPacks] = MC.StackPacks(index) }
   local price, quantity = wares(index)
   entry.line:SetText(packs > 0 and ns.Format(L["Max {count} for {money}"], { count = packs * quantity, money = money(packs * price) }) or MC.ZERO_REASON[zeroReason(index)])
 end
@@ -515,15 +517,32 @@ local function costText(drawer, stack)
   return line
 end
 
+-- Whether the row at the entry's index still holds the item, at the pack price, that its cost line was worked out for.
+local function sameItem(entry)
+  return MC.Sells(entry.index, entry.id) and wares(entry.index) == entry.price
+end
+
 -- A Stack or Max press: buys only while the window is still for that item and the row still holds it, at the
--- pack price, that the cost line was worked out for (the list can shift under an open window, and a button
--- reads its row by place).
+-- pack price, and for the count its cost line showed (the list can shift under an open window, a button reads
+-- its row by place, and gold, stock or bag room can change). A changed count buys nothing: the line is
+-- written again and chat says why.
 local function press(entry, frame, packsOf)
-  local same = MC.SplitIndex(frame) == entry.index and MC.Sells(entry.index, entry.id) and wares(entry.index) == entry.price
-  if not same then return ns.Chat(L["Nothing bought: the merchant closed or changed what it sells."]) end
+  if not (MC.SplitIndex(frame) == entry.index and sameItem(entry)) then return ns.Chat(L["Nothing bought: the merchant closed or changed what it sells."]) end
   local packs = packsOf(entry.index)
+  if packs ~= entry.counts[packsOf] then
+    costLine(entry, entry.index)
+    return ns.Chat(L["Nothing bought: your gold, bag room or stock changed. Read the new line and click again."])
+  end
   if packs <= 0 then return ns.Chat(MC.ZERO_REASON[zeroReason(entry.index)]) end
   MC.Order(entry.index, packs, frame)
+end
+
+-- Gold, bag room or stock changed (or the merchant's list did) while the quantity window is open: each cost
+-- line is written again, but only for the item it was worked out for, so a list that shifted is left to press.
+function MC.RepaintCost()
+  for _, entry in pairs(vgSplit) do
+    if entry.drawer:IsVisible() and entry.line:IsShown() and sameItem(entry) then costLine(entry, entry.index) end
+  end
 end
 
 -- The window's drawer with its Stack and Max buttons and the cost line, made once.

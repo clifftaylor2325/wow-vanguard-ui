@@ -104,6 +104,7 @@ function MC.Enable(settings, scope)
   MC.MoveSellList(settings)
   scope:On("MERCHANT_SHOW", onMerchant)
   scope:On("MERCHANT_CLOSED", onMerchantClosed)
+  for _, event in ipairs({ "PLAYER_MONEY", "BAG_UPDATE_DELAYED", "MERCHANT_UPDATE" }) do scope:On(event, MC.RepaintCost) end
   MC.open = merchantShown()
   MC.HookSplit()
 end
