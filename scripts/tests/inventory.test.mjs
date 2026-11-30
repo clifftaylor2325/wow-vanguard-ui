@@ -211,6 +211,42 @@ it("inventory: a bank that answers no slots as it closes keeps the remembered ba
   expect(mine(addon).bank, "a bank with slots and nothing in them is a real, empty reading").toEqual({});
 });
 
+it("H63-8-R4 a read taken as the bank closes, with every slot empty, keeps a remembered bank that holds items", () => {
+  const addon = loggedIn(BAGS_ENV);
+  addon.fire("BANKFRAME_OPENED");
+  addon.eval("__wfgWorld.bags[6] = {}");
+  addon.fire("PLAYERBANKSLOTS_CHANGED", 1);
+  addon.fire("BANKFRAME_CLOSED");
+  expect(mine(addon).bank, "slots named, no item answered inside the close: the remembered bank stays").toEqual({ 2589: 4 });
+});
+
+it("H63-8-R4 the close guard covers only the close read: a bank emptied while open, read on the next frame, is recorded empty", () => {
+  const addon = loggedIn(BAGS_ENV);
+  addon.fire("BANKFRAME_OPENED");
+  addon.eval("__wfgWorld.bags[6] = {}");
+  addon.fire("PLAYERBANKSLOTS_CHANGED", 1);
+  addon.advance(0.1, 0.05);
+  addon.fire("BANKFRAME_CLOSED");
+  expect(mine(addon).bank, "a real, empty reading when the bank is open").toEqual({});
+});
+
+it("H63-8-R4 a close read that finds items replaces the remembered bank, and an empty close read keeps it once more", () => {
+  const addon = loggedIn(BAGS_ENV);
+  addon.fire("BANKFRAME_OPENED");
+  addon.eval("__wfgWorld.bags[6] = {}");
+  addon.fire("PLAYERBANKSLOTS_CHANGED", 1);
+  addon.advance(0.1, 0.05);
+  addon.eval("__wfgWorld.bags[7][1] = { itemID = 118, count = 2 }");
+  addon.fire("PLAYERBANKSLOTS_CHANGED", 1);
+  addon.fire("BANKFRAME_CLOSED");
+  expect(mine(addon).bank, "the close read found an item: it is the bank").toEqual({ 118: 2 });
+  addon.fire("BANKFRAME_OPENED");
+  addon.eval("__wfgWorld.bags[7] = {}");
+  addon.fire("PLAYERBANKSLOTS_CHANGED", 1);
+  addon.fire("BANKFRAME_CLOSED");
+  expect(mine(addon).bank, "a bank remembered with items is kept once more").toEqual({ 118: 2 });
+});
+
 it("inventory: a bank change waiting when the module is switched off is not read", () => {
   const addon = loggedIn(BAGS_ENV);
   addon.fire("BANKFRAME_OPENED");
