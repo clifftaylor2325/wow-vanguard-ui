@@ -360,3 +360,32 @@ const CELLS = {
 for (const [name, events] of Object.entries(CELLS)) {
   for (const what of events) it(`${name} answered after ${what}`, () => run(name, EVENTS[what]));
 }
+
+// The starter layout's record: whether the list shown can Undo.
+const canUndo = (a) => a.eval("return ns.ClickCastPresets.CanUndo()");
+
+// A list copied over another talent group's list is not a starter layout's any more: that group's Undo is gone, so it
+// cannot throw the copied list away.
+const copyOverLayout = () => {
+  const a = priest();
+  switchGroup(a, 2, 1);
+  a.eval('ns.ClickCastPresets.Apply("select")');
+  switchGroup(a, 1, 2);
+  expect(openCopy(a), "the question opened").toBe(true);
+  yes(a);
+  switchGroup(a, 2, 1);
+  expect(canUndo(a), "the copied list has no Undo").toBe(false);
+};
+
+// A second layout's Undo goes back to the list before the first, and the record goes after it.
+const undoAfterTwoLayouts = () => {
+  const a = priest();
+  const first = a.eval("return __snap(1)");
+  a.eval('ns.ClickCastPresets.Apply("select") ns.ClickCastPresets.Apply("other")');
+  expect(canUndo(a), "a layout is on").toBe(true);
+  a.eval("ns.ClickCastPresets.Undo()");
+  expect([a.eval("return __snap(1)"), canUndo(a)], "back to before the first layout, with no Undo left").toEqual([first, false]);
+};
+
+it("a list copied over a starter layout's group leaves that group no Undo", copyOverLayout);
+it("Undo after two layouts goes back to before the first and leaves no record", undoAfterTwoLayouts);

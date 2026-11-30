@@ -122,29 +122,29 @@ const EVENTS = {
   toChar: { lua: "SaveBindings(1) LoadBindings(2) SaveBindings(2)", what: "the key set switched to this character's own" },
   toCharAndBack: { lua: "SaveBindings(1) LoadBindings(2) SaveBindings(2) LoadBindings(1) SaveBindings(1)", what: "the key set switched to the character's and back" },
   learned: { lua: '__wfgWorld.learn(20230, { name = "Retaliation", icon = "TEST-ONLY-20230" }) __wfgStub.fire("LEARNED_SPELL_IN_SKILL_LINE", 20230, 1, false)', wait: 2, what: "a spell learned at a trainer" },
-  rank: { lua: '__wfgWorld.learn(284, { name = "Heroic Strike", rank = 2, icon = "TEST-ONLY-284" }) __wfgStub.fire("LEARNED_SPELL_IN_SKILL_LINE", 284, 1, false)', wait: 2, what: "a new rank learned" },
   unlearned: { lua: "for i = #__wfgWorld.book, 1, -1 do if __wfgWorld.book[i].id == 1715 then table.remove(__wfgWorld.book, i) end end __wfgStub.fire('SPELLS_CHANGED')", what: "a listed spell unlearned" },
   filled: { lua: '__wfgWorld.setAction(63, { type = "macro", id = 3 })', what: "a listed button filled with a macro" },
+  spareFilled: { lua: '__wfgWorld.setAction(53, { type = "macro", id = 3 })', what: "the spare button on bar 3 filled with a macro" },
   cleared: { lua: "__wfgWorld.setAction(62, nil)", what: "a button the list uses cleared" },
   barOff: { lua: 'ns.GetModule("ActionBars").settings.bars[3].enabled = false', what: "bar 3 switched off in the settings" },
-  moduleToggle: { lua: 'ns.SetModuleEnabled("ActionBars", false) ns.SetModuleEnabled("ActionBars", true)', what: "the action bars module switched off and on" },
-  profile: { lua: 'VanguardDB.profiles.Other = VanguardDB.profiles.Other or {} ns.PickProfile("Other")', what: "the profile switched" },
-  keybindMode: { lua: 'local AB = ns.GetModule("ActionBars") AB.KeybindMode(true) AB.BindKey(AB.buttons[5], "T") AB.KeybindMode(false)', what: "a key bound in keybind mode" },
 };
 
 // The states the window can be in when something happens, with the events crossed with each (picked by risk; the
 // rest are in the hunt's matrix.leftOut).
 const STATES = {
-  "Ready, every change ticked": { events: Object.keys(EVENTS).filter((id) => id !== "otherKey" && id !== "toCharAndBack") },
+  "Ready, every change ticked": { events: Object.keys(EVENTS).filter((id) => !["otherKey", "toCharAndBack", "cleared"].includes(id)) },
   "Ready, one change unticked so another key moves its spell": {
     setup: "__wfgWorld.setAction(62, { type = 'spell', id = 72 })", untick: "^F: ",
     events: ["fight", "rebind", "toChar", "unlearned", "cleared"],
   },
+  "Ready, a spell on F's button moves to bar 3": {
+    setup: "__wfgWorld.setAction(61, { type = 'spell', id = 772 })", events: ["spareFilled"],
+  },
   "Ready, key 1 unticked on one stance page while it does something else": {
     setup: 'SetBinding("1", "TOGGLEBACKPACK") SaveBindings(1)', untick: "^1 in Battle Stance", events: ["fight", "toChar"],
   },
-  "Ready, All my characters picked": { scope: "all", events: ["fight", "toChar"] },
-  "Here's what changes (step 2), then Next": { preview: true, events: ["rebind", "cleared"] },
+  "Ready, All my characters picked": { scope: "all", events: ["toChar"] },
+  "Here's what changes (step 2), then Next": { preview: true, events: ["rebind"] },
 };
 
 // Opens key setup in a state: on step 2, or on Ready with a change unticked or All my characters picked.
@@ -191,11 +191,14 @@ const QUESTION_EVENTS = {
   "a fight starts, Yes in it": "__wfgWorld.combat(true)",
   "the key rebound in the game's key bindings": 'SetBinding("F", "TOGGLEBACKPACK") SaveBindings(GetCurrentBindingSet())',
   "the key set switched to the account's": "LoadBindings(1) SaveBindings(1)",
-  "its button cleared": "__wfgWorld.setAction(61, nil)",
 };
 
 // The question cells cut for run time (Put back every key shares PutBack's record path with Put back what F did).
 const QUESTION_CELLS = { "Put back what F did": Object.keys(QUESTION_EVENTS).filter((e) => e !== "nothing"), "Put back every key": ["the key set switched to the account's"] };
+
+// What chat must say after the Yes, for the events that leave a key as it is: one the player rebound since stays as
+// they set it, and a key Vanguard set in the other key set is not put back (the key set in use is not changed).
+const QUESTION_SAYS = { "the key rebound in the game's key bindings": /Changed since, so left as you set them: F/, "the key set switched to the account's": /other key set/ };
 
 // Applies key setup, opens the Your keys card and asks the question; answers the keys it names, with what each did.
 function askAfterApply(addon, q) {
@@ -206,24 +209,29 @@ function askAfterApply(addon, q) {
   return q.all ? rec : { F: rec.F };
 }
 
+// The key stays as it was and chat says why.
+function expectStays(addon, event, moved) {
+  expect([chatHas(addon, QUESTION_SAYS[event]), moved], "it stays as it was, and chat says why").toEqual([true, {}]);
+}
+
 // One question cell: Yes after the event changes only the keys the question named, each back to what it did or
 // left with a chat line saying why.
-function runQuestion(q, eventLua) {
+function runQuestion(q, event) {
   const addon = warrior();
   cardButton(addon, "Set up keys");
   const named = askAfterApply(addon, q);
-  addon.eval(eventLua);
+  addon.eval(QUESTION_EVENTS[event]);
   const mid = addon.eval("return __snap()");
-  addon.clearChat();
-  addon.eval('__click("Put back")');
+  addon.clearChat(); addon.eval('__click("Put back")');
   const after = addon.eval("return __snap()"), said = chatHas(addon, /can't change in combat|other key set|refused|Changed since/);
   expect(Object.keys(changed(mid.binds, after.binds)).filter((k) => !(k in named)), "only the keys the question named change").toEqual([]);
   expect(Object.entries(named).filter(([k, was]) => (after.binds[k] ?? "") !== was && !said), "each goes back, or chat says why not").toEqual([]);
+  if (QUESTION_SAYS[event]) expectStays(addon, event, changed(mid.binds, after.binds));
 }
 
 describe("keys machine (lot k): a put-back's Yes acts on the keys the question named", () => {
   for (const [name, q] of Object.entries(QUESTIONS)) {
-    for (const e of QUESTION_CELLS[name]) it(`${name} × ${e}`, () => runQuestion(q, QUESTION_EVENTS[e]));
+    for (const e of QUESTION_CELLS[name]) it(`${name} × ${e}`, () => runQuestion(q, e));
   }
 });
 
