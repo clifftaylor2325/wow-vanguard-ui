@@ -361,7 +361,7 @@ end
 -- or takes note of what the player changed and, with the switch on, updates the keys (or waits while key setup
 -- isn't offered: another bar addon, Vanguard's bars off, the gamepad). `learned`: a spell was
 -- learned since the last look. It stands back while key setup is shown (the list on screen is not to be acted on
--- behind the player's ticks) and tries again at the next spell, level or load screen. WoW Forever only.
+-- behind the player's ticks, a fight's step aside included) and tries again when it closes. WoW Forever only.
 function KN.Check(learned)
   local s = state()
   if not ns.IsForever() or not ns.KeybindsLayouts then return end
@@ -415,6 +415,11 @@ ns.On("SPELL_PUSHED_TO_ACTIONBAR", onPushed)
 local function pendingUpdate()
   local s = type(VanguardCharDB) == "table" and VanguardCharDB.keysLearn
   return type(s) == "table" and s.pending == true and KN.Watching()
+end
+
+-- Key setup closed: a look that stood back from its open list runs now, not at the next spell, level or load screen.
+function KN.Closed()
+  if pendingUpdate() then soon() end
 end
 
 -- Login has settled: spell events count from now, and an update left from an earlier session runs.

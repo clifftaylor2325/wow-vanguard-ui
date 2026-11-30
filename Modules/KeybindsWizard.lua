@@ -778,9 +778,16 @@ local function footer(f)
   f.back:SetPoint("RIGHT", f.next, "LEFT", -T.SPACE.gap, 0)
 end
 
+-- The window left the screen for good (X, Escape, Not now or Apply; not a fight's step aside): placing new spells
+-- takes the look it stood back from while the list was open.
+local function closed()
+  if not state.resume then ns.KeybindsLearn.Closed() end
+end
+
 -- Builds the window once: a dialog (its X and Escape close it) with the caption, the three steps and the footer.
 local function build()
   local f = ns.Dialog("Vanguard_KeysWizard", WZ.WIDTH, WZ.HEIGHT, L["Key setup"])
+  f:HookScript("OnHide", ns.Guard("key setup closed", closed))
   f.caption = T.Text(f:CreateFontString(nil, "OVERLAY"), "small", "muted")
   f.caption:SetPoint("TOPLEFT", T.SPACE.pad, -ns.DIALOG.head)
   f.steps = { start = buildStart(f), preview = buildPreview(f), ready = buildReady(f) }
@@ -812,10 +819,10 @@ function WZ.Open()
   WZ.frame:Show()
 end
 
--- Whether key setup's window is on screen now.
+-- Whether key setup's window is on screen now, or stepped aside for a fight and coming back after it.
 ---@return boolean
 function WZ.Showing()
-  return WZ.frame ~= nil and WZ.frame:IsShown() == true
+  return WZ.frame ~= nil and (WZ.frame:IsShown() == true or state.resume == true)
 end
 
 -- Ticks step 3's Place new spells box of the open window (the learner's question was answered Yes over it).
@@ -839,8 +846,8 @@ end
 -- A fight starting: key setup steps aside, says so, and comes back after it.
 local function stepAside()
   if not (WZ.frame and WZ.frame:IsShown()) then return end
-  WZ.frame:Hide()
   state.resume = true
+  WZ.frame:Hide()
   ns.Chat(L["Key setup steps aside for the fight and comes back after it."])
   ns.AfterCombat(resume, "key setup resume")
 end

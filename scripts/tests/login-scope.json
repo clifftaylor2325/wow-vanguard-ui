@@ -374,6 +374,8 @@
       "H63-7-R1: an unticked key stays unticked when the list is made again > a page whose row became a change later (a macro removed)",
       "H63-7-R1: an unticked key stays unticked when the list is made again > a stance page learned while Ready is open",
       "H63-7-R2: Set up keys answered in a fight > is staged in keysOffer until the window opens",
+      "H63-7-R4: the learner stands back while key setup is shown > a list stepped aside for a fight still counts as open (H63-CR2-1)",
+      "H63-7-R4: the learner stands back while key setup is shown > closing without Apply runs the look it stood back from (H63-CR2-2)",
       "keys machine (lot k): Apply changes exactly what the list showed > Here's what changes (step 2), then Next × a listed key rebound in the game's key bindings",
       "keys machine (lot k): Apply changes exactly what the list showed > Ready, All my characters picked × the key set switched to this character's own",
       "keys machine (lot k): Apply changes exactly what the list showed > Ready, a spell on F's button moves to bar 3 × the spare button on bar 3 filled with a macro",

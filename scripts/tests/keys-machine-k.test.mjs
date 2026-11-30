@@ -325,8 +325,46 @@ function learnerStandsBack() {
   expect(addon.eval('return { GetBindingAction("X"), GetActionInfo(64) == nil }'), "X stays as the list shows it").toEqual(["", true]);
 }
 
+// Place new spells on, Retaliation not yet placed, key setup on Ready with its change unticked.
+function openWithRetaliationUnticked() {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  addon.eval(`__click("Show me") __click("Next") ${TICK_PLACE_NEW} __click("Apply") ns.KeybindsLearn.SetOn(false)`);
+  learnSpell(addon, 20230, "Retaliation");
+  addon.eval("ns.KeybindsLearn.SetOn(true)");
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  untick(addon, "^X: ");
+  return addon;
+}
+
+// H63-CR2-1: the window stepped aside for a fight is still the open list: the question's Yes in that fight ticks its
+// box, and the window comes back on its step with its unticks, not on step 1.
+function standsBackAcrossFight() {
+  const addon = warrior();
+  learnSpell(addon, 20230, "Retaliation");
+  cardButton(addon, "Set up keys");
+  addon.eval('__click("Show me") __click("Next")');
+  untick(addon, "^F: ");
+  const before = ready(addon);
+  addon.eval(`__wfgWorld.combat(true) ${answerQuestion} __wfgWorld.combat(false)`);
+  addon.advance(2);
+  expect([win(addon), ready(addon), addon.eval("return ns.KeybindsWizard.state.placeNew")]).toEqual([{ shown: true, step: 3 }, before, true]);
+}
+
+// H63-CR2-2: closed without Apply, the look the learner stood back from runs at once (the unticks went with the list).
+function closingRunsTheLook() {
+  const addon = openWithRetaliationUnticked();
+  learnSpell(addon, 845, "Cleave");
+  addon.eval('__click("Not now")');
+  addon.advance(2);
+  expect(addon.eval('return { GetBindingAction("X"), (select(2, GetActionInfo(64))) }'), "Retaliation placed without another spell").toEqual(["MULTIACTIONBAR1BUTTON4", 20230]);
+}
+
 describe("H63-7-R4: the learner stands back while key setup is shown", () => {
   it("a spell learned over an open list does not make a change the player unticked", learnerStandsBack);
+  it("a list stepped aside for a fight still counts as open (H63-CR2-1)", standsBackAcrossFight);
+  it("closing without Apply runs the look it stood back from (H63-CR2-2)", closingRunsTheLook);
 });
 
 // H63-7-R1: key 1 does something else and its change is unticked on every page; a page that only becomes a change
