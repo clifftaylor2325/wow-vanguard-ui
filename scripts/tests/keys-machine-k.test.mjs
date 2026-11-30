@@ -1,0 +1,228 @@
+// keys-machine-k (H63 wave 7, lot k): key setup's Ready step and Apply, and the Your keys card's put-back questions,
+// as state machines in the TEST-ONLY headless client. Each state of the window is crossed with what can happen while
+// it is open; for every cell, no error and no blocked call, and after Apply (or a question's Yes) the game's key
+// bindings and action buttons changed exactly as the list on screen said at the click, or the window said plainly
+// that the list changed (or why it changed nothing), changed nothing, and the next Apply does what the new list says.
+//
+// Client rules the cells rely on, from Blizzard's source (WoW Forever, /home/user/blizz/forever/Interface):
+// - the game's own key binding window rebinds a key with SetBinding(key, action) and then
+//   SaveBindings(GetCurrentBindingSet()) (AddOns/Blizzard_Settings_Shared/Blizzard_Keybindings.lua,
+//   KeybindListener:SetBinding and the save at :144);
+// - "Character Specific Keybindings" switches sets as SaveBindings(Account), LoadBindings(Character),
+//   SaveBindings(Character), and back as LoadBindings(Account), SaveBindings(Account)
+//   (AddOns/Blizzard_Settings_Shared/Blizzard_Settings.lua, Settings.SelectCharacterBindings and
+//   Settings.SelectAccountBindings).
+// Characters, spells and icons here are test-only.
+
+import { describe, expect, it } from "vitest";
+import { CLICK_LUA, chatHas, loggedIn } from "./helpers.mjs";
+
+// TEST-ONLY spells a level-12 warrior knows, with their icons: [id, name]. Retaliation (20230) starts unlearned.
+const WARRIOR_SPELLS = [[78, "Heroic Strike"], [772, "Rend"], [7384, "Overpower"], [6343, "Thunder Clap"],
+  [7386, "Sunder Armor"], [72, "Shield Bash"], [1715, "Hamstring"], [2687, "Bloodrage"], [100, "Charge"],
+  [6673, "Battle Shout"], [2457, "Battle Stance"], [71, "Defensive Stance"]];
+
+// TEST-ONLY Lua: picks a choice row's value as a player would; snapshots every key and button; and reads the writes
+// the list on screen was drawn from (the wizard's live plan), keyed as the snapshot is.
+const MACHINE_LUA = `
+  function __choose(row, value)
+    if row.dropdown then row.dropdown.set(value) return end
+    for _, seg in ipairs(row.segments) do if seg.value == value then seg.__scripts.OnClick(seg) end end
+  end
+  function __snap()
+    local binds, slots = {}, {}
+    for command, keys in pairs(__wfgWorld.bindings) do for _, k in ipairs(keys) do binds[k] = command end end
+    for slot = 1, 120 do local t, id = GetActionInfo(slot) slots["s" .. slot] = t and (t .. ":" .. tostring(id)) or "none" end
+    return { binds = binds, slots = slots, set = GetCurrentBindingSet() }
+  end
+  function __listed()
+    local KA, binds, slots, n = ns.KeybindsApply, {}, {}, 0
+    for _, row in ipairs(ns.KeybindsWizard.state.live or {}) do
+      if KA.WRITES[row.kind] then
+        n = n + 1
+        binds[row.key] = row.command
+        if row.kind == "move" then slots["s" .. row.to] = "spell:" .. row.moved end
+        if row.kind == "move" or row.kind == "place" then slots["s" .. row.slot] = "spell:" .. row.spell end
+      end
+    end
+    return { binds = binds, slots = slots, n = n }
+  end
+`;
+
+// A logged-in level-12 warrior with Battle and Defensive Stance on the stance bar, past the learner's settling time.
+function warrior(extra = "") {
+  const addon = loggedIn(CLICK_LUA + MACHINE_LUA + extra);
+  addon.eval('__wfgWorld.setUnit("player", { name = "Brakk", class = "WARRIOR", className = "Warrior", level = 12 })');
+  for (const [id, name] of WARRIOR_SPELLS) addon.world.learn(id, { name, icon: `TEST-ONLY-${id}`, rank: id === 78 ? 1 : undefined });
+  addon.eval('__wfgWorld.setStances({ { spellID = 2457, icon = "TEST-ONLY-BS" }, { spellID = 71, icon = "TEST-ONLY-DS" } })');
+  addon.advance(4);
+  addon.clearChat();
+  return addon;
+}
+
+// Runs the Your keys card's row with this caption, as its button does.
+const cardButton = (addon, caption) => addon.eval(`for _, p in ipairs(ns.Options.PAGES) do if p.key == "actionbars" then
+  for _, r in ipairs(p.rows()) do if r[2] == "${caption}" then r[3]() return true end end end end return false`);
+
+// The window: shown and its step.
+const win = (addon) => addon.eval("local f = Vanguard_KeysWizard return { shown = f:IsShown(), step = ns.KeybindsWizard.state.step }");
+
+// Step 3's shown rows: a change as "[x] text" or "[ ] text", a key that stays as its text.
+const ready = (addon) => addon.eval(`local s = Vanguard_KeysWizard.steps.ready local out = {}
+  for _, r in ipairs(s.pools.check) do if r:IsShown() then out[#out + 1] = (r.get() and "[x] " or "[ ] ") .. r.label:GetText() end end
+  return out`);
+
+// Clicks the tick box of every shown step 3 row whose text matches a Lua pattern, as a player would.
+const untick = (addon, pattern) => addon.eval(`for _, r in ipairs(Vanguard_KeysWizard.steps.ready.pools.check) do
+  if r:IsShown() and r.label:GetText():find(${JSON.stringify(pattern)}) then r.__scripts.OnClick(r) end end`);
+
+// The entries of `after` that differ from `before` (a key gone reads "").
+function changed(before, after) {
+  const out = {};
+  for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) if ((before[k] ?? "") !== (after[k] ?? "")) out[k] = after[k] ?? "";
+  return out;
+}
+
+// What the list's writes change from `before`: each listed key to its command, each listed button to its spell.
+function listedChange(before, listed) {
+  return { binds: changed(before.binds, { ...before.binds, ...listed.binds }), slots: changed(before.slots, { ...before.slots, ...listed.slots }) };
+}
+
+
+// The keys and buttons that differ between two snapshots.
+const didChange = (before, after) => ({ binds: changed(before.binds, after.binds), slots: changed(before.slots, after.slots) });
+
+// Presses Apply on step 3 and judges it against the list on screen: applied (closed, and the keys and buttons
+// changed exactly as listed), "relisted" or "blocked" (open, nothing changed, and chat said why). Answers the outcome.
+function pressApply(addon, label) {
+  const before = addon.eval("return __snap()"), listed = addon.eval("return __listed()");
+  expect(ready(addon).filter((r) => r.startsWith("[x]")).length, `${label}: a ticked box for every write`).toBe(listed.n);
+  addon.clearChat();
+  addon.eval('__click("Apply")');
+  const did = didChange(before, addon.eval("return __snap()")), w = win(addon);
+  const want = w.shown ? [{ binds: {}, slots: {} }, true] : [listedChange(before, listed), true];
+  expect([did, w.shown ? addon.chat().length > 0 : true], `${label}: Apply changed exactly what the list showed, or nothing and said why`).toEqual(want);
+  if (!w.shown) return "applied";
+  return w.step === 3 ? "relisted" : "blocked";
+}
+
+// Applies until the window closes or says why it can't (at most twice: the first Apply may find the list changed).
+function applyThrough(addon, label) {
+  const first = pressApply(addon, label);
+  if (first !== "relisted" || chatHas(addon, /Nothing is ticked/)) return first;
+  return pressApply(addon, `${label}, again`);
+}
+
+// What can happen while the window is open, as the game or the player does it: Lua to run, then seconds to wait.
+const EVENTS = {
+  nothing: { lua: "" },
+  fight: { lua: "__wfgWorld.combat(true) __wfgWorld.combat(false)", what: "a fight starts and ends" },
+  rebind: { lua: 'SetBinding("F", "TOGGLEBACKPACK") SaveBindings(GetCurrentBindingSet())', what: "a listed key rebound in the game's key bindings" },
+  otherKey: { lua: 'SetBinding("Q", "TOGGLEBACKPACK") SaveBindings(GetCurrentBindingSet())', what: "a key the list leaves alone rebound" },
+  toChar: { lua: "SaveBindings(1) LoadBindings(2) SaveBindings(2)", what: "the key set switched to this character's own" },
+  toCharAndBack: { lua: "SaveBindings(1) LoadBindings(2) SaveBindings(2) LoadBindings(1) SaveBindings(1)", what: "the key set switched to the character's and back" },
+  learned: { lua: '__wfgWorld.learn(20230, { name = "Retaliation", icon = "TEST-ONLY-20230" }) __wfgStub.fire("LEARNED_SPELL_IN_SKILL_LINE", 20230, 1, false)', wait: 2, what: "a spell learned at a trainer" },
+  rank: { lua: '__wfgWorld.learn(284, { name = "Heroic Strike", rank = 2, icon = "TEST-ONLY-284" }) __wfgStub.fire("LEARNED_SPELL_IN_SKILL_LINE", 284, 1, false)', wait: 2, what: "a new rank learned" },
+  unlearned: { lua: "for i = #__wfgWorld.book, 1, -1 do if __wfgWorld.book[i].id == 1715 then table.remove(__wfgWorld.book, i) end end __wfgStub.fire('SPELLS_CHANGED')", what: "a listed spell unlearned" },
+  filled: { lua: '__wfgWorld.setAction(63, { type = "macro", id = 3 })', what: "a listed button filled with a macro" },
+  cleared: { lua: "__wfgWorld.setAction(62, nil)", what: "a button the list uses cleared" },
+  barOff: { lua: 'ns.GetModule("ActionBars").settings.bars[3].enabled = false', what: "bar 3 switched off in the settings" },
+  moduleToggle: { lua: 'ns.SetModuleEnabled("ActionBars", false) ns.SetModuleEnabled("ActionBars", true)', what: "the action bars module switched off and on" },
+  profile: { lua: 'VanguardDB.profiles.Other = VanguardDB.profiles.Other or {} ns.PickProfile("Other")', what: "the profile switched" },
+  keybindMode: { lua: 'local AB = ns.GetModule("ActionBars") AB.KeybindMode(true) AB.BindKey(AB.buttons[5], "T") AB.KeybindMode(false)', what: "a key bound in keybind mode" },
+};
+
+// The states the window can be in when something happens, with the events crossed with each (picked by risk; the
+// rest are in the hunt's matrix.leftOut).
+const STATES = {
+  "Ready, every change ticked": { events: Object.keys(EVENTS).filter((id) => id !== "otherKey" && id !== "toCharAndBack") },
+  "Ready, one change unticked so another key moves its spell": {
+    setup: "__wfgWorld.setAction(62, { type = 'spell', id = 72 })", untick: "^F: ",
+    events: ["fight", "rebind", "toChar", "unlearned", "cleared"],
+  },
+  "Ready, key 1 unticked on one stance page while it does something else": {
+    setup: 'SetBinding("1", "TOGGLEBACKPACK") SaveBindings(1)', untick: "^1 in Battle Stance", events: ["fight", "toChar"],
+  },
+  "Ready, All my characters picked": { scope: "all", events: ["fight", "toChar"] },
+  "Here's what changes (step 2), then Next": { preview: true, events: ["rebind", "cleared"] },
+};
+
+// Opens key setup in a state: on step 2, or on Ready with a change unticked or All my characters picked.
+function openIn(addon, state) {
+  addon.eval(state.setup || "");
+  expect(cardButton(addon, "Set up keys")).toBe(true);
+  addon.eval(state.preview ? '__click("Show me")' : '__click("Show me") __click("Next")');
+  if (state.untick) untick(addon, state.untick);
+  if (state.scope) addon.eval(`__choose(Vanguard_KeysWizard.steps.ready.scope, "${state.scope}")`);
+}
+
+// One cell: the state, the event while the window is open, then Apply until it is done or says why it can't.
+function runCell(stateName, state, event) {
+  const addon = warrior();
+  openIn(addon, state);
+  addon.eval(event.lua);
+  if (event.wait) addon.advance(event.wait);
+  if (state.preview) addon.eval('__click("Next")');
+  expect(win(addon), "the window is on Ready").toMatchObject({ shown: true, step: 3 });
+  expect(["applied", "blocked"], "Apply ends applied, or says why it can't").toContain(applyThrough(addon, `${stateName} × ${event.what || "nothing"}`));
+}
+
+describe("keys machine (lot k): Apply changes exactly what the list showed", () => {
+  for (const [stateName, state] of Object.entries(STATES)) {
+    for (const id of state.events) it(`${stateName} × ${EVENTS[id].what || id}`, () => runCell(stateName, state, EVENTS[id]));
+  }
+});
+
+// What key setup's record says each key it set did before ("" for nothing), in the key set it was set in.
+const recorded = (addon) => addon.eval("local rec = VanguardDB.keyRestore or VanguardCharDB.keyRestore or { keys = {} } local out = {} for k, r in pairs(rec.keys) do out[k] = r.before or '' end return out");
+
+// A Lua expression for the Your keys card's cap of a key.
+const cardCap = (key) => `(function() for _, w in ipairs(__wfgStub.frames) do if w.key == "${key}" and w.entry ~= nil and w:IsVisible() then return w end end end)()`;
+
+// The card's questions: right-click F, or Put everything back (`all`: it names every recorded key).
+const QUESTIONS = {
+  "Put back what F did": { ask: `local w = ${cardCap("F")} w.__scripts.OnClick(w, "RightButton")` },
+  "Put back every key": { all: true },
+};
+
+// What can happen while a question is open, as Lua.
+const QUESTION_EVENTS = {
+  "nothing": "",
+  "a fight starts, Yes in it": "__wfgWorld.combat(true)",
+  "the key rebound in the game's key bindings": 'SetBinding("F", "TOGGLEBACKPACK") SaveBindings(GetCurrentBindingSet())',
+  "the key set switched to the account's": "LoadBindings(1) SaveBindings(1)",
+  "its button cleared": "__wfgWorld.setAction(61, nil)",
+};
+
+// The question cells cut for run time (Put back every key shares PutBack's record path with Put back what F did).
+const QUESTION_CELLS = { "Put back what F did": Object.keys(QUESTION_EVENTS).filter((e) => e !== "nothing"), "Put back every key": ["the key set switched to the account's"] };
+
+// Applies key setup, opens the Your keys card and asks the question; answers the keys it names, with what each did.
+function askAfterApply(addon, q) {
+  addon.eval('__click("Show me") __click("Next") __click("Apply")');
+  addon.eval('ns.Options.Show("actionbars") ns.Options.ShowTab("Your keys")');
+  const rec = recorded(addon);
+  if (q.all) cardButton(addon, "Put everything back"); else addon.eval(q.ask);
+  return q.all ? rec : { F: rec.F };
+}
+
+// One question cell: Yes after the event changes only the keys the question named, each back to what it did or
+// left with a chat line saying why.
+function runQuestion(q, eventLua) {
+  const addon = warrior();
+  cardButton(addon, "Set up keys");
+  const named = askAfterApply(addon, q);
+  addon.eval(eventLua);
+  const mid = addon.eval("return __snap()");
+  addon.clearChat();
+  addon.eval('__click("Put back")');
+  const after = addon.eval("return __snap()"), said = chatHas(addon, /can't change in combat|other key set|refused|Changed since/);
+  expect(Object.keys(changed(mid.binds, after.binds)).filter((k) => !(k in named)), "only the keys the question named change").toEqual([]);
+  expect(Object.entries(named).filter(([k, was]) => (after.binds[k] ?? "") !== was && !said), "each goes back, or chat says why not").toEqual([]);
+}
+
+describe("keys machine (lot k): a put-back's Yes acts on the keys the question named", () => {
+  for (const [name, q] of Object.entries(QUESTIONS)) {
+    for (const e of QUESTION_CELLS[name]) it(`${name} × ${e}`, () => runQuestion(q, QUESTION_EVENTS[e]));
+  }
+});
