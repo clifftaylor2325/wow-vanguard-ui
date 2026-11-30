@@ -234,6 +234,32 @@ it("/vg sell with a random-suffix link sells only that variant; an item ID sells
   expect(used(addon), "an item ID: the rest of them").toEqual([14, 15]);
 });
 
+// TEST-ONLY cloaks of one item, a Bear one (suffix -17) in slot 14 and an Owl one (-15) in slot 15.
+const CLOAKS = `
+    __wfgWorld.items[15001] = { name = "TEST-ONLY Heavy Cloak", sellPrice = 50 }
+    __bear = { itemID = 15001, hyperlink = "|cff1eff00|Hitem:15001::::::-17:::::::|h[TEST-ONLY Heavy Cloak of the Bear]|h|r" }
+    __owl = { itemID = 15001, hyperlink = "|cff1eff00|Hitem:15001::::::-15:::::::|h[TEST-ONLY Heavy Cloak of the Owl]|h|r" }
+    __bag[14], __bag[15] = __bear, __owl`;
+const BEAR = "sell |cff1eff00|Hitem:15001::::::-17:::::::|h[TEST-ONLY Heavy Cloak of the Bear]|h|r";
+
+it("H63-8-62 /vg sell of one variant never sells the other variant that took its slot on Yes", () => {
+  const addon = loggedIn(BULK_ENV + CLOAKS);
+  addon.fire("MERCHANT_SHOW");
+  addon.slash(BEAR);
+  addon.eval("__bag[14], __bag[15] = __owl, __bear");
+  addon.click("Vanguard_Question.confirm");
+  expect([used(addon), chatHas(addon, /Nothing sold: those items are no longer in your bags/)], "the Owl cloak in slot 14 is not sold").toEqual([{}, true]);
+});
+
+it("H63-8-62 a slot whose link cannot be read counts as changed and is not sold", () => {
+  const addon = loggedIn(BULK_ENV + CLOAKS);
+  addon.fire("MERCHANT_SHOW");
+  addon.slash(BEAR);
+  addon.eval("__bag[14] = { itemID = 15001, hyperlink = __wfgWorld.secret('x') }");
+  addon.click("Vanguard_Question.confirm");
+  expect([used(addon), chatHas(addon, /Nothing sold: those items are no longer in your bags/)]).toEqual([{}, true]);
+});
+
 it("the helpers are off when the Merchant module is", () => {
   const addon = loggedIn(BULK_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Merchant = false } } }" });
   addon.slash("junk");

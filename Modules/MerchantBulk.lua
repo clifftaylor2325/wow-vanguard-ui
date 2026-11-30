@@ -127,15 +127,20 @@ function MC.LinkSuffix(link)
   return tonumber(suffix) or 0
 end
 
--- The slots holding item id; for a random-suffix link only that variant's, so one "of the Bear" cloak
--- sold never takes the "of the Owl" one with it.
+-- The bag slot's item link when the client says it plainly, else nil (a secret or missing link).
+local function slotLink(bag, slot)
+  local info = C_Container.GetContainerItemInfo(bag, slot)
+  local link = type(info) == "table" and not ns.IsSecret(info.hyperlink) and info.hyperlink
+  return type(link) == "string" and link or nil
+end
+
+-- The slots holding item id; for a random-suffix link only that variant's, each row keeping the suffix
+-- it was built from, so one "of the Bear" cloak sold never takes the "of the Owl" one with it.
 local function variantRows(id, suffix)
   local rows, out = MC.Listed(id), {}
   if suffix == 0 then return rows end
   for _, r in ipairs(rows) do
-    local info = C_Container.GetContainerItemInfo(r.bag, r.slot)
-    local link = type(info) == "table" and not ns.IsSecret(info.hyperlink) and info.hyperlink
-    if MC.LinkSuffix(link) == suffix then out[#out + 1] = r end
+    if MC.LinkSuffix(slotLink(r.bag, r.slot)) == suffix then r.suffix, out[#out + 1] = suffix, r end
   end
   return out
 end
@@ -197,14 +202,21 @@ function MC.SellQuestion(rows)
   return text .. "\n" .. ns.Format(L["Only the last {count} stacks can be bought back."], { count = MC.BUYBACK_SLOTS })
 end
 
--- A finder of the shown rows that still hold what was shown (the same item, the same count): a stack
--- picked up or unlocked since the question opened is never sold, nor is a slot that now holds another item.
+-- Whether a slot holds what its row was built from: the same item and count, and for a row of one
+-- random-suffix variant that suffix (a link that cannot be read counts as changed).
+local function holdsRow(r)
+  local id, count = slotItem(r.bag, r.slot)
+  if not (id == r.id and count == r.count) then return false end
+  return r.suffix == nil or (slotLink(r.bag, r.slot) ~= nil and MC.LinkSuffix(slotLink(r.bag, r.slot)) == r.suffix)
+end
+
+-- A finder of the shown rows that still hold what was shown: a stack picked up or unlocked since the
+-- question opened is never sold, nor is a slot that now holds another item or another variant of it.
 local function stillShown(rows)
   return function()
     local out = {}
     for _, r in ipairs(rows) do
-      local id, count = slotItem(r.bag, r.slot)
-      if id == r.id and count == r.count then out[#out + 1] = r end
+      if holdsRow(r) then out[#out + 1] = r end
     end
     return out
   end
