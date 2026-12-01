@@ -285,14 +285,42 @@ it("chat tabs: New chat tab makes nothing and points to the game's tab menu; the
 it("chat tabs: Rename renames the picked tab with a cleaned name; the main tab and the game's own tabs are not closed (H44-19-R1)", () => {
   const addon = loggedIn(ENV + TABS + "IsBuiltinChatWindow = function(frame) return frame == ChatFrame2 end");
   addon.eval(`FCF_OpenNewWindow("Trade") ns.GetModule("ChatWindows").editing = 3`);
-  addon.eval(`${chatRow("Rename this tab")} r[3]() ns.GetModule("ChatWindows").Rename("  Bar|cffff0000 and more words than fit  ")`);
+  addon.eval(`${chatRow("Rename this tab")} r[3]() ns.GetModule("ChatWindows").Rename("  Bar|cffff0000 and more words than fit  ", 3)`);
   expect(addon.eval("return __wfgWorld.chatWindows[3]"), "a cleaned, clipped name").toBe("Barcffff0000 and");
   addon.eval(`local CW = ns.GetModule("ChatWindows") CW.editing = 1 CW.Close()`);
   expect(chatHas(addon, /The main chat tab can't be closed\./), "the main tab").toBe(true);
   addon.eval(`local CW = ns.GetModule("ChatWindows") CW.editing = 2 CW.Close()`);
   expect([addon.eval("return __closed"), chatHas(addon, /The game's own chat tabs can't be closed\./)], "the Combat Log: not closed, says why").toEqual([null, true]);
-  addon.eval(`local CW = ns.GetModule("ChatWindows") CW.Rename("   ")`);
+  addon.eval(`local CW = ns.GetModule("ChatWindows") CW.Rename("   ", 3)`);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+
+// FCF_Close hides the window and keeps its name (forever Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
+// FCF_Close: FCF_UnDockFrame, HideUIPanel, the tab hidden; no SetChatWindowName), so the closed tab drops out of the
+// windows in use; FCF_SetWindowName saves a name for frame:GetID() (the same file). It is there before any addon
+// loads (a base addon of the UI), so the watches installed as Vanguard's files load find it.
+const CLOSE_KEEPS_NAME = { client: "FCF_Close = function(frame) frame:Hide() end" };
+// The tab calls above without their FCF_Close, which would replace the client's watched one after load.
+const TAB_CALLS = TABS.replace(/^\s*FCF_Close = .*$/m, "");
+it("H64-c-1 chat tabs: Rename typed after the picked tab was closed renames no other tab, says so and closes the box", () => {
+  const addon = loggedIn(ENV + TAB_CALLS, CLOSE_KEEPS_NAME);
+  addon.eval(`FCF_OpenNewWindow("Trade") ${chatRow("Tab")} r[5](3) ${chatRow("Rename this tab")} r[3]()`);
+  addon.eval("FCF_Close(ChatFrame3) Vanguard_TextDialog.edit:SetText('Spam')");
+  addon.click("Vanguard_TextDialog.primary");
+  expect(addon.eval("return { __wfgWorld.chatWindows[1], __wfgWorld.chatWindows[3], Vanguard_TextDialog:IsShown() }"), "General and Trade keep their names; the box closes").toEqual(["General", "Trade", false]);
+  expect(chatHas(addon, /That tab was closed, so nothing was renamed\./), "chat says why").toBe(true);
+});
+it("H64-c-1 chat tabs: closing the picked tab sets the Chat page back on the main tab, so its switches act on the tab they name", () => {
+  const addon = loggedIn(ENV + TAB_CALLS + " __rebuilt = 0", CLOSE_KEEPS_NAME);
+  addon.eval(`FCF_OpenNewWindow("Trade") FCF_OpenNewWindow("Spam") ${chatRow("Tab")} r[5](3)`);
+  addon.advance(0.1);
+  addon.eval("local rebuild = ns.Options.RebuildPage ns.Options.RebuildPage = function(...) __rebuilt = __rebuilt + 1 return rebuild(...) end");
+  addon.eval("FCF_Close(ChatFrame4)");
+  addon.advance(0.1);
+  expect(addon.eval("return { ns.GetModule('ChatWindows').editing, __rebuilt }"), "another tab closed: the pick stays").toEqual([3, 0]);
+  addon.eval("FCF_Close(ChatFrame3)");
+  addon.advance(0.1);
+  expect(addon.eval(`${chatRow("Tab")} return { tostring(ns.GetModule('ChatWindows').editing), r[4](), __rebuilt }`), "the picked tab closed: the pick goes, the page is built again on the main tab").toEqual(["nil", 1, 1]);
 });
 
 it("chat tabs: Close this tab closes nothing itself, with or without channels, in or out of a fight; chat points to its tab menu (H44-19-R1)", () => {
@@ -324,7 +352,7 @@ it("chat tabs: New chat tab and Close this tab name the game's menu entries by t
 
 it("chat tabs: a client without the tab calls says what it can and changes nothing", () => {
   const addon = loggedIn(ENV + "FCF_OpenNewWindow = nil FCF_Close = nil FCF_PopInWindow = nil");
-  addon.eval(`local CW = ns.GetModule("ChatWindows") CW.New() CW.Rename("Barter") CW.editing = 2 CW.Close()`);
+  addon.eval(`local CW = ns.GetModule("ChatWindows") CW.New() CW.Rename("Barter", 1) CW.editing = 2 CW.Close()`);
   expect(addon.eval("return __wfgWorld.chatWindows[1]"), "nothing renamed").toBe("General");
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });

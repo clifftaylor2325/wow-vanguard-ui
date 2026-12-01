@@ -171,12 +171,17 @@ local function watchDocking(scope)
   scope:Gate("dock frame", letDocked, function(gate) hooksecurefunc("FCF_DockFrame", ns.Guard("hook FCF_DockFrame", gate)) end)
 end
 
+-- Builds the Chat page again on the next frame, once the game has finished with its chat windows.
+local function rebuildPageSoon()
+  ns.Soon("chat page", function() ns.Options.RebuildPage("chat") end)
+end
+
 -- The game opens a chat window (a tab's Create New Window): the Chat page offers it in its Tab choice and size rows.
 -- Hooks FCF_OpenNewWindow through a gate, and rebuilds the page once the game has named and docked the window (not set
 -- as the tab being edited: the player may be editing another one).
 local function watchNewWindows(scope)
   if type(hooksecurefunc) ~= "function" or type(FCF_OpenNewWindow) ~= "function" then return end
-  scope:Gate("new window", function() ns.Soon("chat page", function() ns.Options.RebuildPage("chat") end) end,
+  scope:Gate("new window", rebuildPageSoon,
     function(gate) hooksecurefunc("FCF_OpenNewWindow", ns.Guard("hook FCF_OpenNewWindow", gate)) end)
 end
 
@@ -228,6 +233,18 @@ function CW.Editing()
   local main = windows[1] or {}
   return main.index, main.frame, main.name
 end
+
+-- The game closed a chat window (FCF_Close, through ns.OnChatWindowClosed): when it was the tab picked on the Chat
+-- page, the pick goes and the page is built again, so its picker and Show switches name the tab they act on.
+local function pickedClosed(frame, fallback)
+  if CW.editing == nil or (fallback or frame) ~= _G["ChatFrame" .. CW.editing] then return end
+  CW.editing = nil
+  rebuildPageSoon()
+end
+
+-- Watched from load whether or not the module runs, as Chat history's and the Filtered tab's watches are: the Chat
+-- page's tab card shows either way. FCF_Close is the game's own (Blizzard_ChatFrameBase, loaded before any addon).
+ns.OnChatWindowClosed("tab picker", pickedClosed)
 
 -- get/set for the tab picker: the choices are the windows in use; a pick rebuilds the page.
 function CW.TabSetting()
@@ -305,13 +322,28 @@ function CW.New()
   ns.Chat(ns.Format(L["To make a chat tab, right-click the main chat tab and choose {entry}. It then shows in the Tab picker here."], { entry = entry }))
 end
 
--- Renames the edited tab.
-function CW.Rename(text)
-  local name, _, frame = CW.CleanName(text), CW.Editing()
-  if not (name and frame and type(FCF_SetWindowName) == "function") then return ns.Chat(L["Type a name for the tab."]) end
+-- The frame of chat window `index` while it is in use (shown or docked), else nil.
+local function windowInUse(index)
+  for _, w in ipairs(CW.Windows()) do
+    if w.index == index then return w.frame end
+  end
+end
+
+-- Renames chat window `index`, the tab the Rename box was opened for; a tab closed since renames nothing (the box
+-- closes and chat says so), so the name never lands on another tab.
+function CW.Rename(text, index)
+  local name, frame = CW.CleanName(text), windowInUse(index)
+  if not frame then ns.HideText() return ns.Chat(L["That tab was closed, so nothing was renamed."]) end
+  if not (name and type(FCF_SetWindowName) == "function") then return ns.Chat(L["Type a name for the tab."]) end
   FCF_SetWindowName(frame, name)
   ns.HideText()
   ns.Options.RebuildPage("chat")
+end
+
+-- The Rename this tab button: asks a name for the tab picked at the click, which the box's button renames.
+function CW.AskRename()
+  local index = CW.Editing()
+  ns.AskText(L["New name for this tab"], function(text) CW.Rename(text, index) end, L["Rename"])
 end
 
 -- Whether the game never lets this window be closed (the main tab, the Combat Log, voice transcription): its
