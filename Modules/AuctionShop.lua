@@ -675,8 +675,7 @@ function AH.OpenListing(i)
   local v = AH.view
   if not v.rows[i] then return end
   AH.shopCard.view.table.mark = i
-  AH.QueueFirst({ open = v.key })
-  AH.ShowInGame()
+  AH.OpenInGame(v.key)
   AH.PaintShop()
 end
 
