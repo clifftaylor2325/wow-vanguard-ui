@@ -483,10 +483,21 @@ function O.ResetTheme()
   return false
 end
 
+-- Asks a question whose Yes changes the profile in use. It notes which profile was in use when asked: if another is in
+-- use at Yes (a spec change, the header picker, /vg profile), nothing is changed, because the settings now in use are
+-- not the ones the question was about.
+function O.AskForProfile(question, yes, act, kind)
+  local asked = ns.ProfileName()
+  ns.Ask(question, yes, function()
+    if ns.ProfileName() ~= asked then return ns.Chat(L["Nothing was reset: the profile in use changed. Ask again."]) end
+    act()
+  end, function() end, kind)
+end
+
 -- Asks before the whole theme goes back to its defaults (no copy is kept).
 local function askResetTheme()
   local question = L["Reset the theme? Your accent, variant, fonts, text size and every other theme setting go back to the defaults. This can't be undone."]
-  ns.Ask(question, L["Reset"], O.ResetTheme, function() end, "danger")
+  O.AskForProfile(question, L["Reset"], O.ResetTheme, "danger")
 end
 
 -- General, part one: accent, safer colours, font, text size, variant, ornaments, scale and theme reset.
@@ -534,7 +545,7 @@ end
 -- Asks before every frame goes back to its default spot, size, scale and opacity (no copy is kept).
 local function askResetPositions()
   local question = L["Put every frame back at its default spot? Saved positions, sizes and scales go, those of switched-off modules too. This can't be undone."]
-  ns.Ask(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, function() end, "danger")
+  O.AskForProfile(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, "danger")
 end
 
 -- General, part four: one frame's scale, opacity and size, and resetting every frame.
@@ -859,10 +870,8 @@ local function currentProfileText()
   return ns.Format(L["This character uses {profile} until you reload, then {next}."], { profile = ns.ProfileName(), next = later })
 end
 
--- Yes to a reset: backs up and resets the profile that was asked about, then runs after(backup name). A profile
--- switch that landed while the question was open (a spec change, the header picker) means nothing is reset.
+-- Yes to a reset: backs up and resets the profile that was asked about, then runs after(backup name).
 local function resetAnswered(name, after)
-  if ns.ProfileName() ~= name then return ns.Chat(L["Nothing was reset: the profile in use changed. Ask again."]) end
   local backup = ns.BackupProfile()
   ns.Chat(ns.Format(L["Profile {profile} as it was is saved as profile {backup}."], { profile = name, backup = backup }))
   ns.ResetProfile()
@@ -874,9 +883,9 @@ end
 local function confirmReset(what, yes, after)
   local name = ns.ProfileName()
   local q = L["{question} Every setting in profile {profile} goes back to Vanguard's defaults, for every character that uses it. A copy is kept as profile {backup}."]
-  ns.Ask(ns.Format(q, { question = what, profile = name, backup = ns.BackupName(name) }), yes, function()
+  O.AskForProfile(ns.Format(q, { question = what, profile = name, backup = ns.BackupName(name) }), yes, function()
     resetAnswered(name, after)
-  end, function() end, "danger")
+  end, "danger")
 end
 
 -- Reset profile: after asking, the profile back to defaults (backed up first), applied on reload.

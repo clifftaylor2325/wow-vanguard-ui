@@ -2908,6 +2908,40 @@ it("H48-6-1 Reset profile asked about one profile resets nothing when another is
   expect(chatHas(addon, /Nothing was reset: the profile in use changed\. Ask again\./), "and chat says so").toBe(true);
 });
 
+// A profile pick that applies at once, a profile Raid with saved settings, and a click on the shown question's Yes.
+const H65O_LIVE_OFF = `for _, name in ipairs(ns.ModuleNames()) do
+  if not ns.GetModule(name).live then for _, p in pairs(VanguardDB.profiles) do p.modules = p.modules or {} p.modules[name] = false end end
+end`;
+const H65O_YES = "local q = Vanguard_Question q.confirm:GetScript('OnClick')(q.confirm)";
+const H65O_SAVED = 'VanguardDB.profiles = { Default = { theme = { sounds = false } }, Raid = { theme = { sounds = false, smoothBars = false }, movers = { snap = false }, positions = { h65o = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -300 } } } }\n';
+
+// Opens the General page on Default, clicks one reset button, switches to Raid while its question is open, answers Yes.
+function h65oAnswerAfterSwitch(button, switchTo) {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval(`__a = CreateFrame("Frame", nil, UIParent) __a:SetSize(100, 20) ns.Mover(__a, "h65o", "A", { "CENTER", "CENTER", 0, 0 })`);
+  addon.eval('ns.Options.Show("general")');
+  expect(addon.eval(`return __click(${JSON.stringify(button)})`), "the button asks").toBeTruthy();
+  if (switchTo) expect(addon.eval(`return ns.PickProfile(${JSON.stringify(switchTo)})`), "the switch lands at once").toBe(true);
+  addon.eval(H65O_YES);
+  return addon;
+}
+
+it("H65-o-1 Reset this page, Reset theme and Reset all positions change nothing when another profile is in use at Yes", () => {
+  for (const button of ["Reset this page", "Reset theme", "Reset all positions"]) {
+    const addon = h65oAnswerAfterSwitch(button, "Raid");
+    const raid = addon.eval("local r = VanguardDB.profiles.Raid return { tostring(r.theme.sounds), tostring(r.theme.smoothBars), tostring(r.movers.snap), r.positions.h65o and r.positions.h65o.x }");
+    expect(raid, `${button}: Raid keeps what it saved`).toEqual(["false", "false", "false", 300]);
+    expect(chatHas(addon, /Nothing was reset: the profile in use changed\. Ask again\./), `${button}: chat says so`).toBe(true);
+    expect(addon.eval("return Vanguard_Question:IsShown()"), `${button}: the question is closed`).toBe(false);
+  }
+});
+
+it("H65-o-1 the same three questions still reset the profile in use when it did not change", () => {
+  expect(h65oAnswerAfterSwitch("Reset this page").eval("return tostring(VanguardDB.profiles.Default.theme.sounds)"), "page").toBe("true");
+  expect(h65oAnswerAfterSwitch("Reset theme").eval("return ns.Theme.Settings().sounds"), "theme").toBe(true);
+  expect(h65oAnswerAfterSwitch("Reset all positions").eval("return VanguardDB.profiles.Default.positions == nil or next(VanguardDB.profiles.Default.positions) == nil"), "positions").toBe(true);
+});
+
 it("H48-6-3 Reset all positions and Reset theme ask first (a danger question); No leaves everything as it was", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.slash("accent arcane");
