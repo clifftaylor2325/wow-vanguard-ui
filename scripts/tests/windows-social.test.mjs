@@ -1410,7 +1410,8 @@ it("H44-16-2 social dialogs: the news filters flyout sits clear of the guild win
       prev = tab
     end
     UpdateUIPanelPositions = function() local nf = CommunitiesGuildNewsFiltersFrame nf:ClearAllPoints() nf:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 900, -100) end
-    UpdateScaleForFitForOpenPanels = UpdateUIPanelPositions`;
+    UpdateScaleForFitForOpenPanels = UpdateUIPanelPositions
+    ShowUIPanel = UpdateUIPanelPositions`;
   const addon = loggedIn(DIALOG_PARTS_ENV + tabs);
   addon.eval("CommunitiesFrame:Show() CommunitiesGuildNewsFiltersFrame:Show()");
   // How many side tabs the news filter flyout covers.
@@ -1425,6 +1426,9 @@ it("H44-16-2 social dialogs: the news filters flyout sits clear of the guild win
   // (Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua), which the hook on the global UpdateUIPanelPositions misses.
   addon.eval("CommunitiesGuildNewsFiltersFrame:ClearAllPoints() CommunitiesGuildNewsFiltersFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 900, -100) UpdateScaleForFitForOpenPanels()");
   expect(addon.eval("local p, rel = CommunitiesGuildNewsFiltersFrame:GetPoint() return rel == CommunitiesFrame"), "after a scale-fit pass it is beside the window again").toBe(true);
+  // H64-w-1: a refused ShowUIPanel still ran the repair pass (same file), which the global hook alone missed.
+  addon.eval("CommunitiesGuildNewsFiltersFrame:ClearAllPoints() CommunitiesGuildNewsFiltersFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 900, -100) ShowUIPanel()");
+  expect(addon.eval("local p, rel = CommunitiesGuildNewsFiltersFrame:GetPoint() return rel == CommunitiesFrame"), "after a ShowUIPanel it is beside the window again").toBe(true);
   addon.eval("CommunitiesGuildNewsFiltersFrame:Hide() UpdateUIPanelPositions()");
   expect(addon.eval("local p, rel = CommunitiesGuildNewsFiltersFrame:GetPoint() return rel == UIParent"), "a hidden flyout is left alone").toBe(true);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);

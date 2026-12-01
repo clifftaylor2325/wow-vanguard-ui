@@ -712,8 +712,9 @@ local function attachNewsFilters(frame)
 end
 
 -- The game's panel layout calls the flyout follows: UpdateScaleForFitForOpenPanels (a UI scale change) lays the panels
--- out through the panel delegate's own method, not through the global UpdateUIPanelPositions.
-GW.NEWS_FILTER_LAYOUTS = { "UpdateUIPanelPositions", "UpdateScaleForFitForOpenPanels" }
+-- out through the panel delegate's own method, not through the global UpdateUIPanelPositions, and so does the repair
+-- pass at the start of ShowUIPanel, which a refused open ends without reaching the global.
+GW.NEWS_FILTER_LAYOUTS = { "UpdateUIPanelPositions", "UpdateScaleForFitForOpenPanels", "ShowUIPanel" }
 
 -- The news filters flyout follows the guild window: attached on each show and after each of the game's panel layout
 -- passes while it is up (another window opening or closing, a scale change re-places it in the manager's slot), and
