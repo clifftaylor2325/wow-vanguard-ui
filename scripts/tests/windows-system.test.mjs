@@ -805,6 +805,37 @@ const ADDON_ROWS_ENV = BUTTON_FRAME_ENV + `__buttonFrame("AddonList", { "CancelB
   function AddonList_Update() __rows = __rows + 1 AddonList_InitAddon(CreateFrame("Button", "TestOnlyAddonRow" .. __rows, box.ScrollTarget)) end
   AddonList_Update()`;
 
+// TEST-ONLY: two addon list rows drawn as AddonList_InitAddon draws them: an Enabled check button (MinimalCheckboxArtTemplate, a
+// CheckedTexture under that key) set as TriStateCheckbox_SetState sets it: Some checks it and desaturates the CheckedTexture, All does not.
+// Interface/AddOns/Blizzard_AddOnList/AddonList.lua TriStateCheckbox_SetState and AddonList_InitAddon (same in both clients).
+const ADDON_STATE_ENV = BUTTON_FRAME_ENV + `__buttonFrame("AddonList", { "CancelButton", "OkayButton" })
+  local box = CreateFrame("Frame", nil, AddonList) AddonList.ScrollBox = box box.ScrollTarget = CreateFrame("Frame", nil, box)
+  function AddonList_InitAddon(r)
+    if not r.Enabled then
+      r.Enabled = CreateFrame("CheckButton", nil, r)
+      r.Enabled.CheckedTexture = r.Enabled:CreateTexture(nil, "ARTWORK") r.Enabled:SetCheckedTexture(r.Enabled.CheckedTexture)
+    end
+    r.Enabled:SetChecked(true)
+    r.Enabled.CheckedTexture:SetDesaturated(r.state == "Some")
+  end
+  for _, state in ipairs({ "All", "Some" }) do
+    local r = CreateFrame("Button", "TestOnly" .. state, box.ScrollTarget) r.state = state AddonList_InitAddon(r)
+  end`;
+
+it("H64-s-1 addon list: a check for an addon enabled for only some characters stays grey, as the game's, through hover and a redraw", () => {
+  const addon = loggedIn(ADDON_STATE_ENV);
+  addon.eval("AddonList:Show() AddonList_InitAddon(TestOnlyAll) AddonList_InitAddon(TestOnlySome)");
+  // The mark colour of the named addon row's check.
+  const colour = (name) => addon.eval(`local r, g, b = ns.Theme.CheckParts(${name}.Enabled).mark:GetVertexColor() return string.format("%.2f %.2f %.2f", r, g, b)`);
+  const [accent, grey] = [colour("TestOnlyAll"), colour("TestOnlySome")];
+  expect(grey, "some characters: not the colour of all").not.toBe(accent);
+  addon.eval('local b = TestOnlySome.Enabled b:GetScript("OnEnter")(b) b:GetScript("OnLeave")(b)');
+  expect(colour("TestOnlySome"), "the mouse crossing the box keeps it grey").toBe(grey);
+  addon.eval('TestOnlyAll.state = "Some" TestOnlySome.state = "All" AddonList_InitAddon(TestOnlyAll) AddonList_InitAddon(TestOnlySome)');
+  expect([colour("TestOnlyAll"), colour("TestOnlySome")], "a redraw with the states swapped: the marks follow the game").toEqual([grey, accent]);
+  expect(addon.eval('ns.Theme.CheckPartial(CreateFrame("CheckButton"), true) return #ns.errors'), "a button never themed is left alone").toBe(0);
+});
+
 it("addon list: each row's check button is a themed check box, the rows the game makes while drawing too; never with the group off", () => {
   const addon = loggedIn(ADDON_ROWS_ENV);
   addon.eval("AddonList:Show()");
