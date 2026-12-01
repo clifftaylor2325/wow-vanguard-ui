@@ -234,17 +234,25 @@ function CW.Editing()
   return main.index, main.frame, main.name
 end
 
--- The game closed a chat window (FCF_Close, through ns.OnChatWindowClosed): when it was the tab picked on the Chat
--- page, the pick goes and the page is built again, so its picker and Show switches name the tab they act on.
-local function pickedClosed(frame, fallback)
-  if CW.editing == nil or (fallback or frame) ~= _G["ChatFrame" .. CW.editing] then return end
+-- How many times the game closed each chat window (frame -> count): the game gives a closed window's number, and its
+-- frame, to the next tab made, so a Rename box tells its tab from a new one on the same number by the count.
+CW.closings = {}
+
+-- The game closed a chat window (FCF_Close, through ns.OnChatWindowClosed; it closes the fallback window when it
+-- gives one): its close is counted, and when it was the tab picked on the Chat page, the pick goes and the page is
+-- built again, so its picker and Show switches name the tab they act on.
+local function windowClosed(frame, fallback)
+  local closed = fallback or frame
+  if type(closed) ~= "table" then return end
+  CW.closings[closed] = (CW.closings[closed] or 0) + 1
+  if CW.editing == nil or closed ~= _G["ChatFrame" .. CW.editing] then return end
   CW.editing = nil
   rebuildPageSoon()
 end
 
 -- Watched from load whether or not the module runs, as Chat history's and the Filtered tab's watches are: the Chat
 -- page's tab card shows either way. FCF_Close is the game's own (Blizzard_ChatFrameBase, loaded before any addon).
-ns.OnChatWindowClosed("tab picker", pickedClosed)
+ns.OnChatWindowClosed("tab picker", windowClosed)
 
 -- get/set for the tab picker: the choices are the windows in use; a pick rebuilds the page.
 function CW.TabSetting()
@@ -329,11 +337,11 @@ local function windowInUse(index)
   end
 end
 
--- Renames chat window `index`, the tab the Rename box was opened for; a tab closed since renames nothing (the box
--- closes and chat says so), so the name never lands on another tab.
-function CW.Rename(text, index)
+-- Renames chat window `index`, the tab the Rename box was opened for when the window had been closed `closes` times;
+-- a tab closed since (even with a new tab on its number) renames nothing: the box closes and chat says so.
+function CW.Rename(text, index, closes)
   local name, frame = CW.CleanName(text), windowInUse(index)
-  if not frame then ns.HideText() return ns.Chat(L["That tab was closed, so nothing was renamed."]) end
+  if not frame or CW.closings[frame] ~= closes then ns.HideText() return ns.Chat(L["That tab was closed, so nothing was renamed."]) end
   if not (name and type(FCF_SetWindowName) == "function") then return ns.Chat(L["Type a name for the tab."]) end
   FCF_SetWindowName(frame, name)
   ns.HideText()
@@ -342,8 +350,9 @@ end
 
 -- The Rename this tab button: asks a name for the tab picked at the click, which the box's button renames.
 function CW.AskRename()
-  local index = CW.Editing()
-  ns.AskText(L["New name for this tab"], function(text) CW.Rename(text, index) end, L["Rename"])
+  local index, frame = CW.Editing()
+  local closes = frame and CW.closings[frame]
+  ns.AskText(L["New name for this tab"], function(text) CW.Rename(text, index, closes) end, L["Rename"])
 end
 
 -- Whether the game never lets this window be closed (the main tab, the Combat Log, voice transcription): its

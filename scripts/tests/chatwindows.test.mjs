@@ -310,6 +310,16 @@ it("H64-c-1 chat tabs: Rename typed after the picked tab was closed renames no o
   expect(addon.eval("return { __wfgWorld.chatWindows[1], __wfgWorld.chatWindows[3], Vanguard_TextDialog:IsShown() }"), "General and Trade keep their names; the box closes").toEqual(["General", "Trade", false]);
   expect(chatHas(addon, /That tab was closed, so nothing was renamed\./), "chat says why").toBe(true);
 });
+// The game gives a closed window's number to the next tab made (forever Interface/AddOns/Blizzard_ChatFrameBase/
+// Shared/FloatingChatFrame.lua FCF_GetNextOpenChatWindowIndex), as the harness's FCF_OpenNewWindow does.
+it("H64-CR-5 chat tabs: Rename typed after the picked tab was closed and its number given to a new tab renames neither", () => {
+  const addon = loggedIn(ENV + TAB_CALLS, CLOSE_KEEPS_NAME);
+  addon.eval(`FCF_OpenNewWindow("Trade") ${chatRow("Tab")} r[5](3) ${chatRow("Rename this tab")} r[3]()`);
+  addon.eval(`FCF_Close(ChatFrame3) FCF_OpenNewWindow("Spam") Vanguard_TextDialog.edit:SetText('Barter')`);
+  addon.click("Vanguard_TextDialog.primary");
+  expect(addon.eval("return { __wfgWorld.chatWindows[3], Vanguard_TextDialog:IsShown() }"), "the new tab on that number keeps its name; the box closes").toEqual(["Spam", false]);
+  expect(chatHas(addon, /That tab was closed, so nothing was renamed\./), "chat says why").toBe(true);
+});
 it("H64-c-1 chat tabs: closing the picked tab sets the Chat page back on the main tab, so its switches act on the tab they name", () => {
   const addon = loggedIn(ENV + TAB_CALLS + " __rebuilt = 0", CLOSE_KEEPS_NAME);
   addon.eval(`FCF_OpenNewWindow("Trade") FCF_OpenNewWindow("Spam") ${chatRow("Tab")} r[5](3)`);
