@@ -82,6 +82,17 @@ it("H7-7-2 a UI scale change: the game's scale-to-fit pass lays the moved charac
   expect([corner(addon, "CharacterFrame"), errors(addon)], "still where it was dropped").toEqual([[500, 700], "none"]);
 });
 
+it("H64-w-1 a refused ShowUIPanel that first repairs a stale slot lays the open panels out again, and the moved pane is put back", () => {
+  // Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua: FramePositionDelegate:ShowUIPanel runs
+  // RepairUIPanelState (the delegate's own UpdateUIPanelPositions, not the global) and may then return through ShowUIPanelFailed.
+  const addon = loggedIn(`${MOVE_ENV}
+    function ShowUIPanel() CharacterFrame:ClearAllPoints() CharacterFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116) end`);
+  addon.eval("__open(CharacterFrame)");
+  drag(addon, "CharacterFrame", 500, 700);
+  addon.eval("ShowUIPanel()");
+  expect([corner(addon, "CharacterFrame"), errors(addon)], "still where it was dropped").toEqual([[500, 700], "none"]);
+});
+
 it("a window hidden mid-drag ends the drag: it is not stuck dragging, and its saved place is put back again", () => {
   const addon = loggedIn(MOVE_ENV);
   addon.eval("__open(CharacterFrame)");

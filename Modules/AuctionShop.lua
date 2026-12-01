@@ -189,15 +189,22 @@ local function firstList(store)
   return first
 end
 
--- Renames the list in use; false for no list or no name, nil for a name another list has.
-function AH.RenameList(name)
-  local store, old = AP.Store(), listInUse()
-  name = trim(name)
-  if not old or name == "" then return false end
-  if store.lists[name] and name ~= old then return ns.Chat(ns.Format(L["There's already a shopping list named {name}."], { name = name })) end
+-- Moves list old to name; the list in use follows it only when it was that list.
+local function moveList(store, old, name)
   local list = store.lists[old]
   store.lists[old] = nil
-  store.lists[name], store.list = list, name
+  store.lists[name] = list
+  if store.list == old then store.list = name end
+end
+
+-- Renames list old (the list in use when none is given); false for no such list or no name, nil for a name another
+-- list has.
+function AH.RenameList(name, old)
+  local store = AP.Store()
+  old, name = old or listInUse(), trim(name)
+  if not (old and store.lists[old]) or name == "" then return false end
+  if store.lists[name] and name ~= old then return ns.Chat(ns.Format(L["There's already a shopping list named {name}."], { name = name })) end
+  moveList(store, old, name)
   ns.HideText()
   AH.PaintShop()
   return true
@@ -321,11 +328,18 @@ function AH.AskImport()
   ns.AskText(ns.Format(L["Import into {name} (names, IDs, links, or a shopping list string)"], { name = name }), function(text) AH.Import(text, name) end, L["Import"])
 end
 
--- The rename box, for the list in use.
+-- The rename box's answer for list `name`: a list deleted while the box was open closes the box (chat already said
+-- it went), so the button never sits doing nothing.
+local function renameAsked(text, name)
+  if not AP.Store().lists[name] then return ns.HideText() end
+  AH.RenameList(text, name)
+end
+
+-- The rename box, for the list in use at the click: its button renames that list, even if another is picked meanwhile.
 function AH.AskRename()
   local name = listInUse()
   if not name then return ns.Chat(AH.NO_LIST) end
-  ns.AskText(ns.Format(L["Rename {name}"], { name = name }), AH.RenameList, L["Rename"])
+  ns.AskText(ns.Format(L["Rename {name}"], { name = name }), function(text) renameAsked(text, name) end, L["Rename"])
 end
 
 -- /vg ah's words for the list in use (list and add are in Modules/AuctionHelper.lua).
@@ -668,8 +682,7 @@ function AH.OpenListing(i)
   local v = AH.view
   if not v.rows[i] then return end
   AH.shopCard.view.table.mark = i
-  AH.QueueFirst({ open = v.key })
-  AH.ShowInGame()
+  AH.OpenInGame(v.key)
   AH.PaintShop()
 end
 

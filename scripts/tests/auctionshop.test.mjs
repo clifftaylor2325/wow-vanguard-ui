@@ -619,6 +619,93 @@ it("import: plain lines and the common caret-and-semicolon strings, within the c
   addon.eval(`for i = 1, 19 do ${HELPER}.NewList("TEST-ONLY " .. i) end ${HELPER}.Import("a", "TEST-ONLY 21")`);
   expect(addon.eval("return VanguardDB.ah.lists['TEST-ONLY 21'] == nil"), "no new list past 20").toBe(true);
 });
+// The game's Buy tab lists whatever the last browse search answered: its results frame registers
+// AUCTION_HOUSE_BROWSE_RESULTS_UPDATED in OnLoad and on each one re-reads C_AuctionHouse.GetBrowseResults() and resets
+// its list, whoever asked (forever and live Interface/AddOns/Blizzard_AuctionHouseUI/Shared/
+// Blizzard_AuctionHouseBrowseResultsFrame.lua AuctionHouseBrowseResultsFrameMixin:OnEvent, UpdateBrowseResults).
+const MORE_DUSTS = `__wfgWorld.items[11083] = { name = "Soul Dust", icon = "TEST-ONLY-SOUL", commodity = true }
+  __wfgWorld.items[11137] = { name = "Vision Dust", icon = "TEST-ONLY-VISION", commodity = true }`;
+// A list search of three dusts whose first row has answered.
+function searchThreeDusts(addon) {
+  makeList(addon, "TEST-ONLY Mats", '{ "Strange Dust", "Soul Dust", "Vision Dust" }');
+  addon.click(`${HELPER}.shopCard.search`);
+  addon.eval("__wfgWorld.ah.browse = { { itemKey = { itemID = 10940 }, minPrice = 500, totalQuantity = 5 } }");
+  addon.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED");
+}
+// That list search, then its first row's first listing opened in the game's Buy tab; returns how many searches had
+// been sent by then.
+function openDuringListSearch(addon) {
+  searchThreeDusts(addon);
+  addon.eval("__wfgWorld.ah.commodities[10940] = { { itemID = 10940, unitPrice = 500, quantity = 5, timeLeftSeconds = 7200, numOwnerItems = 0 } }");
+  addon.eval(`${HELPER}.ClickRow(${TABLE}.rows[1], "LeftButton")`);
+  addon.advance(1);
+  addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
+  addon.eval(`${HELPER}.OpenListing(1)`);
+  addon.advance(1);
+  addon.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED");
+  return sent(addon).length;
+}
+// H64-a-1 is a decide: the list's remaining searches are held, not dropped (review.json's pick).
+it("H64-a-1 an item opened in the game's Buy tab during a list search keeps its list there; the list search goes on when you leave the tab", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS);
+  const atOpen = openDuringListSearch(addon);
+  addon.advance(5);
+  expect([addon.eval("return AuctionHouseFrame.displayMode == AuctionHouseFrameDisplayMode.Buy"), sent(addon).slice(atOpen)], "on the Buy tab no list search replaces the item").toEqual([true, []]);
+  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.advance(5);
+  expect(sent(addon).slice(atOpen), "back on Lists the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
+});
+it("H64-a-1 an item opened in the game's Buy tab holds no list search after the house closes and opens again", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS);
+  openDuringListSearch(addon);
+  addon.world.closeAuctionHouse();
+  addon.world.openAuctionHouse();
+  addon.update(0);
+  addon.eval("__wfgWorld.ah.queries = {}");
+  addon.click(`${HELPER}.shopCard.search`);
+  addon.advance(1);
+  expect(sent(addon)[0], "the new list search starts").toBe("SendBrowseQuery:Strange Dust");
+});
+// A row clicked in the game's Buy list opens its buy frame (SelectBrowseResult sets ItemBuy or CommoditiesBuy), whose
+// Back sets Buy again (Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua,
+// Blizzard_AuctionHouseCommoditiesBuyFrame.lua).
+it("H64-CR-4 the list search stays held while the player buys from the opened item's row and comes Back to its list", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS);
+  const atOpen = openDuringListSearch(addon);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.CommoditiesBuy)");
+  addon.advance(5);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  addon.advance(5);
+  expect(sent(addon).slice(atOpen), "the buy frame and Back: nothing sent").toEqual([]);
+  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.advance(5);
+  expect(sent(addon).slice(atOpen), "Lists: the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
+});
+it("H64-CR-3 with Vanguard's tabs off, an item opened in the game's list holds no list search (nothing would let it go)", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS, { savedVariables: "VanguardDB.profiles = { Default = { AuctionHelper = { panel = false } } }" });
+  addon.eval(`${HELPER}.OpenInGame({ itemID = 10940 }) ${HELPER}.Queue({ entry = "Soul Dust" })`);
+  addon.advance(5);
+  expect(sent(addon), "the open, then the list's search").toEqual(["SearchForItemKeys:10940", "SendBrowseQuery:Soul Dust"]);
+});
+it("H64-a-2 the Rename box renames the list it names, not the one picked while it was open", () => {
+  const addon = atAuctionHouse(DUSTS);
+  makeList(addon, "TEST-ONLY B", '{ "Strange Dust" }');
+  makeList(addon, "TEST-ONLY A", '{ "Strange Dust Pouch" }');
+  addon.eval(`${HELPER}.AskRename() ${HELPER}.PickEntry("TEST-ONLY B")`);
+  const title = textDialog(addon)[1];
+  answerText(addon, "TEST-ONLY C");
+  const names = addon.eval("local out = {} for k in pairs(VanguardDB.ah.lists) do out[#out + 1] = k end table.sort(out) return out");
+  expect([title, names, addon.eval("return VanguardDB.ah.list")], "A is renamed; B stays the list in use").toEqual(["Rename TEST-ONLY A", ["TEST-ONLY B", "TEST-ONLY C"], "TEST-ONLY B"]);
+});
+it("H64-CR-8 the Rename box of a list deleted while it was open closes and renames nothing", () => {
+  const addon = atAuctionHouse(DUSTS);
+  makeList(addon, "TEST-ONLY B", '{ "Strange Dust" }');
+  makeList(addon, "TEST-ONLY A", '{ "Strange Dust Pouch" }');
+  addon.eval(`${HELPER}.AskRename() ${HELPER}.DeleteList("TEST-ONLY A")`);
+  answerText(addon, "TEST-ONLY C");
+  const names = addon.eval("local out = {} for k in pairs(VanguardDB.ah.lists) do out[#out + 1] = k end return out");
+  expect([textDialog(addon)[0], names], "the box closed; only B is left").toEqual([false, ["TEST-ONLY B"]]);
+});
 it("/vg ah rename, duplicate, delete, export and import act on the list in use", () => {
   const addon = loggedIn(AH_ENV);
   for (const word of ["rename TEST-ONLY X", "duplicate", "delete", "export"]) addon.slash(`ah ${word}`);

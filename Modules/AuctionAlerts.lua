@@ -162,7 +162,7 @@ end
 
 -- A click on the alert toast: the item in the game's own list, on its Buy page, while the house is open.
 local function showAlerted(key)
-  if AH.open then AH.QueueFirst({ open = key }) AH.ShowInGame() end
+  AH.OpenInGame(key)
 end
 
 -- The alerts waiting ring once, by item ID: the alert sound and Chat watch's toast; a click on it

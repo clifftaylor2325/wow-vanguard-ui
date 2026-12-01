@@ -2390,7 +2390,7 @@ function PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth)
   tab:SetWidth(math.max(minWidth or 0, w))
 end
 -- The window's display modes (Blizzard_AuctionHouseFrame.lua): each names the window's frames it shows.
-AuctionHouseFrameDisplayMode = { Buy = { "BrowseResultsFrame" }, ItemSell = { "ItemSellFrame" }, Auctions = { "AuctionsFrame" } }
+AuctionHouseFrameDisplayMode = { Buy = { "BrowseResultsFrame" }, ItemBuy = { "ItemBuyFrame" }, CommoditiesBuy = { "CommoditiesBuyFrame" }, ItemSell = { "ItemSellFrame" }, Auctions = { "AuctionsFrame" } }
 
 -- The tab template's OnClick (AuctionHouseFrameDisplayModeTabMixin): the window's display mode set
 -- to the tab's.

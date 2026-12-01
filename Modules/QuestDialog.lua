@@ -431,6 +431,15 @@ local function gameWindowOpen()
   return customGossipOpen()
 end
 
+-- Whether the game's window for this page already shows, so a page forwarded to it in a fight needs no panel call:
+-- ShowUIPanel returns at once for a shown frame, before the check that refuses addon code in combat
+-- (Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua ShowUIPanel).
+local function pageWindowShows(event)
+  local f = _G[event == "GOSSIP_SHOW" and "GossipFrame" or "QuestFrame"]
+  if type(f) == "table" and f.IsShown and f:IsShown() then return true end
+  return event == "GOSSIP_SHOW" and customGossipOpen()
+end
+
 -- Takes the gossip and quest events away from the game's windows, noting which of them had each. A talk the game's
 -- window shows stays the game's until it ends (QD.gameTalk), so its pages and its end still reach that window.
 local function takeOver()
@@ -477,9 +486,11 @@ function QD.Forward(event, ...)
 end
 
 -- The game's windows get their events back, and a talk that is open moves to the game's window (the dialog hides
--- without closing the talk). Shared by the session hand-back switch and by the module being switched off.
+-- without closing the talk). Shared by the session hand-back switch and by the module being switched off. In a fight
+-- the dialog keeps the open page until it ends: the game's window can't open for it then (QD.Bypassed).
 local function handOver()
   giveBack()
+  if ns.InCombat() then return end
   if QD.frame and QD.frame:IsShown() and QD.event then QD.Quiet() QD.Forward(QD.event) end
 end
 
@@ -509,13 +520,24 @@ local function gameGossipWindow(event, kit)
   return (handler or manager.baseHandler) ~= nil
 end
 
--- A page event while the game has the talk (handed back, the modifier was held when it began, or the game has a
--- window of its own for the page): the game's window answers it, forwarded here when its events are taken. A
+-- Whether the game has this page: its talk is the game's, the hand-off key is held, the game has a window of its own for
+-- it, or, in a fight, the page's game window still shows (a talk that ended in the fight leaves it up, as its HideUIPanel
+-- waits): the page goes there, so one window shows the talk (ShowUIPanel returns at once for a shown frame).
+local function gameHasPage(event, ...)
+  if QD.gameTalk or QD.BypassHeld() or gameGossipWindow(event, ...) then return true end
+  return ns.InCombat() and pageWindowShows(event)
+end
+
+-- A page event while the game has the talk (gameHasPage, or handed back): the game's window answers it, forwarded here when its events are taken. A
 -- dialog still showing the page before is put away, so its old lines cannot pick on the game's new one. True when
--- the game has it.
+-- the game has it. In a fight the dialog shows a page whose game window is not open yet: forwarded, the game's
+-- ShowUIPanel would refuse Vanguard's code, and the game's handler would then end the talk (QuestFrame_OnEvent's
+-- CloseQuest, GossipFrameSharedMixin:HandleShow's CloseGossip: Interface/AddOns/Blizzard_UIPanels_Game).
 function QD.Bypassed(event, ...)
+  if QD.handedBack and QD.frame:IsShown() then QD.Quiet() end
   if QD.handedBack then return true end
-  if not (QD.gameTalk or QD.BypassHeld() or gameGossipWindow(event, ...)) then return false end
+  if not gameHasPage(event, ...) then return false end
+  if ns.InCombat() and not pageWindowShows(event) then return false end
   if QD.frame:IsShown() then QD.Quiet() end
   QD.gameTalk = true
   QD.closing = nil
@@ -523,11 +545,34 @@ function QD.Bypassed(event, ...)
   return true
 end
 
+-- At the fight's end, the end of a game talk held for it: sent while no talk is open. A talk the dialog took in the
+-- fight beside the game's window still up on the old one moves to the game's windows instead: hiding that window
+-- would end the dialog's talk (QuestFrame_OnHide's CloseQuest, Interface/AddOns/Blizzard_UIPanels_Game/Mainline/
+-- QuestFrame.lua), and the window the game shows for it takes the old one's place.
+local function sendHeldEnd(event, args)
+  if QD.gameTalk then return end
+  if not QD.frame:IsShown() then return QD.Forward(event, unpack(args)) end
+  if not gameWindowOpen() then return end
+  QD.Quiet()
+  QD.gameTalk = true
+  QD.Forward(QD.event)
+end
+
+-- The game's handlers get the end of a talk the game has. In a fight their HideUIPanel would refuse Vanguard's code
+-- (Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua), so the end waits for the fight's
+-- end (sendHeldEnd). A page of it the dialog showed in the fight is put away.
+function QD.ForwardEnd(event, ...)
+  QD.Quiet()
+  if not ns.InCombat() then return QD.Forward(event, ...) end
+  local args = { ... }
+  ns.OutOfCombat(function() sendHeldEnd(event, args) end, "quest dialog " .. event)
+end
+
 -- The talk ended (gossip closed, quest finished): a talk the game has stays its own until a frame passes with
 -- no next page (a gossip quest closes the gossip and opens the quest), then the dialog is ready again.
 function QD.TalkEnded(event, ...)
   if not QD.gameTalk then return QD.Quiet() end
-  QD.Forward(event, ...)
+  QD.ForwardEnd(event, ...)
   QD.closing = true
   ns.Soon("questdialog game talk", function() QD.gameTalk = QD.closing ~= true end)
 end

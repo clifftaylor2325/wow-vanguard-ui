@@ -333,10 +333,18 @@ local function watchCheckMakers(window, names, apply)
   end
 end
 
--- One addon list row as the game draws it: its check button as Vanguard's, and its Load button (shown for an addon
--- that loads on demand) a theme button like the window's own.
+-- Whether an addon list row's check is the game's grey one: the addon is enabled for only some characters
+-- (TriStateCheckbox_SetState desaturates the check's CheckedTexture then).
+local function isSomeEnabled(frame)
+  local check = type(frame.Enabled) == "table" and frame.Enabled.CheckedTexture
+  return type(check) == "table" and type(check.IsDesaturated) == "function" and ns.IsTrue(check:IsDesaturated())
+end
+
+-- One addon list row as the game draws it: its check button as Vanguard's (grey while the addon is enabled for only
+-- some characters, as the game's is), and its Load button (shown for an addon that loads on demand) a theme button.
 local function dressAddonRow(frame)
   GW.DressChecks(frame, GW.CHECK_DEPTH)
+  if type(frame.Enabled) == "table" then T.CheckPartial(frame.Enabled, isSomeEnabled(frame)) end
   GW.SkinButton(frame.LoadAddonButton)
 end
 

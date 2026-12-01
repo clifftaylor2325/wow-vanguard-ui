@@ -2414,7 +2414,8 @@ end
 -- box's border colour while the mouse is over it, and the fill the box shows while checked (none: the
 -- box stays `inset` and only the mark carries the accent, so many-of-many stays light). [DECIDE] 6.8
 -- there asks whether it becomes an `accent`-filled box with a `void` mark: fill = "accent", markColor = "void".
-T.CHECK = { size = 16, mark = 12, markColor = "accentText", hover = "borderHi", fill = nil }
+-- partialColor: the mark while a check stands for only some of what it covers (T.CheckPartial).
+T.CHECK = { size = 16, mark = 12, markColor = "accentText", partialColor = "text2", hover = "borderHi", fill = nil }
 -- A slider's look, read by the options window's pill slider (and by the game's own sliders once they are skinned): the track's height and its
 -- colour with its outline, the fill under the thumb (`borderHi`, a quiet grey, so a page of sliders is not a row
 -- of brass bars: [DECIDE] 5a, Cliff 2026-10-17), the thumb's size and colour, the thumb's colour while the slider
@@ -2498,7 +2499,7 @@ end
 -- the button is disabled (its label too, and no hover border).
 local function paintCheck(button, c)
   local on, off = isChecked(button, c), not isEnabled(button)
-  paintBoxMark(c, on, off, T.CHECK.markColor)
+  paintBoxMark(c, on, off, c.partial and T.CHECK.partialColor or T.CHECK.markColor)
   c.fill:SetShown(on and T.CHECK.fill ~= nil)
   T.Tint(c.fill, off and "disabled" or T.CHECK.fill or "inset")
   T.SetBorder(c.box, c.hover and not off and T.CHECK.hover or nil)
@@ -2524,6 +2525,15 @@ end
 local function repaintCheck(button)
   local c = checkOf[button]
   if c then c.paint(button, c) end
+end
+
+-- Marks a themed check button as standing for only some of what it covers (the game's mixed look: a grey check),
+-- or as whole again, and repaints it. A button T.CheckBox never painted is left alone.
+function T.CheckPartial(button, partial)
+  local c = checkOf[button]
+  if not c then return end
+  c.partial = partial == true
+  c.paint(button, c)
 end
 
 -- Notes whether the mouse is over a check button or radio, then repaints it.

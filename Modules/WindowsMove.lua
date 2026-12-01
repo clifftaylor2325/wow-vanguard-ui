@@ -84,8 +84,9 @@ GW.MOVE_TAB_HANG = 32
 -- Retail's character pane keeps its tabs along its bottom edge.
 GW.MOVE_SIDE_HANG = ns.ClientData({ forever = { CharacterFrame = 64 }, retail = {} })
 -- The game's calls that place its windows again; every moved window is put back after each. The scale-to-fit pass
--- after a UI scale change lays the open panels out again without calling the global UpdateUIPanelPositions.
-GW.MOVE_LAYOUTS = { "UpdateUIPanelPositions", "UpdateContainerFrameAnchors", "UpdateScaleForFitForOpenPanels" }
+-- after a UI scale change lays the open panels out again without calling the global UpdateUIPanelPositions. So does
+-- the repair pass at the start of ShowUIPanel (a stale slot): a refused open returns without reaching the global.
+GW.MOVE_LAYOUTS = { "UpdateUIPanelPositions", "UpdateContainerFrameAnchors", "UpdateScaleForFitForOpenPanels", "ShowUIPanel" }
 -- The windows the game lays out with a call of their own (not the panel manager's), by window.
 GW.MOVE_LAID_OUT = { ContainerFrameCombinedBags = "UpdateContainerFrameAnchors" }
 
@@ -394,6 +395,6 @@ function GW.WatchMoves()
   ns.On("ADDON_LOADED", setUpAll)
   ns.On("PLAYER_REGEN_DISABLED", dropAll)
   for _, fn in ipairs(GW.MOVE_LAYOUTS) do
-    if type(_G[fn]) == "function" then hooksecurefunc(fn, ns.Guard("hook " .. fn, GW.PlaceAll)) end
+    if type(_G[fn]) == "function" and type(hooksecurefunc) == "function" then hooksecurefunc(fn, ns.Guard("hook " .. fn, GW.PlaceAll)) end
   end
 end

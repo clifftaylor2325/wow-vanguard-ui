@@ -276,6 +276,36 @@ it("retail quests: the quest log lists a currency reward choice, with each type'
   expect(addon.eval("return { GameTooltip.__questLogCurrency, GameTooltip.__questLogItem }"), "the currency is the first of its type, the last item the second of its own").toEqual(["choice 1", "choice 2 91051"]);
 });
 
+// Client rule (live and forever Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua QuestInfo_ShowRewards,
+// the choice loop): in the quest log an item choice's button gets SetID(choiceItemIndex), its place among the item
+// choices only, and QuestInfoRewardItemMixin:OnClick reads GetQuestLogItemLink(self.type, self:GetID()). Modelled
+// here: the link call counts the item choices only.
+it("H64-q-2 retail quests: an item choice after a currency choice in the quest log carries its own item link", () => {
+  const addon = retail(CURRENCY_CHOICE + `
+    __wfgWorld.addQuest({ questID = 91051, title = "TEST-ONLY Pay", level = 70 })
+    GetQuestLogChoiceInfoLootType = function(i) return i == 2 and 1 or 0 end
+    GetNumQuestLogChoices = function(id, withCurrency) return withCurrency and 3 or 2 end
+    GetQuestLogChoiceInfo = function(i) return "TEST-ONLY Item " .. i, "TEST-ONLY-ICON", 1, 1 end
+    GetQuestLogItemLink = function(kind, i) local items = { "item:1001", "item:1003" } return kind == "choice" and items[i] or nil end
+    C_QuestLog.GetQuestRewardCurrencyInfo = function(id, i, isChoice) if id == 91051 and i == 2 and isChoice then return { currencyID = 1, name = "TEST-ONLY Marks", texture = "TEST-ONLY-ICON", quality = 2, totalRewardAmount = 30 } end end
+  `);
+  const links = addon.eval("local r = ns.GetModule('QuestLog').Details(91051).rewards return { r[1].link, r[3].link }");
+  expect(Object.values(links), "Item 1 and Item 3 each carry their own link").toEqual(["item:1001", "item:1003"]);
+});
+
+it("H64-CR-6 retail quests: a currency choice the client names none for takes no item's link in the quest log", () => {
+  const addon = retail(CURRENCY_CHOICE + `
+    __wfgWorld.addQuest({ questID = 91051, title = "TEST-ONLY Pay", level = 70 })
+    GetQuestLogChoiceInfoLootType = function(i) return i == 2 and 1 or 0 end
+    GetNumQuestLogChoices = function(id, withCurrency) return withCurrency and 3 or 2 end
+    GetQuestLogChoiceInfo = function(i) return "TEST-ONLY Item " .. i, "TEST-ONLY-ICON", 1, 1 end
+    GetQuestLogItemLink = function(kind, i) local items = { "item:1001", "item:1003" } return kind == "choice" and items[i] or nil end
+    C_QuestLog.GetQuestRewardCurrencyInfo = function() return nil end
+  `);
+  const links = addon.eval("local r = ns.GetModule('QuestLog').Details(91051).rewards return { tostring(r[2].link), r[3].link }");
+  expect(Object.values(links), "the unnamed currency's card has no link; Item 3 keeps its own").toEqual(["nil", "item:1003"]);
+});
+
 // TEST-ONLY tracked achievements: one with no criteria, one earned by you, one with a criterion.
 const ACHIEVEMENTS = `
   local tracked = C_ContentTracking.GetTrackedIDs

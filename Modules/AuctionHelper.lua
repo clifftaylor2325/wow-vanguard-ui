@@ -183,14 +183,23 @@ local function sendLater(wait)
   C_Timer.After(wait, ns.Guard("timer search queue", function() AH.waiting = false AH.Next() end))
 end
 
+-- The place in the queue of the next search to send: the first, but while an item opened in the game's own list shows
+-- there (AH.heldForGame) the first that is no list entry, as a list entry's answer would fill that list with another item.
+local function nextPlace()
+  for i, s in ipairs(AH.queue) do
+    if not (AH.heldForGame and s.entry) then return i end
+  end
+end
+
 -- Sends the next queued search: one in flight at a time, and AH.SEND_GAP seconds apart (at most
 -- 60 a minute, well under the client's 100). The one after follows its results, or AH.FALLBACK seconds (the
 -- timer starts before the send, so a send that raises still frees the queue).
 function AH.Next()
-  if AH.pending or #AH.queue == 0 or not AH.open then return end
+  local place = nextPlace()
+  if AH.pending or not place or not AH.open then return end
   local wait = AH.lastSent + AH.SEND_GAP - GetTime()
   if wait > 0 then return sendLater(wait) end
-  local s = table.remove(AH.queue, 1)
+  local s = table.remove(AH.queue, place)
   AH.pending, AH.lastSent = s, GetTime()
   C_Timer.After(AH.FALLBACK, ns.Guard("timer search fallback", function() if AH.pending == s then AH.Done() end end))
   AH.Send(s)
@@ -335,12 +344,25 @@ local function addTab(name, f)
   return tab
 end
 
+-- Whether the window shows the game's Buy list or the buy frame a row of it opens, whose Back returns to that list
+-- (SelectBrowseResult sets ItemBuy or CommoditiesBuy: Interface/AddOns/Blizzard_AuctionHouseUI/Shared/
+-- Blizzard_AuctionHouseFrame.lua).
+local function onGameBuyList(mode)
+  local modes = AuctionHouseFrameDisplayMode
+  return mode ~= nil and type(modes) == "table" and (mode == modes.Buy or mode == modes.ItemBuy or mode == modes.CommoditiesBuy)
+end
+
 -- The window's display mode was set: each page shows while the mode is its own; the mode set
 -- before is kept (AH.lastMode), so a bag click can bring Posting back (AH.KeepSelling).
+-- A list's searches held for an item opened in the game's list (AH.OpenInGame) go on once the window leaves that list
+-- and the buy frames it opens.
 local function onDisplayMode(_, mode)
   AH.lastMode, AH.mode = AH.mode, mode
   for _, f in ipairs(AH.pages) do f:SetShown(mode == f.vgMode) end
   AH.PaintSell() -- the game's own Sell tab may have changed the length meanwhile
+  if not AH.heldForGame or onGameBuyList(mode) then return end
+  AH.heldForGame = nil
+  AH.Next()
 end
 
 -- The window named its title for the tab picked: a page's name while one of ours is.
@@ -369,10 +391,24 @@ local function addTabs(shopping, selling)
   if GW and GW.DressTabsOf then GW.DressTabsOf("AuctionHouseFrame") end
 end
 
--- The game's own Buy page, so an item just searched shows in its list; our tab brings you back.
+-- The game's own Buy page, so an item just searched shows in its list; our tab brings you back. True when it was set.
 function AH.ShowInGame()
   local w, modes = AuctionHouseFrame, AuctionHouseFrameDisplayMode
-  if type(modes) == "table" and type(w) == "table" and type(w.SetDisplayMode) == "function" then w:SetDisplayMode(modes.Buy) end
+  if not (type(modes) == "table" and type(w) == "table" and type(w.SetDisplayMode) == "function") then return false end
+  w:SetDisplayMode(modes.Buy)
+  return true
+end
+
+-- An item to buy in the game's own list (a listing, deal, upgrade or price alert opened), searched first in line and
+-- shown on its Buy page. The list searches still queued wait (AH.Next) until the window leaves that page or closes:
+-- each answer would fill the game's list with another item (its results frame shows every browse answer:
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBrowseResultsFrame.lua). Held only when the
+-- page was set and Vanguard's tabs follow the window's mode (onDisplayMode lets them go; with the tabs off nothing
+-- would), and set after the page change.
+function AH.OpenInGame(key)
+  if not AH.open then return end
+  AH.QueueFirst({ open = key })
+  AH.heldForGame = AH.ShowInGame() and AH.pages ~= nil or nil
 end
 
 -- A bag click the Sell card took while Posting was open: the game showed its own sell page for
@@ -440,7 +476,7 @@ end
 function AH.OnClosed()
   local recording = AH.scan and AH.scan.ids and AH.scan
   AH.open, AH.scan, AH.pending, AH.queue, AH.progress, AH.sell, AH.sellAnswer = false, recording, nil, {}, nil, nil, nil
-  AH.mode, AH.lastMode, AH.lateScan, AH.checkedItems = nil, nil, nil, nil
+  AH.mode, AH.lastMode, AH.lateScan, AH.checkedItems, AH.heldForGame = nil, nil, nil, nil, nil
   AH.ForgetUndercuts()
   AH.CloseCancelQuestion()
   if not recording then AH.walker:Hide() end

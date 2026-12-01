@@ -585,6 +585,34 @@ local function skinCommentBar(view)
   if type(bar) == "table" then T.ScrollBar(bar) end
 end
 
+-- Whether the game's listing has some but not all of an activity group's dungeons ticked (plain Lua reads of its own
+-- table; false when the listing lacks the calls).
+local function isPartlyTicked(group)
+  local listing = _G.LFGListingFrame
+  if type(listing) ~= "table" or type(listing.IsAnyActivityForActivityGroupSelected) ~= "function"
+    or type(listing.AreAllActivitiesForActivityGroupSelected) ~= "function" then return false end
+  return listing:IsAnyActivityForActivityGroupSelected(group) and not listing:AreAllActivitiesForActivityGroupSelected(group)
+end
+
+-- Sets a listing row's check to the game's mixed look (the game swaps its checked art for UI-MultiCheck-Up) while the row
+-- is a group header with only some of its dungeons ticked; a plain activity row (the pool serves both kinds) is whole.
+local function markGroupCheck(button, elementData, isGroup)
+  local check = type(button) == "table" and button.CheckButton
+  if not check then return end
+  local group = isGroup and type(elementData) == "table" and elementData.activityGroupID
+  T.CheckPartial(check, group and isPartlyTicked(group) or false)
+end
+
+-- Has the listing's group check follow the game's own initializers (Forever only: the globals are absent on Retail).
+local function watchGroupChecks()
+  GW.HookGlobalOnce("LFGListingActivityView_InitActivityGroupButton", "activity group check", function(button, data)
+    markGroupCheck(button, data, true)
+  end)
+  GW.HookGlobalOnce("LFGListingActivityView_InitActivityButton", "activity check", function(button, data)
+    markGroupCheck(button, data, false)
+  end)
+end
+
 -- The activity view: its play style and voice chat dropdowns (arrows kept), the voice chat label, the level box, the
 -- description's scroll bar and the check box of each activity row (as the list acquires it).
 local function skinActivityView(view)
@@ -595,6 +623,7 @@ local function skinActivityView(view)
   GW.SkinText(view.VoiceChatLabel, "small", "text")
   GW.SkinCheck(GW.Part(view, "LevelRangesCheckbox.Checkbox"))
   GW.WatchRows(view.ScrollBox, function(row) GW.SkinCheck(row.CheckButton) end)
+  watchGroupChecks()
 end
 
 -- The line between the roles strip and the list as one pixel of `divider` (the page's art was faded with its frame).

@@ -8029,6 +8029,42 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the card shows 48 Hours and its deposit before Post is pressed, and Post posts at the price on the Your price line.
 - If it fails, paste: the card's length and deposit lines, and /vg errors
 
+### 33.1001 In a fight a talk handed to the game's quest window shows in one window (H64-q-1, H64-G1; WoW Forever and Retail)
+
+- Do: set Hold a key to open the game's windows to Shift (under Quests in the options window). Pull a mob next to a quest giver and, still in the fight, hold Shift and right-click the quest giver. Then, out of combat, hold Shift and right-click a quest giver so the game's quest window opens, pull a mob, close the talk in the fight (Escape) and right-click another quest giver; finish the fight. [Client: Forever and Retail.]
+- Expect: in the fight the quest shows in Vanguard's dialog and the talk stays open, with no 'Interface action blocked' line. At no time do Vanguard's dialog and a game quest or gossip window both show; after the fight one window shows the talk you are in. Out of combat, Shift and right-click opens the game's own quest window as before.
+- If it fails, paste: which windows showed, and /vg errors
+
+### 33.1002 A quest log reward item after a currency choice links its own item (H64-q-2; WoW Retail)
+
+- Do: open a quest in Vanguard's quest log whose reward choices hold a currency followed by an item, and Shift-click the item card after the currency with a chat box open. [Client: Retail.]
+- Expect: the chat box gets that card's own item link, and Ctrl-click tries that item on.
+- If it fails, paste: the link that appeared and the card's item name
+
+### 33.1003 An item opened from Lists stays on the game's Buy tab while the list search runs (H64-a-1; WoW Forever and Retail)
+
+- Do: at the auction house make a list of five common herbs, click Search list, and at once click the first row that shows a price. Stay on the game's Buy tab for 10 seconds, click the herb's row so its buy page opens, wait there 5 seconds and press Back. Then click Vanguard's Lists tab. [Client: Forever and Retail.]
+- Expect: the Buy tab and its buy page keep showing that herb the whole time, and Back returns to that herb's list; back on Lists the list search goes on and finishes.
+- If it fails, paste: the item names the Buy tab showed, and /vg errors
+
+### 33.1004 A moved window stays put when the game refuses to open another (H64-w-1; WoW Forever and Retail)
+
+- Do: drag the character pane to a new spot and leave it open, open the social window, run `/run FriendsFrame:Hide()`, then, dead or a ghost, run `/run ShowUIPanel(DressUpFrame)`. [Client: Forever and Retail.]
+- Expect: the character pane stays on your spot.
+- If it fails, paste: where the pane went, and /vg errors
+
+### 33.1005 A partly enabled add-on shows a grey check in the add-on list (H64-s-1; WoW Forever and Retail)
+
+- Do: with an add-on enabled for this character only, open the add-on list and pick All characters in its dropdown. [Client: Forever and Retail.]
+- Expect: that add-on's check is grey, an add-on enabled everywhere has the brass check, and the grey stays while the mouse moves over it.
+- If it fails, paste: a screenshot of the two rows
+
+### 33.1006 A partly ticked dungeon group shows a grey mark in the group finder listing (H64-s-R1; WoW Forever)
+
+- Do: open the group finder's listing page, pick a category, open a dungeon group with several dungeons and tick one of them. [Client: Forever.]
+- Expect: the group's box shows a grey mark; a fully ticked group shows the brass check.
+- If it fails, paste: a screenshot of the group rows
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
