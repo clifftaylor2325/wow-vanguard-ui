@@ -2201,6 +2201,8 @@ L["The layout's raid frame, raid aura and nameplate settings show after a reload
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "Die Postwerkzeuge sind aus (/vg > Stadt und Ausrüstung > Postwerkzeuge)."
 L["The main chat tab can't be closed."] = "Der Hauptchatreiter kann nicht geschlossen werden."
 L["The new raid tile size shows after a reload."] = "Die neue Größe der Schlachtzugsfelder erscheint nach einem Neuladen."
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "Das verwendete Profil hat sich geändert: Die Einrichtung beginnt neu mit {profile}. Was sie in {old} geändert hat, bleibt bestehen, samt Kopie {backup}."
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "Das verwendete Profil hat sich geändert: Die Einrichtung beginnt neu mit {profile}. Was sie in {old} geändert hat, bleibt bestehen."
 L["The quest addon's tracker"] = "Tracker des Quest-Addons"
 L["The raid frames are off (/vg > Modules), so there is nothing to preview."] = "Die Schlachtzugsfenster sind aus (/vg > Module), also gibt es nichts vorzuschauen."
 L["The reputation list"] = "Die Rufliste"

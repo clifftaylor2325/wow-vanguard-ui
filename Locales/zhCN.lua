@@ -2201,6 +2201,8 @@ L["The layout's raid frame, raid aura and nameplate settings show after a reload
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "邮件工具已关闭（/vg > 城镇与装备 > 邮件工具）。"
 L["The main chat tab can't be closed."] = "无法关闭主聊天标签页。"
 L["The new raid tile size shows after a reload."] = "新的团队磁贴尺寸会在重载后显示。"
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "当前使用的配置文件已更改：设置向导将在 {profile} 上重新开始。它在 {old} 上所做的更改会保留，副本为 {backup}。"
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "当前使用的配置文件已更改：设置向导将在 {profile} 上重新开始。它在 {old} 上所做的更改会保留。"
 L["The quest addon's tracker"] = "任务插件的追踪器"
 L["The raid frames are off (/vg > Modules), so there is nothing to preview."] = "团队框体已关闭（/vg > 模块），因此没有可预览的内容。"
 L["The reputation list"] = "声望列表"

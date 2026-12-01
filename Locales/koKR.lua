@@ -2201,6 +2201,8 @@ L["The layout's raid frame, raid aura and nameplate settings show after a reload
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "우편 도구가 꺼져 있습니다 (/vg > 마을과 장비 > 우편 도구)."
 L["The main chat tab can't be closed."] = "기본 대화 탭은 닫을 수 없습니다."
 L["The new raid tile size shows after a reload."] = "새 공격대 칸 크기는 UI 재시작 후 보입니다."
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "사용 중인 프로필이 바뀌었습니다. 설정이 {profile}에서 처음부터 다시 시작됩니다. {old}에서 바꾼 내용은 복사본 {backup}과 함께 그대로 남습니다."
+L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "사용 중인 프로필이 바뀌었습니다. 설정이 {profile}에서 처음부터 다시 시작됩니다. {old}에서 바꾼 내용은 그대로 남습니다."
 L["The quest addon's tracker"] = "퀘스트 애드온 추적기"
 L["The raid frames are off (/vg > Modules), so there is nothing to preview."] = "공격대 창이 꺼져 있어 (/vg > 모듈) 미리볼 것이 없습니다."
 L["The reputation list"] = "평판 목록"

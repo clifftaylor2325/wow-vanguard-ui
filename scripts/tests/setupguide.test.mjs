@@ -432,3 +432,59 @@ it("guided setup: the Combat step builds its bars 4 and 5 row on a translated cl
   nexts(addon, 6);
   expect(rows(addon, "combat").map((r) => r[0]), "every combat row, bars included").toContain("bars");
 });
+
+// Every reload-only module off in every profile, so a profile pick applies at once (as movers.test.mjs's LIVE_OFF).
+const H65O_LIVE_OFF = `for _, name in ipairs(ns.ModuleNames()) do
+  if not ns.GetModule(name).live then for _, p in pairs(VanguardDB.profiles) do p.modules = p.modules or {} p.modules[name] = false end end
+end`;
+const H65O_SAVED = "VanguardDB.profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } }\n";
+
+// Opens setup on Default, ticks Reduce motion on Comfort and leaves the step (Default gets it, after its backup).
+function h65oTickMotion() {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  nexts(addon, 3);
+  expect(addon.eval("return Vanguard_Setup.pages.comfort.rows[4].spec.key"), "the motion row").toBe("motion");
+  flip(addon, "comfort", 4);
+  setupClick(addon, "next");
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Default.theme.reduceMotion), VanguardDB.profiles['Default backup'] ~= nil }"), "Default got it").toEqual(["true", true]);
+  return addon;
+}
+
+it("H65-o-2 (decide, pick c) a profile switch during a run starts it over on the new profile, and Undo setup leaves the new profile's own settings alone", () => {
+  const addon = h65oTickMotion();
+  expect(addon.eval('return ns.PickProfile("Raid")'), "a live switch (the header picker, /vg profile or a spec change)").toBe(true);
+  expect(chatHas(addon, /The profile in use changed: setup starts over on Raid\. What it changed on Default stays, with its copy Default backup\./), "chat says what happened").toBe(true);
+  nexts(addon, 4);
+  expect(allSet(addon), "All set lists nothing and offers no Undo: nothing was changed on Raid").toEqual([["All set. This run changed nothing: Done closes setup."], false]);
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Raid.theme.reduceMotion), tostring(VanguardDB.profiles.Default.theme.reduceMotion), VanguardDB.profiles['Default backup'] ~= nil }"), "Raid keeps its own, Default keeps setup's, the copy stays").toEqual(["true", "true", true]);
+});
+
+it("H65-o-2 after a switch, the next change takes the new profile's own backup and Undo setup restores only that profile", () => {
+  const addon = h65oTickMotion();
+  addon.eval('ns.PickProfile("Raid")');
+  expect(addon.eval("return VanguardDB.profiles['Raid backup'] == nil"), "no copy of Raid yet").toBe(true);
+  flip(addon, "game", 1);
+  setupClick(addon, "next");
+  expect(addon.eval("return VanguardDB.profiles['Raid backup'] ~= nil"), "Raid's first change took its own backup").toBe(true);
+  nexts(addon, 3);
+  expect(allSet(addon)[0].length, "All set lists Raid's change").toBeGreaterThan(1);
+  addon.eval('local u = Vanguard_Setup.pages.done.undo u:GetScript("OnClick")(u)');
+  addon.eval("local q = Vanguard_Question q.confirm:GetScript('OnClick')(q.confirm)");
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Raid.theme.reduceMotion), tostring(VanguardDB.profiles.Default.theme.reduceMotion), ns.ProfileName() }"), "Raid as it was, Default untouched").toEqual(["true", "true", "Raid"]);
+});
+
+it("H65-o-2 a profile switch while setup is closed, or one that keeps the name, does not restart a run", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval('ns.PickProfile("Raid")');
+  expect(chatHas(addon, /setup starts over/), "setup was closed: nothing said").toBe(false);
+  addon.eval("ns.Setup.Open() ns.ProfileChanged()");
+  expect(chatHas(addon, /setup starts over/), "the same profile: nothing said").toBe(false);
+});
+
+it("H65-o-2 a switch before setup changed anything says it starts over without naming a copy", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  addon.eval('ns.PickProfile("Raid")');
+  expect(chatHas(addon, /setup starts over on Raid\. What it changed on Default stays\.$/), "chat says so, no copy named").toBe(true);
+});
