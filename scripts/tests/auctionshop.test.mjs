@@ -619,6 +619,16 @@ it("import: plain lines and the common caret-and-semicolon strings, within the c
   addon.eval(`for i = 1, 19 do ${HELPER}.NewList("TEST-ONLY " .. i) end ${HELPER}.Import("a", "TEST-ONLY 21")`);
   expect(addon.eval("return VanguardDB.ah.lists['TEST-ONLY 21'] == nil"), "no new list past 20").toBe(true);
 });
+it("H64-a-2 the Rename box renames the list it names, not the one picked while it was open", () => {
+  const addon = atAuctionHouse(DUSTS);
+  makeList(addon, "TEST-ONLY B", '{ "Strange Dust" }');
+  makeList(addon, "TEST-ONLY A", '{ "Strange Dust Pouch" }');
+  addon.eval(`${HELPER}.AskRename() ${HELPER}.PickEntry("TEST-ONLY B")`);
+  const title = textDialog(addon)[1];
+  answerText(addon, "TEST-ONLY C");
+  const names = addon.eval("local out = {} for k in pairs(VanguardDB.ah.lists) do out[#out + 1] = k end table.sort(out) return out");
+  expect([title, names, addon.eval("return VanguardDB.ah.list")], "A is renamed; B stays the list in use").toEqual(["Rename TEST-ONLY A", ["TEST-ONLY B", "TEST-ONLY C"], "TEST-ONLY B"]);
+});
 it("/vg ah rename, duplicate, delete, export and import act on the list in use", () => {
   const addon = loggedIn(AH_ENV);
   for (const word of ["rename TEST-ONLY X", "duplicate", "delete", "export"]) addon.slash(`ah ${word}`);
