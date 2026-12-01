@@ -104,6 +104,37 @@ it("cast bar flashes on finish and interrupt", () => {
   expect(isTok(addon, castBar(addon, "player").color, "cast") && castBar(addon, "player").text === "TEST-ONLY Spell", "a new cast replaces the flash at once").toBeTruthy();
 });
 
+// The game's own target and focus cast bars hide at once when the new unit is not casting: TargetSpellBarMixin:OnEvent,
+// branch event == self.updateEvent (PLAYER_TARGET_CHANGED or PLAYER_FOCUS_CHANGED), in
+// Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua (both clients).
+for (const [unit, event] of [["target", "PLAYER_TARGET_CHANGED"], ["focus", "PLAYER_FOCUS_CHANGED"]]) {
+  it(`H65-u-1 a ${unit} change during the end flash drops the old ${unit}'s Interrupted flash`, () => {
+    const addon = loggedIn(CAST_ENV + FAKE_FADES);
+    addon.eval(`__fakeFader(Vanguard_CastBar_${unit})`);
+    addon.eval(`__casts.${unit} = { kind = "cast", start = 1000, finish = 3000 }`);
+    addon.fire("UNIT_SPELLCAST_START", unit);
+    addon.eval(`__casts.${unit} = nil`);
+    addon.fire("UNIT_SPELLCAST_INTERRUPTED", unit);
+    addon.fire(event);
+    let b = castBar(addon, unit);
+    expect([b.shown, addon.eval(`return Vanguard_CastBar_${unit}:GetAlpha()`)], "a new unit that is not casting: no bar").toEqual([false, 1]);
+    addon.eval(`__casts.${unit} = { kind = "cast", start = 1000, finish = 3000 }`);
+    addon.fire("UNIT_SPELLCAST_START", unit);
+    addon.eval(`__casts.${unit} = nil`);
+    addon.fire("UNIT_SPELLCAST_INTERRUPTED", unit);
+    addon.eval(`__casts.${unit} = { kind = "channel", start = 1000, finish = 3000 }`);
+    addon.fire(event);
+    b = castBar(addon, unit);
+    expect([b.shown, b.text, isTok(addon, b.color, "channel")], "a new unit that is casting: its own cast").toEqual([true, "TEST-ONLY Spell", true]);
+  });
+}
+
+it("H65-u-1 a focus change with the focus cast bar unticked builds no bar", () => {
+  const addon = loggedIn(CAST_ENV, { savedVariables: "VanguardDB.profiles = { Default = { CastBars = { focus = false } } }" });
+  addon.fire("PLAYER_FOCUS_CHANGED");
+  expect(addon.eval("return Vanguard_CastBar_focus == nil")).toBe(true);
+});
+
 it("a finished cast fades in 0.35 s, and in 0.15 s in combat", () => {
   const addon = loggedIn(CAST_ENV + FAKE_FADES);
   addon.eval("__fakeFader(Vanguard_CastBar_player)");

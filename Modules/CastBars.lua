@@ -817,10 +817,20 @@ local function createBars(settings)
   return units
 end
 
+-- A bar's unit is now someone else (a new target, focus or pet, or a loading screen): the end flash of the old
+-- unit's cast goes with it, as the game's own target cast bar hides at once, and the bar shows the new unit's cast.
+local function newUnit(unit)
+  local bar = CB.bars[unit]
+  if not bar then return end
+  bar.vgFinishing = nil
+  T.StopFade(bar)
+  CB.Show(bar, unit)
+end
+
 -- Your pet's casts (on a subscription of its own: one takes three units) and your pet coming or going.
 local function listenPet()
   ns.OnUnit(CAST_EVENTS, onCast, "pet")
-  ns.OnUnit("UNIT_PET", function() CB.Update("pet") end, "player")
+  ns.OnUnit("UNIT_PET", function() newUnit("pet") end, "player")
 end
 
 -- Cast events come only for the units with a bar (the client sends every nameplate's casts to whoever
@@ -828,12 +838,12 @@ end
 local function listen(units)
   ns.OnUnit(CAST_EVENTS, onCast, unpack(units))
   if CB.bars.pet then listenPet() end
-  ns.On("PLAYER_TARGET_CHANGED", function() CB.Update("target") end)
-  ns.On("PLAYER_FOCUS_CHANGED", function() CB.Update("focus") end)
+  ns.On("PLAYER_TARGET_CHANGED", function() newUnit("target") end)
+  ns.On("PLAYER_FOCUS_CHANGED", function() newUnit("focus") end)
   ns.On("SPELL_UPDATE_COOLDOWN", CB.RefreshMarks)
   ns.On("UPDATE_SHAPESHIFT_FORM", CB.RefreshMarks)
   ns.On("PLAYER_EQUIPMENT_CHANGED", CB.RefreshMarks)
-  ns.On("PLAYER_ENTERING_WORLD", function() for unit in pairs(CB.bars) do CB.Update(unit) end end)
+  ns.On("PLAYER_ENTERING_WORLD", function() for unit in pairs(CB.bars) do newUnit(unit) end end)
 end
 
 -- Repaints the sweeps coloured by token after a theme change (a Cooldown's swipe colour is not a vertex colour, so
