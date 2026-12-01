@@ -697,6 +697,15 @@ it("H64-a-2 the Rename box renames the list it names, not the one picked while i
   const names = addon.eval("local out = {} for k in pairs(VanguardDB.ah.lists) do out[#out + 1] = k end table.sort(out) return out");
   expect([title, names, addon.eval("return VanguardDB.ah.list")], "A is renamed; B stays the list in use").toEqual(["Rename TEST-ONLY A", ["TEST-ONLY B", "TEST-ONLY C"], "TEST-ONLY B"]);
 });
+it("H64-CR-8 the Rename box of a list deleted while it was open closes and renames nothing", () => {
+  const addon = atAuctionHouse(DUSTS);
+  makeList(addon, "TEST-ONLY B", '{ "Strange Dust" }');
+  makeList(addon, "TEST-ONLY A", '{ "Strange Dust Pouch" }');
+  addon.eval(`${HELPER}.AskRename() ${HELPER}.DeleteList("TEST-ONLY A")`);
+  answerText(addon, "TEST-ONLY C");
+  const names = addon.eval("local out = {} for k in pairs(VanguardDB.ah.lists) do out[#out + 1] = k end return out");
+  expect([textDialog(addon)[0], names], "the box closed; only B is left").toEqual([false, ["TEST-ONLY B"]]);
+});
 it("/vg ah rename, duplicate, delete, export and import act on the list in use", () => {
   const addon = loggedIn(AH_ENV);
   for (const word of ["rename TEST-ONLY X", "duplicate", "delete", "export"]) addon.slash(`ah ${word}`);

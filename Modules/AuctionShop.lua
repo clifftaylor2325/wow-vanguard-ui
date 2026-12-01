@@ -328,11 +328,18 @@ function AH.AskImport()
   ns.AskText(ns.Format(L["Import into {name} (names, IDs, links, or a shopping list string)"], { name = name }), function(text) AH.Import(text, name) end, L["Import"])
 end
 
+-- The rename box's answer for list `name`: a list deleted while the box was open closes the box (chat already said
+-- it went), so the button never sits doing nothing.
+local function renameAsked(text, name)
+  if not AP.Store().lists[name] then return ns.HideText() end
+  AH.RenameList(text, name)
+end
+
 -- The rename box, for the list in use at the click: its button renames that list, even if another is picked meanwhile.
 function AH.AskRename()
   local name = listInUse()
   if not name then return ns.Chat(AH.NO_LIST) end
-  ns.AskText(ns.Format(L["Rename {name}"], { name = name }), function(text) AH.RenameList(text, name) end, L["Rename"])
+  ns.AskText(ns.Format(L["Rename {name}"], { name = name }), function(text) renameAsked(text, name) end, L["Rename"])
 end
 
 -- /vg ah's words for the list in use (list and add are in Modules/AuctionHelper.lua).
