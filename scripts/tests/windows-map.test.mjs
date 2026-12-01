@@ -736,6 +736,33 @@ it("group finder listing: the role buttons keep their icons on raised tiles with
   expect(addon.eval("return #ns.errors"), "and nothing failed").toBe(0);
 });
 
+it("H64-s-R1 group finder listing: a group header with only some dungeons ticked has the grey mark, a fully ticked one the brass check", () => {
+  // Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua: LFGListingActivityView_InitActivityGroupButton
+  // asks LFGListingFrame:AreAllActivitiesForActivityGroupSelected and :IsAnyActivityForActivityGroupSelected (the mixed state swaps the
+  // checked art to UI-MultiCheck-Up); the pooled row is also initialised by LFGListingActivityView_InitActivityButton.
+  const addon = loggedIn(FINDER_PARTS_ENV + `
+    function LFGListingActivityView_InitActivityGroupButton(button, data) end
+    function LFGListingActivityView_InitActivityButton(button, data) end`);
+  addon.eval(`__finder() __finderParts() __acquire(LFGListingFrame.ActivityView.ScrollBox, __activityRow())
+    LFGListingFrame.__ticked = { [1] = { true, true }, [2] = { true, false }, [3] = { false, false } }
+    function LFGListingFrame:IsAnyActivityForActivityGroupSelected(g) for _, t in ipairs(self.__ticked[g]) do if t then return true end end return false end
+    function LFGListingFrame:AreAllActivitiesForActivityGroupSelected(g) for _, t in ipairs(self.__ticked[g]) do if not t then return false end end return true end`);
+  addon.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle");
+  addon.eval("LFGParentFrame:Show() LFGListingFrame:Show()");
+  // The mark colour of a group check built fresh for activity group g after the game initialises it.
+  const colour = (g) => addon.eval(`local row = __activityRow() ns.GetModule("Windows").SkinCheck(row.CheckButton)
+    LFGListingActivityView_InitActivityGroupButton(row, { activityGroupID = ${g} })
+    local r, g, b = ns.Theme.CheckParts(row.CheckButton).mark:GetVertexColor() __row = row return string.format("%.2f %.2f %.2f", r, g, b)`);
+  const [all, some] = [colour(1), colour(2)];
+  expect(some, "some of the group's dungeons: not the colour of all").not.toBe(all);
+  addon.eval("LFGListingActivityView_InitActivityButton(__row, {})");
+  const whole = addon.eval("local r, g, b = ns.Theme.CheckParts(__row.CheckButton).mark:GetVertexColor() return string.format('%.2f %.2f %.2f', r, g, b)");
+  expect(whole, "the pooled row serving a plain activity next: whole again").toBe(all);
+  expect([colour(3), addon.eval("return #ns.errors")], "none ticked (unchecked by the game): no error").toEqual([all, 0]);
+  addon.eval("LFGListingFrame.IsAnyActivityForActivityGroupSelected = nil LFGListingActivityView_InitActivityGroupButton({ CheckButton = __row.CheckButton }, { activityGroupID = 2 }) LFGListingActivityView_InitActivityGroupButton({}, {}) LFGListingActivityView_InitActivityGroupButton(__row, {})");
+  expect(addon.eval("return #ns.errors"), "a listing without the calls, a row without a check, data without a group: left alone").toBe(0);
+});
+
 it("group finder browse page: the dropdowns and refresh button keep their pictures, the rows are theme rows following the game's selection, the delist button keeps its X", () => {
   const addon = loggedIn(FINDER_PARTS_ENV);
   addon.eval("__finder() __finderParts() __acquire(LFGBrowseFrame.ScrollBox, __browseRow(true))");
