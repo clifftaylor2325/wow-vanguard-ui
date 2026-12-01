@@ -666,6 +666,21 @@ it("H64-a-1 an item opened in the game's Buy tab holds no list search after the 
   addon.advance(1);
   expect(sent(addon)[0], "the new list search starts").toBe("SendBrowseQuery:Strange Dust");
 });
+// A row clicked in the game's Buy list opens its buy frame (SelectBrowseResult sets ItemBuy or CommoditiesBuy), whose
+// Back sets Buy again (Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua,
+// Blizzard_AuctionHouseCommoditiesBuyFrame.lua).
+it("H64-CR-4 the list search stays held while the player buys from the opened item's row and comes Back to its list", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS);
+  const atOpen = openDuringListSearch(addon);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.CommoditiesBuy)");
+  addon.advance(5);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  addon.advance(5);
+  expect(sent(addon).slice(atOpen), "the buy frame and Back: nothing sent").toEqual([]);
+  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.advance(5);
+  expect(sent(addon).slice(atOpen), "Lists: the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
+});
 it("H64-CR-3 with Vanguard's tabs off, an item opened in the game's list holds no list search (nothing would let it go)", () => {
   const addon = atAuctionHouse(DUSTS + MORE_DUSTS, { savedVariables: "VanguardDB.profiles = { Default = { AuctionHelper = { panel = false } } }" });
   addon.eval(`${HELPER}.OpenInGame({ itemID = 10940 }) ${HELPER}.Queue({ entry = "Soul Dust" })`);

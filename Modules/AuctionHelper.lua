@@ -344,14 +344,23 @@ local function addTab(name, f)
   return tab
 end
 
+-- Whether the window shows the game's Buy list or the buy frame a row of it opens, whose Back returns to that list
+-- (SelectBrowseResult sets ItemBuy or CommoditiesBuy: Interface/AddOns/Blizzard_AuctionHouseUI/Shared/
+-- Blizzard_AuctionHouseFrame.lua).
+local function onGameBuyList(mode)
+  local modes = AuctionHouseFrameDisplayMode
+  return mode ~= nil and type(modes) == "table" and (mode == modes.Buy or mode == modes.ItemBuy or mode == modes.CommoditiesBuy)
+end
+
 -- The window's display mode was set: each page shows while the mode is its own; the mode set
 -- before is kept (AH.lastMode), so a bag click can bring Posting back (AH.KeepSelling).
--- A list's searches held for an item opened in the game's list (AH.OpenInGame) go on once the window leaves that list.
+-- A list's searches held for an item opened in the game's list (AH.OpenInGame) go on once the window leaves that list
+-- and the buy frames it opens.
 local function onDisplayMode(_, mode)
   AH.lastMode, AH.mode = AH.mode, mode
   for _, f in ipairs(AH.pages) do f:SetShown(mode == f.vgMode) end
   AH.PaintSell() -- the game's own Sell tab may have changed the length meanwhile
-  if not AH.heldForGame then return end
+  if not AH.heldForGame or onGameBuyList(mode) then return end
   AH.heldForGame = nil
   AH.Next()
 end
