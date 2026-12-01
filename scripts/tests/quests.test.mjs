@@ -2990,17 +2990,35 @@ it("H64-q-1 quest dialog: a game talk that ends in a fight closes the game's win
   setCombat(addon, false);
   expect(talk(addon), "after it the game's window closes").toEqual([false, false, "QUEST_PROGRESS,QUEST_FINISHED"]);
 });
-it("H64-q-1 quest dialog: a game talk's end held for the fight leaves a talk the dialog opened since alone", () => {
-  const addon = loggedIn(QUEST_ENV + PANEL_QUEST_WINDOW, BYPASS_SHIFT);
+// Opens a talk in the game's quest window (the hand-off key held as it opens).
+function gameTalkOpen(addon) {
   addon.eval("__shift = true");
   addon.fire("QUEST_PROGRESS");
   addon.eval("__shift = false");
+}
+it("H64-G1 H64-CR-1 quest dialog: a quest page in the fight goes to the game's window still up on the ended talk, so one window shows it", () => {
+  const addon = loggedIn(QUEST_ENV + PANEL_QUEST_WINDOW, BYPASS_SHIFT);
+  gameTalkOpen(addon);
   setCombat(addon, true);
   addon.fire("QUEST_FINISHED");
   addon.update(0.5);
   addon.fire("QUEST_DETAIL");
   setCombat(addon, false);
-  expect(talk(addon), "the dialog keeps the new talk; the old end is not sent").toEqual([true, true, "QUEST_PROGRESS"]);
+  expect(talk(addon), "the game's window shows the new page; the old end is not sent, so the new talk stays open").toEqual([false, true, "QUEST_PROGRESS,QUEST_DETAIL"]);
+});
+// The game's quest and gossip windows share the panel manager's "left" area (Interface/AddOns/Blizzard_UIParentPanelManager/
+// Mainline/UIPanelWindows.lua), so the gossip window it shows puts the stale quest window away (not modelled here).
+it("H64-CR-1 quest dialog: a gossip the dialog took in the fight beside the game's stale quest window moves to the game's windows when the fight ends", () => {
+  const addon = loggedIn(QUEST_ENV + PANEL_QUEST_WINDOW + `
+  CustomGossipFrameManager:SetScript("OnEvent", function(_, event) __gameSaw[#__gameSaw + 1] = "manager " .. event end)`, BYPASS_SHIFT);
+  gameTalkOpen(addon);
+  setCombat(addon, true);
+  addon.fire("QUEST_FINISHED");
+  addon.update(0.5);
+  addon.fire("GOSSIP_SHOW");
+  expect(talk(addon)[0], "in the fight the dialog has the gossip").toBe(true);
+  setCombat(addon, false);
+  expect(talk(addon), "after it the gossip is the game's; the old end is not sent").toEqual([false, true, "QUEST_PROGRESS,manager GOSSIP_SHOW"]);
 });
 it("H64-q-1 quest dialog: the session switch turned on in a fight leaves the open page in the dialog until the next page", () => {
   const addon = loggedIn(QUEST_ENV + PANEL_QUEST_WINDOW);
