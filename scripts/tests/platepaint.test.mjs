@@ -419,3 +419,15 @@ it("H50-63 a plate whose player's class arrives late takes the class colour on U
   addon.fire("UNIT_NAME_UPDATE", "nameplate2");
   expect(plate(addon, "nameplate2").color.slice(0, 3), "the mage's colour").toEqual([0.25, 0.78, 0.92]);
 });
+
+// The same late class on a name-only plate (Friendly names only): the name, the only thing shown, takes it too.
+it("H65-p-1 a name-only friendly player whose class arrives late takes the class colour on its name", () => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV + "ns.GetModule('Nameplates').POOL = 0 RAID_CLASS_COLORS.MAGE = { r = 0.25, g = 0.78, b = 0.92 } UnitCanAttack = function(_, unit) return unit == 'nameplate1' end",
+    { savedVariables: "VanguardDB.profiles = { Default = { Nameplates = { friendlyNames = true } } }" });
+  addon.eval("__units.party1.class = nil");
+  addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate2");
+  addon.eval("__units.party1.class = 'MAGE'");
+  addon.fire("UNIT_NAME_UPDATE", "nameplate2");
+  const name = addon.eval("local f = ns.FrameState('vgPlate')[__plates.nameplate2] local r, g, b = f.name:GetTextColor() return { f.vgNameOnly, r, g, b }");
+  expect(name, "a name-only plate, its name in the mage's colour").toEqual([true, 0.25, 0.78, 0.92]);
+});

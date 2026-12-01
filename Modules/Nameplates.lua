@@ -1124,10 +1124,12 @@ local function onFaction(f, unit)
   if NP.PaintNameOnly(f, unit) then NP.UpdateAuras(f, unit) end
 end
 
--- A plate's unit name came from the name cache (so its class did): the name and the bar's class colour.
+-- A plate's unit name came from the name cache (so its class did): the name and the bar's class colour, and on a
+-- name-only plate the name's class colour too.
 local function onNameUpdate(f, unit)
   NP.UpdateName(f, unit)
   NP.UpdateColor(f, unit)
+  if f.vgNameOnly then T.ColorRGB(f.name, UF.UnitColor(unit)) end
 end
 
 -- Health moves the fill and its numbers only; threat, flags and faction (a tap change can come as any) repaint the tag mark and the bar.
