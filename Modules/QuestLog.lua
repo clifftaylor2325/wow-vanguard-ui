@@ -99,10 +99,11 @@ local function currencyChoice(id, i, tipIndex)
 end
 
 -- The item choice at overall slot i, its link read by place, its place among the item choices (the game's quest
--- log numbers an item choice's link apart from the currencies).
+-- log numbers an item choice's link apart from the currencies); no link without a place (a currency the client
+-- named none for, shown as an item card).
 local function itemChoice(id, i, place)
   local item = rewardItem("choice", i, id, ns.CallIf(_G, "GetQuestLogChoiceInfo", i))
-  item.link = ns.CallIf(_G, "GetQuestLogItemLink", "choice", place)
+  item.link = place and ns.CallIf(_G, "GetQuestLogItemLink", "choice", place) or nil
   return item
 end
 
@@ -114,7 +115,8 @@ local function choiceItems(id)
   for i = 1, ns.PlainNumber(ns.CallIf(_G, "GetNumQuestLogChoices", id, typed or nil)) or 0 do
     local lootType = typed and ns.PlainNumber(GetQuestLogChoiceInfoLootType(i)) == 1 and 1 or 0
     seen[lootType] = seen[lootType] + 1
-    out[#out + 1] = (lootType == 1 and currencyChoice(id, i, seen[1])) or itemChoice(id, i, seen[0])
+    local place = lootType == 0 and seen[0] or nil
+    out[#out + 1] = (lootType == 1 and currencyChoice(id, i, seen[1])) or itemChoice(id, i, place)
     out[#out].tipIndex = out[#out].tipIndex or seen[0]
   end
   return out

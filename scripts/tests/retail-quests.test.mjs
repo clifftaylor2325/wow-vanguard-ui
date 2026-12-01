@@ -293,6 +293,19 @@ it("H64-q-2 retail quests: an item choice after a currency choice in the quest l
   expect(Object.values(links), "Item 1 and Item 3 each carry their own link").toEqual(["item:1001", "item:1003"]);
 });
 
+it("H64-CR-6 retail quests: a currency choice the client names none for takes no item's link in the quest log", () => {
+  const addon = retail(CURRENCY_CHOICE + `
+    __wfgWorld.addQuest({ questID = 91051, title = "TEST-ONLY Pay", level = 70 })
+    GetQuestLogChoiceInfoLootType = function(i) return i == 2 and 1 or 0 end
+    GetNumQuestLogChoices = function(id, withCurrency) return withCurrency and 3 or 2 end
+    GetQuestLogChoiceInfo = function(i) return "TEST-ONLY Item " .. i, "TEST-ONLY-ICON", 1, 1 end
+    GetQuestLogItemLink = function(kind, i) local items = { "item:1001", "item:1003" } return kind == "choice" and items[i] or nil end
+    C_QuestLog.GetQuestRewardCurrencyInfo = function() return nil end
+  `);
+  const links = addon.eval("local r = ns.GetModule('QuestLog').Details(91051).rewards return { tostring(r[2].link), r[3].link }");
+  expect(Object.values(links), "the unnamed currency's card has no link; Item 3 keeps its own").toEqual(["nil", "item:1003"]);
+});
+
 // TEST-ONLY tracked achievements: one with no criteria, one earned by you, one with a criterion.
 const ACHIEVEMENTS = `
   local tracked = C_ContentTracking.GetTrackedIDs
