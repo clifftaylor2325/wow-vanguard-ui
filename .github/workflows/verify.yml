@@ -55,7 +55,7 @@ jobs:
       # Spelling of code, comments and docs (typos, configured in _typos.toml).
       # It runs for docs-only changes too: docs are what it reads most.
       - name: Spelling
-        uses: crate-ci/typos@7f9d0819ca1c008ade73f4b41fa9d258d48f605b # v1.51.1
+        uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.changes.outputs.docs_only != 'true'
         with:
