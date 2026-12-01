@@ -198,17 +198,21 @@ function UF.DownState(unit)
   return isOffline(unit) and L["Offline"] or deathWord(unit)
 end
 
--- Health as a percent ("84%"), from the client's own percent with its 0-100
--- curve, so it works while health is hidden (the text is then hidden too, and
--- only ever shown); nil where the client can't. No closure: plates call it on
--- every health change.
-function UF.PercentText(unit)
-  local get, curve = _G.UnitHealthPercent, _G.CurveConstants and _G.CurveConstants.ScaleTo100
-  if type(get) ~= "function" or not curve then return nil end
-  local ok, percent = pcall(get, unit, true, curve)
+-- The text of a percent the client made on its 0-100 curve ("84%"), from a pcall's two returns; the percent may be
+-- hidden (the text is then hidden too, and only ever shown). nil when the call failed.
+local function curvePercentText(ok, percent)
   if not ok then return nil end
   local formatted, text = pcall(string.format, "%d%%", percent)
   if formatted then return text end
+end
+
+-- Health as a percent ("84%"), from the client's own percent with its 0-100
+-- curve, so it works while health is hidden; nil where the client can't.
+-- No closure: plates call it on every health change.
+function UF.PercentText(unit)
+  local get, curve = _G.UnitHealthPercent, _G.CurveConstants and _G.CurveConstants.ScaleTo100
+  if type(get) ~= "function" or not curve then return nil end
+  return curvePercentText(pcall(get, unit, true, curve))
 end
 
 -- Text formats -----------------------------------------------------------------------------------
@@ -270,8 +274,9 @@ local function powerPercent(cur, max)
   return string.format("%d%%", math.floor(cur / max * 100))
 end
 
--- Power as the formats give it: the client's shortened value always; the percent and the missing amount only from
--- plain numbers (there is no hidden-safe client call for them here), the value while either is hidden.
+-- Power as the formats give it: the client's shortened value always; the percent and the missing amount from plain
+-- numbers, and while either is hidden from the client's own UnitPowerPercent and UnitPowerMissing, as health's are;
+-- the value on a client without them.
 local function powerValue(unit)
   return UF.ShortNumber(UnitPower(unit))
 end
@@ -281,16 +286,25 @@ local function plainPower(unit)
   return ns.PlainNumber(UnitPower(unit)), ns.PlainNumber(UnitPowerMax(unit))
 end
 
--- Power as a percent; nil while a number is hidden (the caller shows the value then).
-local function powerPercentText(unit)
-  local cur, max = plainPower(unit)
-  return powerPercent(cur, max)
+-- Power as a percent from the client's own percent with its 0-100 curve, possibly hidden; nil where it can't.
+local function clientPowerPercent(unit)
+  local get, curve = _G.UnitPowerPercent, _G.CurveConstants and _G.CurveConstants.ScaleTo100
+  if type(get) ~= "function" or not curve then return nil end
+  return curvePercentText(pcall(get, unit, nil, false, curve))
 end
 
--- The power a unit is missing; nil while a number is hidden.
+-- Power as a percent, from plain numbers first; nil where neither they nor the client can give it (the caller
+-- shows the value then).
+local function powerPercentText(unit)
+  return powerPercent(plainPower(unit)) or clientPowerPercent(unit)
+end
+
+-- The power a unit is missing, from plain numbers first, else from the client's own call (hidden, it shows without
+-- its minus sign); nil on a client without that call.
 local function powerDeficit(unit)
   local cur, max = plainPower(unit)
-  return cur and max and UF.DeficitText(max - cur) or nil
+  if cur and max then return UF.DeficitText(max - cur) end
+  if type(UnitPowerMissing) == "function" then return UF.DeficitText(UnitPowerMissing(unit)) end
 end
 
 -- Value and percent together (the value alone while the percent can't be made).
@@ -301,7 +315,7 @@ end
 local POWER_FORMATS = { value = powerValue, percent = powerPercentText, deficit = powerDeficit, both = powerBoth }
 
 -- The power text for the unit's powerFormat: "" for none (the default) or no power; the value where the chosen
--- format needs plain numbers and they are hidden.
+-- format can't be made.
 function UF.PowerText(unit)
   local format = POWER_FORMATS[UF.settings and UF.settings.powerFormat]
   if not format or ns.PlainNumber(UnitPowerMax(unit)) == 0 then return "" end

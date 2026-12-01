@@ -965,6 +965,25 @@ function UnitPowerMax(unit, kind)
   if kind ~= nil and kind ~= u.ptype then return (u.maxpowers or {})[kind] or 0 end
   return u.maxpower or 0
 end
+-- Max power minus power, secret when either is: UnitPowerMissing is SecretWhenUnitPowerRestricted on both clients
+-- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua, "Result of UnitPowerMax() - UnitPower()").
+function UnitPowerMissing(unit, kind)
+  local cur, max = UnitPower(unit, kind), UnitPowerMax(unit, kind)
+  if not (worldIsSecret(cur) or worldIsSecret(max)) then return max - cur end
+  local c, m = inside(cur), inside(max)
+  return world.secret(type(c) == "number" and type(m) == "number" and m - c or nil)
+end
+-- A unit's power as a percentage, 0 to 1, or what a number curve gives there, hidden while its power is:
+-- UnitPowerPercent(unit, powerType, unmodified, curve) is SecretWhenUnitPowerRestricted on both clients
+-- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua).
+function UnitPowerPercent(unit, kind, _, curve)
+  local cur, max = UnitPower(unit, kind), UnitPowerMax(unit, kind)
+  local c, m = inside(cur), inside(max)
+  local result = type(m) == "number" and m > 0 and c / m or 0
+  if type(curve) == "table" and curve.Evaluate then result = curve:Evaluate(result) end
+  if worldIsSecret(cur) or worldIsSecret(max) then return world.secret(result) end
+  return result
+end
 -- More unit facts: power type, player, class, level, reaction and states.
 function UnitPowerType(unit) local u = resolveUnit(unit) return u and u.ptype or 0, u and u.ptypeName or "MANA" end
 function UnitIsPlayer(unit) return uf(unit, "isPlayer") == true end

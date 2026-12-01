@@ -196,6 +196,22 @@ it("UnitHealthPercent answers hidden health with a secret percent, a secret numb
   expect(read(), "hidden health").toEqual([[true, 0.25], [true, 25], [true, 1]]);
 });
 
+// UnitPowerPercent and UnitPowerMissing are SecretWhenUnitPowerRestricted on both clients
+// (Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua): with hidden power both answers are hidden.
+it("UnitPowerPercent and UnitPowerMissing answer hidden power with a secret percent and a secret amount", () => {
+  const addon = createAddon();
+  addon.world.setUnit("target", { name: "TEST-ONLY Caster", power: 30, maxpower: 120 });
+  // Plain or secret, and the value inside, for the percent with no curve, a number curve, and the missing amount.
+  const read = () => addon.eval(`local num = { Evaluate = function(_, x) return x * 100 end }
+    local function look(v) if issecretvalue(v) then return { true, rawget(v, "n") } end return { false, v } end
+    return { look(UnitPowerPercent("target")), look(UnitPowerPercent("target", nil, false, num)), look(UnitPowerMissing("target")) }`);
+  expect(read(), "plain").toEqual([[false, 0.25], [false, 25], [false, 90]]);
+  addon.eval("__wfgWorld.units.target.power = __wfgWorld.secret(30)");
+  expect(read(), "hidden power").toEqual([[true, 0.25], [true, 25], [true, 90]]);
+  addon.eval("__wfgWorld.units.target.maxpower = 0");
+  expect(addon.eval("return { rawget(UnitPowerPercent('target'), 'n') }"), "no maximum: none of it").toEqual([0]);
+});
+
 // UnitIsGroupLeader and UnitIsGroupAssistant are SecretWhenUnitIdentityRestricted, UnitIsAFK
 // SecretInChatMessagingLockdown, UnitCastingInfo and UnitChannelInfo SecretWhenUnitSpellCastRestricted with
 // notInterruptible not NeverSecret (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua, both clients).

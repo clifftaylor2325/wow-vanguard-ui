@@ -604,8 +604,9 @@ local UNTAINTED_ARGS = {
   "UnitHonorLevel", "UnitHonorMax", "UnitInRange", "UnitIsAFK", "UnitIsConnected", "UnitIsDeadOrGhost",
   "UnitIsFeignDeath", "UnitIsGhost", "UnitIsGroupAssistant", "UnitIsGroupLeader", "UnitIsPlayer", "UnitIsTapDenied",
   "UnitIsUnit", "UnitLevel", "UnitNameplateShowsWidgetsOnly", "UnitOnTaxi", "UnitPartialPower",
-  "UnitPlayerControlled", "UnitPower", "UnitPowerDisplayMod", "UnitPowerMax", "UnitPowerType",
-  "UnitQuestTrivialLevelRange", "UnitReaction", "UnitStagger", "UnitThreatSituation", "UnitXP", "UnitXPMax"
+  "UnitPlayerControlled", "UnitPower", "UnitPowerDisplayMod", "UnitPowerMax", "UnitPowerMissing",
+  "UnitPowerPercent", "UnitPowerType", "UnitQuestTrivialLevelRange", "UnitReaction", "UnitStagger",
+  "UnitThreatSituation", "UnitXP", "UnitXPMax"
 }
 
 -- A call that refuses a secret argument from addon code, at the addon's line; the game's and the tests' code pass.
