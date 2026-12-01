@@ -382,22 +382,24 @@ local function addTabs(shopping, selling)
   if GW and GW.DressTabsOf then GW.DressTabsOf("AuctionHouseFrame") end
 end
 
--- The game's own Buy page, so an item just searched shows in its list; our tab brings you back.
+-- The game's own Buy page, so an item just searched shows in its list; our tab brings you back. True when it was set.
 function AH.ShowInGame()
   local w, modes = AuctionHouseFrame, AuctionHouseFrameDisplayMode
-  if type(modes) == "table" and type(w) == "table" and type(w.SetDisplayMode) == "function" then w:SetDisplayMode(modes.Buy) end
+  if not (type(modes) == "table" and type(w) == "table" and type(w.SetDisplayMode) == "function") then return false end
+  w:SetDisplayMode(modes.Buy)
+  return true
 end
 
 -- An item to buy in the game's own list (a listing, deal, upgrade or price alert opened), searched first in line and
 -- shown on its Buy page. The list searches still queued wait (AH.Next) until the window leaves that page or closes:
 -- each answer would fill the game's list with another item (its results frame shows every browse answer:
--- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBrowseResultsFrame.lua). Set after the page
--- change, which would let them go.
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBrowseResultsFrame.lua). Held only when the
+-- page was set and Vanguard's tabs follow the window's mode (onDisplayMode lets them go; with the tabs off nothing
+-- would), and set after the page change.
 function AH.OpenInGame(key)
   if not AH.open then return end
   AH.QueueFirst({ open = key })
-  AH.ShowInGame()
-  AH.heldForGame = true
+  AH.heldForGame = AH.ShowInGame() and AH.pages ~= nil or nil
 end
 
 -- A bag click the Sell card took while Posting was open: the game showed its own sell page for

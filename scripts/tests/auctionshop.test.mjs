@@ -666,6 +666,12 @@ it("H64-a-1 an item opened in the game's Buy tab holds no list search after the 
   addon.advance(1);
   expect(sent(addon)[0], "the new list search starts").toBe("SendBrowseQuery:Strange Dust");
 });
+it("H64-CR-3 with Vanguard's tabs off, an item opened in the game's list holds no list search (nothing would let it go)", () => {
+  const addon = atAuctionHouse(DUSTS + MORE_DUSTS, { savedVariables: "VanguardDB.profiles = { Default = { AuctionHelper = { panel = false } } }" });
+  addon.eval(`${HELPER}.OpenInGame({ itemID = 10940 }) ${HELPER}.Queue({ entry = "Soul Dust" })`);
+  addon.advance(5);
+  expect(sent(addon), "the open, then the list's search").toEqual(["SearchForItemKeys:10940", "SendBrowseQuery:Soul Dust"]);
+});
 it("H64-a-2 the Rename box renames the list it names, not the one picked while it was open", () => {
   const addon = atAuctionHouse(DUSTS);
   makeList(addon, "TEST-ONLY B", '{ "Strange Dust" }');
