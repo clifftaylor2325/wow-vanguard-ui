@@ -31,9 +31,9 @@ WZ.LABELS = {
 }
 
 local frame
--- kind: the kind of character the weights are for; draft: stat -> weight; stats: every stat, in slider order;
+-- kind and role: the kind of character and the role the weights are for; draft: stat -> weight; stats: every stat, in slider order;
 -- caps: stat -> the cap in its box (0: none).
-local state = { kind = "strength", draft = {}, stats = {}, caps = {} }
+local state = { kind = "strength", role = "damage", draft = {}, stats = {}, caps = {} }
 
 -- Every stat, the ones the kind values first (biggest default weight first), then the rest by name.
 function WZ.Order(kind)
@@ -57,7 +57,7 @@ end
 -- The draft: the weights in use for the kind (the defaults with this profile's changes), and the kind's sliders.
 local function loadWeights()
   local weights, kind = UP.Weights()
-  state.kind, state.stats = kind, WZ.Order(kind)
+  state.kind, state.role, state.stats = kind, UP.Role(), WZ.Order(kind)
   state.draft, state.caps = weights, capsOf(kind)
 end
 
@@ -72,9 +72,10 @@ local function round(n)
   return math.floor(n * 100 + 0.5) / 100
 end
 
--- Who the weights are for, as the lines name them: { kind, role }.
+-- Who the weights are for, as the lines name them: { kind, role }. The role is the one the draft was loaded for, not the
+-- one picked since (Weigh stats for, a group role), so the caption and the saved line name what the panel holds.
 local function whom()
-  return { kind = UP.Word(state.kind), role = UP.Word(UP.Role()) }
+  return { kind = UP.Word(state.kind), role = UP.Word(state.role) }
 end
 
 -- Saves the draft: the weights that differ from the kind's defaults (none: the defaults), and the caps. Stats this

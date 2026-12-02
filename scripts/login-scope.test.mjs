@@ -254,7 +254,6 @@ const UNSCOPED_LOGIN_FILES = [
   "scripts/tests/retailhousing.test.mjs",
   "scripts/tests/setupguide.test.mjs",
   "scripts/tests/statecues.test.mjs",
-  "scripts/tests/statweights.test.mjs",
   "scripts/tests/unitdepth.test.mjs",
   "scripts/tests/unitportraits.test.mjs",
   "scripts/tests/windows-coverage.test.mjs",

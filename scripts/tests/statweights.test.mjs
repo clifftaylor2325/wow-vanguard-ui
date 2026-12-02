@@ -339,3 +339,16 @@ it("H58-63 a weight typed with a decimal comma is taken on a client whose decima
   addon.slash("weights set str 2,5");
   expect(addon.eval("return (ns.GetModule('Upgrades').Current()).STR"), "/vg weights set takes it").toBe(2.5);
 });
+
+it("H65-m-3 the weights wizard names the role its weights were loaded for after the role changed while it was open", () => {
+  const addon = loggedIn(`__wfgWorld.units.player.class = "WARRIOR"`);
+  addon.slash("weights wizard");
+  expect(addon.eval("return Vanguard_WeightsWizard.caption.__text"), "the caption names strength, role damage").toContain("strength (role damage)");
+  // The role changes while the wizard is open (Weigh stats for, a group role assigned).
+  addon.eval("ns.GetModule('Upgrades').settings.role = 'tank' ns.GetModule('Upgrades').Changed()");
+  addon.clearChat();
+  addon.eval('local b = Vanguard_WeightsWizard.save b:GetScript("OnClick")(b)');
+  expect(Array.from(addon.chat()), "the saved line names the role those weights are for").toEqual([expect.stringContaining("strength (role damage)")]);
+  addon.eval('local b = Vanguard_WeightsWizard.defaults b:GetScript("OnClick")(b)');
+  expect(addon.eval("return Vanguard_WeightsWizard.caption.__text"), "Defaults loads the weights of the role now in use").toContain("(role tank)");
+});
