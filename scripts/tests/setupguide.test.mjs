@@ -488,3 +488,14 @@ it("H65-o-2 a switch before setup changed anything says it starts over without n
   addon.eval('ns.PickProfile("Raid")');
   expect(chatHas(addon, /setup starts over on Raid\. What it changed on Default stays\.$/), "chat says so, no copy named").toBe(true);
 });
+
+it("H65-G1 a run that leaves a profile and comes back keeps that profile's copy from before setup until the run ends", () => {
+  const addon = h65oTickMotion();
+  const copy = "return VanguardDB.profiles['Default backup'].theme == nil or VanguardDB.profiles['Default backup'].theme.reduceMotion ~= true";
+  expect(addon.eval(copy), "the copy holds Default as it was").toBe(true);
+  addon.eval('ns.PickProfile("Raid") ns.PickProfile("Default")');
+  flip(addon, "game", 1);
+  setupClick(addon, "next");
+  expect(addon.eval(copy), "the copy from before setup is not overwritten by the next change").toBe(true);
+  expect(addon.eval("return VanguardDB.profiles['Default backup 2'] ~= nil"), "the next change backed up elsewhere").toBe(true);
+});

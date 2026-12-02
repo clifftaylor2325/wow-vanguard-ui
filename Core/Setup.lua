@@ -125,7 +125,7 @@ S.onEnd = {}
 -- order: the pages showing; floor: the first step Back reaches; owed: setup opened owing a run;
 -- complete: Done or Skip was clicked (closing otherwise doesn't count as setup having run).
 local state = { step = 1, order = STEPS, floor = 1, profile = "share", layout = S.LAYOUTS[1].key, screen = "keep",
-  owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
+  heldBackups = {}, owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
 local waiting = false
 
 -- Presets -------------------------------------------------------------------------------
@@ -1110,6 +1110,13 @@ local function afterSetup(firstRun, why)
   if why then ns.OfferReload(why) end
 end
 
+-- The run ended: lets go of the backups it held (the current one stays while an owed run closed early keeps it).
+local function releaseBackups()
+  if state.complete or not state.owed then ns.ReleaseBackup(state.backup) end
+  for _, name in ipairs(state.heldBackups) do ns.ReleaseBackup(name) end
+  state.heldBackups = {}
+end
+
 -- Setup ended (Done, Skip setup, the close button or Escape): lock the frames; after Done or Skip
 -- remember that setup ran, else (when it was owed) say it opens again; after a first run's Done (not an Undo:
 -- there is nothing new to keep) suggest exporting a profile string; offer a reload when a module was turned on
@@ -1122,7 +1129,7 @@ local function finished()
   if ns.Unlocked() then ns.Lock() end
   if state.complete then markDone() elseif state.owed then ns.Chat(LATER) end
   afterSetup(state.complete and state.owed and state.done and not state.undone, reloadReason())
-  if state.complete or not state.owed then ns.ReleaseBackup(state.backup) end
+  releaseBackups()
   state.reload, state.retile, state.role, state.backup, state.look, state.undone, state.scale = false, false, false, nil, false, false, nil
   for _, fn in ipairs(S.onEnd) do fn() end
 end
@@ -1253,7 +1260,7 @@ local function startRun()
   local owe, pick = owed(), VanguardCharDB.pickProfile == true
   state.order, state.floor, state.owed, state.complete, state.profile = pick and PROFILE_STEPS or STEPS, 1, owe, false, "share"
   state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", "keep", nil, false, false, nil
-  state.appliedLayout, state.appliedScreen = nil, nil
+  state.appliedLayout, state.appliedScreen, state.heldBackups = nil, nil, {}
   state.reload, state.paused, state.done, state.role, state.retile = false, false, false, false, false
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
   state.before, state.runProfile = settingsNow(), ns.ProfileName()
@@ -1265,9 +1272,10 @@ local function runOpen()
   return frame ~= nil and (frame:IsShown() or state.paused)
 end
 
--- Lets go of the backup and the marks that describe the old profile's changes (an owed reload stays owed).
+-- Lets go of the marks that describe the old profile's changes (an owed reload stays owed). Its backup stays held
+-- until the run ends (state.heldBackups), so a later change, back on that profile or not, backs up elsewhere.
 local function forgetOldProfile()
-  ns.ReleaseBackup(state.backup)
+  if state.backup then state.heldBackups[#state.heldBackups + 1] = state.backup end
   state.backup, state.backupOf, VanguardCharDB.setupBackup = nil, nil, nil
   state.layout, state.screen, state.look, state.undone, state.scale = "keep", "keep", false, false, nil
   state.appliedLayout, state.appliedScreen = nil, nil
