@@ -364,11 +364,23 @@ function setupLayout(addon) {
   return { name, before };
 }
 
-// Undo setup: the profile setup changed is put back as it was before setup's first change.
+// Undo setup: the profile setup changed is put back as it was before setup's first change. After a switch that
+// applied at once (H65-o-2, decide pick c), the run started over on the profile now in use: Undo covers only that
+// profile, which the restart left as it was (nothing changed it since), and the first profile keeps setup's change,
+// with its copy from before setup whole in its backup profile.
 function undoSetup(addon, ctx) {
+  const now = addon.eval("return ns.ProfileName()");
+  const restarted = now !== ctx.name, atRestart = profiles(addon)[now];
   addon.eval("ns.SetupGuide.Undo()");
   expect(addon.eval("return Vanguard_Setup:IsShown()"), "setup ended").toBe(false);
-  expect(profiles(addon)[ctx.name], `Undo setup put ${ctx.name} back as it was before setup`).toBe(ctx.before);
+  if (!restarted) {
+    expect(profiles(addon)[ctx.name], `Undo setup put ${ctx.name} back as it was before setup`).toBe(ctx.before);
+    return;
+  }
+  const after = profiles(addon);
+  expect(after[now], `Undo setup left ${now} as the restart found it`).toBe(atRestart);
+  expect(after[ctx.name], `${ctx.name} keeps setup's change`).not.toBe(ctx.before);
+  expect(after[`${ctx.name} backup`], `${ctx.name}'s copy from before setup is whole`).toBe(ctx.before);
 }
 
 // Opens the options window on its Profiles page.
