@@ -307,7 +307,8 @@ local function powerDeficit(unit)
   if type(UnitPowerMissing) == "function" then return UF.DeficitText(UnitPowerMissing(unit)) end
 end
 
--- Value and percent together (the value alone while the percent can't be made).
+-- Value and percent together; while either is hidden the percent alone, as health's Both (the value alone where the
+-- percent can't be made).
 local function powerBoth(unit)
   return UF.JoinText(powerValue(unit), powerPercentText(unit))
 end
