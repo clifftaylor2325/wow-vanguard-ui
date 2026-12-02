@@ -675,6 +675,47 @@ it("search operators light each bag button whose bag holds a match; plain text l
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
 
+// TEST-ONLY bag window of the game's own beside the combined bag: ContainerFrame<frame> holding bag <bag>'s one slot,
+// as Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua (both clients) builds ContainerFrame1 to NUM_CONTAINER_FRAMES.
+// On Retail the reagent bag (bag 5) is not in the combined bag (ContainerFrameCombinedBagsMixin:MatchesBagID through
+// ContainerFrame_IsGenericHeldBag, bags 0 to NumBagSlots) but in a window of its own, and with Combined bag off every
+// bag has one. Its BaseContainerFrameMixin:UpdateSearchResults marks each slot from the client's own text search,
+// which knows nothing of Vanguard's words (here: every slot filtered out).
+const bagWindow = (frame, bag, itemID) => `
+  NUM_CONTAINER_FRAMES = 7
+  __wfgWorld.bagSizes[${bag}], __wfgWorld.bags[${bag}] = 1, { { itemID = ${itemID} } }
+  local f = CreateFrame("Frame", "ContainerFrame${frame}", UIParent)
+  local b = CreateFrame("Button", nil, f) b:SetID(1)
+  b.GetBagID = function() return ${bag} end
+  b.SetMatchesSearch = function(self, yes) self.matches = yes end
+  f.Items = { b }
+  function f:EnumerateValidItems() return ipairs(self.Items) end
+  function f:UpdateSearchResults() for _, s in ipairs(self.Items) do s:SetMatchesSearch(false) end end
+  f.UpdateItems = f.UpdateSearchResults
+`;
+
+// A bag window's slot after the game's search refresh, then after it fills the slots again: [lit, lit].
+const windowLit = (addon, frame, text) => Object.values(addon.eval(`BagItemSearchBox:SetText(${JSON.stringify(text)})
+  local f = ContainerFrame${frame} f:UpdateSearchResults() local first = f.Items[1].matches
+  f:UpdateItems() return { first, f.Items[1].matches }`));
+
+it("H65-b-2 on Retail the reagent bag's own window lights a reagent that the search words match", () => {
+  const addon = loggedIn(ITEMS_ENV + bagWindow(6, 5, 2589) + BAG_FRAME + SEARCH_ENV, { client: RETAIL_CLIENT });
+  addon.eval("__openBag() ContainerFrame6:Show()");
+  addon.slash("bag add Cloth 2589");
+  expect(windowLit(addon, 6, "cat:cloth"), "its group's word: lit after the refresh and after a refill").toEqual([true, true]);
+  expect(windowLit(addon, 6, "cat:water"), "another group's word: dimmed").toEqual([false, false]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+
+it("H65-b-2 with Combined bag off each bag's own window follows the search words", () => {
+  const addon = loggedIn(ITEMS_ENV + bagWindow(2, 1, 90001) + BAG_FRAME + SEARCH_ENV,
+    { savedVariables: "VanguardDB.profiles = { Default = { Bags = { combined = false } } }" });
+  addon.eval("ContainerFrame2:Show()");
+  expect(windowLit(addon, 2, "q:uncommon"), "the sword in bag 1's window: lit").toEqual([true, true]);
+  expect(windowLit(addon, 2, "sword"), "a plain word: the game's answer").toEqual([false, false]);
+});
+
 // TEST-ONLY key ring button as the Forever game builds it: ID -1, and the base GetBagID arithmetic
 // (its ID minus the first bag slot's ID plus one), which is not the key ring.
 const KEYRING_ENV = `
