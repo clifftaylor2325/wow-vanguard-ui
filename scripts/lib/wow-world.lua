@@ -997,11 +997,12 @@ function UnitPowerMissing(unit, kind)
 end
 -- A unit's power as a percentage, 0 to 1, or what a number curve gives there, hidden while its power is:
 -- UnitPowerPercent(unit, powerType, unmodified, curve) is SecretWhenUnitPowerRestricted on both clients
--- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua).
+-- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua). A power with no number to read (a test's bare hidden
+-- stand-in) counts as none of it.
 function UnitPowerPercent(unit, kind, _, curve)
   local cur, max = UnitPower(unit, kind), UnitPowerMax(unit, kind)
   local c, m = inside(cur), inside(max)
-  local result = type(m) == "number" and m > 0 and c / m or 0
+  local result = type(c) == "number" and type(m) == "number" and m > 0 and c / m or 0
   if type(curve) == "table" and curve.Evaluate then result = curve:Evaluate(result) end
   if worldIsSecret(cur) or worldIsSecret(max) then return world.secret(result) end
   return result

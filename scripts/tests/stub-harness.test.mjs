@@ -210,6 +210,8 @@ it("UnitPowerPercent and UnitPowerMissing answer hidden power with a secret perc
   expect(read(), "hidden power").toEqual([[true, 0.25], [true, 25], [true, 90]]);
   addon.eval("__wfgWorld.units.target.maxpower = 0");
   expect(addon.eval("return { rawget(UnitPowerPercent('target'), 'n') }"), "no maximum: none of it").toEqual([0]);
+  addon.eval("__wfgWorld.units.target.maxpower = 120 __wfgWorld.units.target.power = { __secret = true }");
+  expect(addon.eval("local p = UnitPowerPercent('target') return { issecretvalue(p), rawget(p, 'n') }"), "H65-CR-6 a hidden power with no number inside: a hidden 0, no error").toEqual([true, 0]);
 });
 
 // UnitIsGroupLeader and UnitIsGroupAssistant are SecretWhenUnitIdentityRestricted, UnitIsAFK
