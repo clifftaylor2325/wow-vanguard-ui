@@ -4,6 +4,48 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.10
+
+<!-- SMOKE steps 33.967, steps 33.985 to 33.1016 -->
+
+Heraldic banners for the Standards layout, a bug log that keeps what went wrong across reloads, the bag's sections kept in a fight, a mouse click on Vanguard's bars that acts when you let go, and fixes for fights and raids, key setup, profiles, the merchant, the auction house, quests, chat and game windows.
+
+### New (0.9.10)
+
+- Standards: under the Standards HUD layout the big banners get a heraldic dress (a brass crossbar with finials, tassels, a shaded header band and a hem diamond), the level and name sit centred on a name plate over the banner, the target's buffs stand clear of the name, and the raid target icon moves beside the plate.
+- The in-combat mark is a badge, white swords on a dark disc in a vermilion ring, in every layout.
+- Bug log: the Feedback page's Bug log card keeps the errors Vanguard catches after you log out, on any character of the account, each with where you were and how the UI stood. Note a bug (or `/vg bug` with your words) adds your own note and a screenshot, Open the bug log lists the newest entries, Clear the bug log... empties it, and Screenshot each new error takes a picture when one happens.
+
+### Bars and bags (0.9.10)
+
+- A mouse click on a Vanguard bar acts when you let go, so dragging a button to another slot moves it without using it, and sliding off before you let go uses nothing. Keys act as the game's key-down setting says, as before.
+- The bag keeps its sections in a fight instead of falling back to one grid, and on Retail the game's other bag windows, the reagent bag's included, follow the search words.
+
+### Fights and raids (0.9.10)
+
+- A moved window, the talking head and the Cooldown Manager rows keep Vanguard's spots in a fight, a talking head set to Hidden stays quiet, and after a reload in a fight only Vanguard's cast bar shows.
+- Raid tiles keep their icons and layout when the raid grows past 10 or 25 or the grid scale changes, hover keys keep working on the tile under the mouse after a talent swap, and threat reads every raid member.
+- Switching the Calm HUD or the aura icon size in a battleground raises no error, the talent order window opens in a fight the first time, and a module's visibility setting changed in a fight applies when the fight ends.
+
+### Keys, setup and profiles (0.9.10)
+
+- Key setup's Apply shows a spell or rank learned while Ready was open, an unticked key 1 to 6 stays unticked, Set up keys survives a reload in a fight, and click casting binds the spell you know now and leaves out one you no longer know.
+- Setup keeps its backups until it ends, so Undo setup puts back the profile from before setup even after a reset, an import or a profile switch, and a profile switch during setup starts setup over on the new profile.
+- Exit without saving after an unlock puts back every profile used while unlocked, and reset questions act on the profile they asked about.
+
+### Town, quests and chat (0.9.10)
+
+- Merchant: Max buys what its line says, the cost line follows your gold, bag room and stock, and `/vg sell` keeps an item's random suffix. The bank you saw is still remembered after a read that finds every slot empty.
+- Auction house: Post sends only what the card shows, Cancel auction? checks again on Yes and closes with the house, a list keeps its search running while an opened item is on the game's Buy tab, and Rename renames the list it names.
+- In a fight a quest talk handed to the game's window shows in one window, and a quest log reward item after a currency choice links its own item.
+- Chat tabs: Rename and the Show switches act only on the tab the page names.
+- Game windows: a moved window stays put when the game refuses to open another, and the add-on list and the WoW Forever group finder show a grey mark for a partly ticked entry.
+
+### Frames, plates and tools (0.9.10)
+
+- Hidden power shows the percent or missing amount you picked, a new target, focus or pet drops the old unit's cast bar end flash, and a names-only plate takes a class colour that arrives late. On Retail 12.1.7 the soft-target icon over a plate is the gamepad one.
+- A meter spell panel opened in a fight fills or closes when the fight ends, the stat weights wizard names the role its weights were loaded for, and on Retail Decline group invites from strangers declines them again.
+
 ## 0.9.9
 
 <!-- SMOKE steps 33.923 to 33.966, steps 33.968 to 33.984 -->
