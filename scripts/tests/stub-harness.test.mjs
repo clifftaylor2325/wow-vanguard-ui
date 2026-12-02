@@ -258,7 +258,7 @@ it("a secure button's click phase and GetCVarBool read the same ActionButtonUseK
   // [GetCVarBool, acts on down, acts on up] for a fresh secure button.
   const read = () => addon.eval(`local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
     b:RegisterForClicks("AnyDown", "AnyUp")
-    return { GetCVarBool("ActionButtonUseKeyDown"), __wfgStub.secureActs(b, "LeftButton", true), __wfgStub.secureActs(b, "LeftButton", false) }`);
+    return { GetCVarBool("ActionButtonUseKeyDown"), __wfgStub.secureActs(b, "LeftButton", true) ~= false, __wfgStub.secureActs(b, "LeftButton", false) ~= false }`);
   expect(read(), "the default").toEqual([true, true, false]);
   addon.eval('SetCVar("ActionButtonUseKeyDown", "0")');
   expect(read(), "switched off").toEqual([false, false, true]);
@@ -278,10 +278,10 @@ it("a secure button's wrapped click runs its pre-snippet first: it can stop the 
     SecureHandlerWrapScript(b, "OnClick", header, ${JSON.stringify(pre)})
     __seen = {}
     return { __wfgStub.secureActs(b, "${button}", true), __wfgStub.secureActs(b, "${button}", false), table.concat(__seen, ", ") }`);
-  expect(read("__seen[#__seen + 1] = tostring(down) .. ' ' .. button .. ' ' .. control:GetName()"), "nothing returned: the click goes on by the CVar (key down)").toEqual([true, false, "true LeftButton TEST_ONLY_Header, false LeftButton TEST_ONLY_Header"]);
+  expect(read("__seen[#__seen + 1] = tostring(down) .. ' ' .. button .. ' ' .. control:GetName()"), "nothing returned: the click goes on by the CVar (key down)").toEqual(["LeftButton", false, "true LeftButton TEST_ONLY_Header, false LeftButton TEST_ONLY_Header"]);
   expect(read("return false"), "false: no edge acts").toEqual([false, false, ""]);
-  expect(read('self:SetAttribute("useOnKeyDown", false)'), "the snippet's attribute counts for this click: the release acts").toEqual([false, true, ""]);
-  expect(read('if button == "Keybind" then return "LeftButton" end return false', "Keybind"), "a new button: the click goes on").toEqual([true, false, ""]);
+  expect(read('self:SetAttribute("useOnKeyDown", false)'), "the snippet's attribute counts for this click: the release acts").toEqual([false, "LeftButton", ""]);
+  expect(read('if button == "Keybind" then return "LeftButton" end return false', "Keybind"), "H65-CR-7 a new button: the click goes on, the action run with that button").toEqual(["LeftButton", false, ""]);
 });
 
 // C_UnitAuras.GetAuraDuration returns a LuaDurationObject with no secret tag of its own

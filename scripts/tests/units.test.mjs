@@ -185,7 +185,7 @@ it("class bars: an empty totem cell lets clicks through out of combat, and every
 it("class bars: a right-click on a totem cell destroys it, with key-down casting on or off", () => {
   const addon = loggedIn(UNITS_ENV + TOTEMS_ENV);
   // Which phases of a right-click run the cell's secure action: [press, release].
-  const acts = () => addon.eval('local c = ns.GetModule("ClassBars").cells[1] return { __wfgStub.secureActs(c, "RightButton", true), __wfgStub.secureActs(c, "RightButton", false) }');
+  const acts = () => addon.eval('local c = ns.GetModule("ClassBars").cells[1] return { __wfgStub.secureActs(c, "RightButton", true) ~= false, __wfgStub.secureActs(c, "RightButton", false) ~= false }');
   expect(acts(), "key-down casting on (the game's default): the release acts").toEqual([false, true]);
   addon.eval('SetCVar("ActionButtonUseKeyDown", "0")');
   expect(acts(), "key-down casting off: still the release").toEqual([false, true]);

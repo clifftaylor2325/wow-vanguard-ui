@@ -1395,12 +1395,13 @@ it("a button icon is one pixel inside once Pixel-perfect scale is applied at log
 // SecureTemplates.lua), which Vanguard's click wrap sets for each click (stub.secureActs runs the wrap first).
 it("H65-b-1 a mouse click on a bar button acts on release; a key follows Cast action keybinds on key down", () => {
   const addon = loggedIn(ACTIONS_ENV);
-  // [the press acts, the release acts] for a click of `click` on bar 1's second button.
+  // The button each phase of a click of `click` on bar 1's second button runs its action with: [press, release], false
+  // for a phase that does nothing (stub.secureActs passes on the button the wrap's snippet returns, as Wrapped_Click does).
   const acts = (click) => Object.values(addon.eval(`local b = Vanguard_Bar1Button2
     return { __wfgStub.secureActs(b, "${click}", true), __wfgStub.secureActs(b, "${click}", false) }`));
-  expect([acts("LeftButton"), acts("RightButton"), acts("Keybind")], "key down on (the default): the mouse on release, a key on its press").toEqual([[false, true], [false, true], [true, false]]);
+  expect([acts("LeftButton"), acts("RightButton"), acts("Keybind")], "key down on (the default): the mouse on release, a key on its press, as LeftButton on a plain slot").toEqual([[false, "LeftButton"], [false, "RightButton"], ["LeftButton", false]]);
   addon.eval('SetCVar("ActionButtonUseKeyDown", "0")');
-  expect([acts("LeftButton"), acts("Keybind")], "key down off: both on release").toEqual([[false, true], [false, true]]);
+  expect([acts("LeftButton"), acts("Keybind")], "key down off: both on release").toEqual([[false, "LeftButton"], [false, "LeftButton"]]);
   expect(addon.eval("return __overrides['1']"), "a key clicks the button with the key's own button").toBe("Vanguard_Bar1Button1:Keybind");
 });
 

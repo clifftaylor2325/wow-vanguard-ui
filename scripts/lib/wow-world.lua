@@ -660,15 +660,17 @@ end
 -- isSecureAction, so the useOnKeyDown attribute, else GetCVarBool("ActionButtonUseKeyDown") as
 -- SecureActionButton_ShouldUseOnKeyDown reads it, or pressAndHoldAction picks the down phase; the other phase does nothing.
 -- A wrapped click's pre-snippet runs first (wrappedClick), so an attribute it sets counts for this click, and a click
--- it stops does nothing.
+-- it stops does nothing. Returns the button the action runs with (Wrapped_Click passes the snippet's new button on to
+-- the OnClick, whose OnActionButtonClick gets it as inputButton), or false on a phase that does nothing.
 function stub.secureActs(frame, button, down)
   -- A secure button that never called RegisterForClicks acts on no phase here (stricter than the default).
   if not (frame.__clicks and stub.clickRegistered(frame, button, down == true)) then return false end
-  if not wrappedClick(frame, button, down == true) then return false end
+  local goesOn = wrappedClick(frame, button, down == true)
+  if not goesOn then return false end
   local onDown = frame:GetAttribute("useOnKeyDown")
   if onDown == nil then onDown = GetCVarBool("ActionButtonUseKeyDown") end
   onDown = onDown or frame:GetAttribute("pressAndHoldAction")
-  return (down == true) == (not not onDown)
+  return (down == true) == (not not onDown) and goesOn
 end
 
 -- Unit watches: a watched frame shows while its unit exists (re-checked on unit changes).
