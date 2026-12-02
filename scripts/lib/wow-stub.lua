@@ -1058,10 +1058,11 @@ function CreateFrame(kind, name, parent, template)
   return w
 end
 
--- Secure script wrappers (FrameXML): recorded per frame and script, never run.
-function SecureHandlerWrapScript(frame, script, _, preBody)
-  frame.__wraps = frame.__wraps or {}
-  frame.__wraps[script] = preBody
+-- Secure script wrappers (FrameXML): the pre-snippet and its header recorded per frame and script. Only a secure
+-- button's click runs its OnClick pre-snippet (stub.secureActs, wow-world.lua); nothing else runs them.
+function SecureHandlerWrapScript(frame, script, header, preBody)
+  frame.__wraps, frame.__wrapHeaders = frame.__wraps or {}, frame.__wrapHeaders or {}
+  frame.__wraps[script], frame.__wrapHeaders[script] = preBody, header
 end
 
 -- Secure frame references (FrameXML): recorded per frame and label.
@@ -1080,7 +1081,7 @@ end
 
 -- Removes a recorded wrapper.
 function SecureHandlerUnwrapScript(frame, script)
-  if frame.__wraps then frame.__wraps[script] = nil end
+  if frame.__wraps then frame.__wraps[script], frame.__wrapHeaders[script] = nil, nil end
 end
 
 -- Aura containers (TEST-ONLY model of the client's) ------------------------------------

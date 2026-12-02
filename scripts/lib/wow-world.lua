@@ -636,13 +636,35 @@ end
 -- Removes an attribute driver.
 function UnregisterAttributeDriver(frame, attr) if frame.__drivers then frame.__drivers[attr] = nil end end
 
+-- The restricted environment's newtable (Blizzard_RestrictedAddOnEnvironment/RestrictedExecution.lua): a table of its
+-- arguments.
+local function newtable(...) return { ... } end
+
+-- A click's run through the button's wrapped OnClick pre-snippet, as Wrapped_Click does before the button's own
+-- OnClick (Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua, both clients): the snippet gets
+-- self, button and down, and control is the wrap's header; false stops the click, another answer is the button the
+-- click goes on with. Returns that button, or nil for a stopped click. TEST-ONLY: the snippet runs on the frames
+-- themselves, without the restricted environment's handles or its limits (as SecureHandlerExecute here).
+local function wrappedClick(frame, button, down)
+  local body = frame.__wraps and frame.__wraps.OnClick
+  if not body then return button end
+  local env = { self = frame, button = button, down = down, control = frame.__wrapHeaders.OnClick, newtable = newtable }
+  setmetatable(env, { __index = _G })
+  local newbutton = (setfenv and setfenv(assert(loadstring(body, "=wrap")), env) or assert(load(body, "=wrap", "t", env)))()
+  if newbutton == false then return nil end
+  return newbutton and tostring(newbutton) or button
+end
+
 -- Whether an addon's SecureActionButtonTemplate button runs its action on this click phase, as
 -- SecureActionButton_OnClick decides (SecureTemplates.lua): an addon's OnClick has no isKeyPress or
 -- isSecureAction, so the useOnKeyDown attribute, else GetCVarBool("ActionButtonUseKeyDown") as
 -- SecureActionButton_ShouldUseOnKeyDown reads it, or pressAndHoldAction picks the down phase; the other phase does nothing.
+-- A wrapped click's pre-snippet runs first (wrappedClick), so an attribute it sets counts for this click, and a click
+-- it stops does nothing.
 function stub.secureActs(frame, button, down)
   -- A secure button that never called RegisterForClicks acts on no phase here (stricter than the default).
   if not (frame.__clicks and stub.clickRegistered(frame, button, down == true)) then return false end
+  if not wrappedClick(frame, button, down == true) then return false end
   local onDown = frame:GetAttribute("useOnKeyDown")
   if onDown == nil then onDown = GetCVarBool("ActionButtonUseKeyDown") end
   onDown = onDown or frame:GetAttribute("pressAndHoldAction")

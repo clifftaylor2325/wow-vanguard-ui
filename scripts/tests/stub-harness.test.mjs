@@ -262,6 +262,26 @@ it("a secure button's click phase and GetCVarBool read the same ActionButtonUseK
   expect(read(), "switched off").toEqual([false, false, true]);
 });
 
+// A wrapped click runs its pre-snippet before the button's OnClick (Wrapped_Click in
+// Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua, both clients): false stops the click, another
+// answer replaces the button, and an attribute it sets is read by the same click's SecureActionButton_OnClick, whose
+// SecureActionButton_ShouldUseOnKeyDown takes the useOnKeyDown attribute before the CVar
+// (Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua).
+it("a secure button's wrapped click runs its pre-snippet first: it can stop the click, rename its button or pick the edge", () => {
+  const addon = createAddon();
+  // [acts on down, acts on up] for a click of `button` on a secure button wrapped with `pre`, and what the snippet saw.
+  const read = (pre, button = "LeftButton") => addon.eval(`local header = CreateFrame("Frame", "TEST_ONLY_Header", UIParent, "SecureHandlerBaseTemplate")
+    local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    b:RegisterForClicks("AnyDown", "AnyUp")
+    SecureHandlerWrapScript(b, "OnClick", header, ${JSON.stringify(pre)})
+    __seen = {}
+    return { __wfgStub.secureActs(b, "${button}", true), __wfgStub.secureActs(b, "${button}", false), table.concat(__seen, ", ") }`);
+  expect(read("__seen[#__seen + 1] = tostring(down) .. ' ' .. button .. ' ' .. control:GetName()"), "nothing returned: the click goes on by the CVar (key down)").toEqual([true, false, "true LeftButton TEST_ONLY_Header, false LeftButton TEST_ONLY_Header"]);
+  expect(read("return false"), "false: no edge acts").toEqual([false, false, ""]);
+  expect(read('self:SetAttribute("useOnKeyDown", false)'), "the snippet's attribute counts for this click: the release acts").toEqual([false, true, ""]);
+  expect(read('if button == "Keybind" then return "LeftButton" end return false', "Keybind"), "a new button: the click goes on").toEqual([true, false, ""]);
+});
+
 // C_UnitAuras.GetAuraDuration returns a LuaDurationObject with no secret tag of its own
 // (Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua); the object's HasSecretValues is ReturnsNeverSecret
 // (LuaDurationObjectAPIDocumentation.lua). Its getters answering with secrets is the stricter guess.
