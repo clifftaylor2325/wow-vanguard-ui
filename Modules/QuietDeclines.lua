@@ -135,16 +135,23 @@ local function declineGroup()
   closePrompt("PARTY_INVITE")
 end
 
--- Where inviterGUID sits in PARTY_INVITE_REQUEST's payload (PartyInfoDocumentation.lua, PartyInviteRequest):
--- Forever sends name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard, allowMultipleRoles, inviterGUID,
--- questSessionActive (8th); Retail has no isCrossShard, so inviterGUID is 7th.
-QU.INVITER_AT = ns.ClientData({ forever = 8, retail = 7 })
+-- The inviter's GUID in the values after the name of PARTY_INVITE_REQUEST. Its place differs (PartyInfoDocumentation.lua,
+-- PartyInviteRequest): Forever and Retail 12.1.7 send name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard,
+-- allowMultipleRoles, inviterGUID, questSessionActive (nine values, GUID 8th); Retail 12.1.5 has no isCrossShard
+-- (eight values, GUID 7th). Every other value is a boolean, so the one string is the GUID; nil when there is none.
+-- A hidden GUID is still a string: it is only handed to knownPlayer, which keeps the invite.
+local function inviterOf(...)
+  for i = 1, select("#", ...) do
+    local value = (select(i, ...))
+    if type(value) == "string" then return value end
+  end
+end
 
 -- Someone invites you to a group: decline unless they are a friend, a guildmate or someone you whispered in the
 -- last ten minutes, on the next frame (as for a guild invite, once the game has shown its popup). The payload
--- is the client's own (QU.INVITER_AT); the GUID is read by its place in it.
+-- is the client's own; the GUID is found by its type (inviterOf).
 function QU.OnGroupInvite(_, who, ...)
-  local guid = (select(QU.INVITER_AT - 1, ...))
+  local guid = inviterOf(...)
   if not QU.Switched("strangerGroups") or type(DeclineGroup) ~= "function" then return end
   if knownPlayer(guid) or whisperedLately(who) then return end
   ns.Soon("decline group invite", declineGroup)

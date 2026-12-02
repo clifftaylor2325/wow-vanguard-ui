@@ -2751,14 +2751,34 @@ it("auto-accept: Forever's own invite windows and the teleport check: a declined
   expect(addon.eval("return { LFGInvitePopup:IsShown(), __answers }"), "declined and the popup hidden (a client without StaticPopupSpecial_Hide hides it itself)").toEqual([false, ["group", "close PARTY_INVITE"]]);
 });
 
-// Retail's PartyInviteRequest has no isCrossShard, so inviterGUID is the 7th value
-// (live/Interface/AddOns/Blizzard_APIDocumentationGenerated/PartyInfoDocumentation.lua).
-it("H44-20-50 quiet the game: on Retail the inviter's GUID is the 7th payload value; a stranger is declined and a friend is not", () => {
+// Retail 12.1.5's PartyInviteRequest has no isCrossShard, so inviterGUID is the 7th value (eight in all); Retail 12.1.7 and
+// Forever send nine, with isCrossShard 6th and the GUID 8th. Source: Interface/AddOns/Blizzard_APIDocumentationGenerated/
+// PartyInfoDocumentation.lua (PartyInviteRequest) and Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua
+// (GameEvent.HandlePartyInviteRequest) of each build.
+it("H44-20-50 quiet the game: on Retail 12.1.5 the inviter's GUID is the 7th payload value; a stranger is declined and a friend is not", () => {
   const addon = loggedIn(INVITE_ENV, { client: RETAIL_CLIENT, savedVariables: INVITES_ON });
   addon.eval('__friends.pal = "friend"');
-  // Fires a Retail invite from the guid and counts the answers sent.
+  // Fires a Retail 12.1.5 invite from the guid and counts the answers sent.
   const retailInvite = (guid) => { addon.eval("__answers = {}"); addon.fire("PARTY_INVITE_REQUEST", "<name>", false, false, false, false, false, guid, false); addon.update(0); return addon.eval("return #__answers"); };
   expect([retailInvite("stranger"), retailInvite("pal")], "a stranger is declined (group, close), a friend is left").toEqual([2, 0]);
+});
+
+it("H65-g-1 quiet the game: on Retail 12.1.7 (nine values, the GUID 8th) a stranger is declined and a friend is not", () => {
+  const addon = loggedIn(INVITE_ENV, { client: RETAIL_CLIENT, savedVariables: INVITES_ON });
+  addon.eval('__friends.pal = "friend"');
+  // Fires a Retail 12.1.7 invite: name, tank, healer, damage, isNativeRealm, isCrossShard, allowMultipleRoles, guid, questSessionActive.
+  const invite = (guid, multi) => { addon.eval("__answers = {}"); addon.fire("PARTY_INVITE_REQUEST", "<name>", false, false, false, true, false, multi, guid, false); addon.update(0); return addon.eval("return __answers"); };
+  expect(invite("stranger", false), "a stranger is declined and the prompt closed").toEqual(["group", "close PARTY_INVITE"]);
+  expect(invite("stranger", true), "also when the invite allows several roles").toEqual(["group", "close PARTY_INVITE"]);
+  expect(invite("pal", false), "a friend is left").toEqual({});
+});
+
+it("H65-g-1 quiet the game: an invite with no GUID in it declines nobody", () => {
+  const addon = loggedIn(INVITE_ENV, { client: RETAIL_CLIENT, savedVariables: INVITES_ON });
+  addon.eval("__answers = {}");
+  addon.fire("PARTY_INVITE_REQUEST", "<name>", false, false, false, true, false, false, false);
+  addon.update(0);
+  expect(addon.eval("return __answers"), "no string means nothing is declined").toEqual({});
 });
 
 it("auto-accept: declining a stranger's group invite that carries a quest session closes Retail's Party Sync dialog (H19-2-2)", () => {
