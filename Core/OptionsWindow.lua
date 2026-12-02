@@ -639,7 +639,7 @@ end
 local function resetPageRow(page, rows)
   local ask = ns.Format(L["Put the settings on the {page} page back to their defaults?"], { page = page.title })
   return { "button", L["Reset this page"], function()
-    ns.Ask(ask, L["Reset"], function() resetRows(rows) end, function() end)
+    O.AskForProfile(ask, L["Reset"], function() resetRows(rows) end)
   end, function() return anyChanged(rows) end, isReset = true }
 end
 

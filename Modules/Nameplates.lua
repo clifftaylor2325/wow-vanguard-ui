@@ -730,15 +730,23 @@ local function softTargeted(unit)
   return false
 end
 
--- What each client's plates pass SetUnitCursorTexture after the texture and the unit (style,
--- low priority, then Forever's prefer-the-gamepad-icon), as Blizzard_NamePlates.lua's
--- UpdateSoftTargetIconInternal does in each.
-NP.CURSOR_ARGS = { forever = { n = 3, nil, nil, true }, retail = { n = 0 } }
+-- What the game's plates pass SetUnitCursorTexture after the texture and the unit, as Blizzard_NamePlates.lua's
+-- UpdateSoftTargetIconInternal does: style, low priority, then prefer-the-gamepad-icon on Forever and on Retail
+-- from 12.1.7 (GAMEPAD_ICON_FROM, its interface number); nothing on Retail 12.1.5, whose call has no such argument.
+NP.CURSOR_ARGS = { gamepad = { n = 3, nil, nil, true }, plain = { n = 0 } }
+NP.GAMEPAD_ICON_FROM = 120107
+
+-- The SetUnitCursorTexture arguments this client's own plates pass.
+local function cursorArgs()
+  local iface = select(4, GetBuildInfo())
+  local gamepad = ns.IsForever() or type(iface) == "number" and iface >= NP.GAMEPAD_ICON_FROM
+  return NP.CURSOR_ARGS[gamepad and "gamepad" or "plain"]
+end
 
 -- The soft-target icon above a plate while its unit is a soft target the game shows one for, in
 -- the art the client gives it; hidden when the client has none for the unit.
 function NP.PaintSoftTarget(f, unit)
-  local args = NP.CURSOR_ARGS[ns.IsForever() and "forever" or "retail"]
+  local args = cursorArgs()
   f.soft:SetShown(softTargeted(unit) and ns.IsTrue(SetUnitCursorTexture(f.soft, unit, unpack(args, 1, args.n))))
 end
 
@@ -1124,10 +1132,12 @@ local function onFaction(f, unit)
   if NP.PaintNameOnly(f, unit) then NP.UpdateAuras(f, unit) end
 end
 
--- A plate's unit name came from the name cache (so its class did): the name and the bar's class colour.
+-- A plate's unit name came from the name cache (so its class did): the name and the bar's class colour, and on a
+-- name-only plate the name's class colour too.
 local function onNameUpdate(f, unit)
   NP.UpdateName(f, unit)
   NP.UpdateColor(f, unit)
+  if f.vgNameOnly then T.ColorRGB(f.name, UF.UnitColor(unit)) end
 end
 
 -- Health moves the fill and its numbers only; threat, flags and faction (a tap change can come as any) repaint the tag mark and the bar.

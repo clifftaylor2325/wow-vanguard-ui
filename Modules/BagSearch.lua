@@ -192,14 +192,35 @@ local function watchBagButtons()
   end
 end
 
--- Search operators in the combined bag, when the client has the calls they use (Bags.Enable): after the
--- game's search refresh, and after it fills the slots (it sets each slot's match from its own search then).
-function BG.WatchSearch(frame)
-  if type(frame.UpdateSearchResults) ~= "function" or type(frame.EnumerateValidItems) ~= "function" then return end
-  if type(hooksecurefunc) ~= "function" or type(C_Item) ~= "table" or type(C_Container) ~= "table" then return end
+-- True for a bag window whose slots the game marks from its search, which the words can then decide.
+local function searchable(frame)
+  return type(frame) == "table" and type(frame.UpdateSearchResults) == "function" and type(frame.EnumerateValidItems) == "function"
+end
+
+-- One bag window's slots decided by the words: after the game's search refresh, and after it fills the slots (it
+-- sets each slot's match from its own search then).
+local function hookSearch(frame)
   hooksecurefunc(frame, "UpdateSearchResults", ns.Guard("hook UpdateSearchResults", BG.ApplySearch))
-  watchBagButtons()
   if type(frame.UpdateItems) == "function" then hooksecurefunc(frame, "UpdateItems", ns.Guard("hook search UpdateItems", BG.ApplySearch)) end
+end
+
+-- The game's own bag windows besides the combined bag (on Retail the reagent bag's; with Combined bag off, every
+-- bag's) follow the same words: they all share the one BagItemSearchBox.
+local function watchBagWindows()
+  for i = 1, NUM_CONTAINER_FRAMES or 0 do
+    local window = _G["ContainerFrame" .. i]
+    if searchable(window) then hookSearch(window) end
+  end
+end
+
+-- Search operators in the combined bag and the game's other bag windows, when the client has the calls they use
+-- (Bags.Enable).
+function BG.WatchSearch(frame)
+  if not searchable(frame) then return end
+  if type(hooksecurefunc) ~= "function" or type(C_Item) ~= "table" or type(C_Container) ~= "table" then return end
+  hookSearch(frame)
+  watchBagButtons()
+  watchBagWindows()
 end
 
 -- The bank -------------------------------------------------------------------------------------

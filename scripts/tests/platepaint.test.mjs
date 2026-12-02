@@ -342,7 +342,17 @@ it("the soft-target hook skips plates Vanguard leaves alone, and Retail's plates
   const retail = loggedIn(UNITS_ENV + PLATE_ENV, { client: RETAIL_CLIENT });
   retail.eval("__units.party1.cursorIcon = 'TEST-ONLY-BUBBLE' __units.softfriend = __units.party1");
   softUpdate(retail, "32, false, true, false");
-  expect([softIcon(retail, "nameplate2")[0], retail.eval("return __cursorArgs.n")], "Retail: the icon, with no gamepad preference").toEqual([true, 0]);
+  expect([softIcon(retail, "nameplate2")[0], retail.eval("return __cursorArgs.n")], "Retail 12.1.5: the icon, with no gamepad preference").toEqual([true, 0]);
+});
+
+// Retail 12.1.7's plates ask for the gamepad icon: SetUnitCursorTexture(icon, frame:GetUnit(), nil, nil, true) in
+// NamePlateDriverMixin:UpdateSoftTargetIconInternal (live Interface/AddOns/Blizzard_NamePlates/Blizzard_NamePlates.lua,
+// the fifth argument preferGamepadIcon, new in 12.1.7; 12.1.5's call passes only the texture and the unit).
+it("H65-p-2 on Retail 12.1.7 the soft-target icon asks for the gamepad icon, as the game's own plates do", () => {
+  const retail = loggedIn(UNITS_ENV + PLATE_ENV, { client: RETAIL_CLIENT + " __wfgWorld.build.interface = 120107" });
+  retail.eval("__units.party1.cursorIcon = 'TEST-ONLY-BUBBLE' __units.softfriend = __units.party1");
+  softUpdate(retail, "32, false, true, false");
+  expect([softIcon(retail, "nameplate2")[0], retail.eval("return { __cursorArgs.n, __cursorArgs[3] }")]).toEqual([true, [3, true]]);
 });
 
 it("H27-3-1: a plate's level keeps its difficulty colour through a look and text-size change", () => {
@@ -418,4 +428,16 @@ it("H50-63 a plate whose player's class arrives late takes the class colour on U
   addon.eval("__units.party1.class = 'MAGE'");
   addon.fire("UNIT_NAME_UPDATE", "nameplate2");
   expect(plate(addon, "nameplate2").color.slice(0, 3), "the mage's colour").toEqual([0.25, 0.78, 0.92]);
+});
+
+// The same late class on a name-only plate (Friendly names only): the name, the only thing shown, takes it too.
+it("H65-p-1 a name-only friendly player whose class arrives late takes the class colour on its name", () => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV + "ns.GetModule('Nameplates').POOL = 0 RAID_CLASS_COLORS.MAGE = { r = 0.25, g = 0.78, b = 0.92 } UnitCanAttack = function(_, unit) return unit == 'nameplate1' end",
+    { savedVariables: "VanguardDB.profiles = { Default = { Nameplates = { friendlyNames = true } } }" });
+  addon.eval("__units.party1.class = nil");
+  addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate2");
+  addon.eval("__units.party1.class = 'MAGE'");
+  addon.fire("UNIT_NAME_UPDATE", "nameplate2");
+  const name = addon.eval("local f = ns.FrameState('vgPlate')[__plates.nameplate2] local r, g, b = f.name:GetTextColor() return { f.vgNameOnly, r, g, b }");
+  expect(name, "a name-only plate, its name in the mage's colour").toEqual([true, 0.25, 0.78, 0.92]);
 });

@@ -125,7 +125,7 @@ S.onEnd = {}
 -- order: the pages showing; floor: the first step Back reaches; owed: setup opened owing a run;
 -- complete: Done or Skip was clicked (closing otherwise doesn't count as setup having run).
 local state = { step = 1, order = STEPS, floor = 1, profile = "share", layout = S.LAYOUTS[1].key, screen = "keep",
-  owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
+  heldBackups = {}, owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
 local waiting = false
 
 -- Presets -------------------------------------------------------------------------------
@@ -164,19 +164,29 @@ local function backupOutsideRun()
   ns.Chat(ns.Format(L["Profile {profile} as it was is saved as profile {backup}."], { profile = ns.ProfileName(), backup = backup }))
 end
 
+-- Whether this run holds the backup called name for a profile it left (state.heldBackups).
+local function heldByRun(name)
+  for _, held in ipairs(state.heldBackups) do
+    if held == name then return true end
+  end
+  return false
+end
+
 -- Before setup's first change in a run: copies the profile in use to its backup profile (once
 -- per run, and once until Done or Skip while setup is owed, so a later run never copies a
 -- half-set-up profile over it) and says so in chat. From then on Back doesn't return to the
 -- Profile step: a profile of its own made after a change would leave that change in the shared profile,
 -- and setup opened again doesn't ask again. The backup is held (ns.HoldBackup) until the run ends, so a reset or an
 -- import meanwhile backs up elsewhere and Undo setup still finds the profile as it was. A backup noted earlier that
--- is no longer this profile's (deleted, or the profile changed) is let go first.
+-- is no longer this profile's (deleted, or the profile changed) is let go first, unless it is the copy of a profile
+-- this run left, which stays held until the run ends and is never this visit's backup.
 function S.Backup()
   if state.backup then return end
   if not S.Step() then return backupOutsideRun() end
   if state.order[1] == "profile" then state.floor, VanguardCharDB.pickProfile = math.max(state.floor, 2), nil end
-  local kept = keptBackup()
-  if not kept then ns.ReleaseBackup(VanguardCharDB.setupBackup) end
+  local left = heldByRun(VanguardCharDB.setupBackup)
+  local kept = not left and keptBackup()
+  if not (kept or left) then ns.ReleaseBackup(VanguardCharDB.setupBackup) end
   state.backup, state.backupOf = kept or ns.BackupProfile(), ns.ProfileName()
   ns.HoldBackup(state.backup)
   if owed() then VanguardCharDB.setupBackup = state.backup end
@@ -337,7 +347,7 @@ local settingsNow
 function S.ApplyProfile(key)
   if key ~= "new" then return end
   ns.ForkProfile(UnitName("player"))
-  state.before = settingsNow()
+  state.before, state.runProfile = settingsNow(), ns.ProfileName()
   ns.Options.RebuildPage("profiles")
   state.floor = state.step + 1
   VanguardCharDB.pickProfile = nil
@@ -1064,6 +1074,7 @@ S.READ_FIRST = { "RaidFrames", "UnitFrames", "ActionBars" }
 -- options, and the settings of modules that may be off): a first read fills defaults into the profile, which is no change.
 function settingsNow()
   ns.MoverOptions()
+  ns.Settings("positions")
   for _, name in ipairs(S.READ_FIRST) do moduleSettings(name) end
   return ns.ProfileName() .. "\n" .. tostring(ns.ExportProfile())
 end
@@ -1109,6 +1120,17 @@ local function afterSetup(firstRun, why)
   if why then ns.OfferReload(why) end
 end
 
+-- The run ended: lets go of the backups it held, except the one on record while an owed run closed early keeps it
+-- (VanguardCharDB.setupBackup: this profile's, or after a profile switch with no change since, the left profile's).
+local function releaseBackups()
+  local kept = state.owed and not state.complete and VanguardCharDB.setupBackup
+  if state.backup ~= kept then ns.ReleaseBackup(state.backup) end
+  for _, name in ipairs(state.heldBackups) do
+    if name ~= kept then ns.ReleaseBackup(name) end
+  end
+  state.heldBackups = {}
+end
+
 -- Setup ended (Done, Skip setup, the close button or Escape): lock the frames; after Done or Skip
 -- remember that setup ran, else (when it was owed) say it opens again; after a first run's Done (not an Undo:
 -- there is nothing new to keep) suggest exporting a profile string; offer a reload when a module was turned on
@@ -1121,7 +1143,7 @@ local function finished()
   if ns.Unlocked() then ns.Lock() end
   if state.complete then markDone() elseif state.owed then ns.Chat(LATER) end
   afterSetup(state.complete and state.owed and state.done and not state.undone, reloadReason())
-  if state.complete or not state.owed then ns.ReleaseBackup(state.backup) end
+  releaseBackups()
   state.reload, state.retile, state.role, state.backup, state.look, state.undone, state.scale = false, false, false, nil, false, false, nil
   for _, fn in ipairs(S.onEnd) do fn() end
 end
@@ -1252,12 +1274,61 @@ local function startRun()
   local owe, pick = owed(), VanguardCharDB.pickProfile == true
   state.order, state.floor, state.owed, state.complete, state.profile = pick and PROFILE_STEPS or STEPS, 1, owe, false, "share"
   state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", "keep", nil, false, false, nil
-  state.appliedLayout, state.appliedScreen = nil, nil
+  state.appliedLayout, state.appliedScreen, state.heldBackups = nil, nil, {}
   state.reload, state.paused, state.done, state.role, state.retile = false, false, false, false, false
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
-  state.before = settingsNow()
+  state.before, state.runProfile = settingsNow(), ns.ProfileName()
   state.spots = ns.ExportProfile("layout")
 end
+
+-- Whether a run is open: showing, or stepped aside for a fight.
+local function runOpen()
+  return frame ~= nil and (frame:IsShown() or state.paused)
+end
+
+-- Lets go of the marks that describe the old profile's changes (an owed reload stays owed). Its backup stays held
+-- until the run ends (state.heldBackups), so a later change, back on that profile or not, backs up elsewhere; an owed
+-- run keeps it on record (VanguardCharDB.setupBackup) until the new profile's first change takes its own.
+local function forgetOldProfile()
+  if state.backup then state.heldBackups[#state.heldBackups + 1] = state.backup end
+  state.backup, state.backupOf = nil, nil
+  state.layout, state.screen, state.look, state.undone, state.scale = "keep", "keep", false, false, nil
+  state.appliedLayout, state.appliedScreen = nil, nil
+end
+
+-- Says in chat that the run started over on the profile now in use; the copy is named when the old run had made one.
+local function sayRestarted(old, backup)
+  local values = { profile = ns.ProfileName(), old = old, backup = backup }
+  if not backup then
+    return ns.Chat(ns.Format(L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."], values))
+  end
+  ns.Chat(ns.Format(L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."], values))
+end
+
+-- The run's snapshots (what Done and the Frames moved line compare against), taken again once a profile switch that
+-- restarted the run has finished: the listeners after setup's own and the switch itself (the modules it starts again)
+-- fill defaults into a profile not used this session, which is no change.
+local function snapshotAfterSwitch()
+  if not runOpen() or ns.ProfileName() ~= state.runProfile then return end
+  state.before, state.spots = settingsNow(), ns.ExportProfile("layout")
+end
+
+-- The profile in use changed under an open run (a spec change, /vg profile, the options window's picker): the run's
+-- snapshot, picks and backup belonged to the old profile, so Undo setup would write them into the new one. The run
+-- starts over on the profile now in use, which keeps what setup changed in the old one and its backup copy. A change
+-- that keeps the name (Undo setup's own copy back, a fork setup made) is no switch.
+local function restartOnProfile()
+  if not runOpen() or ns.ProfileName() == state.runProfile then return end
+  local old, backup = state.runProfile, state.backup
+  forgetOldProfile()
+  ns.SetupGuide.CancelUndo()
+  ns.SetupGuide.Begin(not VanguardDB.setupDone)
+  state.before, state.runProfile, state.spots = settingsNow(), ns.ProfileName(), ns.ExportProfile("layout")
+  ns.Soon("setup snapshot after a switch", snapshotAfterSwitch)
+  sayRestarted(old, backup)
+  refresh()
+end
+ns.OnProfileChanged(ns.Guard("setup follows the profile in use", restartOnProfile))
 
 -- Opens setup at step 1 (the profile step for a new character); in combat it waits. Keep and Keep
 -- are picked, the first time too, so Vanguard starts from where you are and clicking through

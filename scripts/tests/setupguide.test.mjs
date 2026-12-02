@@ -432,3 +432,110 @@ it("guided setup: the Combat step builds its bars 4 and 5 row on a translated cl
   nexts(addon, 6);
   expect(rows(addon, "combat").map((r) => r[0]), "every combat row, bars included").toContain("bars");
 });
+
+// Every reload-only module off in every profile, so a profile pick applies at once (as movers.test.mjs's LIVE_OFF).
+const H65O_LIVE_OFF = `for _, name in ipairs(ns.ModuleNames()) do
+  if not ns.GetModule(name).live then for _, p in pairs(VanguardDB.profiles) do p.modules = p.modules or {} p.modules[name] = false end end
+end`;
+const H65O_SAVED = "VanguardDB.profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } }\n";
+
+// Opens setup on Default, ticks Reduce motion on Comfort and leaves the step (Default gets it, after its backup).
+function h65oTickMotion() {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  nexts(addon, 3);
+  expect(addon.eval("return Vanguard_Setup.pages.comfort.rows[4].spec.key"), "the motion row").toBe("motion");
+  flip(addon, "comfort", 4);
+  setupClick(addon, "next");
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Default.theme.reduceMotion), VanguardDB.profiles['Default backup'] ~= nil }"), "Default got it").toEqual(["true", true]);
+  return addon;
+}
+
+it("H65-o-2 (decide, pick c) a profile switch during a run starts it over on the new profile, and Undo setup leaves the new profile's own settings alone", () => {
+  const addon = h65oTickMotion();
+  expect(addon.eval('return ns.PickProfile("Raid")'), "a live switch (the header picker, /vg profile or a spec change)").toBe(true);
+  expect(chatHas(addon, /The profile in use changed: setup starts over on Raid\. What it changed on Default stays, with its copy Default backup\./), "chat says what happened").toBe(true);
+  nexts(addon, 4);
+  expect(allSet(addon), "All set lists nothing and offers no Undo: nothing was changed on Raid").toEqual([["All set. This run changed nothing: Done closes setup."], false]);
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Raid.theme.reduceMotion), tostring(VanguardDB.profiles.Default.theme.reduceMotion), VanguardDB.profiles['Default backup'] ~= nil }"), "Raid keeps its own, Default keeps setup's, the copy stays").toEqual(["true", "true", true]);
+});
+
+it("H65-o-2 after a switch, the next change takes the new profile's own backup and Undo setup restores only that profile", () => {
+  const addon = h65oTickMotion();
+  addon.eval('ns.PickProfile("Raid")');
+  expect(addon.eval("return VanguardDB.profiles['Raid backup'] == nil"), "no copy of Raid yet").toBe(true);
+  flip(addon, "game", 1);
+  setupClick(addon, "next");
+  expect(addon.eval("return VanguardDB.profiles['Raid backup'] ~= nil"), "Raid's first change took its own backup").toBe(true);
+  nexts(addon, 3);
+  expect(allSet(addon)[0].length, "All set lists Raid's change").toBeGreaterThan(1);
+  addon.eval('local u = Vanguard_Setup.pages.done.undo u:GetScript("OnClick")(u)');
+  addon.eval("local q = Vanguard_Question q.confirm:GetScript('OnClick')(q.confirm)");
+  expect(addon.eval("return { tostring(VanguardDB.profiles.Raid.theme.reduceMotion), tostring(VanguardDB.profiles.Default.theme.reduceMotion), ns.ProfileName() }"), "Raid as it was, Default untouched").toEqual(["true", "true", "Raid"]);
+});
+
+it("H65-o-2 a profile switch while setup is closed, or one that keeps the name, does not restart a run", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval('ns.PickProfile("Raid")');
+  expect(chatHas(addon, /setup starts over/), "setup was closed: nothing said").toBe(false);
+  addon.eval("ns.Setup.Open() ns.ProfileChanged()");
+  expect(chatHas(addon, /setup starts over/), "the same profile: nothing said").toBe(false);
+});
+
+it("H65-o-2 a switch before setup changed anything says it starts over without naming a copy", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  addon.eval('ns.PickProfile("Raid")');
+  expect(chatHas(addon, /setup starts over on Raid\. What it changed on Default stays\.$/), "chat says so, no copy named").toBe(true);
+});
+
+it("H65-G1 a run that leaves a profile and comes back keeps that profile's copy from before setup until the run ends", () => {
+  const addon = h65oTickMotion();
+  const copy = "return VanguardDB.profiles['Default backup'].theme == nil or VanguardDB.profiles['Default backup'].theme.reduceMotion ~= true";
+  expect(addon.eval(copy), "the copy holds Default as it was").toBe(true);
+  addon.eval('ns.PickProfile("Raid") ns.PickProfile("Default")');
+  flip(addon, "game", 1);
+  setupClick(addon, "next");
+  expect(addon.eval(copy), "the copy from before setup is not overwritten by the next change").toBe(true);
+  expect(addon.eval("return VanguardDB.profiles['Default backup 2'] ~= nil"), "the next change backed up elsewhere").toBe(true);
+});
+
+it("H65-CR-1 a switch to a profile not used this session, then Done with nothing changed, offers no reload", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  addon.eval('ns.PickProfile("Raid")');
+  addon.update(0.01);
+  nexts(addon, 8);
+  expect(allSet(addon)[0], "All set: nothing changed on Raid").toEqual(["All set. This run changed nothing: Done closes setup."]);
+  setupClick(addon, "next");
+  expect(addon.eval("return { Vanguard_Setup:IsShown(), Vanguard_Reload ~= nil and Vanguard_Reload:IsShown() }"), "setup closed, no reload offer").toEqual([false, false]);
+});
+
+it("H65-CR-2 an owed run closed after a profile switch keeps the first profile's copy from before setup on record and held", () => {
+  const saved = "VanguardDB = { version = 2, profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } } }\nVanguardCharDB = {}\n";
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { firstRun: true, savedVariables: saved });
+  nexts(addon, 3);
+  flip(addon, "comfort", 4);
+  setupClick(addon, "next");
+  expect(addon.eval("return { VanguardCharDB.setupBackup, ns.PickProfile('Raid') }"), "Default's copy on record, then a live switch").toEqual(["Default backup", true]);
+  setupClick(addon, "close");
+  expect(addon.eval("return { Vanguard_Setup:IsShown(), VanguardCharDB.setupBackup }"), "closed early: the next run (after a reload too) still finds Default's copy").toEqual([false, "Default backup"]);
+  addon.eval('ns.PickProfile("Default")');
+  expect(addon.eval("return ns.BackupProfile()"), "held for the session: a rolling backup of Default goes elsewhere").toBe("Default backup 2");
+});
+
+// An owed run that leaves Default and comes back, with or without a change on Raid between: Default's copy from before
+// setup is neither taken again as this visit's backup nor let go, so the change backs up elsewhere.
+for (const [label, onRaid] of [["with no change on Raid", ""], ["after a change on Raid", 'local r = Vanguard_Setup.pages.game.rows[1] r:GetScript("OnClick")(r) local b = Vanguard_Setup.next b:GetScript("OnClick")(b, "LeftButton")']]) {
+  it(`H65-CR-2 an owed run back on the profile it left, ${label}, keeps that profile's copy from before setup`, () => {
+    const saved = "VanguardDB = { version = 2, profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } } }\nVanguardCharDB = {}\n";
+    const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { firstRun: true, savedVariables: saved });
+    nexts(addon, 3);
+    flip(addon, "comfort", 4);
+    setupClick(addon, "next");
+    addon.eval(`ns.PickProfile("Raid") ${onRaid} ns.PickProfile("Default")`);
+    flip(addon, onRaid ? "helpers" : "game", 1);
+    setupClick(addon, "next");
+    expect(addon.eval("local c = VanguardDB.profiles['Default backup'] return { c.theme == nil or c.theme.reduceMotion ~= true, VanguardCharDB.setupBackup }"), "the copy holds Default as it was; this visit's change backed up elsewhere").toEqual([true, "Default backup 2"]);
+  });
+}

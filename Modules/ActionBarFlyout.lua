@@ -24,16 +24,26 @@ local T = ns.Theme
 -- setting that says which edge of a click the game acts on.
 AB.FLYOUT = { max = 20, size = 32, gap = 2, slots = 180, frame = "Vanguard_Flyout", close = "Vanguard_FlyoutClose", edgeCVar = "ActionButtonUseKeyDown" }
 
--- Runs in the secure environment before a bar button's click. On a flyout slot it lists the flyout's
--- spells beside the button and stops the click. The list runs away from the bar, as the game's own does
+-- The button a key's click names (AB.ApplyBindings), so the bar buttons' snippet tells a key from the mouse.
+AB.KEY_BUTTON = "Keybind"
+
+-- Runs in the secure environment before a bar button's click. First it picks the click's edge: a mouse click acts on
+-- release, as the game's own buttons do (they pass isSecureAction for the mouse: ActionBarActionButtonMixin:
+-- TriggerSecureClick in Blizzard_ActionBar/Shared/ActionButton.lua), so a press that starts a drag never uses the
+-- action; a key (AB.KEY_BUTTON) follows the Action Button key-down setting, and goes on as LeftButton, the button
+-- the action got before. SecureActionButton_ShouldUseOnKeyDown reads the useOnKeyDown attribute before the setting
+-- (Blizzard_FrameXML/SecureTemplates.lua), and a handle may set it in a fight. On a flyout slot it then lists the
+-- flyout's spells beside the button and stops the click. The list runs away from the bar, as the game's own does
 -- (ActionBarMixin:UpdateSpellFlyoutDirection in Blizzard_ActionBar/Shared/ActionBar.lua): up or down from a
 -- horizontal bar by which half of the screen it is in, left or right from a vertical one. A bar with no
--- stored orientation goes by the button's own place; on anything else it closes the list. The click's other edge (the game acts on
--- key down or up, by the Action Button key-down setting) is stopped too, so the list opens once.
+-- stored orientation goes by the button's own place; on anything else it closes the list. The click's other edge (the
+-- mouse's press; for a key, key down or up by the key-down setting) is stopped too, so the list opens once.
 AB.FLYOUT_PRE = [[
+  local key = button == "]] .. AB.KEY_BUTTON .. [["
+  if key then self:SetAttribute("useOnKeyDown", nil) else self:SetAttribute("useOnKeyDown", false) end
   local kind, id = GetActionInfo(self:GetAttribute("action") or 0)
-  if kind ~= "flyout" then control:Hide() return end
-  if (down and "down" or "up") ~= control:GetAttribute("edge") then return false end
+  if kind ~= "flyout" then control:Hide() return key and "LeftButton" or nil end
+  if (down and "down" or "up") ~= (key and control:GetAttribute("edge") or "up") then return false end
   if control:IsShown() and control:GetAttribute("opened-by") == self:GetName() then control:Hide() return false end
   local count = control:GetAttribute("flyout-" .. id .. "-count") or 0
   if count == 0 then control:Hide() return false end
@@ -287,12 +297,14 @@ local function storeScreen(flyout)
   flyout:SetAttribute("edge", GetCVarBool(AB.FLYOUT.edgeCVar) and "down" or "up")
 end
 
--- Makes the list and wraps every bar button, once (out of combat: the wraps are protected).
+-- Makes the list and wraps every bar button, once (out of combat: the wraps are protected). The keys are bound
+-- again then, to the key's own button the wrap tells from the mouse (AB.ApplyBindings).
 local function ensureFlyout()
   if AB.flyout then return end
   AB.flyout = makeFlyout()
   makeClose(AB.flyout)
   for _, b in ipairs(AB.buttons) do wrapButton(b) end
+  AB.ApplyBindings()
 end
 
 -- Stores every flyout on the bars (out of combat: the frame's attributes are protected).

@@ -636,17 +636,41 @@ end
 -- Removes an attribute driver.
 function UnregisterAttributeDriver(frame, attr) if frame.__drivers then frame.__drivers[attr] = nil end end
 
+-- The restricted environment's newtable (Blizzard_RestrictedAddOnEnvironment/RestrictedExecution.lua): a table of its
+-- arguments.
+local function newtable(...) return { ... } end
+
+-- A click's run through the button's wrapped OnClick pre-snippet, as Wrapped_Click does before the button's own
+-- OnClick (Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua, both clients): the snippet gets
+-- self, button and down, and control is the wrap's header; false stops the click, another answer is the button the
+-- click goes on with. Returns that button, or nil for a stopped click. TEST-ONLY: the snippet runs on the frames
+-- themselves, without the restricted environment's handles or its limits (as SecureHandlerExecute here).
+local function wrappedClick(frame, button, down)
+  local body = frame.__wraps and frame.__wraps.OnClick
+  if not body then return button end
+  local env = { self = frame, button = button, down = down, control = frame.__wrapHeaders.OnClick, newtable = newtable }
+  setmetatable(env, { __index = _G })
+  local newbutton = (setfenv and setfenv(assert(loadstring(body, "=wrap")), env) or assert(load(body, "=wrap", "t", env)))()
+  if newbutton == false then return nil end
+  return newbutton and tostring(newbutton) or button
+end
+
 -- Whether an addon's SecureActionButtonTemplate button runs its action on this click phase, as
 -- SecureActionButton_OnClick decides (SecureTemplates.lua): an addon's OnClick has no isKeyPress or
 -- isSecureAction, so the useOnKeyDown attribute, else GetCVarBool("ActionButtonUseKeyDown") as
 -- SecureActionButton_ShouldUseOnKeyDown reads it, or pressAndHoldAction picks the down phase; the other phase does nothing.
+-- A wrapped click's pre-snippet runs first (wrappedClick), so an attribute it sets counts for this click, and a click
+-- it stops does nothing. Returns the button the action runs with (Wrapped_Click passes the snippet's new button on to
+-- the OnClick, whose OnActionButtonClick gets it as inputButton), or false on a phase that does nothing.
 function stub.secureActs(frame, button, down)
   -- A secure button that never called RegisterForClicks acts on no phase here (stricter than the default).
   if not (frame.__clicks and stub.clickRegistered(frame, button, down == true)) then return false end
+  local goesOn = wrappedClick(frame, button, down == true)
+  if not goesOn then return false end
   local onDown = frame:GetAttribute("useOnKeyDown")
   if onDown == nil then onDown = GetCVarBool("ActionButtonUseKeyDown") end
   onDown = onDown or frame:GetAttribute("pressAndHoldAction")
-  return (down == true) == (not not onDown)
+  return (down == true) == (not not onDown) and goesOn
 end
 
 -- Unit watches: a watched frame shows while its unit exists (re-checked on unit changes).
@@ -964,6 +988,26 @@ function UnitPowerMax(unit, kind)
   if kind == Enum.PowerType.ComboPoints then return u.maxcombo or 5 end
   if kind ~= nil and kind ~= u.ptype then return (u.maxpowers or {})[kind] or 0 end
   return u.maxpower or 0
+end
+-- Max power minus power, secret when either is: UnitPowerMissing is SecretWhenUnitPowerRestricted on both clients
+-- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua, "Result of UnitPowerMax() - UnitPower()").
+function UnitPowerMissing(unit, kind)
+  local cur, max = UnitPower(unit, kind), UnitPowerMax(unit, kind)
+  if not (worldIsSecret(cur) or worldIsSecret(max)) then return max - cur end
+  local c, m = inside(cur), inside(max)
+  return world.secret(type(c) == "number" and type(m) == "number" and m - c or nil)
+end
+-- A unit's power as a percentage, 0 to 1, or what a number curve gives there, hidden while its power is:
+-- UnitPowerPercent(unit, powerType, unmodified, curve) is SecretWhenUnitPowerRestricted on both clients
+-- (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua). A power with no number to read (a test's bare hidden
+-- stand-in) counts as none of it.
+function UnitPowerPercent(unit, kind, _, curve)
+  local cur, max = UnitPower(unit, kind), UnitPowerMax(unit, kind)
+  local c, m = inside(cur), inside(max)
+  local result = type(c) == "number" and type(m) == "number" and m > 0 and c / m or 0
+  if type(curve) == "table" and curve.Evaluate then result = curve:Evaluate(result) end
+  if worldIsSecret(cur) or worldIsSecret(max) then return world.secret(result) end
+  return result
 end
 -- More unit facts: power type, player, class, level, reaction and states.
 function UnitPowerType(unit) local u = resolveUnit(unit) return u and u.ptype or 0, u and u.ptypeName or "MANA" end

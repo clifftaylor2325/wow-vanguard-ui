@@ -188,7 +188,7 @@ local function lineAt(list, i)
   return src
 end
 
-MT.LineAt, MT.Short, MT.Give, MT.Figure = lineAt, short, give, figure
+MT.LineAt, MT.Short, MT.Give, MT.Figure, MT.Mine = lineAt, short, give, figure, mine
 
 -- The rows to show: the setting kept within MT.MINROWS to MT.MAXROWS (an imported or edited profile may hold any
 -- number, and the panel is sized by it), the default when it is not a number.

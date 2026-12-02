@@ -90,11 +90,26 @@ it("power text: off by default; value, percent, both and deficit when picked, em
   expect(texts(addon, 'UF.settings.powerFormat = "value" UF.ApplyPowerText() ns.GetModule("UnitFrames").frames.party1.vgDown = nil', "party1")[1], "an empty bar has no power").toBe("");
 });
 
-it("power text: hidden power falls back to the value; a frame too short for two lines shows none", () => {
+it("power text: hidden power falls back to the value on a client without its percent call; a frame too short for two lines shows none", () => {
   const addon = loggedIn(TEXT_ENV, NO_RAID);
-  addon.eval('__units.player.power = { __secret = true }');
+  addon.eval('__units.player.power = { __secret = true } UnitPowerPercent = nil');
   expect(texts(addon, 'UF.settings.powerFormat = "percent" UF.ApplyPowerText()')[1], "a hidden amount: the client's own value text").toBe("secret");
   expect(texts(addon, 'UF.settings.playerHeight = 24 UF.ApplySizes()')[2], "24 tall: no room under the health text").toBe(false);
+});
+
+// UnitPowerPercent and UnitPowerMissing are SecretWhenUnitPowerRestricted on both clients
+// (Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua): the world's stubs answer hidden power hidden.
+it("H65-u-3 hidden power shows the percent or the missing amount picked, from the client's own calls", () => {
+  const addon = loggedIn("", NO_RAID);
+  addon.world.setUnit("target", { name: "TEST-ONLY Caster", hp: 100, maxhp: 100, power: addon.world.secret(42), maxpower: addon.world.secret(100), reaction: 2 });
+  // The target's power text in a format: [hidden, the text inside].
+  const power = (format) => addon.eval(`local UF = ns.GetModule("UnitFrames") UF.settings.powerFormat = "${format}" UF.ApplyPowerText() UF.Refresh()
+    local t = Vanguard_target.powerText:GetText()
+    if issecretvalue(t) then return { true, rawget(t, "n") } end return { false, t }`);
+  expect([power("percent"), power("deficit"), power("both")], "the percent, the missing amount without its minus sign, the percent alone").toEqual([[true, "42%"], [true, "58"], [true, "42%"]]);
+  addon.world.without("UnitPowerPercent", "UnitPowerMissing");
+  expect([power("percent"), power("deficit")], "a client without the calls: the value").toEqual([[true, "42"], [true, "42"]]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
 
 it("power text: sits under the health text, and mid-bar on a frame drawn bare", () => {

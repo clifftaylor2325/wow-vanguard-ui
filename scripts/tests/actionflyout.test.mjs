@@ -52,11 +52,11 @@ const RESTRICTED = `
 // Runs a snippet of the module as the client's restricted environment does, for a click on a bar button
 // (down is the click's edge, rect the button's left, bottom, width and height). Returns what it returns.
 // barRect is the button's bar's rect (default: the button's own).
-const run = (addon, snippet, { button = "Vanguard_Bar1Button1", rect = "900, 40, 40, 40", barRect = rect, down = "false" } = {}) => addon.eval(`${RESTRICTED}
+const run = (addon, snippet, { button = "Vanguard_Bar1Button1", rect = "900, 40, 40, 40", barRect = rect, down = "false", click = "LeftButton" } = {}) => addon.eval(`${RESTRICTED}
   local r, br = { ${rect} }, { ${barRect} }
   local bar = wrap(${button}:GetParent(), { GetRect = function() if br[1] then return unpack(br) end end, GetEffectiveScale = function() return 1 end })
   local self = wrap(${button}, { GetRect = function() if r[1] then return unpack(r) end end, GetEffectiveScale = function() return 1 end, GetParent = function() return bar end })
-  local env = { self = self, control = control, down = ${down}, ipairs = ipairs, newtable = function(...) return { ... } end, GetActionInfo = GetActionInfo }
+  local env = { self = self, control = control, button = "${click}", down = ${down}, ipairs = ipairs, newtable = function(...) return { ... } end, GetActionInfo = GetActionInfo }
   local first, second = (setfenv and setfenv(loadstring(${snippet}, "snippet"), env) or load(${snippet}, "snippet", "t", env))()
   return { first == nil and "nil" or first, second == nil and "nil" or second }`);
 
@@ -267,6 +267,23 @@ it("a click on anything but a flyout closes the list, a flyout with no known spe
   expect(run(addon, PRE), "a flyout with nothing to list").toEqual([false, "nil"]);
 });
 
+// A mouse click acts on release whatever the key-down setting (the game's own buttons pass isSecureAction for the mouse:
+// ActionBarActionButtonMixin:TriggerSecureClick, Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua); a key
+// (Vanguard's keys click with "Keybind") follows the setting.
+it("H65-b-1 a flyout opens on a mouse click's release, and on the edge the key-down setting names for a key", () => {
+  const addon = loggedIn(FLYOUTS);
+  place(addon, 1, 1); place(addon, 2, 2);
+  // The snippet's answer for a click, whether the list shows after it (closed again for the next), and the
+  // useOnKeyDown attribute it left on the button.
+  const click = (options) => [run(addon, PRE, options), addon.eval("local shown = Vanguard_Flyout:IsShown() Vanguard_Flyout:Hide() return shown"),
+    addon.eval(`local v = ${options.button ?? "Vanguard_Bar1Button1"}:GetAttribute("useOnKeyDown") if v == nil then return "nil" end return v`)];
+  expect(click({ down: "true" }), "the mouse's press (key down on): stopped, nothing opens, the release acts").toEqual([[false, "nil"], false, false]);
+  expect(click({}), "the mouse's release: the list opens").toEqual([[false, "nil"], true, false]);
+  expect(click({ click: "Keybind", down: "true" }), "a key's press (key down on): the list opens, the setting decides").toEqual([[false, "nil"], true, "nil"]);
+  expect(click({ click: "Keybind" }), "a key's release: stopped").toEqual([[false, "nil"], false, "nil"]);
+  expect(click({ button: "Vanguard_Bar1Button3", click: "Keybind", down: "true" }), "a key on a plain slot goes on as LeftButton").toEqual([["LeftButton", "nil"], false, "nil"]);
+});
+
 it("the list closes when the button that opened it hides (its bar going away too), not when another button does", () => {
   const addon = loggedIn(KEY_UP + FLYOUTS);
   place(addon, 1, 1);
@@ -306,4 +323,5 @@ it("on a client that can't run secure snippets a flyout wraps nothing, so every 
   const addon = loggedIn('SecureHandlerExecute = function() error("TEST-ONLY: snippets do not compile") end\n' + FLYOUTS);
   place(addon, 1, 1);
   expect(addon.eval("return { Vanguard_Flyout == nil, Vanguard_Bar1Button1.__wraps == nil or Vanguard_Bar1Button1.__wraps.OnClick == nil }"), "no list and no wrap").toEqual([true, true]);
+  expect(addon.eval("local o = __wfgWorld.overrides['1'] return o and o.target"), "H65-b-1 so a key clicks with LeftButton, as before").toBe("Vanguard_Bar1Button1:LeftButton");
 });

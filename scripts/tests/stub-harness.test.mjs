@@ -196,6 +196,24 @@ it("UnitHealthPercent answers hidden health with a secret percent, a secret numb
   expect(read(), "hidden health").toEqual([[true, 0.25], [true, 25], [true, 1]]);
 });
 
+// UnitPowerPercent and UnitPowerMissing are SecretWhenUnitPowerRestricted on both clients
+// (Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua): with hidden power both answers are hidden.
+it("UnitPowerPercent and UnitPowerMissing answer hidden power with a secret percent and a secret amount", () => {
+  const addon = createAddon();
+  addon.world.setUnit("target", { name: "TEST-ONLY Caster", power: 30, maxpower: 120 });
+  // Plain or secret, and the value inside, for the percent with no curve, a number curve, and the missing amount.
+  const read = () => addon.eval(`local num = { Evaluate = function(_, x) return x * 100 end }
+    local function look(v) if issecretvalue(v) then return { true, rawget(v, "n") } end return { false, v } end
+    return { look(UnitPowerPercent("target")), look(UnitPowerPercent("target", nil, false, num)), look(UnitPowerMissing("target")) }`);
+  expect(read(), "plain").toEqual([[false, 0.25], [false, 25], [false, 90]]);
+  addon.eval("__wfgWorld.units.target.power = __wfgWorld.secret(30)");
+  expect(read(), "hidden power").toEqual([[true, 0.25], [true, 25], [true, 90]]);
+  addon.eval("__wfgWorld.units.target.maxpower = 0");
+  expect(addon.eval("return { rawget(UnitPowerPercent('target'), 'n') }"), "no maximum: none of it").toEqual([0]);
+  addon.eval("__wfgWorld.units.target.maxpower = 120 __wfgWorld.units.target.power = { __secret = true }");
+  expect(addon.eval("local p = UnitPowerPercent('target') return { issecretvalue(p), rawget(p, 'n') }"), "H65-CR-6 a hidden power with no number inside: a hidden 0, no error").toEqual([true, 0]);
+});
+
 // UnitIsGroupLeader and UnitIsGroupAssistant are SecretWhenUnitIdentityRestricted, UnitIsAFK
 // SecretInChatMessagingLockdown, UnitCastingInfo and UnitChannelInfo SecretWhenUnitSpellCastRestricted with
 // notInterruptible not NeverSecret (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua, both clients).
@@ -240,10 +258,30 @@ it("a secure button's click phase and GetCVarBool read the same ActionButtonUseK
   // [GetCVarBool, acts on down, acts on up] for a fresh secure button.
   const read = () => addon.eval(`local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
     b:RegisterForClicks("AnyDown", "AnyUp")
-    return { GetCVarBool("ActionButtonUseKeyDown"), __wfgStub.secureActs(b, "LeftButton", true), __wfgStub.secureActs(b, "LeftButton", false) }`);
+    return { GetCVarBool("ActionButtonUseKeyDown"), __wfgStub.secureActs(b, "LeftButton", true) ~= false, __wfgStub.secureActs(b, "LeftButton", false) ~= false }`);
   expect(read(), "the default").toEqual([true, true, false]);
   addon.eval('SetCVar("ActionButtonUseKeyDown", "0")');
   expect(read(), "switched off").toEqual([false, false, true]);
+});
+
+// A wrapped click runs its pre-snippet before the button's OnClick (Wrapped_Click in
+// Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua, both clients): false stops the click, another
+// answer replaces the button, and an attribute it sets is read by the same click's SecureActionButton_OnClick, whose
+// SecureActionButton_ShouldUseOnKeyDown takes the useOnKeyDown attribute before the CVar
+// (Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua).
+it("a secure button's wrapped click runs its pre-snippet first: it can stop the click, rename its button or pick the edge", () => {
+  const addon = createAddon();
+  // [acts on down, acts on up] for a click of `button` on a secure button wrapped with `pre`, and what the snippet saw.
+  const read = (pre, button = "LeftButton") => addon.eval(`local header = CreateFrame("Frame", "TEST_ONLY_Header", UIParent, "SecureHandlerBaseTemplate")
+    local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    b:RegisterForClicks("AnyDown", "AnyUp")
+    SecureHandlerWrapScript(b, "OnClick", header, ${JSON.stringify(pre)})
+    __seen = {}
+    return { __wfgStub.secureActs(b, "${button}", true), __wfgStub.secureActs(b, "${button}", false), table.concat(__seen, ", ") }`);
+  expect(read("__seen[#__seen + 1] = tostring(down) .. ' ' .. button .. ' ' .. control:GetName()"), "nothing returned: the click goes on by the CVar (key down)").toEqual(["LeftButton", false, "true LeftButton TEST_ONLY_Header, false LeftButton TEST_ONLY_Header"]);
+  expect(read("return false"), "false: no edge acts").toEqual([false, false, ""]);
+  expect(read('self:SetAttribute("useOnKeyDown", false)'), "the snippet's attribute counts for this click: the release acts").toEqual([false, "LeftButton", ""]);
+  expect(read('if button == "Keybind" then return "LeftButton" end return false', "Keybind"), "H65-CR-7 a new button: the click goes on, the action run with that button").toEqual(["LeftButton", false, ""]);
 });
 
 // C_UnitAuras.GetAuraDuration returns a LuaDurationObject with no secret tag of its own

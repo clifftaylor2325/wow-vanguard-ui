@@ -54,10 +54,51 @@ local function fillSpell(row, spell, top)
   MT.Give(row.value, "SetText", MT.WithShare(spell.totalAmount, spell.totalAmount, MT.spellTotal))
 end
 
+-- A Deaths line's key: its death recap ID (never hidden by the client, one per death) when it is a plain number.
+local function deathKey(src)
+  local id = src.deathRecapID
+  if ns.IsSecret(id) or type(id) ~= "number" or id <= 0 then return nil end
+  return "death:" .. id
+end
+
+-- Whether the client hides a part of a line's source (its GUID or creature ID), as it does in a fight.
+local function sourceHidden(src)
+  return ns.IsSecret(src.sourceGUID) or ns.IsSecret(src.sourceCreatureID)
+end
+
+-- Whether a fresh line is the one the panel was opened for, by what the client never hides: a Deaths line by its
+-- death recap ID, otherwise your own line by isLocalPlayer (another player's line has no such mark).
+local function sameLine(old, line)
+  local death = deathKey(old)
+  if death then return deathKey(line) == death end
+  return MT.Mine(old) and MT.Mine(line)
+end
+
+-- The line the open panel was clicked on, found again in the fresh list, or nil.
+local function freshLine(d)
+  local list = MT.Sources()
+  for i = 1, #(list or {}) do
+    local line = MT.LineAt(list, i)
+    if line and sameLine(d.src, line) then return line end
+  end
+end
+
+-- A panel opened in a fight holds a line whose GUID the game hid, which its spell call refuses for good. Out of
+-- combat it takes the same line from the fresh list and renames its title; when the line is not found again (another
+-- player's, which has nothing plain to find it by) it closes, since it could never fill. Returns false when closed.
+local function keepLine(d)
+  if ns.InCombat() or not sourceHidden(d.src) then return true end
+  local line = freshLine(d)
+  if not line then d:Hide() return false end
+  d.src = line
+  MT.Give(d.title, "SetText", line.name)
+  return true
+end
+
 -- Repaints the spell panel from the game's list for its line; hidden rows past the list.
 function MT.PaintDetail()
   local d = MT.detail
-  if not d or not d:IsShown() then return end
+  if not d or not d:IsShown() or not keepLine(d) then return end
   local spells = MT.SpellList(d.src)
   d.empty:SetShown(MT.LineAt(spells, 1) == nil)
   for i, row in ipairs(d.rows) do
@@ -116,13 +157,6 @@ end
 function MT.SayRecap(src)
   local link = MT.settings.kind == "Deaths" and MT.RecapLink(src)
   if link then ns.Chat(ns.Format(L["Death recap: {link}"], { link = link })) end
-end
-
--- A Deaths line's key: its death recap ID (never hidden by the client, one per death) when it is a plain number.
-local function deathKey(src)
-  local id = src.deathRecapID
-  if ns.IsSecret(id) or type(id) ~= "number" or id <= 0 then return nil end
-  return "death:" .. id
 end
 
 -- A meter line's source as a plain key: its death recap ID, else "GUID:creature ID", else (a creature line the
