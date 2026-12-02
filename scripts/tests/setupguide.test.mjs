@@ -510,3 +510,32 @@ it("H65-CR-1 a switch to a profile not used this session, then Done with nothing
   setupClick(addon, "next");
   expect(addon.eval("return { Vanguard_Setup:IsShown(), Vanguard_Reload ~= nil and Vanguard_Reload:IsShown() }"), "setup closed, no reload offer").toEqual([false, false]);
 });
+
+it("H65-CR-2 an owed run closed after a profile switch keeps the first profile's copy from before setup on record and held", () => {
+  const saved = "VanguardDB = { version = 2, profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } } }\nVanguardCharDB = {}\n";
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { firstRun: true, savedVariables: saved });
+  nexts(addon, 3);
+  flip(addon, "comfort", 4);
+  setupClick(addon, "next");
+  expect(addon.eval("return { VanguardCharDB.setupBackup, ns.PickProfile('Raid') }"), "Default's copy on record, then a live switch").toEqual(["Default backup", true]);
+  setupClick(addon, "close");
+  expect(addon.eval("return { Vanguard_Setup:IsShown(), VanguardCharDB.setupBackup }"), "closed early: the next run (after a reload too) still finds Default's copy").toEqual([false, "Default backup"]);
+  addon.eval('ns.PickProfile("Default")');
+  expect(addon.eval("return ns.BackupProfile()"), "held for the session: a rolling backup of Default goes elsewhere").toBe("Default backup 2");
+});
+
+// An owed run that leaves Default and comes back, with or without a change on Raid between: Default's copy from before
+// setup is neither taken again as this visit's backup nor let go, so the change backs up elsewhere.
+for (const [label, onRaid] of [["with no change on Raid", ""], ["after a change on Raid", 'local r = Vanguard_Setup.pages.game.rows[1] r:GetScript("OnClick")(r) local b = Vanguard_Setup.next b:GetScript("OnClick")(b, "LeftButton")']]) {
+  it(`H65-CR-2 an owed run back on the profile it left, ${label}, keeps that profile's copy from before setup`, () => {
+    const saved = "VanguardDB = { version = 2, profiles = { Default = {}, Raid = { theme = { reduceMotion = true } } } }\nVanguardCharDB = {}\n";
+    const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { firstRun: true, savedVariables: saved });
+    nexts(addon, 3);
+    flip(addon, "comfort", 4);
+    setupClick(addon, "next");
+    addon.eval(`ns.PickProfile("Raid") ${onRaid} ns.PickProfile("Default")`);
+    flip(addon, onRaid ? "helpers" : "game", 1);
+    setupClick(addon, "next");
+    expect(addon.eval("local c = VanguardDB.profiles['Default backup'] return { c.theme == nil or c.theme.reduceMotion ~= true, VanguardCharDB.setupBackup }"), "the copy holds Default as it was; this visit's change backed up elsewhere").toEqual([true, "Default backup 2"]);
+  });
+}
