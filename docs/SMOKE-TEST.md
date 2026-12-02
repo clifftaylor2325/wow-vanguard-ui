@@ -8065,6 +8065,54 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the group's box shows a grey mark; a fully ticked group shows the brass check.
 - If it fails, paste: a screenshot of the group rows
 
+### 33.1007 A mouse click on a Vanguard bar acts on release, and a drag uses nothing (H65-b-1; WoW Forever and Retail)
+
+- Do: out of combat, with the game's Cast action keybinds on key down on and Lock buttons on, put a Hearthstone and a stack of water on bar 1 and Shift-drag each to another bar 1 slot. Click a spell on bar 1 with the mouse and slide off before letting go; click it again and let go on it; then press that spell's key. In a fight, press a few keys on Vanguard's bars. [Client: Forever and Retail.]
+- Expect: nothing is cast or used while dragging and both items move; the slid-off press casts nothing; a mouse click casts when you let go; the key casts as it goes down, in and out of a fight. A flyout (a mage's Teleport) opens when you let go of the mouse.
+- If it fails, paste: what was cast or used, `/dump GetCVar("ActionButtonUseKeyDown")` and /vg errors
+
+### 33.1008 Decline group invites from strangers declines on Retail (H65-g-1; WoW Retail)
+
+- Do: on Retail, switch Decline group invites from strangers on (Game windows, Quiet the game). Have a character who is not your friend, Battle.net friend or guildmate, and whom you have not whispered, invite you. Then have a friend invite you. [Client: Retail.]
+- Expect: the stranger's invite is declined at once and chat says "Declined a group invite from <name>."; the friend's invite stays up.
+- If it fails, paste: the chat line, or say the stranger's invite popup stayed up
+
+### 33.1009 A profile switch during setup starts setup over on the new profile (H65-o-2, H65-G1, H65-CR-1, H65-CR-2; WoW Forever and Retail)
+
+- Do: on a character with two profiles, open the setup guide, tick Reduce motion on the Comfort step and press Next. Switch to the other profile from the options window's header, finish setup with Done, then look at the profile list. [Client: Forever and Retail.]
+- Expect: chat says setup starts over on the other profile; the first profile keeps Reduce motion and its backup profile from before setup is still in the list; the other profile's Reduce motion is as it was unless you ticked it after the switch; Done offers no reload if you changed nothing after the switch.
+- If it fails, paste: the chat lines, the profile list, and `/dump VanguardDB.profiles["<other>"].theme.reduceMotion`
+
+### 33.1010 A meter spell panel opened in a fight fills when the fight ends (H65-m-1; WoW Forever and Retail)
+
+- Do: in a fight, click your own line on the Vanguard meter so its spell panel opens; let the fight end and wait two seconds. In another fight, open another player's line. [Client: Forever and Retail.]
+- Expect: your own panel fills with your spells without closing and opening it again; another player's panel opened in the fight closes when the fight ends.
+- If it fails, paste: what each panel showed, and /vg errors
+
+### 33.1011 Hidden power shows the format picked (H65-u-3, H65-CR-5; WoW Forever and Retail)
+
+- Do: under Unit frames set Show power as to Percent, enter a dungeon and target a caster in the pull; then set it to Missing and look again. [Client: Forever and Retail.]
+- Expect: in the fight the target's power reads as a percent ("42%"), then as the missing amount; out of the fight Missing reads as before.
+- If it fails, paste: a screenshot of the target frame and /vg errors
+
+### 33.1012 The soft-target icon over a plate is the gamepad one (H65-p-2; WoW Retail 12.1.7)
+
+- Do: on Retail 12.1.7 with a gamepad connected and soft target icons on for enemies, face a hostile mob until it is your soft enemy, with Vanguard's nameplates on; then switch the Nameplates module off and face it again. [Client: Retail.]
+- Expect: the icon over Vanguard's plate is the same gamepad icon the game draws over its own plate.
+- If it fails, paste: a screenshot of each
+
+### 33.1013 The reagent bag's window follows a group search (H65-b-2; WoW Retail)
+
+- Do: on Retail with the combined bag on, put a reagent that sits in the reagent bag into a new group with the bag's Groups button, open the bags and the reagent bag, then pick that group under Filter. [Client: Retail.]
+- Expect: the reagent bag's button on the bag bar is lit and the reagent's own slot in the reagent bag window is lit; other reagents are dimmed.
+- If it fails, paste: a screenshot of the bags and /vg errors
+
+### 33.1014 The pet cast bar keeps its end flash for the same pet (H65-u-1, H65-CR-4; WoW Forever)
+
+- Do: on a warlock with the Imp out, target a mob and stop the Imp's Firebolt mid-cast (move it or use Stop attack); then do it again and at once dismiss and summon the Imp. Also target a casting mob, let its cast be interrupted and change target at once to a mob that is not casting. [Client: Forever.]
+- Expect: the pet cast bar's red Interrupted flash runs its full fade when the pet stays, and is gone at once when the pet is summoned again; the new target's cast bar shows no flash from the old target.
+- If it fails, paste: a short clip or two screenshots, and /vg errors
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
