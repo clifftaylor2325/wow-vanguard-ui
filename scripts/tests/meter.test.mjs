@@ -704,3 +704,69 @@ it("H57-65 the meter's spell panel takes the mouse, so a click on a gap does not
   addon.eval("Vanguard_Meter.rows[1]:GetScript('OnMouseUp')(Vanguard_Meter.rows[1])");
   expect(addon.eval("return Vanguard_MeterDetail:IsMouseClickEnabled()")).toBe(true);
 });
+
+// The client side of a fight, as Lua: a meter line whose GUID the game hides in the fight (DamageMeterCombatSource.sourceGUID
+// is ConditionalSecret) and a spell call that refuses a hidden argument (GetCombatSessionSourceFromType has SecretArguments =
+// "AllowedWhenUntainted"; Interface/AddOns/Blizzard_APIDocumentationGenerated/DamageMeterDocumentation.lua, both clients).
+// `fields` is the line's Lua fields beyond its name.
+const fightLua = (fields) => `__fight = true
+  C_DamageMeter.GetCombatSessionFromType = function()
+    local guid = __fight and __wfgWorld.secret('Player-1') or 'Player-1'
+    return { combatSources = { { name = 'Tess', amountPerSecond = 300, totalAmount = 900, sourceGUID = guid, ${fields} } } }
+  end
+  C_Spell.GetSpellName = function(id) return 'Spell' .. id end
+  C_DamageMeter.GetCombatSessionSourceFromType = function(session, what, guid)
+    if issecretvalue(guid) then error('secret argument') end
+    return { totalAmount = 900, combatSpells = { { spellID = 1, totalAmount = 900 } } }
+  end`;
+
+// Opens the meter in a fight (on the kind given) and clicks its line.
+function openInFight(fields, kind) {
+  const addon = loggedIn(FULL_ENV, METER_ON);
+  addon.eval(fightLua(fields));
+  if (kind) addon.slash(`meter ${kind}`);
+  addon.eval("__wfgStub.inCombat = true");
+  addon.advance(1);
+  addon.eval("Vanguard_Meter.rows[1]:GetScript('OnMouseUp')(Vanguard_Meter.rows[1])");
+  return addon;
+}
+
+// Ends the fight and lets the meter repaint.
+function endFight(addon) {
+  addon.eval("__fight = false __wfgStub.inCombat = false");
+  addon.fire("PLAYER_REGEN_ENABLED");
+  addon.advance(2);
+}
+
+// The spell panel: [shown, empty note shown, first spell row shown, its name, the title].
+const spellPanel = (addon) => addon.eval("local d = Vanguard_MeterDetail return { d:IsShown(), d.empty:IsShown(), d.rows[1]:IsShown(), d.rows[1].name.__text or false, d.title.__text }");
+
+it("H65-m-1 (decide, pick b) your own line opened in a fight fills with your spells when the fight ends", () => {
+  const addon = openInFight("isLocalPlayer = true");
+  expect(spellPanel(addon), "in the fight: open, empty").toEqual([true, true, false, false, "Tess"]);
+  endFight(addon);
+  expect(spellPanel(addon), "after the fight: the spells show").toEqual([true, false, true, "Spell1", "Tess"]);
+});
+
+it("H65-m-1 (decide, pick b) a Deaths line opened in a fight fills when the fight ends, found again by its death recap ID", () => {
+  const addon = openInFight("deathRecapID = 7", "deaths");
+  expect(spellPanel(addon), "in the fight: open, empty").toEqual([true, true, false, false, "Tess"]);
+  endFight(addon);
+  expect(spellPanel(addon), "after the fight: the spells show").toEqual([true, false, true, "Spell1", "Tess"]);
+});
+
+it("H65-m-1 (decide, pick b) another player's line opened in a fight closes when the fight ends, since nothing plain finds it again", () => {
+  const addon = openInFight("isLocalPlayer = false");
+  expect(spellPanel(addon)[0], "in the fight: open").toBe(true);
+  endFight(addon);
+  expect(spellPanel(addon)[0], "after the fight: closed").toBe(false);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+
+it("H65-m-1 a panel opened out of the fight, with plain figures, is left as it is", () => {
+  const addon = openInFight("isLocalPlayer = false");
+  endFight(addon);
+  addon.eval("Vanguard_Meter.rows[1]:GetScript('OnMouseUp')(Vanguard_Meter.rows[1])");
+  addon.advance(1);
+  expect(spellPanel(addon), "opened after the fight: its spells show and stay").toEqual([true, false, true, "Spell1", "Tess"]);
+});
