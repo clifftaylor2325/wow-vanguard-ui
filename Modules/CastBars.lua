@@ -827,10 +827,21 @@ local function newUnit(unit)
   CB.Show(bar, unit)
 end
 
+-- Your pet came, went or changed (UNIT_PET names only you): a new pet drops the old one's end flash, the same pet
+-- (by its GUID, read only when plain; a hidden or missing one counts as new) keeps it, as CB.Update does.
+local function onPet()
+  local guid = ns.PlainText(UnitGUID("pet"))
+  local same = guid ~= nil and guid == CB.petGuid
+  CB.petGuid = guid
+  if same then return CB.Update("pet") end
+  newUnit("pet")
+end
+
 -- Your pet's casts (on a subscription of its own: one takes three units) and your pet coming or going.
 local function listenPet()
+  CB.petGuid = ns.PlainText(UnitGUID("pet"))
   ns.OnUnit(CAST_EVENTS, onCast, "pet")
-  ns.OnUnit("UNIT_PET", function() newUnit("pet") end, "player")
+  ns.OnUnit("UNIT_PET", onPet, "player")
 end
 
 -- Cast events come only for the units with a bar (the client sends every nameplate's casts to whoever

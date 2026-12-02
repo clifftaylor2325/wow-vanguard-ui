@@ -129,6 +129,29 @@ for (const [unit, event] of [["target", "PLAYER_TARGET_CHANGED"], ["focus", "PLA
   });
 }
 
+// UNIT_PET carries only the owner's token (Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua,
+// UNIT_PET payload unitTarget), so whether the pet changed is read from its GUID; a hidden GUID counts as a new pet.
+it("H65-CR-4 UNIT_PET for the same pet keeps its Interrupted flash; a new pet, or one whose GUID is hidden, drops it", () => {
+  const addon = loggedIn(CAST_ENV + FAKE_FADES);
+  addon.world.setUnit("pet", { name: "TEST-ONLY Imp", guid: "Pet-0-1" });
+  addon.eval("__fakeFader(Vanguard_CastBar_pet)");
+  // The pet's cast cut short, then UNIT_PET with the pet's GUID now `guid`: [bar shown, its text].
+  const unitPet = (guid) => {
+    addon.eval('__casts.pet = { kind = "cast", start = 1000, finish = 3000 }');
+    addon.fire("UNIT_SPELLCAST_START", "pet");
+    addon.eval("__casts.pet = nil");
+    addon.fire("UNIT_SPELLCAST_INTERRUPTED", "pet");
+    addon.eval(`__wfgWorld.units.pet.guid = ${guid}`);
+    addon.fire("UNIT_PET", "player");
+    const b = castBar(addon, "pet");
+    return [b.shown, b.text];
+  };
+  expect(unitPet('"Pet-0-1"'), "the same pet: the flash stays").toEqual([true, "Interrupted"]);
+  expect(unitPet('"Pet-0-2"'), "a new pet: no bar").toEqual([false, "Interrupted"]);
+  expect(unitPet('__wfgWorld.secret("Pet-0-2")'), "a hidden GUID: taken for a new pet").toEqual([false, "Interrupted"]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+
 it("H65-u-1 a focus change with the focus cast bar unticked builds no bar", () => {
   const addon = loggedIn(CAST_ENV, { savedVariables: "VanguardDB.profiles = { Default = { CastBars = { focus = false } } }" });
   addon.fire("PLAYER_FOCUS_CHANGED");
