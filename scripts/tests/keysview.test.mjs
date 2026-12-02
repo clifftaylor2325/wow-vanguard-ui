@@ -163,6 +163,8 @@ it("your keys: a key another addon points at a Vanguard button by override shows
   const addon = withKeys();
   addon.eval('local get = GetBindingAction GetBindingAction = function(k, o) if k == "Z" and o then return "CLICK Vanguard_Bar1Button1:LeftButton" end return get(k) end ns.Options.Refresh()');
   expect(cap(addon, "Z"), "Z fires bar 1 button 1").toMatchObject({ place: "Bar 1 button 1", name: "Fireball" });
+  addon.eval('local get = GetBindingAction GetBindingAction = function(k, o) if k == "X" and o then return "CLICK Vanguard_Bar1Button1:Keybind" end return get(k) end ns.Options.Refresh()');
+  expect(cap(addon, "X"), "H65-b-1 Vanguard's own key override (the key's button, Keybind) shows that button too").toMatchObject({ place: "Bar 1 button 1", name: "Fireball" });
   addon.keys({ shift: true, ctrl: true });
   addon.fire("MODIFIER_STATE_CHANGED");
   expect(addon.eval("return ns.KeysView.tab"), "two modifiers: no tab fits").toBe("none");

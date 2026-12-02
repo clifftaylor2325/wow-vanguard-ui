@@ -20,8 +20,8 @@ it("action bars", () => {
   expect(button(addon, 1, 4).shown === false, "an empty slot hides its icon").toBeTruthy();
   expect(button(addon, 2, 1).action === 61 && button(addon, 2, 1).hotkey === "CM4", "bar 2 is slots 61-72 on MULTIACTIONBAR1; CTRL-BUTTON4 shows CM4").toBeTruthy();
   const o = addon.eval("return __overrides");
-  expect(o["1"] === "Vanguard_Bar1Button1:LeftButton" && o["SHIFT-2"] === "Vanguard_Bar1Button2:LeftButton", "default bindings click the Vanguard buttons").toBeTruthy();
-  expect(o["CTRL-BUTTON4"] === "Vanguard_Bar2Button1:LeftButton", "bar 2 bindings too").toBeTruthy();
+  expect(o["1"] === "Vanguard_Bar1Button1:Keybind" && o["SHIFT-2"] === "Vanguard_Bar1Button2:Keybind", "default bindings click the Vanguard buttons").toBeTruthy();
+  expect(o["CTRL-BUTTON4"] === "Vanguard_Bar2Button1:Keybind", "bar 2 bindings too").toBeTruthy();
   expect(/\[vehicleui\]/.test(addon.eval("return Vanguard_Bar1.__states.page")), "bar 1 has a secure page driver").toBeTruthy();
   expect(addon.eval("return Vanguard_Bar2.__states.page") === null, "other bars don't page").toBeTruthy();
   expect(addon.eval("return MainMenuBar:GetParent():IsShown()") === false, "the default main bar is hidden").toBeTruthy();
@@ -143,7 +143,7 @@ it("action bar paging and events", () => {
   expect(addon.eval("return __overrides.Q") === null, "binding changes wait for combat to end").toBeTruthy();
   addon.eval("__wfgStub.inCombat = false");
   addon.fire("PLAYER_REGEN_ENABLED");
-  expect(addon.eval("return __overrides.Q") === "Vanguard_Bar1Button3:LeftButton" && button(addon, 1, 3).hotkey === "Q", "then they apply").toBeTruthy();
+  expect(addon.eval("return __overrides.Q") === "Vanguard_Bar1Button3:Keybind" && button(addon, 1, 3).hotkey === "Q", "then they apply").toBeTruthy();
 });
 
 it("action bar dragging", () => {
@@ -387,9 +387,9 @@ it("Hidden bar bindings stay intact", () => {
   const addon = loggedIn(ACTIONS_ENV);
   setBarOption(addon, 2, "Visibility", '"hidden"');
   expect(barVis(addon).driver === "hide", "a Hidden bar isn't drawn").toBeTruthy();
-  expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:LeftButton", "but its key still clicks its button").toBeTruthy();
+  expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:Keybind", "but its key still clicks its button").toBeTruthy();
   addon.fire("UPDATE_BINDINGS");
-  expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:LeftButton", "also after the bindings are rebuilt").toBeTruthy();
+  expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:Keybind", "also after the bindings are rebuilt").toBeTruthy();
   const help = addon.eval('local page for _, p in ipairs(ns.Options.PAGES) do if p.key == "actionbars" then page = p end end local rows = page.rows() for i, r in ipairs(rows) do if r[2] == "Visibility" then return rows[i + 1] end end');
   expect(help[0] === "text" && /keys.*still casts/.test(help[1]), `the Visibility row's help text says so (got ${JSON.stringify(help)})`).toBeTruthy();
 });
@@ -412,7 +412,7 @@ it("a pet battle hands the number keys back to the game and hides the bars, then
   const addon = loggedIn(ACTIONS_ENV, { client: RETAIL_CLIENT });
   // What key 1 is bound to click (nil: nothing of Vanguard's).
   const keyOne = () => addon.eval("return __overrides['1']");
-  expect([keyOne(), barVis(addon).raw], "outside a battle: key 1 clicks Vanguard's button, and the bar's driver hides it in a pet battle").toEqual(["Vanguard_Bar1Button1:LeftButton", "[petbattle] hide; show"]);
+  expect([keyOne(), barVis(addon).raw], "outside a battle: key 1 clicks Vanguard's button, and the bar's driver hides it in a pet battle").toEqual(["Vanguard_Bar1Button1:Keybind", "[petbattle] hide; show"]);
   setBarOption(addon, 2, "Visibility", '"combat"');
   expect(barVis(addon).raw, "a conditional bar keeps its own conditions behind the clause").toBe("[petbattle] hide; [combat] show; hide");
   addon.eval("C_PetBattles = { IsInBattle = function() return true end }");
@@ -420,7 +420,7 @@ it("a pet battle hands the number keys back to the game and hides the bars, then
   expect(keyOne(), "in a pet battle no key of Vanguard's is set, so the pet battle bar gets them").toBe(null);
   addon.eval("C_PetBattles.IsInBattle = function() return false end");
   addon.fire("PET_BATTLE_CLOSE");
-  expect(keyOne(), "when it closes the keys return").toBe("Vanguard_Bar1Button1:LeftButton");
+  expect(keyOne(), "when it closes the keys return").toBe("Vanguard_Bar1Button1:Keybind");
 });
 
 it("Forever's bars carry no pet battle clause (its vanilla content has none)", () => {
@@ -435,7 +435,7 @@ it("a pet battle's opening alone takes the keys away, and its end waits for a fi
   addon.fire("PET_BATTLE_CLOSE");
   expect(addon.eval("return __overrides['1']"), "a fight in progress: the keys wait (they are protected)").toBe(null);
   setCombat(addon, false);
-  expect(addon.eval("return __overrides['1']"), "and return when it ends").toBe("Vanguard_Bar1Button1:LeftButton");
+  expect(addon.eval("return __overrides['1']"), "and return when it ends").toBe("Vanguard_Bar1Button1:Keybind");
 });
 
 it("a button prints the client's own count text, such as spell charges, and keeps the use count where it has none", () => {
@@ -480,7 +480,7 @@ it("action bar layout: per-bar buttons, rows and size, deferred in combat", () =
   // Button sizes and the gap are whole screen pixels at the bar's scale (38, 40 and 2 units rounded).
   const [s38, s40, g] = [px(addon, 38), px(addon, 40), px(addon, 2)];
   expect(before, "bar 2 starts as one row of 12 at the shared 38 px").toEqual({ w: 12 * (s38 + g) - g, h: s38, x7: 6 * (s38 + g), y7: 0, size: s38, shown12: true });
-  expect(getBarOption(addon, 2, "Button size") === 38 && addon.eval("return __overrides.F12") === "Vanguard_Bar2Button12:LeftButton", "its size row reads the shared size; button 12 has its key").toBeTruthy();
+  expect(getBarOption(addon, 2, "Button size") === 38 && addon.eval("return __overrides.F12") === "Vanguard_Bar2Button12:Keybind", "its size row reads the shared size; button 12 has its key").toBeTruthy();
   setCombat(addon, true);
   setBarOption(addon, 2, "Buttons per row", 6);
   setBarOption(addon, 2, "Buttons", 10);
@@ -802,7 +802,7 @@ it("keybind mode: hover a button and press a key to bind it; a modifier alone wa
   addon.key("Vanguard_KeybindMode", "Q");
   addon.keys({ shift: false });
   expect([boundTo(addon, "ACTIONBUTTON4"), addon.eval("return __savedSet")], "Shift-Q is bound to the button's command and saved in the set in use").toEqual(["SHIFT-Q", 2]);
-  expect([addon.eval("return Vanguard_Bar1Button4.hotkey:GetText()"), addon.eval("return __wfgWorld.overrides['SHIFT-Q'].target")], "the hotkey shows it, and the key clicks the button").toEqual(["SQ", "Vanguard_Bar1Button4:LeftButton"]);
+  expect([addon.eval("return Vanguard_Bar1Button4.hotkey:GetText()"), addon.eval("return __wfgWorld.overrides['SHIFT-Q'].target")], "the hotkey shows it, and the key clicks the button").toEqual(["SQ", "Vanguard_Bar1Button4:Keybind"]);
   expect([chatHas(addon, /SHIFT-Q bound to Bar 1 button 4\.$/), tipLines(addon)[1]], "chat says so (the key was free), and the tooltip follows").toEqual([true, "Keys: SHIFT-Q"]);
   expect(resultLine(addon, "text2"), "and so does the banner, in its quiet colour").toEqual(["SHIFT-Q bound to Bar 1 button 4.", true]);
   addon.hover("Vanguard_Bar1Button1.vgCatcher");
@@ -1243,7 +1243,7 @@ it("A3-2 bars: Key text off takes the key off every button at once, and on puts 
   const addon = loggedIn(ACTIONS_ENV);
   setCombat(addon, true);
   expect(setSharedOption(addon, "Key text", "false") && [button(addon, 1, 1).hotkey, button(addon, 2, 1).hotkey], "off, in combat too: no key text").toEqual(["", ""]);
-  expect(addon.eval("return __overrides['1']"), "the key still clicks the button").toBe("Vanguard_Bar1Button1:LeftButton");
+  expect(addon.eval("return __overrides['1']"), "the key still clicks the button").toBe("Vanguard_Bar1Button1:Keybind");
   addon.fire("UPDATE_BINDINGS");
   setCombat(addon, false);
   expect(button(addon, 1, 1).hotkey, "and stays off when the bindings are applied again").toBe("");
@@ -1386,4 +1386,29 @@ it("a button icon is one pixel inside once Pixel-perfect scale is applied at log
   const r = addon.eval(ICON_INSET);
   expect(addon.eval("return UIParent:GetScale()")).toBeCloseTo(768 / 1080, 5);
   expect(r.x).toBeCloseTo(r.px, 5);
+});
+
+// The game's own bar buttons act on a mouse click's release: ActionBarActionButtonMixin:TriggerSecureClick passes
+// isSecureAction for the mouse (Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua, both clients). An addon
+// button's SecureActionButton_OnClick never gets it, so it goes by the useOnKeyDown attribute, read before the
+// ActionButtonUseKeyDown setting (SecureActionButton_ShouldUseOnKeyDown, Interface/AddOns/Blizzard_FrameXML/
+// SecureTemplates.lua), which Vanguard's click wrap sets for each click (stub.secureActs runs the wrap first).
+it("H65-b-1 a mouse click on a bar button acts on release; a key follows Cast action keybinds on key down", () => {
+  const addon = loggedIn(ACTIONS_ENV);
+  // [the press acts, the release acts] for a click of `click` on bar 1's second button.
+  const acts = (click) => Object.values(addon.eval(`local b = Vanguard_Bar1Button2
+    return { __wfgStub.secureActs(b, "${click}", true), __wfgStub.secureActs(b, "${click}", false) }`));
+  expect([acts("LeftButton"), acts("RightButton"), acts("Keybind")], "key down on (the default): the mouse on release, a key on its press").toEqual([[false, true], [false, true], [true, false]]);
+  addon.eval('SetCVar("ActionButtonUseKeyDown", "0")');
+  expect([acts("LeftButton"), acts("Keybind")], "key down off: both on release").toEqual([[false, true], [false, true]]);
+  expect(addon.eval("return __overrides['1']"), "a key clicks the button with the key's own button").toBe("Vanguard_Bar1Button1:Keybind");
+});
+
+it("H65-b-1 a Shift-drag off a locked bar button picks the action up without using it", () => {
+  const addon = loggedIn(ACTIONS_ENV + "IsShiftKeyDown = function() return true end");
+  const out = addon.eval(`local b = Vanguard_Bar1Button2
+    local acts = __wfgStub.secureActs(b, "LeftButton", true)
+    b:GetScript("OnDragStart")(b)
+    return { acts, __picked, ns.Settings("ActionBars").lockButtons }`);
+  expect(out, "the press that starts the drag runs nothing; the drag picks slot 2 up from the locked bar").toEqual([false, 2, true]);
 });

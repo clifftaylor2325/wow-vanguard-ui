@@ -92,10 +92,11 @@ function KV.TabById(id)
 end
 
 -- One of Vanguard's action buttons by its game command ("ACTIONBUTTON1"), or by the click override that
--- fires it ("CLICK Vanguard_Bar1Button1:LeftButton"), or nil.
+-- fires it ("CLICK Vanguard_Bar1Button1:LeftButton", or AB.KEY_BUTTON, the button Vanguard's own keys click), or nil.
 local function buttonFor(command)
   for _, b in ipairs(AB.buttons) do
-    if b:IsShown() and (b.binding == command or command == "CLICK " .. b:GetName() .. ":LeftButton") then return b end
+    local click = "CLICK " .. b:GetName() .. ":"
+    if b:IsShown() and (b.binding == command or command == click .. "LeftButton" or command == click .. AB.KEY_BUTTON) then return b end
   end
   return nil
 end

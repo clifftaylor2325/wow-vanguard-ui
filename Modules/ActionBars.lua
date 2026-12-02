@@ -741,7 +741,8 @@ local function wireAttributes(b, action, index)
   b:SetAttribute("checkmouseovercast", true)
 end
 
--- Scripts: click on either edge of the press, drag to move actions, the tooltip. The client flips a
+-- Scripts: click on either edge of the press (the wrap's snippet picks the edge: release for the mouse, the
+-- key-down setting for a key; see AB.FLYOUT_PRE), drag to move actions, the tooltip. The client flips a
 -- CheckButton's check on each click, so PostClick puts it back to the truth, as the game's own action
 -- buttons do (ActionButtonTemplate.xml PostClick -> UpdateState); SetChecked is safe in a fight.
 local function wireScripts(b)
@@ -994,6 +995,12 @@ local function inPetBattle()
   return AB.petBattleOpening == true or (C_PetBattles ~= nil and C_PetBattles.IsInBattle() == true)
 end
 
+-- The button a key's click names: the key's own (AB.KEY_BUTTON) once the button's click is wrapped, so its snippet
+-- tells the key from the mouse; LeftButton before that, or on a client that runs no snippets.
+local function keyButton(b)
+  return b.vgFlyoutWrapped and AB.KEY_BUTTON or "LeftButton"
+end
+
 -- Points every default action binding at the matching Vanguard button
 -- (only buttons the bar's layout shows: a button the layout hides gets no override, so its key goes back to the
 -- game's own command, which still casts that slot from the game's hidden bar). Override bindings are cleared and
@@ -1004,7 +1011,7 @@ function AB.ApplyBindings()
   ClearOverrideBindings(bindingOwner)
   for _, b in ipairs(inPetBattle() and {} or AB.buttons) do
     for _, key in ipairs(b:IsShown() and { GetBindingKey(b.binding) } or {}) do
-      SetOverrideBindingClick(bindingOwner, false, key, b:GetName(), "LeftButton")
+      SetOverrideBindingClick(bindingOwner, false, key, b:GetName(), keyButton(b))
     end
   end
   each(updateHotkey)
