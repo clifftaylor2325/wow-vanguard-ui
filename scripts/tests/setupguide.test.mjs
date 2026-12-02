@@ -499,3 +499,14 @@ it("H65-G1 a run that leaves a profile and comes back keeps that profile's copy 
   expect(addon.eval(copy), "the copy from before setup is not overwritten by the next change").toBe(true);
   expect(addon.eval("return VanguardDB.profiles['Default backup 2'] ~= nil"), "the next change backed up elsewhere").toBe(true);
 });
+
+it("H65-CR-1 a switch to a profile not used this session, then Done with nothing changed, offers no reload", () => {
+  const addon = loggedIn(CLICK_LUA + H65O_LIVE_OFF, { savedVariables: H65O_SAVED });
+  addon.eval("ns.Setup.Open()");
+  addon.eval('ns.PickProfile("Raid")');
+  addon.update(0.01);
+  nexts(addon, 8);
+  expect(allSet(addon)[0], "All set: nothing changed on Raid").toEqual(["All set. This run changed nothing: Done closes setup."]);
+  setupClick(addon, "next");
+  expect(addon.eval("return { Vanguard_Setup:IsShown(), Vanguard_Reload ~= nil and Vanguard_Reload:IsShown() }"), "setup closed, no reload offer").toEqual([false, false]);
+});

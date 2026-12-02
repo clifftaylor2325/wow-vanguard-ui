@@ -1290,6 +1290,14 @@ local function sayRestarted(old, backup)
   ns.Chat(ns.Format(L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."], values))
 end
 
+-- The run's snapshots (what Done and the Frames moved line compare against), taken again once a profile switch that
+-- restarted the run has finished: the listeners after setup's own and the switch itself (the modules it starts again)
+-- fill defaults into a profile not used this session, which is no change.
+local function snapshotAfterSwitch()
+  if not runOpen() or ns.ProfileName() ~= state.runProfile then return end
+  state.before, state.spots = settingsNow(), ns.ExportProfile("layout")
+end
+
 -- The profile in use changed under an open run (a spec change, /vg profile, the options window's picker): the run's
 -- snapshot, picks and backup belonged to the old profile, so Undo setup would write them into the new one. The run
 -- starts over on the profile now in use, which keeps what setup changed in the old one and its backup copy. A change
@@ -1301,6 +1309,7 @@ local function restartOnProfile()
   ns.SetupGuide.CancelUndo()
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
   state.before, state.runProfile, state.spots = settingsNow(), ns.ProfileName(), ns.ExportProfile("layout")
+  ns.Soon("setup snapshot after a switch", snapshotAfterSwitch)
   sayRestarted(old, backup)
   refresh()
 end
