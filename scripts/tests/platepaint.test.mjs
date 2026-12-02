@@ -342,7 +342,17 @@ it("the soft-target hook skips plates Vanguard leaves alone, and Retail's plates
   const retail = loggedIn(UNITS_ENV + PLATE_ENV, { client: RETAIL_CLIENT });
   retail.eval("__units.party1.cursorIcon = 'TEST-ONLY-BUBBLE' __units.softfriend = __units.party1");
   softUpdate(retail, "32, false, true, false");
-  expect([softIcon(retail, "nameplate2")[0], retail.eval("return __cursorArgs.n")], "Retail: the icon, with no gamepad preference").toEqual([true, 0]);
+  expect([softIcon(retail, "nameplate2")[0], retail.eval("return __cursorArgs.n")], "Retail 12.1.5: the icon, with no gamepad preference").toEqual([true, 0]);
+});
+
+// Retail 12.1.7's plates ask for the gamepad icon: SetUnitCursorTexture(icon, frame:GetUnit(), nil, nil, true) in
+// NamePlateDriverMixin:UpdateSoftTargetIconInternal (live Interface/AddOns/Blizzard_NamePlates/Blizzard_NamePlates.lua,
+// the fifth argument preferGamepadIcon, new in 12.1.7; 12.1.5's call passes only the texture and the unit).
+it("H65-p-2 on Retail 12.1.7 the soft-target icon asks for the gamepad icon, as the game's own plates do", () => {
+  const retail = loggedIn(UNITS_ENV + PLATE_ENV, { client: RETAIL_CLIENT + " __wfgWorld.build.interface = 120107" });
+  retail.eval("__units.party1.cursorIcon = 'TEST-ONLY-BUBBLE' __units.softfriend = __units.party1");
+  softUpdate(retail, "32, false, true, false");
+  expect([softIcon(retail, "nameplate2")[0], retail.eval("return { __cursorArgs.n, __cursorArgs[3] }")]).toEqual([true, [3, true]]);
 });
 
 it("H27-3-1: a plate's level keeps its difficulty colour through a look and text-size change", () => {
