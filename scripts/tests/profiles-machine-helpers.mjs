@@ -369,15 +369,19 @@ function setupLayout(addon) {
 // profile, which the restart left as it was (nothing changed it since), and the first profile keeps setup's change,
 // with its copy from before setup whole in its backup profile.
 function undoSetup(addon, ctx) {
-  const now = addon.eval("return ns.ProfileName()");
-  const restarted = now !== ctx.name, atRestart = profiles(addon)[now];
+  const now = addon.eval("return ns.ProfileName()"), atRestart = profiles(addon)[now];
   addon.eval("ns.SetupGuide.Undo()");
   expect(addon.eval("return Vanguard_Setup:IsShown()"), "setup ended").toBe(false);
-  if (!restarted) {
+  if (now === ctx.name) {
     expect(profiles(addon)[ctx.name], `Undo setup put ${ctx.name} back as it was before setup`).toBe(ctx.before);
-    return;
+  } else {
+    expectRestartUndone(profiles(addon), ctx, now, atRestart);
   }
-  const after = profiles(addon);
+}
+
+// After a restart on profile now (H65-o-2): Undo left now as the restart found it, and ctx's profile keeps setup's
+// change with its copy from before setup whole in its backup profile.
+function expectRestartUndone(after, ctx, now, atRestart) {
   expect(after[now], `Undo setup left ${now} as the restart found it`).toBe(atRestart);
   expect(after[ctx.name], `${ctx.name} keeps setup's change`).not.toBe(ctx.before);
   expect(after[`${ctx.name} backup`], `${ctx.name}'s copy from before setup is whole`).toBe(ctx.before);
