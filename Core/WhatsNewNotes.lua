@@ -10,6 +10,19 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.10", groups = {
+    { module = "Other", label = "New", items = {
+      { text = "Under the Standards layout the banners get a heraldic dress and a name plate, and the in-combat mark is a badge." },
+      { text = "The Feedback page keeps a bug log of caught errors and the bugs you note, across reloads.", page = "feedback", row = "Open the bug log" },
+    } },
+    { module = "ActionBars", label = "Bars and bags", items = {
+      { text = "A mouse click on a Vanguard bar acts when you let go, so dragging a button never uses it." },
+      { text = "The bag keeps its sections in a fight." },
+    } },
+    { module = "Other", label = "Everything else", items = {
+      { text = "Fixes for fights and raids, key setup, setup and profiles, the merchant, the auction house, quests, chat tabs and game windows." },
+    } },
+  } },
   { version = "0.9.9", groups = {
     { module = "Other", label = "Questions first", items = {
       { text = "Reset all positions, Reset theme, Delete and Copy here ask first; a double click does nothing." },
