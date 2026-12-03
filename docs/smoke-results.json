@@ -3911,5 +3911,236 @@
     "date": "2026-11-26",
     "result": "skip",
     "note": "Not run: Cliff shipped 0.9.9 without the in-game pass for the steps added since 0.9.8, 33.933 (the bank step held as a release blocker) included. His answer, 2026-11-26, to \"Check the bank step 33.933 in game before 0.9.9 ships?\": \"Ship now, skip it too\"."
+  },
+  {
+    "step": "33.967",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.985",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.986",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.987",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.988",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.989",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.990",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.991",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.992",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.993",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.994",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.995",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.996",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.997",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.998",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.999",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1000",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1001",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1002",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1003",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1004",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1005",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1006",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1007",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1008",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1009",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1010",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1011",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1012",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1013",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1014",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1015",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1016",
+    "build": "0.9.10",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
   }
 ]
