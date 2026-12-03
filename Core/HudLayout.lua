@@ -1,7 +1,8 @@
 -- The HUD layouts (setup's layout step; General → HUD layout): where the frames around your character stand.
 -- "Centered" is every module's own default spot. "The keep" (fort) is one wall at the foot of the screen: your frame
 -- at the left end over the focus and pet, the bars in the middle under a gatehouse holding your cast bar, your
--- target's frame at the right end over its cast bar and target of target, the chat above the left end; the wall, its
+-- target's frame at the right end over its cast bar and target of target, the chat in its own bottom-left spot (above
+-- the left end only on a canvas where it would run into the wall, ns.KeepChat); the wall, its
 -- brass parapet and the gatehouse are drawn by Modules/UnitFrameLayouts.lua. "Standards" plants your frame and your
 -- target's as tall banners either side of your character, health rising from the foot to a pointed hem, the focus
 -- (its target beside it) and pet beside yours, the target of target beside its, the target's cast bar to the right.
@@ -31,8 +32,12 @@ end
 -- The keep's measures, in units: how far the wall reaches past the frames it holds (pad), the brass parapet's token,
 -- half the bar stack's width the spots were drawn round (bars: 12 buttons of 38, 2 apart), how far the wall's ends
 -- reach from the centre at that width (reach: the target's cast bar's right end, 488, and the pad), the least canvas
--- the keep holds on whatever the corners hold, and the mover in the bottom right corner the wall's end must clear.
-ns.KEEP = { pad = 12, parapet = "accentDim", bars = 239, reach = 500, least = 1100, corner = "menustrip" }
+-- the keep holds on whatever the corners hold, the mover in the bottom right corner the wall's end must clear, and
+-- the chat's spot over the wall's left end where its own would run into the wall.
+ns.KEEP = {
+  pad = 12, parapet = "accentDim", bars = 239, reach = 500, least = 1100, corner = "menustrip",
+  chat = { "BOTTOM", "BOTTOM", -392, 150 },
+}
 
 -- How far the keep's frames stand out past their drawn spots, on each side: by however much the bar stack's widest
 -- bar in its own spot is wider than the bars the spots were drawn round (0 while it is narrower, every bar is off or
@@ -50,6 +55,18 @@ local function outward(x)
   return function() return x + side * ns.KeepSpread() end
 end
 
+-- The chat's spot in the keep: nil (its own bottom-left spot) while its panel there ends a clearance short of the
+-- wall's left end (ns.KEEP.reach out from the centre, with the spread), else over that end (ns.KEEP.chat); over it
+-- too while the chat module is off or the canvas's width is hidden.
+---@return table|nil
+function ns.KeepChat()
+  local CH = ns.GetModule("Chat")
+  local width = ns.PlainNumber(UIParent:GetWidth())
+  local wallLeft = width and width / 2 - ns.KEEP.reach - ns.KeepSpread()
+  if CH and wallLeft and CH.ClearsLeftOf(wallLeft) then return nil end
+  return ns.KEEP.chat
+end
+
 ns.LayoutSpots("fort", {
   uf_player = { "BOTTOM", "BOTTOM", outward(-378), 86, underFrames = true },
   uf_target = { "BOTTOM", "BOTTOM", outward(378), 86, underFrames = true },
@@ -57,7 +74,7 @@ ns.LayoutSpots("fort", {
   uf_pet = { "BOTTOM", "BOTTOM", outward(-326), 52, underFrames = true },
   uf_targettarget = { "BOTTOM", "BOTTOM", outward(326), 12, underFrames = true },
   cast_target = { "BOTTOM", "BOTTOM", outward(368), 37, underFrames = true },
-  chat = { "BOTTOM", "BOTTOM", -392, 150 },
+  chat = ns.KeepChat,
 })
 
 ns.LayoutSpots("standards", {

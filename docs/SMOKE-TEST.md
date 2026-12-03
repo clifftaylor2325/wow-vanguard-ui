@@ -8125,6 +8125,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under Standards a round badge appears beside the inner end of your name plate (the end toward your character) the moment the fight starts and goes when it ends: white crossed swords on a dark disc inside a vermilion ring, clearly larger than the old swords; your banner's edge turns vermilion as before. On Centered the same badge, a little smaller, sits on your frame's top-right corner, and your health text does not move when it shows. With the switch off, no badge and no vermilion edge. [Needs in-game check: the badge's ring reads as a ring at your UI scale; nothing your class adds over your frame (combo points, totems) lies on the badge.]
 - If it fails, paste: a screenshot of your frame in a fight under each layout, and `/vg errors`
 
+### 33.1017 The chat keeps its corner under The keep (WoW Forever and Retail)
+
+- Do: with Vanguard's chat placement on and the chat never dragged, `/vg` → General → HUD layout → Where the frames stand: The keep; then Chat → Chat window size: Larger and back to Default; then switch to Centered. [Client: Forever and Retail.]
+- Expect: on a wide screen (2560 x 1440 at the setup's pixel-true scale) the chat stays in the bottom-left corner when The keep comes in, clear of the wall's left end; at Larger, if it would reach the wall, it moves up over the wall's left end, and at Default it goes back to the corner. On a 1920-wide UI it stands over the wall's left end as before. Centered leaves it in the corner. [Needs in-game check: the chat's side buttons and typing box clear the wall at your UI scale.]
+- If it fails, paste: a screenshot with the chat and the wall, your resolution and UI scale, and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

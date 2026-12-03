@@ -68,6 +68,27 @@ it("HUD layouts: a layout's spots win over the modules' defaults, a saved spot o
   expect([addon.eval("return ns.LayoutHolds()"), addon.eval("return { ns.MoverPoint('uf_focus') }")], "1180 wide holds it").toEqual([true, ["BOTTOM", "BOTTOM", -208, 196]]);
 });
 
+it("the keep leaves the chat in its own bottom-left spot where it clears the wall's left end, and lifts it over that end only where it would run into the wall; Centered gives the spot back", () => {
+  const addon = loggedIn("__wfgStub.setScreen(2560, 1440)" + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV, onLayout("centered"));
+  // Where the chat's mover puts it now.
+  const chat = () => addon.eval("return { ns.MoverPoint('chat') }");
+  const own = chat();
+  addon.eval("ns.SetHudLayout('fort')");
+  expect([own, addon.eval("return ns.LayoutHolds()"), chat()], "2560 wide: the 524-wide chat's panel ends 600 in, short of the wall's left end 780 in, so it stays put").toEqual([["BOTTOMLEFT", "BOTTOMLEFT", 40, 32], true, own]);
+  addon.eval("ns.GetModule('Chat').settings.windowScale = 1.5 ns.GetModule('Chat').ApplySize()");
+  expect(chat().slice(0, 3), "the Larger window (786 wide) would reach the wall: placed again over its left end (risen with the block on the tall canvas)").toEqual(["BOTTOM", "BOTTOM", -392]);
+  addon.eval("ns.GetModule('Chat').settings.windowScale = 1 ns.GetModule('Chat').ApplySize()");
+  canvas(addon, 1920, 1080);
+  expect(chat(), "1920 wide: the wall's left end is 460 in, so the chat stands over it").toEqual(["BOTTOM", "BOTTOM", -392, 150 + RISE.frames]);
+  addon.eval("ns.SetHudLayout('centered')");
+  expect(chat(), "back to Centered: its own spot").toEqual(own);
+  addon.eval("ns.SetHudLayout('fort')");
+  // The keep's chat spot's x ("own" for its own spot) with `stub` hiding a width for one read.
+  const hidden = (stub) => addon.eval(`${stub} local spot = ns.KeepChat() ChatFrame1.GetWidth = nil UIParent.GetWidth = nil return spot and spot[3] or "own"`);
+  canvas(addon, 2560, 1440);
+  expect([hidden("ChatFrame1.GetWidth = function() return __wfgWorld.secret(900) end"), hidden("UIParent.GetWidth = function() return __wfgWorld.secret(2560) end")], "a chat width the client hides counts as its first-time width (it clears); a hidden canvas width lifts it").toEqual(["own", -392]);
+});
+
 it("HUD layouts: picking one forgets where a placed frame stood and what it was anchored to, and keeps its scale, opacity and matched size", () => {
   const addon = loggedIn(WIDE + UNITS_ENV);
   const set = addon.eval(`ns.SetMoverScale("cast_target", 1.2) ns.SetMoverAlpha("cast_target", 0.6)

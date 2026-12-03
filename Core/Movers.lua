@@ -135,7 +135,8 @@ end
 -- layout's spot wins over a module's default (ns.SetMoverDefault too); a saved position wins over both.
 local layoutSpots = {}
 
--- Registers a HUD layout's default spots ({ moverKey = { point, relPoint, x, y, ... } }).
+-- Registers a HUD layout's default spots ({ moverKey = { point, relPoint, x, y, ... } }, or a function giving such a
+-- spot or nil each time it is asked).
 ---@param layout string
 ---@param spots table
 function ns.LayoutSpots(layout, spots)
@@ -161,10 +162,11 @@ local function spotNow(spot)
 end
 
 -- A mover's default spot now: the HUD layout's for it while the layout holds on this canvas (ns.LayoutHolds), else
--- its module's.
+-- its module's. A layout spot that is a function is asked each time: nil from it keeps the module's (the keep's chat).
 local function spotFor(m)
   local spots = layoutSpots[ns.HudLayout()]
   local spot = spots and spots[m.key]
+  if type(spot) == "function" then spot = spot() end
   if not spot or not ns.LayoutHolds() then return m.default end
   return spotNow(spot)
 end
