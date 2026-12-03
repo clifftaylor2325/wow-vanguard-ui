@@ -422,6 +422,15 @@ local function tabbed(f)
   return f.tab ~= nil and T.HudTab() and not decked(f) and not UF.Standing(f) and not UF.Layouts.Stacked(f) and not underClassic(f)
 end
 
+-- Whether a frame lying across wears the heraldic dress (Modules/UnitFrameBanners.lua): your frame or your target's
+-- under Centered or the keep, out of the Versus deck, wearing no name tab (the Tabs look holds the name itself) and
+-- not drawn bare (the Hairline look reads the name over its lines).
+---@param f table a unit frame
+---@return boolean
+function UF.Plated(f)
+  return UF.COMBAT.keys[f.key] == true and not UF.Standing(f) and not decked(f) and not tabbed(f) and not T.BareOf(f)
+end
+
 -- How far the bars sit inside a frame's edge: a screen pixel (not one UI unit, which shows a sliver of panel when
 -- the UI scale isn't pixel-perfect), or two on a frame with a hairline (drawn a pixel inside the border).
 local function barInset(f)
@@ -826,6 +835,7 @@ local function healthTextRoom(f)
   f.vgTextRoom = f.tag and math.max(room, UF.TAG_ROOM) or room
   return f.vgTextRoom
 end
+UF.HealthTextRoom = healthTextRoom
 
 -- The health text at the other end from the name, short of the marks on a frame that has them and, on the target,
 -- short of the tag mark in every look; on the bar's top line while the power text takes the bottom one.
@@ -1040,10 +1050,10 @@ end
 
 -- Hides the level of a frame too narrow to hold it beside the number (the name would be squeezed to nothing and the
 -- number run over the level; a name tab has its own room, so it keeps it, and a level hidden before the frame took
--- its tab shows again), and shows it again once there is room. Never on a standing banner: its plate holds the level
--- whatever the banner's width, and laying the name across would take the plate with it.
+-- its tab shows again), and shows it again once there is room. Never on a standing banner or a dressed frame: its
+-- plate holds the level whatever the frame's width, and laying the name across would take the plate with it.
 function UF.FitLevel(f)
-  if not f.level or UF.Standing(f) then return end
+  if not f.level or UF.Standing(f) or UF.Banner.Band(f) then return end
   local fits = tabbed(f) and true or levelFits(f)
   if fits == nil or fits == not f.vgLevelOff then return end
   f.vgLevelOff = not fits or nil
@@ -1069,7 +1079,8 @@ end
 
 -- Lays a frame's parts out across it (Centered and the keep): the bars (under the name row on a bare frame), the
 -- texts, the name reading from the side its shield points from or its tab sits over (the left otherwise), the health
--- text and marks at the other end, the raid icon, the bars filling toward your character, and the parts riding them.
+-- text and marks at the other end, the raid icon, the bars filling toward your character, and the parts riding them;
+-- a dressed frame then takes its label and marks onto its dress (UF.Banner.Lay).
 local function placeAcross(f)
   layoutBars(f, powerHeightOf(f, f.vgHeight))
   showTexts(f)
@@ -1079,14 +1090,15 @@ local function placeAcross(f)
   placeRaidIcon(f, side)
   f.health:SetReverseFill(fillsFromRight(f)) f.power:SetReverseFill(fillsFromRight(f))
   placeExtras(f)
+  if UF.Banner.Band(f) then UF.Banner.Lay(f) end
 end
 
 -- The marks' placing and the riding parts' (the heal and shield bars, the status row, the portrait), for the layouts'
 -- banners (Modules/UnitFrameLayouts.lua).
 UF.PlaceMarks, UF.PlaceExtras = placeMarks, placeExtras
 
--- Lays a frame's parts out for the HUD look and layout: the hairline (the bars step in past it), a banner's dress (on
--- while the frame stands, Modules/UnitFrameBanners.lua), the texts' roles, the tab (sized to the name in its role),
+-- Lays a frame's parts out for the HUD look and layout: the hairline (the bars step in past it), the dress (on while
+-- the frame stands or is dressed lying across, Modules/UnitFrameBanners.lua), the texts' roles, the tab (sized to the name in its role),
 -- then the parts on end while the frame stands as a banner
 -- (UF.Layouts.PlaceStandard), else across the frame.
 function UF.PlaceParts(f)
@@ -1226,6 +1238,7 @@ local function paintHealthText(f, down)
   if T.ColorToken(f.healthText) ~= token then T.Color(f.healthText, token) end
   UF.FitLevel(f)
   UF.FitNameEnd(f)
+  UF.Banner.FitChief(f)
 end
 
 -- Health bar value, color and text. Raw values go straight to the bar; the

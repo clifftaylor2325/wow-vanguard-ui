@@ -8131,6 +8131,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: on a wide screen (2560 x 1440 at the setup's pixel-true scale) the chat stays in the bottom-left corner when The keep comes in, clear of the wall's left end; at Larger, if it would reach the wall, it moves up over the wall's left end, and at Default it goes back to the corner. On a 1920-wide UI it stands over the wall's left end as before. Centered leaves it in the corner. [Needs in-game check: the chat's side buttons and typing box clear the wall at your UI scale.]
 - If it fails, paste: a screenshot with the chat and the wall, your resolution and UI scale, and `/vg errors`
 
+### 33.1018 The heraldic dress on your frame and your target's (WoW Forever and Retail)
+
+- Do: under Centered with the Shield look, target a mob with a long name (Hatecrest Myrmidon), then an elite with a raid target icon on it; attack it; then switch the HUD look to Plain, Hairline and Tabs and back to Shield, and turn the Versus deck on and off. [Client: Forever and Retail.]
+- Expect: over your frame and your target's the level and name read as one centred line on a dark plate pointed at both ends; a brass bar with a diamond at each end runs along each frame's top, a short cord and small diamond hanging from each; the inner end of each frame (toward your character) is a darker band holding the health percent, a thin brass line at its edge; a brass line runs over the power bar and a small diamond sits in the shield's point. The long name is cut short of the frame's ends. The elite's diamond sits on the crossbar's inner diamond, the raid target icon beside the plate's outer end, your in-combat badge beside your plate toward your character. Your totem or combo-point row and the target's buffs stand above the plate. Under Plain the dress stays on the square frames; under Hairline and Tabs it goes and the name returns to its old place; the Versus deck takes it off and gives it back. [Needs in-game check: the plate does not touch your target's cast bar above it; the band widens with Health as Both.]
+- If it fails, paste: a screenshot of both frames in each look, and `/vg errors`
+
+### 33.1019 The keep's wall trim (WoW Forever and Retail)
+
+- Do: `/vg` → General → HUD layout → Where the frames stand: The keep. Then `/vg unlock`, drag your cast bar away and back with Reset. [Client: Forever and Retail.]
+- Expect: the wall carries square merlons along its parapet on both sides of the gatehouse (none on it), a slightly lighter tower at each end rising a little over the parapet with a brass cap and a diamond on top, and four small brass studs along its foot. With the cast bar dragged away the gatehouse goes and merlons run along that stretch too; reset, they step aside for the gatehouse again. Your frame and your target's wear the heraldic dress (33.1018) on the wall. [Needs in-game check: the merlons and studs on whole pixels at your UI scale; nothing of the trim covers the chat when it stands over the wall's left end.]
+- If it fails, paste: a screenshot of the whole wall, your resolution and UI scale, and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

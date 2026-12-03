@@ -668,8 +668,9 @@ it("Centered layout: compact raid grid, one-time migrations, a strip with nothin
 });
 it("default sizes for a 1080p screen: 240 x 36 unit frames with 12 px names, 38 px buttons; a saved profile keeps its sizes", () => {
   const addon = loggedIn(ACTIONS_ENV + UNITS_ENV);
-  // The player frame's size and name size, bar 1's button size, the XP bar's width and the 1080p preset's buttons.
-  const sizes = (a) => a.eval(`return { Vanguard_player:GetWidth(), Vanguard_player:GetHeight(), select(2, Vanguard_player.name:GetFont()),
+  // The player frame's size, the focus's name size (yours sits on its plate, larger), bar 1's button size, the XP bar's
+  // width and the 1080p preset's buttons.
+  const sizes = (a) => a.eval(`return { Vanguard_player:GetWidth(), Vanguard_player:GetHeight(), select(2, Vanguard_focus.name:GetFont()),
     Vanguard_Bar1Button1:GetWidth(), ns.Settings("DataBars").width, ns.Setup.ScreenPreset("1080").button }`);
   expect(sizes(addon), "a new profile: the plan's 1080p sizes (frames in whole screen pixels), and the 1080p preset agrees").toEqual([px(addon, 240), px(addon, 36), 12, px(addon, 38), 478, 38]);
   const old = loggedIn(ACTIONS_ENV + UNITS_ENV, { savedVariables: 'VanguardDB = { profiles = { Default = { ActionBars = { size = 36, layout = 2 }, DataBars = { width = 454, layout = 2 }, positions = { uf_player = { point = "BOTTOM", relPoint = "BOTTOM", x = -250, y = 180 } } } } }' });
