@@ -10,6 +10,12 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.11", groups = {
+    { module = "UnitFrames", label = "Frames and HUD", items = {
+      { text = "Under Centered and The keep your frame and your target's wear a heraldic dress, with the name on a centred plate." },
+      { text = "The keep's wall gets merlons, towers and studs, and the chat stays in its corner when it clears the wall." },
+    } },
+  } },
   { version = "0.9.10", groups = {
     { module = "Other", label = "New", items = {
       { text = "Under the Standards layout the banners get a heraldic dress and a name plate, and the in-combat mark is a badge." },

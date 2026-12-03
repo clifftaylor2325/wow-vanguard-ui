@@ -4142,5 +4142,26 @@
     "date": "2026-12-03",
     "result": "skip",
     "note": "Not run: Cliff shipped 0.9.10 without the in-game pass for the steps added since 0.9.9, 33.1007 (the action bar click-on-release change) and the Standards steps included. His answer, 2026-12-03, after \"Check the bar click step 33.1007 in game before 0.9.10 ships?\": \"when the standards are done, can you merge and cut the branch, ship it now\"."
+  },
+  {
+    "step": "33.1017",
+    "build": "0.9.11",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.11 without the in-game pass for the steps added since 0.9.10. His words, 2026-12-03: \"once those fixes are in,let's cut another release\", passed on with \"ship without waiting on in-game smoke steps\" as for 0.9.10."
+  },
+  {
+    "step": "33.1018",
+    "build": "0.9.11",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.11 without the in-game pass for the steps added since 0.9.10. His words, 2026-12-03: \"once those fixes are in,let's cut another release\", passed on with \"ship without waiting on in-game smoke steps\" as for 0.9.10."
+  },
+  {
+    "step": "33.1019",
+    "build": "0.9.11",
+    "date": "2026-12-03",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.11 without the in-game pass for the steps added since 0.9.10. His words, 2026-12-03: \"once those fixes are in,let's cut another release\", passed on with \"ship without waiting on in-game smoke steps\" as for 0.9.10."
   }
 ]

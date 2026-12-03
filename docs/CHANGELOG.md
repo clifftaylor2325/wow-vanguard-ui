@@ -4,6 +4,18 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.11
+
+<!-- SMOKE steps 33.1017 to 33.1019 -->
+
+Heraldic dress for your frame and your target's under Centered and The keep, a trimmed wall for The keep, and the chat back in its corner.
+
+### Frames and HUD (0.9.11)
+
+- Under the Centered and The keep layouts, your frame and your target's wear a heraldic dress (not under the Tabs or Hairline look, or while the Versus deck holds them): the level and name on one centred plate, a brass crossbar with a finial and a tassel at each end, a shaded inner band round the health percent, and a diamond capping the shield's point. A long name is cut short of the frame's ends, and the target's cast bar sits a little higher to clear the plate.
+- The keep's wall gets merlons along its parapet, a tower with a brass cap at each end and brass studs along its foot. With the cast bar moved away, the merlons run where the gatehouse stood.
+- Under The keep the chat stays in its bottom-left corner when it clears the wall, and moves up over the wall's left end only when it would reach it.
+
 ## 0.9.10
 
 <!-- SMOKE steps 33.967, steps 33.985 to 33.1016 -->
