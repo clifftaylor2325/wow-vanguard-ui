@@ -3427,6 +3427,8 @@ T.ROLES = {
   world = { size = 11, bold = true, outline = "OUTLINE" },
   -- The unit frames' name and number under a HUD look that draws them on the world or on a fill (Core/HudLook.lua).
   hudName = { size = 12, bold = true, outline = "OUTLINE" }, hudNumber = { size = 12, outline = "OUTLINE" },
+  -- The level and name on a banner's plate under the Standards HUD layout (Modules/UnitFrameBanners.lua).
+  bannerName = { size = 14, bold = true, outline = "OUTLINE" },
   barName = { size = 11, bold = true, outline = "OUTLINE" }, barSmall = { size = 10, bold = false, outline = "OUTLINE" },
   -- Aura icons: stack counts (smaller on the smallest icons, so "99" stays inside one and off its type badge), and the
   -- timer on larger and smaller icons.

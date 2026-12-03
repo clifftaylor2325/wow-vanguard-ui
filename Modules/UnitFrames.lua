@@ -543,18 +543,41 @@ end
 
 -- In-combat mark ------------------------------------------------------------------------------
 
--- The frames that show whether their unit is fighting: yours gets crossed swords on its top-right corner (where
--- the target has its diamond) and a vermilion edge, your target's the edge alone. Off with the combatMark switch.
-UF.COMBAT = { keys = { player = true, target = true }, icon = 14, color = "bad" }
+-- The frames that show whether their unit is fighting: yours gets a badge with crossed swords on its inner top
+-- corner (where the target has its diamond) and a vermilion edge, your target's the edge alone. Off with the
+-- combatMark switch. The badge, in units: its width, its centre's inset from that corner, the ring's width inside its
+-- edge, where the face starts, and how much of the badge the swords fill.
+UF.COMBAT = { keys = { player = true, target = true }, icon = 18, inset = 1, color = "bad", ring = 1, face = 2.5, swords = 0.62 }
 
--- The crossed swords over the player frame's inner top corner (hidden until a fight). The health text ends short of
--- them, fight or not, so it never jumps (UF.PlaceParts places both).
+-- One disc of the in-combat badge, `inset` units inside it, in a token's colour, on a sublevel.
+local function badgeDisc(badge, sublevel, token, inset)
+  local t = T.Tint(badge:CreateTexture(nil, "ARTWORK", nil, sublevel), token)
+  t:SetTexture(T.Texture("RoundDisc"))
+  t:SetPoint("TOPLEFT", inset, -inset)
+  t:SetPoint("BOTTOMRIGHT", -inset, inset)
+end
+
+-- Sizes a frame's in-combat badge `size` units across, the swords UF.COMBAT.swords of it.
+---@param f table a unit frame with the badge
+---@param size number
+function UF.SizeCombat(f, size)
+  local swords = size * UF.COMBAT.swords
+  T.PixelSize(f.combat, size, size)
+  f.combat.swords:SetSize(swords, swords)
+end
+
+-- The in-combat badge over the player frame's inner top corner (hidden until a fight): white crossed swords on a
+-- dark disc inside a vermilion ring, so they read on any ground. The health text ends short of it, fight or not, so
+-- it never jumps (UF.PlaceParts places both).
 local function addCombatMark(f)
-  f.combat = T.Snap(f.layer:CreateTexture(nil, "OVERLAY"), "icon")
-  f.combat:SetTexture(T.Icon("Combat"))
-  f.combat:SetSize(UF.COMBAT.icon, UF.COMBAT.icon)
-  T.Tint(f.combat, UF.COMBAT.color)
-  f.combat:Hide()
+  local badge, look = CreateFrame("Frame", nil, f.layer), UF.COMBAT
+  for i, disc in ipairs({ { "edge", 0 }, { look.color, look.ring }, { "void", look.face } }) do badgeDisc(badge, i, disc[1], disc[2]) end
+  badge.swords = T.Tint(T.Snap(badge:CreateTexture(nil, "OVERLAY"), "icon"), "white")
+  badge.swords:SetTexture(T.Icon("Combat"))
+  badge.swords:SetPoint("CENTER")
+  badge:Hide()
+  f.combat = badge
+  UF.SizeCombat(f, look.icon)
 end
 
 -- The raid target icon's size: the raid tiles' 12 grown to the unit frames' scale.
@@ -830,12 +853,21 @@ local function placePowerText(f, side)
   UF.PaintPowerText(f)
 end
 
--- The marks (the classification diamond, the tag mark, the swords) over the frame's top corner at the health text's end.
+-- The in-combat badge over a frame's `point` corner, at its own size (a banner's plate holds a larger one).
+local function placeCombat(f, point, far)
+  local inset = UF.COMBAT.inset
+  UF.SizeCombat(f, UF.COMBAT.icon)
+  f.combat:ClearAllPoints()
+  f.combat:SetPoint("CENTER", f, point, inward(far, inset), -inset)
+end
+
+-- The marks (the classification diamond, the tag mark, the in-combat badge) over the frame's top corner at the health
+-- text's end.
 local function placeMarks(f, side)
   local far = INNER[side]
   local point = "TOP" .. far
   if f.class then f.class:ClearAllPoints() f.class:SetPoint("CENTER", f, point, inward(far, 2), -2) end
-  if f.combat then f.combat:ClearAllPoints() f.combat:SetPoint("CENTER", f, point, inward(far, 2), -2) end
+  if f.combat then placeCombat(f, point, far) end
   if f.tag then f.tag:ClearAllPoints() f.tag:SetPoint("CENTER", f, point, inward(far, 18), -2) end
 end
 
@@ -848,11 +880,12 @@ local function hairToken(f)
   return "accentDim"
 end
 
--- The roles a frame's name (and level) and health text take: the deck's while it holds the frame, the outlined HUD
--- roles under a look that draws them on the world or a fill, or on a banner (its name stands over the world, its
--- number on the fill), else their own.
+-- The roles a frame's name (and level) and health text take: the deck's while it holds the frame, a big banner's
+-- larger name on its plate, the outlined HUD roles under a look that draws them on the world or a fill, or on a banner
+-- (its number on the fill), else their own.
 local function textRoles(f)
   if decked(f) then return UF.DECK.text, UF.DECK.text end
+  if UF.Banner.Band(f) then return "bannerName", "hudNumber" end
   if T.HudOutlined() or UF.Standing(f) then return "hudName", "hudNumber" end
   return "name", "number"
 end
@@ -866,20 +899,19 @@ function UF.TextRoles(f)
   T.Text(f.powerText, T.HudOutlined() and "barSmall" or "small", "text2")
 end
 
--- The frame a crown's top follows: the tab while the frame wears one, the name line over a big banner (Standards),
--- else the frame itself.
+-- The frame a crown's top follows: the tab while the frame wears one, the plate's band over a big banner (Standards,
+-- Modules/UnitFrameBanners.lua), else the frame itself.
 local function crownTop(f)
   if tabbed(f) then return f.tab end
-  if UF.Standing(f) and UF.Layouts.Big(f) then return f.name end
-  return f
+  return UF.Banner.Band(f) or f
 end
 
--- How far a frame's crown reaches over its own top (units): measured while its parts are plain, else a tab's height
--- while it wears one, else nothing.
+-- How far a frame's crown reaches over its own top (units): measured while its parts are plain, else a big banner's
+-- plate band's known rise, else a tab's height while it wears one, else nothing.
 local function crownRise(f)
   local top, own = ns.PlainNumber(crownTop(f):GetTop()), ns.PlainNumber(f:GetTop())
   if top and own then return top - own end
-  return tabbed(f) and UF.TAB.height or 0
+  return UF.Banner.Rise(f) or (tabbed(f) and UF.TAB.height or 0)
 end
 
 -- Pins a frame's riders (UF.Ride) over its crown's top, on the frame itself, now or when the fight ends.
@@ -894,8 +926,8 @@ local function pinRiders(f)
   end, "crown riders " .. f.key)
 end
 
--- Spans a frame's crown from its bottom corners up to its tab's or name line's top while it wears one, else to its own
--- top; its riders follow.
+-- Spans a frame's crown from its bottom corners up to its tab's top or a big banner's plate band's while it has one,
+-- else to its own top; its riders follow.
 local function placeCrown(f)
   pinRiders(f)
   local crown = f.crown
@@ -914,8 +946,8 @@ function UF.StatusHome(f)
 end
 
 -- Stands a region y units over a frame's crown, its left edge on the frame's, anchored to the frame itself rather
--- than to the crown: the crown hangs from the tab or the name line, which change size in a fight (UF.FitTab), and a
--- protected row (the totems' secure cells) must not depend on a region moved in combat. Pinned out of combat, again
+-- than to the crown: the crown hangs from the tab, which changes size in a fight (UF.FitTab), or a banner's plate
+-- band, and a protected row (the totems' secure cells) must not depend on a region moved in combat. Pinned out of combat, again
 -- whenever the crown is placed (a look, layout or size change).
 ---@param f table a unit frame
 ---@param region table the row to stand over it
@@ -1008,9 +1040,10 @@ end
 
 -- Hides the level of a frame too narrow to hold it beside the number (the name would be squeezed to nothing and the
 -- number run over the level; a name tab has its own room, so it keeps it, and a level hidden before the frame took
--- its tab shows again), and shows it again once there is room.
+-- its tab shows again), and shows it again once there is room. Never on a standing banner: its plate holds the level
+-- whatever the banner's width, and laying the name across would take the plate with it.
 function UF.FitLevel(f)
-  if not f.level then return end
+  if not f.level or UF.Standing(f) then return end
   local fits = tabbed(f) and true or levelFits(f)
   if fits == nil or fits == not f.vgLevelOff then return end
   f.vgLevelOff = not fits or nil
@@ -1026,9 +1059,11 @@ local function placeExtras(f)
   if f.portrait then UF.Portrait.Place(f) end
 end
 
--- Shows a frame's texts (a small banner hid its name and number).
+-- Shows a frame's texts (a small banner hid its name and number), the name at its anchors' width again (a big
+-- banner's plate cut a long one).
 local function showTexts(f)
   f.name:Show() f.healthText:Show()
+  f.name:SetWidth(0)
   if f.level then f.level:SetShown(not f.vgLevelOff) end
 end
 
@@ -1050,11 +1085,13 @@ end
 -- banners (Modules/UnitFrameLayouts.lua).
 UF.PlaceMarks, UF.PlaceExtras = placeMarks, placeExtras
 
--- Lays a frame's parts out for the HUD look and layout: the hairline (the bars step in past it), the texts' roles,
--- the tab (sized to the name in its role), then the parts on end while the frame stands as a banner
+-- Lays a frame's parts out for the HUD look and layout: the hairline (the bars step in past it), a banner's dress (on
+-- while the frame stands, Modules/UnitFrameBanners.lua), the texts' roles, the tab (sized to the name in its role),
+-- then the parts on end while the frame stands as a banner
 -- (UF.Layouts.PlaceStandard), else across the frame.
 function UF.PlaceParts(f)
   T.SetHairline(f, hairToken(f))
+  UF.Banner.Apply(f)
   UF.TextRoles(f)
   placeTab(f)
   if UF.Standing(f) then return UF.Layouts.PlaceStandard(f) end
@@ -1283,6 +1320,7 @@ function UF.UpdateName(f)
   if f.level then updateLevel(f) end
   if f.class then updateClass(f) end
   UF.FitTab(f)
+  UF.Banner.FitLabel(f)
 end
 
 -- The target frame's tag mark: a green check while the target looks tagged by you, a grey X while

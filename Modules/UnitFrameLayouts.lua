@@ -3,8 +3,9 @@
 -- target's frame, on the background strata) with a brass parapet along its top and a gatehouse rising from the
 -- middle around your cast bar, the crest on its peak (not under the swing timer). Standards: your frame and your
 -- target's stood on end as banners, health rising from the foot to a pointed hem, power a line down the outer side,
--- the name (and level) on a line over the banner, the health percent at the top inside; the focus, pet and target of
--- target as small banners with their bars alone.
+-- the level and name on a plate over the banner, the health percent in the header band at the top inside; the focus,
+-- pet and target of target as small banners with their bars alone. Modules/UnitFrameBanners.lua dresses them (the
+-- plate, the crossbar and its finials, the tassels and the cloth's bands).
 
 local ADDON, ns = ...
 local T = ns.Theme
@@ -136,11 +137,12 @@ end
 
 -- Standards ------------------------------------------------------------------------------------
 
--- A banner's measures, in units: the power line's width down the outer side, how far the name line's foot sits over
--- the banner's top, the health number's inset from the top (under the marks' row), and the raid target icon's room.
-LY.STANDARD = { power = 4, labelLift = 2, numberInset = 14 }
+-- A banner's measures, in units: the power line's width down the outer side, how far a small banner's (hidden) name
+-- sits over its top, the health number's inset from the top (centred in the header band, UF.Banner.CLOTH.chief), and
+-- how far a small banner's raid target icon stands over its crossbar.
+LY.STANDARD = { power = 4, labelLift = 2, numberInset = 4, iconLift = 4 }
 
--- Whether a frame is one of the big banners (yours and your target's), which carry a name line and a health number;
+-- Whether a frame is one of the big banners (yours and your target's), which carry a name plate and a health number;
 -- the small ones (focus, pet, target of target) carry only their bars.
 ---@param f table a unit frame
 ---@return boolean
@@ -157,12 +159,19 @@ local function inward(side, x)
   return x
 end
 
--- A banner's hem: both bottom corners cut half the frame's width deep in whole pixels (the point art), meeting at a
--- point under the middle; the top corners square; both bars' masks on the bottom corners. Nil (square) while the
--- frame has no width. From the width the frame was given: a fight may hide the one it reports.
-local function hemGeometry(frame)
+-- How deep a banner's hem is cut (units): half the frame's width in whole pixels. From the width the frame was given:
+-- a fight may hide the one it reports.
+---@param frame table a unit frame
+---@return number
+function LY.HemDepth(frame)
   local px = T.Pixel(frame)
-  local depth = math.floor(frame.vgWidth / px / 2) * px
+  return math.floor(frame.vgWidth / px / 2) * px
+end
+
+-- A banner's hem: both bottom corners cut LY.HemDepth deep (the point art), meeting at a point under the middle; the
+-- top corners square; both bars' masks on the bottom corners. Nil (square) while the frame has no width.
+local function hemGeometry(frame)
+  local depth = LY.HemDepth(frame)
   if depth <= 0 then return nil end
   local hem = { "BOTTOMLEFT", "BOTTOMRIGHT" }
   local r = { TOPLEFT = 0, TOPRIGHT = 0, BOTTOMLEFT = depth, BOTTOMRIGHT = depth }
@@ -170,10 +179,11 @@ local function hemGeometry(frame)
 end
 
 -- The corner geometry the HUD layout gives a painted frame (Core/HudLook.lua T.HudCorners asks first): a banner's hem
--- for one of the five frames while they stand, nil otherwise (the look's own corners).
+-- for one of the frames while they stand, a banner's name plate its two points (UF.Banner.Shape), nil otherwise (the
+-- look's own corners).
 local function layoutShape(frame)
   if frame.key and UF.frames[frame.key] == frame and UF.Standing(frame) then return hemGeometry(frame) end
-  return nil
+  return UF.Banner.Shape(frame)
 end
 
 -- What the parts riding a frame learn from a banner: the health bar's width (UF.BarWidth, the banner less its edges
@@ -199,21 +209,22 @@ local function layoutStandard(f)
   f.health:SetPoint("BOTTOM" .. outer, f.power, "BOTTOM" .. inner, inward(outer, px), 0)
 end
 
--- A big banner's name line: the name centred over the banner's top (a long one reaches past the banner's sides), the
--- level before it; the small banners show no name.
+-- A banner's label: on a big one the level before the name, the two centred on the plate (UF.Banner.FitLabel); the
+-- small banners show no name.
 local function placeLabel(f)
   local big = LY.Big(f)
   f.name:ClearAllPoints()
   f.name:SetPoint("BOTTOM", f, "TOP", 0, LY.STANDARD.labelLift)
   f.name:SetJustifyH("CENTER")
   f.name:SetShown(big)
+  UF.Banner.FitLabel(f)
   if not f.level then return end
   f.level:ClearAllPoints()
   f.level:SetPoint("RIGHT", f.name, "LEFT", -UF.TEXT_INSET, 0)
   f.level:SetShown(big)
 end
 
--- A big banner's health number centred at the top inside, under the marks' row; the small banners show none.
+-- A big banner's health number centred in the header band at the top inside; the small banners show none.
 local function placeNumber(f)
   f.healthText:ClearAllPoints()
   f.healthText:SetPoint("TOP", f.health, "TOP", 0, -LY.STANDARD.numberInset)
@@ -221,22 +232,29 @@ local function placeNumber(f)
   f.healthText:SetShown(LY.Big(f))
 end
 
--- The raid target icon over a banner: over the name line on a big one, on the top edge of a small one.
+-- The raid target icon by a banner: beside the plate's outer end on a big one, over the crossbar of a small one.
 local function placeIcon(f)
+  if LY.Big(f) then return UF.Banner.PlaceIcon(f) end
   f.raidIcon:ClearAllPoints()
-  if LY.Big(f) then return f.raidIcon:SetPoint("BOTTOM", f.name, "TOP", 0, 0) end
-  f.raidIcon:SetPoint("CENTER", f, "TOP", 0, UF.RAID_ICON / 2)
+  f.raidIcon:SetPoint("CENTER", f, "TOP", 0, UF.RAID_ICON / 2 + LY.STANDARD.iconLift)
 end
 
--- Lays a banner's parts out (UF.PlaceParts, while the frame stands, the texts in their roles already): the bars on
--- end, the name line and health number (big banners), the marks at the inner top corner, the raid target icon over it all.
+-- The marks on a banner: over the crossbar's finials on a big one (UF.Banner.PlaceMarks), at the inner top corner of
+-- a small one.
+local function placeMarks(f)
+  if LY.Big(f) then return UF.Banner.PlaceMarks(f) end
+  UF.PlaceMarks(f, f.outer)
+end
+
+-- Lays a banner's parts out (UF.PlaceParts, while the frame stands, dressed and the texts in their roles already):
+-- the bars on end, the label on its plate and the health number (big banners), the marks, the raid target icon.
 -- A banner carries no power number (shown again when the frame lies across).
 function LY.PlaceStandard(f)
   layoutStandard(f)
   placeLabel(f)
   placeNumber(f)
   f.powerText:Hide()
-  UF.PlaceMarks(f, f.outer)
+  placeMarks(f)
   placeIcon(f)
   placeRiders(f)
 end

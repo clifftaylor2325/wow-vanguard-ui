@@ -2,7 +2,7 @@
 // (Core/HudLayout.lua): the keep's wall and gatehouse and the Standards banners (Modules/UnitFrameLayouts.lua).
 
 import { expect, it } from "vitest";
-import { ACTIONS_ENV, CLICK_LUA, MICRO_ENV, RISE, STRIPS_ENV, SWING_ENV, TICKS_ENV, TIDY_ENV, UI_ENV, UNITS_ENV, loggedIn, setCombat } from "./helpers.mjs";
+import { ACTIONS_ENV, CLICK_LUA, MICRO_ENV, RISE, STRIPS_ENV, SWING_ENV, TICKS_ENV, TIDY_ENV, TOTEMS_ENV, UI_ENV, UNITS_ENV, loggedIn, setCombat } from "./helpers.mjs";
 
 // A 1920 x 1080 canvas with the client's percent curve, so a banner can show its percent.
 const WIDE = "__wfgStub.setScreen(1920, 1080) CurveConstants = { ScaleTo100 = { Evaluate = function(_, x) return x * 100 end } }";
@@ -287,36 +287,36 @@ const BANNER_LUA = `local f, T, UF = Vanguard_%KEY%, ns.Theme, ns.GetModule("Uni
     end
   end
   table.sort(edges)
-  local function pinOf(w, p) local q = w.__points[p] if not q then return "none" end return (q.rel == f and "frame" or (q.rel == f.power and "power" or (q.rel == f.health and "health" or (q.rel == f.name and "name" or "?")))) .. " " .. q.relPoint .. " " .. math.floor(q.x / px + 0.5) .. " " .. math.floor(q.y / px + 0.5) end
+  local function pinOf(w, p) local q = w.__points[p] if not q then return "none" end return (q.rel == f and "frame" or (q.rel == f.power and "power" or (q.rel == f.health and "health" or (q.rel == f.name and "name" or (q.rel == f.level and "level" or (f.banner and q.rel == f.banner.band and "band" or "?")))))) .. " " .. q.relPoint .. " " .. math.floor(q.x / px + 0.5) .. " " .. math.floor(q.y / px + 0.5) end
   local function pinAny(w) local p = next(w.__points) return p and (p .. " " .. pinOf(w, p)) or "none" end
   return { orient = f.health:GetOrientation() .. " " .. f.power:GetOrientation(), reverse = f.health:GetReverseFill() or f.power:GetReverseFill(), powerWidth = f.power:GetWidth(),
     power = { pinOf(f.power, "TOPLEFT"), pinOf(f.power, "BOTTOMLEFT"), pinOf(f.power, "TOPRIGHT") }, health = { pinOf(f.health, "TOPRIGHT"), pinOf(f.health, "TOPLEFT"), pinOf(f.health, "BOTTOMLEFT"), pinOf(f.health, "BOTTOMRIGHT") },
     corners = corners, masks = masks, edges = edges, name = f.name:IsShown() and (pinAny(f.name) .. " " .. f.name.__justifyH) or "hidden", level = f.level and f.level:IsShown() and pinAny(f.level) or "hidden",
     number = f.healthText:IsShown() and pinAny(f.healthText) or "hidden", text = f.healthText:GetText(), outlined = f.name.__font[3] == "OUTLINE" and f.healthText.__font[3] == "OUTLINE",
-    crown = UF.Crown(f):GetTop() == f.name:GetTop() and "name" or (UF.Crown(f):GetTop() == f:GetTop() and "frame" or "?"), hair = tostring(T.HairlineOf(f)), tab = f.tab:IsShown(),
-    icon = f.raidIcon.__points.BOTTOM and pinOf(f.raidIcon, "BOTTOM") or pinOf(f.raidIcon, "CENTER"), line = f.debuffs and (f.debuffs.frame.__flowLine or f.debuffs.frame.line) }`;
+    crown = f.banner and f.banner.band and f.banner.band:IsShown() and UF.Crown(f):GetTop() == f.banner.band:GetTop() and "band" or (UF.Crown(f):GetTop() == f:GetTop() and "frame" or "?"), hair = tostring(T.HairlineOf(f)), tab = f.tab:IsShown(),
+    icon = pinAny(f.raidIcon), nameSize = math.floor(select(2, f.name:GetFont()) + 0.5), line = f.debuffs and (f.debuffs.frame.__flowLine or f.debuffs.frame.line) }`;
 
 // The banner of the unit frame `key`.
 const banner = (addon, key) => addon.eval(BANNER_LUA.replace("%KEY%", key));
 
-it("Standards: your frame and your target's stand as 40 x 160 banners, health rising from the foot to a pointed hem, power a line down the outer side, the name over the top and the percent at the top inside; the small banners carry bars alone", () => {
+it("Standards: your frame and your target's stand as 40 x 160 banners, health rising from the foot to a pointed hem, power a line down the outer side, the level and name centred on the plate's band and the percent in the header band; the small banners carry bars alone", () => {
   const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("standards"));
   expect([size(addon, "Vanguard_player"), size(addon, "Vanguard_target"), size(addon, "Vanguard_focus"), size(addon, "Vanguard_pet"), size(addon, "Vanguard_targettarget")], "40 x 160 banners for you and your target, 24 x 100 for the rest").toEqual([[40, 160], [40, 160], [24, 100], [24, 100], [24, 100]]);
   const player = banner(addon, "player");
   expect([player.orient, player.reverse, player.powerWidth, player.power, player.health], "your bars stand on end rising from the foot: the power line 4 wide down the left (outer) side a pixel in, the health bar filling the rest").toEqual(["VERTICAL VERTICAL", false, 4, ["frame TOPLEFT 1 -1", "frame BOTTOMLEFT 1 1", "none"], ["frame TOPRIGHT -1 -1", "none", "power BOTTOMRIGHT 1 0", "none"]]);
   // In pixels, 0.711 of a unit on this canvas: the hem is half the 40-unit width (28 pixels), the frame 225 tall.
   expect([player.corners, player.masks, player.edges], "the hem: both bottom corners cut half the width deep to a point, the health bar masked on them, the edges and hairline (a pixel in) stopping short of the cuts with none along the bottom").toEqual([["0 nil", "0 nil", "28 point", "28 point"], ["BOTTOMLEFT PointMaskBL", "BOTTOMRIGHT PointMaskBR"], ["LB195", "LB197", "LR54", "LR56", "R195", "R197"]]);
-  expect([player.name, player.level, player.number, player.outlined, player.crown, player.hair, player.tab, player.icon], "the name centred 2 units (3 pixels) over the banner, the level 4 units before it, the number 14 units under the top, outlined, the crown risen to the name line, brass hairline, no tab, the raid icon over the name").toEqual(["BOTTOM frame TOP 0 3 CENTER", "RIGHT name LEFT -6 0", "TOP health TOP 0 -20", true, "name", "accentDim", false, "name TOP 0 0"]);
+  expect([player.name, player.level, player.number, player.outlined, player.nameSize, player.crown, player.hair, player.tab, player.icon], "the name on the band's middle line, half the level's width and gap (8 units, 11 pixels) right of its middle so the two read centred, the level 4 units before it, the number 4 units under the top, outlined, the name at 14, the crown risen to the band's top, brass hairline, no tab, the raid icon 14 units past the level's left end (the plate's outer end and 4 more)").toEqual(["CENTER band CENTER 11 0 CENTER", "RIGHT name LEFT -6 0", "TOP health TOP 0 -6", true, 14, "band", "accentDim", false, "RIGHT level LEFT -20 0"]);
   expect(player.text, "the percent at the top (900 of 1000 health)").toMatch(/^(89|90)%$/);
   const target = banner(addon, "target");
   expect([target.power[2], target.health[1], target.health[3], target.line, banner(addon, "focus").line], "your target's power line runs down its right (outer) side, the health bar from the left; its aura rows wrap at 160, the focus's (a small banner) at 100").toEqual(["frame TOPRIGHT -1 -1", "frame TOPLEFT 1 -1", "power BOTTOMLEFT -1 0", 160, 100]);
   const focus = banner(addon, "focus");
-  expect([focus.name, focus.level, focus.number, focus.corners, focus.crown, focus.hair, focus.icon], "a small banner: no name, level or number, a hem half its 24 units deep, the crown on the frame, no hairline, the raid icon on its top edge (8 units up)").toEqual(["hidden", "hidden", "hidden", ["0 nil", "0 nil", "16 point", "16 point"], "frame", "nil", "frame TOP 0 11"]);
+  expect([focus.name, focus.level, focus.number, focus.corners, focus.crown, focus.hair, focus.icon], "a small banner: no name, level or number, a hem half its 24 units deep, the crown on the frame, no hairline, the raid icon over its crossbar (12 units up)").toEqual(["hidden", "hidden", "hidden", ["0 nil", "0 nil", "16 point", "16 point"], "frame", "nil", "CENTER frame TOP 0 17"]);
   addon.eval("__units.player.hp = 0 __units.player.dead = true ns.GetModule('UnitFrames').UpdateHealth(Vanguard_player)");
   expect(addon.eval("return Vanguard_player.healthText:GetText()"), "a down word still").toBe("Dead");
   addon.eval("__units.player.hp = 900 __units.player.dead = nil ns.GetModule('UnitFrames').UpdateHealth(Vanguard_player)");
   addon.eval('ns.Theme.Settings().hudLook = "tabs" ns.Theme.Refresh()');
-  expect([banner(addon, "player").tab, banner(addon, "player").name, banner(addon, "focus").tab], "the Tabs look gives a standing frame no tab").toEqual([false, "BOTTOM frame TOP 0 3 CENTER", false]);
+  expect([banner(addon, "player").tab, banner(addon, "player").name, banner(addon, "focus").tab], "the Tabs look gives a standing frame no tab").toEqual([false, "CENTER band CENTER 11 0 CENTER", false]);
   addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
   addon.eval("ns.SetHudLayout(nil)");
   const across = banner(addon, "player");
@@ -349,6 +349,146 @@ it("Standards: the focus target stands as a small banner beside the focus, clear
   expect([overlap(r.focustarget, r.player), overlap(r.focustarget, r.focus), overlap(r.focustarget, r.pet), r.focustarget[2] <= r.focus[0]], "beside the focus, on its outer side, clear of every banner").toEqual([false, false, false, true]);
   addon.eval("ns.SetHudLayout('centered')");
   expect(size(addon, "Vanguard_focustarget"), "Centered: its own 80 x 24").toEqual([80, 24]);
+});
+
+// A banner's dress as drawn (TEST-ONLY reads), lengths in whole screen pixels: the trim's level over the health bar,
+// the crossbar (its reach past each side, height, foot under the banner's top, the bar's inset), the finials (width,
+// outline, how far each centre is from its bar end), the tassels, the cloth's parts, the plate and its band, and each
+// part's colour token.
+const DRESS_LUA = `local f, T = Vanguard_%KEY%, ns.Theme
+  local b, px = f.banner, T.Pixel(f)
+  if not b then return "none" end
+  local function n(x) return math.floor(x / px + 0.5) end
+  local function tok(t) local c = t.__vertexColor
+    for _, name in ipairs({ "accent", "accentDim", "edge", "shade", "bad", "void", "white" }) do
+      local r, g, bl, a = T.RGB(name) if c and c[1] == r and c[2] == g and c[3] == bl and (c[4] or 1) == (a or 1) then return name end end
+    return "?" end
+  local L, R = b.finials.LEFT, b.finials.RIGHT
+  local out = { shown = b.trim:IsShown(), level = b.trim:GetFrameLevel() - f.health:GetFrameLevel(),
+    bar = { n(f:GetLeft() - b.barEdge:GetLeft()), n(b.barEdge:GetRight() - f:GetRight()), n(b.barEdge:GetHeight()), n(b.barEdge:GetBottom() - f:GetTop()), n(b.bar:GetLeft() - b.barEdge:GetLeft()), n(b.bar:GetHeight()), tok(b.barEdge), tok(b.bar) },
+    finials = { n(L:GetWidth()), n(L.back:GetWidth()), n((L:GetLeft() + L:GetRight()) / 2 - b.barEdge:GetLeft()), n((R:GetLeft() + R:GetRight()) / 2 - b.barEdge:GetRight()), tok(L), tok(L.back), tostring(L.__texture):match("[^\\\\]+$") } }
+  if not b.plate then return out end
+  local t = b.tassels.LEFT
+  out.tassel = { n(t.cord:GetWidth()), n(t.cord:GetHeight()), n((L:GetTop() + L:GetBottom()) / 2 - t.cord:GetTop()), n(t.weight:GetWidth()), n((t.weight:GetTop() + t.weight:GetBottom()) / 2 - t.cord:GetBottom()), tok(t.cord), tok(t.weight) }
+  out.cloth = { n(f:GetTop() - b.chief:GetTop()), n(b.chief:GetHeight()), n(b.chief:GetLeft() - f:GetLeft()), n(b.chief:GetBottom() - b.chiefLine:GetTop()), n(b.chiefLine:GetHeight()), n(b.hemLine:GetBottom() - f:GetBottom()), n(b.hemLine:GetHeight()),
+    n(b.stud:GetWidth()), n((b.stud:GetTop() + b.stud:GetBottom()) / 2 - (b.hemLine:GetTop() + b.hemLine:GetBottom()) / 2), n(b.tip:GetWidth()), n((b.tip:GetTop() + b.tip:GetBottom()) / 2 - f:GetBottom()), tok(b.chief), tok(b.chiefLine), tok(b.hemLine), tok(b.stud), tok(b.tip) }
+  local corners = {}
+  for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do corners[#corners + 1] = n(T.CornerAt(b.plate, p)) .. " " .. tostring(T.CornerLook(b.plate, p)) end
+  local first = f.level or f.name
+  out.plate = { shown = b.plate:IsShown(), band = b.band:IsShown(), lift = n(b.band:GetBottom() - f:GetTop()), height = n(b.plate:GetHeight()), bandHeight = n(b.band:GetHeight()), corners = corners,
+    reach = { math.floor(first:GetLeft() - b.plate:GetLeft() + 0.5), math.floor(b.plate:GetRight() - f.name:GetRight() + 0.5) }, hair = tostring(T.HairlineOf(b.plate)),
+    centred = math.abs((first:GetLeft() + f.name:GetRight()) / 2 - (f:GetLeft() + f:GetRight()) / 2) < 0.01, onBand = math.abs((b.plate:GetTop() + b.plate:GetBottom()) / 2 - (b.band:GetTop() + b.band:GetBottom()) / 2) < 0.01 }
+  return out`;
+
+// The dress of the unit frame `key`'s banner.
+const dress = (addon, key) => addon.eval(DRESS_LUA.replace("%KEY%", key));
+
+it("Standards dress: a big banner hangs from a brass crossbar with a finial and a tassel at each end, a shaded header band and two brass lines on the cloth, a stud and a diamond capping the hem's point, and a plate pointed at both ends round the level and name; a small banner has a short crossbar alone; none of it is masked", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("standards"));
+  const player = dress(addon, "player");
+  // In pixels, 0.711 of a unit on this canvas: 6 units are 8, 3 are 4, 9 are 13, 20 are 28, 18 are 25, 7 are 10.
+  expect([player.shown, player.level], "the trim shows, two levels over the health fill (under the texts' five)").toEqual([true, 2]);
+  expect(player.bar, "the crossbar: 8 pixels past each side, 4 tall inside a pixel of edge, its foot a pixel down over the banner's top border, brass on the edge colour").toEqual([8, 8, 6, -1, 1, 4, "edge", "accent"]);
+  expect(player.finials, "a 13-pixel brass diamond centred on each end of the bar, outlined two pixels past it in the edge colour").toEqual([13, 17, 0, 0, "accent", "edge", "Diamond"]);
+  expect(player.tassel, "a tassel under each finial: a one-pixel dim brass cord 13 long from the finial's middle, an 8-pixel brass weight centred on its foot").toEqual([1, 13, 0, 8, 0, "accentDim", "accent"]);
+  expect(player.cloth, "the cloth: the header band's shade 28 tall under the top border, a pixel inside the sides, a dim brass pixel line under it; the lower line 7 pixels over the hem's 28-pixel shoulders with an 8-pixel stud on its middle; an 8-pixel diamond capping the hem's point from inside, its foot on the point").toEqual([1, 28, 1, 0, 1, 35, 1, 8, 0, 8, 4, "shade", "accentDim", "accentDim", "accent", "accent"]);
+  expect(player.plate, "the plate: shown on its band 10 pixels over the banner, 25 tall, each corner cut 12 deep to a point, 10 units past the level's left end and the name's right, the dim brass line inside its border, the level and name centred over the banner as one line").toEqual({ shown: true, band: true, lift: 10, height: 25, bandHeight: 25, corners: ["12 point", "12 point", "12 point", "12 point"], reach: [10, 10], hair: "accentDim", centred: true, onBand: true });
+  const focus = dress(addon, "focus");
+  expect([focus.shown, focus.bar.slice(0, 4), focus.finials.slice(0, 2), focus.tassel ?? null, focus.plate ?? null], "a small banner: a crossbar 3 pixels (2 units) past each side with 7-pixel finials, no tassels, cloth parts or plate").toEqual([true, [3, 3, 6, -1], [7, 11], null, null]);
+  const masks = addon.eval(`local most = 0
+    for _, key in ipairs({ "player", "target", "focus" }) do local f = _G["Vanguard_" .. key]
+      for _, owner in ipairs({ f, f.banner.trim, f.banner.plate, f.health, f.power }) do
+        for _, t in ipairs({ owner:GetRegions() }) do most = math.max(most, #(t.__masks or {})) end end
+      most = math.max(most, #(f.health:GetStatusBarTexture().__masks or {})) end
+    return most`);
+  expect(masks, "no texture of a dressed banner carries more than the hem's two masks").toBe(2);
+});
+
+it("Standards dress: only the layout dresses a frame (a layout named but not yet laid out, as in a fight, leaves a new name's frame alone), it comes off when the frames lie across again, and the Hairline look leaves the plate off", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA);
+  const UFL = "local UF = ns.GetModule('UnitFrames') ";
+  expect([dress(addon, "player"), addon.eval(UFL + "return UF.Banner.Band(Vanguard_player) == nil and UF.Banner.Rise(Vanguard_player) == nil")], "Centered: nothing is made, and there is no band").toEqual(["none", true]);
+  addon.eval("ns.Profile().hudLayout = 'standards' " + UFL + "UF.UpdateName(Vanguard_target)");
+  expect([dress(addon, "target"), addon.eval("return Vanguard_target.name.__points.CENTER == nil")], "the layout named but the frames not laid out for it: a new name dresses nothing and stays across the frame").toEqual(["none", true]);
+  addon.eval("ns.Profile().hudLayout = nil ns.SetHudLayout('standards')");
+  expect([dress(addon, "player").shown, dress(addon, "player").plate.shown, dress(addon, "focus").shown], "Standards: every banner dressed").toEqual([true, true, true]);
+  addon.eval('ns.Theme.Settings().hudLook = "hairline" ns.Theme.Refresh()');
+  expect([dress(addon, "player").shown, dress(addon, "player").plate.shown, dress(addon, "player").plate.band], "Hairline draws the frames bare: the trim and the band stay, the plate goes").toEqual([true, false, true]);
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
+  expect(dress(addon, "player").plate.shown, "Shield: the plate is back").toBe(true);
+  addon.eval("ns.SetHudLayout('centered')");
+  const off = dress(addon, "player");
+  expect([off.shown, off.plate.shown, off.plate.band, dress(addon, "focus").shown, banner(addon, "player").crown, banner(addon, "player").nameSize], "Centered again: the dress hidden on every frame, the crown back on the frame, the name at 12").toEqual([false, false, false, false, "frame", 12]);
+});
+
+it("Standards: a health update after switching to the layout in a session leaves the level and the name on the plate (the across layout's level fit stays off a banner)", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA);
+  addon.eval("ns.SetHudLayout('standards')");
+  addon.fire("UNIT_HEALTH", "target");
+  addon.eval("ns.GetModule('UnitFrames').UpdateHealth(Vanguard_target)");
+  expect([banner(addon, "target").name, banner(addon, "target").level, addon.eval("return Vanguard_target.vgLevelOff == nil")], "the name still centred on the band, the level before it").toEqual(["CENTER band CENTER 11 0 CENTER", "RIGHT name LEFT -6 0", true]);
+});
+
+it("Standards: while your banner's top reads hidden, the row riding it (the totems) still stands over the plate, by the band's known rise", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + TOTEMS_ENV, onLayout("standards"));
+  // The totem row's height over your frame's top, as pinned (units, two places).
+  const ride = () => addon.eval("return math.floor(select(5, ns.GetModule('ClassBars').totems:GetPoint()) * 100 + 0.5) / 100");
+  const measured = ride();
+  expect(measured, "measured: the plate's band (7 and 18 units, in whole pixels) and the row's own 3").toBeCloseTo(24.89 + 3, 1);
+  addon.eval(`local top = Vanguard_player.GetTop
+    Vanguard_player.GetTop = function() return { __secret = true } end
+    ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()
+    Vanguard_player.GetTop = top`);
+  expect(ride(), "hidden: the same height, from the band's known rise").toBe(measured);
+});
+
+it("Standards names: a long name is cut at the plate's widest and a short one takes its own width again, a name the client hides takes its own width, and with levels off the name stands on the banner's middle", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("standards"));
+  const UFL = "local UF = ns.GetModule('UnitFrames') ";
+  // The target's name: its set width (0: its own), its pin, and whether the plate still spans it.
+  const name = () => addon.eval(`local f = Vanguard_target local q = f.name.__points.CENTER
+    return { f.name.__width or 0, q and q.rel == f.banner.band and math.floor(q.x * 100 + 0.5) / 100 or "?", f.banner.plate.__points.RIGHT.rel == f.name }`);
+  expect(name(), "TEST-ONLY Boar (84 units at the rough 6 a character): its own width, 8 right of the band's middle for the 12-unit level and its gap").toEqual([0, 8, true]);
+  addon.eval(`__units.target.name = "${"Hatecrest Myrmidon of the Deep Tides".padEnd(40, "x")}" ` + UFL + "UF.UpdateName(Vanguard_target)");
+  expect(name()[0], "a 240-unit name is cut to the plate's 170").toBe(170);
+  addon.eval('__units.target.name = "Ava" ' + UFL + "UF.UpdateName(Vanguard_target)");
+  expect(name()[0], "a short name takes its own width again").toBe(0);
+  addon.eval(`__units.target.name = "${"x".repeat(40)}" ` + UFL + "UF.UpdateName(Vanguard_target)");
+  addon.world.secretGeometry("strict");
+  addon.eval('__units.target.name = { __secret = true } ' + UFL + "UF.UpdateName(Vanguard_target)");
+  addon.world.secretGeometry(null);
+  expect(name(), "a hidden name: its own width (never a cut left from the last name), still beside the level").toEqual([0, 8, true]);
+  addon.eval("ns.SetHudLayout('centered')");
+  expect(addon.eval("return Vanguard_target.name.__width"), "lying across: the name's width is its anchors' again").toBe(0);
+  const noLevel = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, { savedVariables: 'VanguardDB = { profiles = { Default = { modules = { RaidFrames = false }, hudLayout = "standards", UnitFrames = { showLevel = false } } } }' });
+  const bare = noLevel.eval(`local f = Vanguard_target local q, i = f.name.__points.CENTER, f.raidIcon.__points.LEFT
+    return { f.level == nil, q.x, f.banner.plate.__points.LEFT.rel == f.name, i and i.rel == f.name and i.relPoint == "RIGHT" and i.x, Vanguard_player.raidIcon.__points.RIGHT.rel == Vanguard_player.name }`);
+  expect(bare, "no level: the name on the band's middle, the plate from the name's own left end, your target's raid icon 14 past the name's right (its outer end) and yours past the name's left").toEqual([true, 0, true, 14, true]);
+});
+
+it("Standards marks: your in-combat badge stands beside the plate's inner end at 22, the target's diamond over the crossbar's inner finial and its tag mark over the outer one; lying across, the badge is 18 on the frame's corner", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA + ' UnitClassification = function(unit) return unit == "target" and "elite" or "normal" end', onLayout("standards"));
+  // Where your in-combat badge, the target's diamond and its tag mark are pinned, and the badge's and its swords' widths.
+  const marks = () => addon.eval(`local p, t = Vanguard_player, Vanguard_target
+    local function pin(w) local point = next(w.__points) local q = w.__points[point]
+      local rel = (q.rel == p.name and "name") or (q.rel == p and "frame") or (t.banner and q.rel == t.banner.finials.LEFT and "left finial") or (t.banner and q.rel == t.banner.finials.RIGHT and "right finial") or (q.rel == t and "target") or "?"
+      return point .. " " .. rel .. " " .. q.relPoint .. " " .. q.x .. " " .. q.y end
+    return { pin(p.combat), math.floor(p.combat:GetWidth() + 0.5), math.floor(p.combat.swords:GetWidth() * 100 + 0.5) / 100, pin(t.class), pin(t.tag) }`);
+  expect(marks(), "on the banners: the badge 13 units (the plate's 10 and 3 more) past your name's right end, 22 across with 13.64-unit swords; the diamond on the target's left (inner) finial, the tag on its right").toEqual(["LEFT name RIGHT 13 0", 22, 13.64, "CENTER left finial CENTER 0 0", "CENTER right finial CENTER 0 0"]);
+  const badge = addon.eval(`local b, T, out = Vanguard_player.combat, ns.Theme, {}
+    for _, t in ipairs({ b:GetRegions() }) do
+      local c, name = t.__vertexColor, "?"
+      for _, tok in ipairs({ "edge", "bad", "void", "white" }) do local r, g, bl = T.RGB(tok) if c[1] == r and c[2] == g and c[3] == bl then name = tok break end end
+      out[#out + 1] = tostring(t.__texture):match("[^\\\\]+$") .. " " .. name
+    end
+    table.sort(out)
+    return { out, b:IsShown(), b:GetParent() == Vanguard_player.layer }`);
+  expect(badge, "the badge: white swords over three discs (the edge, the vermilion ring, the dark face), hidden out of combat, on the texts' layer").toEqual([["Combat white", "RoundDisc bad", "RoundDisc edge", "RoundDisc void"], false, true]);
+  addon.world.combat(true);
+  expect(addon.eval("return Vanguard_player.combat:IsShown()"), "a fight: the badge shows").toBe(true);
+  addon.world.combat(false);
+  addon.eval("ns.SetHudLayout('centered')");
+  expect(marks(), "lying across: the badge 18 across, a unit inside your frame's inner top corner; the diamond and the tag at the target's inner top corner").toEqual(["CENTER frame TOPRIGHT -1 -1", 18, 11.16, "CENTER target TOPLEFT 2 -2", "CENTER target TOPLEFT 18 -2"]);
 });
 
 it("the keep under Tabs: the focus, pet and target of target wear no tab (their name on the bar), your frame and your target's keep theirs; a canvas too narrow for the keep gives the small frames their tabs back", () => {

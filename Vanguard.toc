@@ -123,6 +123,7 @@ Modules/UnitPrediction.lua
 Modules/UnitStatus.lua
 Modules/UnitPortrait.lua
 Modules/UnitFrameLayouts.lua
+Modules/UnitFrameBanners.lua
 Modules/FrameAuras.lua
 Modules/PlayerAuras.lua
 Modules/ComboPoints.lua
