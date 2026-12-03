@@ -139,6 +139,7 @@ Vanguard shares its own fonts through LibSharedMedia as "Vanguard Fira Sans" and
 | `world` | 11 (8 - 14) | SemiBold | OUTLINE | Text drawn in the world: nameplate names, the floating pin's distance text. |
 | `hudName` | 12 (8 - 16) | SemiBold | OUTLINE | A unit frame's name and level under a HUD look that draws them on the world or on the fill (Hairline, Rimmed). |
 | `hudNumber` | 12 (8 - 16) | Medium | OUTLINE | A unit frame's health text under those looks. |
+| `bannerName` | 14 (10 - 18) | SemiBold | OUTLINE | The level and name on a banner's plate under the Standards HUD layout (Modules/UnitFrameBanners.lua). |
 | `barName` | 11 (8 - 14) | SemiBold | OUTLINE | Names over a bright bar (raid tiles). |
 | `barSmall` | 10 (7 - 13) | Medium | OUTLINE | Small text over a bar (raid tile status, the damage meter, the flight timer). |
 | `cooldown` | 14 (10 - 18) | SemiBold | OUTLINE | Cooldown numbers on action buttons, the Cooldown Manager and the Cooldown gaps row (that row has no fades or sounds). |

@@ -1099,8 +1099,8 @@ const FIGHT_LUA = `UnitAffectingCombat = function(unit) return __units[unit] and
 `;
 it("in-combat mark: crossed swords and a vermilion edge on your frame from the fight's start to its end", () => {
   const addon = loggedIn(UNITS_ENV + FIGHT_LUA);
-  const swords = addon.eval("local s = Vanguard_player.combat return { s:GetTexture() == ns.Theme.Icon('Combat'), s:GetWidth(), select(2, s:GetPoint()) == Vanguard_player }");
-  expect(swords, "the swords icon, 14 across, on the player frame's corner").toEqual([true, 14, true]);
+  const swords = addon.eval("local s = Vanguard_player.combat return { s.swords:GetTexture() == ns.Theme.Icon('Combat'), math.floor(s:GetWidth() + 0.5), math.floor(s.swords:GetWidth() * 100 + 0.5) / 100, select(2, s:GetPoint()) == Vanguard_player }");
+  expect(swords, "the badge, 18 across (in whole pixels) with the swords icon 11.16 inside it, on the player frame's corner").toEqual([true, 18, 11.16, true]);
   expect(addon.eval("return __fight()"), "out of combat: the theme's edge, no swords").toEqual(["theme", "none", "theme"]);
   addon.world.combat(true);
   expect(addon.eval("return __fight()"), "the fight starts: swords and the vermilion edge on yours at once").toEqual(["bad", "swords", "theme"]);
