@@ -500,7 +500,7 @@ it("narrow canvases: the target of target sits over the target's cast bar, on sc
     const addon = loggedIn(`__wfgStub.setScreen(${w}, ${h})`);
     const [tot, target, cast, tip] = ["Vanguard_targettarget", "Vanguard_target", "Vanguard_CastBar_target", "Vanguard_TooltipAnchor"].map((n) => addon.frame(n).rect);
     const rise = addon.eval(`return ns.Layout.HudRise(${h})`);
-    expect(addon.eval("return { ns.MoverPoint('uf_targettarget') }"), `${w} x ${h}: over the target's inner end, risen with the block (10 on 800 tall)`).toEqual(["BOTTOM", "BOTTOM", 180, 280 + rise]);
+    expect(addon.eval("return { ns.MoverPoint('uf_targettarget') }"), `${w} x ${h}: over the target's inner end, risen with the block (10 on 800 tall) and the target's name plate (25)`).toEqual(["BOTTOM", "BOTTOM", 180, 280 + 25 + rise]);
     expect(tot.left >= 0 && tot.left + tot.width <= w, `${w} x ${h}: on screen`).toBe(true);
     expect(tot.bottom >= target.bottom + target.height && tot.bottom >= cast.bottom + cast.height, `${w} x ${h}: above the target and its cast bar`).toBe(true);
     expect(tot.left + tot.width <= tip.left || tot.bottom >= tip.bottom + tip.height, `${w} x ${h}: clear of the tooltip's corner`).toBe(true);
@@ -545,7 +545,7 @@ it("a canvas change while playing works the unsaved default spots out again, as 
   const addon = loggedIn(env, meterOn);
   resize(addon, 1229, 768);
   expect(rects(addon), "1920 down to 1229 wide: where a login at 1229 puts them").toEqual(rects(loggedIn(env + "__wfgStub.setScreen(1229, 768)", meterOn)));
-  expect(addon.eval("return { ns.MoverPoint('uf_targettarget') }"), "the narrow spot over the target's cast bar").toEqual(["BOTTOM", "BOTTOM", 180, 280]);
+  expect(addon.eval("return { ns.MoverPoint('uf_targettarget') }"), "the narrow spot over the target's cast bar (risen by the target's name plate)").toEqual(["BOTTOM", "BOTTOM", 180, 280 + 25]);
   resize(addon, 1920, 1080);
   expect(rects(addon), "and back up: the wide spots again").toEqual(rects(loggedIn(env, meterOn)));
   addon.eval("ns.SetMoverPoint('uf_targettarget', 'TOPLEFT', 'TOPLEFT', 50, -50)");
