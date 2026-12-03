@@ -276,7 +276,7 @@ it("Tabs: square frames and tools, each name on a tab over the frame's outer cor
   expect([addon.eval("return ns.Theme.CornerLook(Vanguard_CastBar_player, 'TOPLEFT')"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()"), rows(addon, "player").outlined], "the cast bar is square, no plinth, shadowed text").toEqual([null, false, false]);
   // The cast bars' default y, less the block's rise on this canvas (Core/Layout.lua HudLift).
   const castY = () => addon.eval("local rise = ns.Layout.HudLift({ 'BOTTOM', 'BOTTOM', 0, 0 }, UIParent:GetHeight()) return { select(4, ns.MoverPoint('cast_target')) - rise, select(4, ns.MoverPoint('cast_focus')) - rise }");
-  expect([castY(), addon.eval("return ns.GetModule('UnitFrames').TabLift(Vanguard_target)")], "the target's and focus's cast bars' default spots rise by the tab's 18 units").toEqual([[262 + 18, 324 + 18], 18]);
+  expect([castY(), addon.eval("return ns.GetModule('UnitFrames').CrownLift(Vanguard_target)")], "the target's and focus's cast bars' default spots rise by the tab's 18 units").toEqual([[262 + 18, 324 + 18], 18]);
   addon.eval('Vanguard_target.name:SetText("TEST-ONLY A very long name that no tab holds") ns.GetModule("UnitFrames").FitTab(Vanguard_target)');
   expect(addon.eval("return Vanguard_target.tab:GetWidth() <= 240 - 42 + ns.Theme.Pixel(Vanguard_target)"), "a long name's tab stops short of the inner corner's marks, 42 units in (whole pixels)").toBe(true);
   addon.eval("__wfgStub.setScreen(1229, 768)");
@@ -288,7 +288,7 @@ it("Tabs: square frames and tools, each name on a tab over the frame's outer cor
   expect([tab(addon, "player").shown, tab(addon, "player").crown, tab(addon, "focus").shown], "the deck's pair drops its tabs (the crown back on the frame); the focus keeps its tab").toEqual([false, "frame", true]);
   addon.eval("local UF = ns.GetModule('UnitFrames') UF.settings.deck = false UF.ApplyDeck()");
   addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
-  expect([tab(addon, "player").shown, tab(addon, "player").home, tab(addon, "player").crown, castY()], "Shield: the tabs go, the level and name onto the plate, the crown on the plate's band, the cast bars back down").toEqual([false, "plate", "plate", [262, 324]]);
+  expect([tab(addon, "player").shown, tab(addon, "player").home, tab(addon, "player").crown, castY()], "Shield: the tabs go, the level and name onto the plate, the crown on the plate's band, the target's cast bar risen by the plate's 25 units instead, the focus's back down").toEqual([false, "plate", "plate", [262 + 25, 324]]);
 });
 
 // H46-13-3: the target's and focus's cast bars' default y on a 1920x1080 canvas, less the block's rise there (Core/Layout.lua HudLift).

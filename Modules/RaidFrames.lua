@@ -767,7 +767,7 @@ end
 ---@return number
 function RF.Lift()
   local UF = ns.GetModule("UnitFrames")
-  return UF and UF.TabLift(UF.frames.focus) > 0 and UF.TAB.partyClear or 0
+  return UF and UF.CrownLift(UF.frames.focus) > 0 and UF.TAB.partyClear or 0
 end
 
 -- The spot raised lift units, made once per spot and lift (RF.raisedSpots); with no lift, the spot itself.
@@ -1073,6 +1073,6 @@ function RF.Enable(settings)
   T.OnChanged(function() ns.OutOfCombat(RF.PlaceAllTexts, "raidtexts") end)
   -- A new HUD look: the party and ten-player spot rises or comes down with the Tabs look (RF.Lift).
   T.OnChanged(function() ns.OutOfCombat(RF.PlaceAgain, "raid look") end)
-  -- A new HUD layout: the focus wears its tab or not (UF.TabLift), so the spot rises or comes down the same way.
+  -- A new HUD layout: the focus wears its tab or not (UF.CrownLift), so the spot rises or comes down the same way.
   ns.OnLayoutChanged(function() ns.OutOfCombat(RF.PlaceAgain, "raid layout") end)
 end

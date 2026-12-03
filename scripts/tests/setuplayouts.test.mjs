@@ -432,8 +432,9 @@ it("setup layouts: with the meter on, target of target stays clear of it from 13
 it("meter: target of target takes its narrow spot while the meter is on and goes back when it is off, under 1838 wide only", () => {
   // Where target of target sits now.
   const spot = (addon) => addon.eval("return { ns.MoverPoint('uf_targettarget') }");
-  // Both spots rise with the block around your character: 44 on a canvas 900 tall, 104 on 1080.
-  const home = (rise) => ["BOTTOM", "BOTTOM", 426, 196 + rise], narrow = ["BOTTOM", "BOTTOM", 180, 280 + 44];
+  // Both spots rise with the block around your character: 44 on a canvas 900 tall, 104 on 1080; the narrow one also
+  // by the target's name plate (25), as the target's cast bar under it does.
+  const home = (rise) => ["BOTTOM", "BOTTOM", 426, 196 + rise], narrow = ["BOTTOM", "BOTTOM", 180, 280 + 25 + 44];
   const addon = loggedIn(UI_ENV + UNITS_ENV + "__wfgStub.setScreen(1600, 900)");
   expect(spot(addon), "meter off: the default spot at 1600 wide").toEqual(home(44));
   addon.slash("meter on");

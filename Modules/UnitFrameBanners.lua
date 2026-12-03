@@ -289,6 +289,13 @@ function BN.Rise(f)
   return T.PixelRound(f, BN.PLATE.lift) + T.PixelRound(f, BN.PLATE.height)
 end
 
+-- How far a plate's band reaches over its frame's top, in units: what stands over a frame dressed lying across rises
+-- by it (Modules/UnitFrames.lua UF.CrownLift).
+---@return number
+function BN.PlateRise()
+  return BN.PLATE.lift + BN.PLATE.height
+end
+
 -- How far right of the band's middle the name's middle stands, so the level before it and the name read as one
 -- centred line: half the level's width and its gap (the width as last read while the client hides it).
 local function nameShift(f, b)
