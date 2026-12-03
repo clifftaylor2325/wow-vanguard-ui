@@ -3120,6 +3120,16 @@ it("quest tracker: the game's tracker put back on screen in a fight takes no cli
   expect(addon.eval("return { ObjectiveTrackerFrame:IsVisible(), __line:IsMouseClickEnabled(), __line:IsMouseMotionEnabled(), __bar:IsMouseClickEnabled(), __bar:IsMouseMotionEnabled(), __added:IsMouseClickEnabled() }"),
     "after it: parked out of sight, each part with the mouse it had").toEqual([false, true, true, false, true, true]);
 });
+it("quest tracker: a part of the game's tracker whose mouse the client holds secret is left as it is in a fight, with no error", () => {
+  const addon = loggedIn(UNITS_ENV + TRACK_ENV + TRACKER_PARTS);
+  addon.eval("__bar.IsMouseClickEnabled = function() return __wfgStub.world.secret(false) end");
+  setCombat(addon, true);
+  addon.eval(TRACKER_BACK);
+  expect(addon.eval("return { #ns.errors, rawget(__bar, '__mouseMotion'), __line:IsMouseClickEnabled() }"),
+    "nothing caught; the secret bar keeps its motion; the line beside it is muted").toEqual([0, true, false]);
+  setCombat(addon, false);
+  expect(addon.eval("return #ns.errors"), "nothing caught once parked").toBe(0);
+});
 it("quest tracker: with Vanguard's tracker off, the game's tracker takes clicks on its lines in a fight as before", () => {
   const off = loggedIn(TRACK_ENV + TRACKER_PARTS, { savedVariables: "VanguardDB.profiles = { Default = { QuestTracker = { own = false } } }" });
   setCombat(off, true);

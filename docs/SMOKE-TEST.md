@@ -8143,6 +8143,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the wall carries square merlons along its parapet on both sides of the gatehouse (none on it), a slightly lighter tower at each end rising a little over the parapet with a brass cap and a diamond on top, and four small brass studs along its foot. With the cast bar dragged away the gatehouse goes and merlons run along that stretch too; reset, they step aside for the gatehouse again. Your frame and your target's wear the heraldic dress (33.1018) on the wall. [Needs in-game check: the merlons and studs on whole pixels at your UI scale; nothing of the trim covers the chat when it stands over the wall's left end.]
 - If it fails, paste: a screenshot of the whole wall, your resolution and UI scale, and `/vg errors`
 
+### 33.1020 Calm HUD raises no secret-value error (WoW Forever and Retail)
+
+- Do: `/vg` → Feedback → Bug log → Clear the bug log. `/vg` → General → Calm HUD: switch it on, with every part on Dim or Hide (the XP bars on Hide). `/reload`, play out of combat a few minutes, pull a mob and finish it, then point at your frame, your buffs and the action bars. [Client: Forever and Retail.]
+- Expect: no "attempt to compare a secret boolean value" error in `/vg errors` or the bug log; the parts still dim, come back under the mouse and in the fight, and a right-click anywhere on your frame or your target's still opens its menu. [Needs in-game check: which frame the client held the mouse secret on was never seen; a part it holds that way no longer lights up under the mouse on its own, only through the frame around it.]
+- If it fails, paste: `/vg errors` and the bug log's newest entry
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

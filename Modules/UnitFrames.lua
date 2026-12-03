@@ -1607,12 +1607,15 @@ local function eachPart(f, fn)
 end
 
 -- Turns one part's mouse off, keeping what it had the first time. Allowed in a fight on a frame that isn't protected;
--- a protected part (or one holding a protected part) is left, as the client locks its mouse in a fight. None of the
--- frames the game can bring back in a fight takes the mouse through such a part: PetFrame comes back inside the parked
--- PlayerFrame, and the boss buttons are parked on their own.
+-- a protected part (or one holding a protected part) is left, as the client locks its mouse in a fight, and so is a
+-- part whose mouse the client holds secret, as what it had could not be given back. None of the frames the game can
+-- bring back in a fight takes the mouse through such a part: PetFrame comes back inside the parked PlayerFrame, and
+-- the boss buttons are parked on their own.
 local function muteMouse(part)
   if ns.IsTrue(part:IsProtected()) then return end
-  mutedMouse[part] = mutedMouse[part] or { part:IsMouseClickEnabled(), part:IsMouseMotionEnabled() }
+  local click, hover = ns.PlainMouse(part)
+  if click == nil then return end
+  mutedMouse[part] = mutedMouse[part] or { click, hover }
   part:SetMouseClickEnabled(false)
   part:SetMouseMotionEnabled(false)
 end

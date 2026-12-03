@@ -189,6 +189,42 @@ it("Calm HUD: a protected part inside a watched frame, hooked in a fight, is lef
   setCombat(addon, false);
 });
 
+// TEST-ONLY: makes a frame's mouse reads (clicks, motion) secret, as the client can on a frame of its own; `after` keeps
+// them plain until the frame's first mouse hook.
+const SECRET_MOUSE = (name, after = false) => `local f, hidden = ${name}, ${!after}
+  local hook = f.HookScript
+  f.HookScript = function(...) hidden = true return hook(...) end
+  local secret = __wfgStub.world.secret
+  local click, motion = f.IsMouseClickEnabled, f.IsMouseMotionEnabled
+  f.IsMouseClickEnabled = function(self) if hidden then return secret(click(self)) end return click(self) end
+  f.IsMouseMotionEnabled = function(self) if hidden then return secret(motion(self)) end return motion(self) end`;
+
+it("Calm HUD: a part whose mouse the client holds secret is left unhooked, with no error, and the rest of the frame is still watched", () => {
+  const addon = loggedIn(ENV);
+  addon.eval(SECRET_MOUSE("Vanguard_player.power"));
+  calmOn(addon);
+  const got = addon.eval(`local hover = ns.FrameState("vgHoverOf")
+    return { #ns.errors, hover[Vanguard_player.power] ~= nil, hover[Vanguard_player.health] ~= nil, rawget(Vanguard_player.power, "__mouseClick") or false }`);
+  expect(got, "nothing caught; the secret part is left out and keeps its mouse; its sibling is watched").toEqual([0, false, true, false]);
+});
+
+it("Calm HUD: a part whose mouse turns secret once hooked gets back the mouse it had, with no error", () => {
+  const addon = loggedIn(ENV);
+  addon.eval(SECRET_MOUSE("Vanguard_player.power", true));
+  calmOn(addon);
+  const got = addon.eval(`return { #ns.errors, ns.FrameState("vgHoverOf")[Vanguard_player.power] ~= nil,
+    rawget(Vanguard_player.power, "__mouseClick"), rawget(Vanguard_player.power, "__mouseMotion") }`);
+  expect(got, "nothing caught; hooked, and its clicks and motion set back off").toEqual([0, true, false, false]);
+});
+
+it("Calm HUD: a fading part whose mouse the client holds secret is left as it is rather than made to feel the mouse", () => {
+  const addon = loggedIn(ENV);
+  addon.eval(SECRET_MOUSE("Vanguard_PlayerAuras"));
+  calmOn(addon);
+  expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
+  expect(calm(addon, "Vanguard_PlayerAuras"), "it still dims, and its mouse is left alone").toMatchObject({ state: DIM, feels: false });
+});
+
 it("H46-21-54 the keystone band dims with the Calm HUD without ever feeling the mouse", () => {
   const addon = loggedIn(ENV);
   calmOn(addon);

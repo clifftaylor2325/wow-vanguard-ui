@@ -178,6 +178,18 @@ function ns.IsTrue(value)
   return not ns.IsSecret(value) and value == true
 end
 
+-- A frame's mouse as plain booleans: whether clicks land on it, and whether the mouse moving over it does. Nothing
+-- when the client holds either one secret (it can on a frame of its own): addon code can't compare a secret, test it
+-- or hand it back to SetMouseClickEnabled.
+---@param f table
+---@return boolean|nil click
+---@return boolean|nil hover
+function ns.PlainMouse(f)
+  local click, hover = f:IsMouseClickEnabled(), f:IsMouseMotionEnabled()
+  if ns.IsSecret(click) or ns.IsSecret(hover) then return end
+  return click, hover
+end
+
 -- Calls t[name](...) if the client has it, else returns nil. Pass _G as t for a global function.
 ---@param t table|nil
 ---@param name string
