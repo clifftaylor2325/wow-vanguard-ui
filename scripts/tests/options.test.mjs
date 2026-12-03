@@ -1175,7 +1175,7 @@ it("text that fits: chat size, tooltip fonts, the status line, name width", () =
   noChat.slash("status");
   expect(chatHas(noChat, /chat 12 \(about/), "with the chat module off, the status line shows the default size").toBe(true);
   const units = loggedIn(UNITS_ENV);
-  expect(units.eval("local p = Vanguard_player.name.__points.RIGHT return p.rel == Vanguard_player.healthText and p.relPoint"), "a unit's name stops short of its health text").toBe("LEFT");
+  expect(units.eval("local p = Vanguard_focus.name.__points.RIGHT return p.rel == Vanguard_focus.healthText and p.relPoint"), "a unit's name across its bar (the focus's) stops short of its health text").toBe("LEFT");
 });
 
 // TEST-ONLY: the Healing page's buff list editor (its box and Save), or nil.

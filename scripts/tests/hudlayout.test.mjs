@@ -68,6 +68,27 @@ it("HUD layouts: a layout's spots win over the modules' defaults, a saved spot o
   expect([addon.eval("return ns.LayoutHolds()"), addon.eval("return { ns.MoverPoint('uf_focus') }")], "1180 wide holds it").toEqual([true, ["BOTTOM", "BOTTOM", -208, 196]]);
 });
 
+it("the keep leaves the chat in its own bottom-left spot where it clears the wall's left end, and lifts it over that end only where it would run into the wall; Centered gives the spot back", () => {
+  const addon = loggedIn("__wfgStub.setScreen(2560, 1440)" + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV, onLayout("centered"));
+  // Where the chat's mover puts it now.
+  const chat = () => addon.eval("return { ns.MoverPoint('chat') }");
+  const own = chat();
+  addon.eval("ns.SetHudLayout('fort')");
+  expect([own, addon.eval("return ns.LayoutHolds()"), chat()], "2560 wide: the 524-wide chat's panel ends 600 in, short of the wall's left end 780 in, so it stays put").toEqual([["BOTTOMLEFT", "BOTTOMLEFT", 40, 32], true, own]);
+  addon.eval("ns.GetModule('Chat').settings.windowScale = 1.5 ns.GetModule('Chat').ApplySize()");
+  expect(chat().slice(0, 3), "the Larger window (786 wide) would reach the wall: placed again over its left end (risen with the block on the tall canvas)").toEqual(["BOTTOM", "BOTTOM", -392]);
+  addon.eval("ns.GetModule('Chat').settings.windowScale = 1 ns.GetModule('Chat').ApplySize()");
+  canvas(addon, 1920, 1080);
+  expect(chat(), "1920 wide: the wall's left end is 460 in, so the chat stands over it").toEqual(["BOTTOM", "BOTTOM", -392, 150 + RISE.frames]);
+  addon.eval("ns.SetHudLayout('centered')");
+  expect(chat(), "back to Centered: its own spot").toEqual(own);
+  addon.eval("ns.SetHudLayout('fort')");
+  // The keep's chat spot's x ("own" for its own spot) with `stub` hiding a width for one read.
+  const hidden = (stub) => addon.eval(`${stub} local spot = ns.KeepChat() ChatFrame1.GetWidth = nil UIParent.GetWidth = nil return spot and spot[3] or "own"`);
+  canvas(addon, 2560, 1440);
+  expect([hidden("ChatFrame1.GetWidth = function() return __wfgWorld.secret(900) end"), hidden("UIParent.GetWidth = function() return __wfgWorld.secret(2560) end")], "a chat width the client hides counts as its first-time width (it clears); a hidden canvas width lifts it").toEqual(["own", -392]);
+});
+
 it("HUD layouts: picking one forgets where a placed frame stood and what it was anchored to, and keeps its scale, opacity and matched size", () => {
   const addon = loggedIn(WIDE + UNITS_ENV);
   const set = addon.eval(`ns.SetMoverScale("cast_target", 1.2) ns.SetMoverAlpha("cast_target", 0.6)
@@ -116,6 +137,67 @@ it("the keep: one wall on the background strata from the focus to your target's 
 
 // Under the keep, the frames the wall holds rise with the bars (underFrames, Core/Layout.lua L.HudLift), so on a
 // tall canvas the wall still stands behind them, as it does at the game's own UI scale.
+// The keep's trim as drawn (TEST-ONLY reads), in whole screen pixels: each tower's rise over the wall's top, width,
+// reach past the wall's end and finial on its top's middle; the merlons shown, whether every one stands between the
+// towers and off the gatehouse with its foot a pixel down over the wall's top; the studs' x along the wall, and
+// whether the foot shows.
+const TRIM_LUA = `local w = Vanguard_Keep local t, px = w.trim, ns.Theme.Pixel(w)
+  local function n(x) return math.floor(x / px + 0.5) end
+  local towers = {}
+  for side, tw in pairs(t.towers) do towers[side] = { n(tw:GetTop() - w:GetTop()), n(tw:GetWidth()), side == "LEFT" and n(w:GetLeft() - tw:GetLeft()) or n(tw:GetRight() - w:GetRight()), n((tw.finial:GetTop() + tw.finial:GetBottom()) / 2 - tw:GetTop()) } end
+  local shown, inside = 0, true
+  for _, m in ipairs(t.merlons) do
+    if m:IsShown() then shown = shown + 1
+      local offGate = not w.gate:IsShown() or m:GetRight() <= w.gate:GetLeft() or m:GetLeft() >= w.gate:GetRight()
+      inside = inside and offGate and m:GetLeft() >= t.towers.LEFT:GetRight() and m:GetRight() <= t.towers.RIGHT:GetLeft() and n(w:GetTop() - m:GetBottom()) == 1 end
+  end
+  local studs = {}
+  for i, d in ipairs(t.studs) do studs[i] = math.floor(((d:GetLeft() + d:GetRight()) / 2 - w:GetLeft()) / w:GetWidth() * 1000 + 0.5) / 1000 end
+  return { towers = towers, merlons = shown, inside = inside, studs = studs, foot = t.foot:IsShown() }`;
+
+it("the keep's trim: a tower at each end of the wall rising over the parapet with its finial, merlons along the parapet between the towers and clear of the gatehouse, four studs spread along the foot; the merlons fill the middle while the gatehouse is gone, and a wall whose width the client hides keeps its towers alone", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("fort"));
+  // The wall's trim now.
+  const trim = () => addon.eval(TRIM_LUA);
+  const keep = trim();
+  expect([keep.towers, keep.inside, keep.studs, keep.foot], "towers 17 pixels (12 units) over the top, 14 wide, flush with the wall's ends, a finial on each top; every merlon placed right; studs at an eighth, three, five and seven eighths").toEqual([{ LEFT: [17, 14, 0, 0], RIGHT: [17, 14, 0, 0] }, true, [0.125, 0.375, 0.625, 0.875], true]);
+  expect(keep.merlons > 20, "merlons run along both stretches of the parapet").toBe(true);
+  addon.eval("ns.SetMoverPoint('cast_player', 'CENTER', 'CENTER', 0, 0)");
+  const open = trim();
+  expect([open.inside, open.merlons > keep.merlons], "your cast bar dragged away hides the gatehouse: merlons along its stretch too").toEqual([true, true]);
+  addon.eval("ns.ResetMovers('cast_player')");
+  expect(trim().merlons, "reset: the gatehouse back, the merlons along it hide again").toBe(keep.merlons);
+  addon.eval("Vanguard_Keep.GetWidth = function() return __wfgWorld.secret(1000) end ns.GetModule('UnitFrames').Layouts.ApplyKeep() Vanguard_Keep.GetWidth = nil");
+  const hidden = trim();
+  expect([hidden.merlons, hidden.foot, hidden.towers.LEFT[0]], "a width the client hides: no merlons or studs, the towers stay").toEqual([0, false, 17]);
+});
+
+it("the heraldic dress lying across: under Centered your frame and your target's wear the plate, the crossbar with its finials and tassels, a shaded band at the inner end round the health percent with a brass line at its edge, a brass line over the power bar and a diamond on the shield's point; the band follows the health text", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA);
+  // The lying dress of the unit frame `key` (TEST-ONLY reads), in whole screen pixels.
+  const lying = (key) => addon.eval(`local f = Vanguard_${key} local b, px = f.banner, ns.Theme.Pixel(f)
+    local function n(x) return math.floor(x / px + 0.5) end
+    local left = f.outer == "RIGHT"
+    return { shown = { b.trim:IsShown(), b.plate:IsShown(), b.tassels.LEFT.weight:IsShown(), b.stud:IsShown(), b.tip:IsShown() },
+      band = { left and n(b.chief:GetLeft() - f.health:GetLeft()) or n(f.health:GetRight() - b.chief:GetRight()), n(b.chief:GetTop() - f.health:GetTop()), n(b.chief:GetBottom() - f.health:GetBottom()),
+        left and n(b.chief:GetRight() - f.healthText:GetRight()) or n(f.healthText:GetLeft() - b.chief:GetLeft()), n(b.chiefLine:GetWidth()), left and n(b.chiefLine:GetLeft() - b.chief:GetRight()) or n(b.chief:GetLeft() - b.chiefLine:GetRight()) },
+      hem = { n(b.hemLine:GetBottom() - f.health:GetBottom()), n(b.hemLine:GetHeight()), n(b.hemLine:GetWidth() - f.health:GetWidth()) },
+      tip = left and n(f:GetRight() - b.tip:GetRight()) or n(b.tip:GetLeft() - f:GetLeft()) }`);
+  for (const key of ["player", "target"]) {
+    expect(lying(key), `${key}: trim, plate and tassels shown, no stud, the tip on the point; the band flush with the health bar's inner end, top and foot, 8 pixels (6 units) past the percent, a one-pixel line along its edge; the lower line along the health bar's foot`)
+      .toEqual({ shown: [true, true, true, false, true], band: [0, 0, 0, 8, 1, 0], hem: [0, 1, 0], tip: 0 });
+  }
+  const UFL = "local UF = ns.GetModule('UnitFrames') local f = Vanguard_player ";
+  // The end band's width after `lua` runs and the band is fitted.
+  const width = (lua) => addon.eval(`${UFL} ${lua} UF.Banner.FitChief(f) return math.floor(f.banner.chief:GetWidth() * 100 + 0.5) / 100`);
+  const long = width('f.healthText:SetText("TEST-ONLY 12345 / 67890")');
+  expect(long, "a longer health text widens the band: its room, the text and 6").toBe(addon.eval(`${UFL} return math.floor((f.vgTextRoom + f.healthText:GetUnboundedStringWidth() + 6) * 100 + 0.5) / 100`));
+  expect(width('f.healthText.GetUnboundedStringWidth = function() return __wfgWorld.secret(5) end'), "a width the client hides keeps the last").toBe(long);
+  expect(width('f.healthText.GetUnboundedStringWidth = nil f.healthText:SetText("")'), "no text: the band's least width, 30").toBe(30);
+  addon.eval('ns.Theme.Settings().hudLook = "hairline" ns.Theme.Refresh()');
+  expect(addon.eval("return { Vanguard_player.banner.trim:IsShown(), Vanguard_player.name.__justifyH }"), "the Hairline look draws the frame bare: no dress, the name back over the lines").toEqual([false, "LEFT"]);
+});
+
 it("the keep rises with the bars as one block: on every canvas your frame and your target's stand inside the wall with the first two bars", () => {
   for (const [w, h] of [[1840, 768], [1920, 1080], [2560, 1440]]) {
     const addon = loggedIn(`__wfgStub.setScreen(${w}, ${h}) ` + UNITS_ENV, onLayout("fort"));
@@ -320,7 +402,7 @@ it("Standards: your frame and your target's stand as 40 x 160 banners, health ri
   addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
   addon.eval("ns.SetHudLayout(nil)");
   const across = banner(addon, "player");
-  expect([size(addon, "Vanguard_player"), across.orient, across.corners, across.masks, across.name !== "hidden", banner(addon, "focus").name !== "hidden", banner(addon, "focus").number, across.crown], "Centered: the frames lie across again, 240 x 36, the shield point back, every name and number shown (the number at the right end), the crown on the frame").toEqual([[240, 36], "HORIZONTAL HORIZONTAL", ["25 point", "0 nil", "25 point", "0 nil"], ["BOTTOMLEFT PointMaskBL", "TOPLEFT PointMask"], true, true, "RIGHT health RIGHT -14 0", "frame"]);
+  expect([size(addon, "Vanguard_player"), across.orient, across.corners, across.masks, across.name !== "hidden", banner(addon, "focus").name !== "hidden", banner(addon, "focus").number, across.crown], "Centered: the frames lie across again, 240 x 36, the shield point back, every name and number shown (the number at the right end), the crown on your frame's plate band (dressed lying across)").toEqual([[240, 36], "HORIZONTAL HORIZONTAL", ["25 point", "0 nil", "25 point", "0 nil"], ["BOTTOMLEFT PointMaskBL", "TOPLEFT PointMask"], true, true, "RIGHT health RIGHT -14 0", "band"]);
 });
 
 it("Standards: switching to it hides the power number on the banners (as a login under it does), and lying across again shows it", () => {
@@ -371,7 +453,7 @@ const DRESS_LUA = `local f, T = Vanguard_%KEY%, ns.Theme
   local t = b.tassels.LEFT
   out.tassel = { n(t.cord:GetWidth()), n(t.cord:GetHeight()), n((L:GetTop() + L:GetBottom()) / 2 - t.cord:GetTop()), n(t.weight:GetWidth()), n((t.weight:GetTop() + t.weight:GetBottom()) / 2 - t.cord:GetBottom()), tok(t.cord), tok(t.weight) }
   out.cloth = { n(f:GetTop() - b.chief:GetTop()), n(b.chief:GetHeight()), n(b.chief:GetLeft() - f:GetLeft()), n(b.chief:GetBottom() - b.chiefLine:GetTop()), n(b.chiefLine:GetHeight()), n(b.hemLine:GetBottom() - f:GetBottom()), n(b.hemLine:GetHeight()),
-    n(b.stud:GetWidth()), n((b.stud:GetTop() + b.stud:GetBottom()) / 2 - (b.hemLine:GetTop() + b.hemLine:GetBottom()) / 2), n(b.tip:GetWidth()), n((b.tip:GetTop() + b.tip:GetBottom()) / 2 - f:GetBottom()), tok(b.chief), tok(b.chiefLine), tok(b.hemLine), tok(b.stud), tok(b.tip) }
+    b.stud:IsShown() and n(b.stud:GetWidth()) or "hidden", b.stud:IsShown() and n((b.stud:GetTop() + b.stud:GetBottom()) / 2 - (b.hemLine:GetTop() + b.hemLine:GetBottom()) / 2) or "hidden", n(b.tip:GetWidth()), n((b.tip:GetTop() + b.tip:GetBottom()) / 2 - f:GetBottom()), tok(b.chief), tok(b.chiefLine), tok(b.hemLine), tok(b.stud), tok(b.tip) }
   local corners = {}
   for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do corners[#corners + 1] = n(T.CornerAt(b.plate, p)) .. " " .. tostring(T.CornerLook(b.plate, p)) end
   local first = f.level or f.name
@@ -405,9 +487,9 @@ it("Standards dress: a big banner hangs from a brass crossbar with a finial and 
 });
 
 it("Standards dress: only the layout dresses a frame (a layout named but not yet laid out, as in a fight, leaves a new name's frame alone), it comes off when the frames lie across again, and the Hairline look leaves the plate off", () => {
-  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA);
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, { savedVariables: `VanguardDB = { profiles = { Default = { theme = { hudLook = "tabs" } } } }` });
   const UFL = "local UF = ns.GetModule('UnitFrames') ";
-  expect([dress(addon, "player"), addon.eval(UFL + "return UF.Banner.Band(Vanguard_player) == nil and UF.Banner.Rise(Vanguard_player) == nil")], "Centered: nothing is made, and there is no band").toEqual(["none", true]);
+  expect([dress(addon, "player"), addon.eval(UFL + "return UF.Banner.Band(Vanguard_player) == nil and UF.Banner.Rise(Vanguard_player) == nil")], "Centered under the Tabs look (its tab holds the name): nothing is made, and there is no band").toEqual(["none", true]);
   addon.eval("ns.Profile().hudLayout = 'standards' " + UFL + "UF.UpdateName(Vanguard_target)");
   expect([dress(addon, "target"), addon.eval("return Vanguard_target.name.__points.CENTER == nil")], "the layout named but the frames not laid out for it: a new name dresses nothing and stays across the frame").toEqual(["none", true]);
   addon.eval("ns.Profile().hudLayout = nil ns.SetHudLayout('standards')");
@@ -418,7 +500,9 @@ it("Standards dress: only the layout dresses a frame (a layout named but not yet
   expect(dress(addon, "player").plate.shown, "Shield: the plate is back").toBe(true);
   addon.eval("ns.SetHudLayout('centered')");
   const off = dress(addon, "player");
-  expect([off.shown, off.plate.shown, off.plate.band, dress(addon, "focus").shown, banner(addon, "player").crown, banner(addon, "player").nameSize], "Centered again: the dress hidden on every frame, the crown back on the frame, the name at 12").toEqual([false, false, false, false, "frame", 12]);
+  expect([off.shown, off.plate.shown, off.plate.band, dress(addon, "focus").shown, banner(addon, "player").crown, banner(addon, "player").nameSize], "Centered again under Shield: your frame keeps its dress lying across, the small banners' trim goes, the crown on the plate's band, the name at 14").toEqual([true, true, true, false, "band", 14]);
+  addon.eval('ns.Theme.Settings().hudLook = "tabs" ns.Theme.Refresh()');
+  expect([dress(addon, "player").shown, banner(addon, "player").nameSize], "the Tabs look takes the dress off (the name on its tab, at 12)").toEqual([false, 12]);
 });
 
 it("Standards: a health update after switching to the layout in a session leaves the level and the name on the plate (the across layout's level fit stays off a banner)", () => {
@@ -466,7 +550,7 @@ it("Standards names: a long name is cut at the plate's widest and a short one ta
   expect(bare, "no level: the name on the band's middle, the plate from the name's own left end, your target's raid icon 14 past the name's right (its outer end) and yours past the name's left").toEqual([true, 0, true, 14, true]);
 });
 
-it("Standards marks: your in-combat badge stands beside the plate's inner end at 22, the target's diamond over the crossbar's inner finial and its tag mark over the outer one; lying across, the badge is 18 on the frame's corner", () => {
+it("Standards marks: your in-combat badge stands beside the plate's inner end at 22, the target's diamond over the crossbar's inner finial and its tag mark over the outer one; lying across under Centered the dress keeps them there", () => {
   const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA + ' UnitClassification = function(unit) return unit == "target" and "elite" or "normal" end', onLayout("standards"));
   // Where your in-combat badge, the target's diamond and its tag mark are pinned, and the badge's and its swords' widths.
   const marks = () => addon.eval(`local p, t = Vanguard_player, Vanguard_target
@@ -488,7 +572,7 @@ it("Standards marks: your in-combat badge stands beside the plate's inner end at
   expect(addon.eval("return Vanguard_player.combat:IsShown()"), "a fight: the badge shows").toBe(true);
   addon.world.combat(false);
   addon.eval("ns.SetHudLayout('centered')");
-  expect(marks(), "lying across: the badge 18 across, a unit inside your frame's inner top corner; the diamond and the tag at the target's inner top corner").toEqual(["CENTER frame TOPRIGHT -1 -1", 18, 11.16, "CENTER target TOPLEFT 2 -2", "CENTER target TOPLEFT 18 -2"]);
+  expect(marks(), "lying across, dressed: the badge 22 across beside your plate's inner end; the diamond and the tag on the target's finials").toEqual(["LEFT name RIGHT 13 0", 22, 13.64, "CENTER left finial CENTER 0 0", "CENTER right finial CENTER 0 0"]);
 });
 
 it("the keep under Tabs: the focus, pet and target of target wear no tab (their name on the bar), your frame and your target's keep theirs; a canvas too narrow for the keep gives the small frames their tabs back", () => {

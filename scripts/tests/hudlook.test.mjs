@@ -75,12 +75,9 @@ it("Shield: fills grow toward the character, the target's texts and marks mirror
   const addon = loggedIn(UNITS_ENV + CLICK_LUA, NO_RAID);
   const [player, target, focus] = ["player", "target", "focus"].map((k) => shape(addon, k));
   expect([player.reverse, target.reverse, focus.reverse, shape(addon, "pet").reverse], "left-pointing frames fill from the right (the inner edge), the target from the left").toEqual([true, false, true, true]);
-  // The plain inset plus the point's reach at the health bar's middle: the bars step two pixels in past the hairline.
-  const inset = addon.eval("local px, UF = ns.Theme.Pixel(Vanguard_player), ns.GetModule('UnitFrames') local health = Vanguard_player.vgHeight - UF.settings.powerHeight - 6 * px local v = UF.TEXT_INSET + math.max(0, ns.Theme.CornerAt(Vanguard_player, 'TOPLEFT') - (2 * px + health / 2)) return math.floor(v * 100 + 0.5) / 100");
-  expect(inset > 4 && inset < 14, "the name starts past the point's reach at the health bar's middle (more than the plain inset of 4)").toBe(true);
-  expect([player.name, player.health, player.justify], "the player's level and name read from the left, the health text ends short of the swords at the right").toEqual([`LEFT LEFT ${inset}`, "RIGHT RIGHT -10", "LEFT"]);
-  expect([target.name, target.health, target.justify], "the target's read from the right, its health text at the left end, short of the diamond").toEqual([`RIGHT RIGHT -${inset}`, "LEFT LEFT 26", "RIGHT"]);
-  expect(addon.eval("local t = Vanguard_target return { (select(3, t.class:GetPoint(1))), (select(4, t.class:GetPoint(1))), (select(3, t.tag:GetPoint(1))), (select(4, t.tag:GetPoint(1))), (select(3, Vanguard_player.combat:GetPoint(1))) }"), "the diamond and tag mark sit over the target's top-left corner, the swords over the player's top-right").toEqual(["TOPLEFT", 2, "TOPLEFT", 18, "TOPRIGHT"]);
+  expect([player.name, player.health, player.justify], "the player's level stands before its name, the two centred on the plate over the frame; the health text at the right end").toEqual(["RIGHT LEFT -4", "RIGHT RIGHT -10", "CENTER"]);
+  expect([target.name, target.health, target.justify], "the target's the same on its plate, its health text at the left end").toEqual(["RIGHT LEFT -4", "LEFT LEFT 26", "CENTER"]);
+  expect(addon.eval("local t = Vanguard_target return { (select(3, t.class:GetPoint(1))), (select(4, t.class:GetPoint(1))), (select(3, t.tag:GetPoint(1))), (select(4, t.tag:GetPoint(1))), (select(3, Vanguard_player.combat:GetPoint(1))) }"), "the diamond and tag mark sit on the target's crossbar finials, the badge beside the player's plate toward the character").toEqual(["CENTER", 0, "CENTER", 0, "RIGHT"]);
   expect([hairlines(addon, "player", "accentDim"), hairlines(addon, "target", "accentDim"), hairlines(addon, "focus", "accentDim")], "three hairline edges (not up the point) in the dim accent on your frame and your target's, none on the focus").toEqual([3, 3, 0]);
   setCombat(addon, true);
   addon.eval("ns.GetModule('UnitFrames').RefreshCombat()");
@@ -95,10 +92,10 @@ it("Plain: the HUD look row under Look gives the flat frames back at once, texts
   addon.eval('__click("HUD look") __click("HUD look") __click("HUD look") __click("HUD look")');
   expect(addon.eval("return VanguardDB.profiles.Default.theme.hudLook"), "the cycle row (Shield, Hairline, Rimmed, Tabs, Plain) saves Plain").toBe("plain");
   const target = shape(addon, "target");
-  expect([target.corners, target.edges, target.reverse, target.name, target.health, target.justify], "the target has 8-pixel cuts on every corner, four edges, fills from the left and reads from the left")
-    .toEqual([["8 cut", "8 cut", "8 cut", "8 cut"], ["BOTTOM", "LEFT", "RIGHT", "TOP"], false, "LEFT LEFT 4", "RIGHT RIGHT -26", "LEFT"]);
+  expect([target.corners, target.edges, target.reverse, target.name, target.health, target.justify], "the target has 8-pixel cuts on every corner, four edges, fills from the left, its name centred on its plate and its health text at the right end")
+    .toEqual([["8 cut", "8 cut", "8 cut", "8 cut"], ["BOTTOM", "LEFT", "RIGHT", "TOP"], false, "RIGHT LEFT -4", "RIGHT RIGHT -26", "CENTER"]);
   expect(shape(addon, "player").half > 12, "the frames are still as tall").toBe(true);
-  expect([shape(addon, "player").reverse, hairlines(addon, "player", "accentDim"), addon.eval("return select(3, Vanguard_target.class:GetPoint(1))")], "the player fills from the left, no hairline, the diamond back at the top right").toEqual([false, 0, "TOPRIGHT"]);
+  expect([shape(addon, "player").reverse, hairlines(addon, "player", "accentDim"), addon.eval("return select(3, Vanguard_target.class:GetPoint(1))")], "the player fills from the left, no hairline, the target's diamond on its crossbar's finial").toEqual([false, 0, "CENTER"]);
   addon.eval('__click("Shield corners on unit frames")');
   expect(shape(addon, "target").corners, "the switch off squares them").toEqual(["0 nil", "0 nil", "0 nil", "0 nil"]);
   addon.eval('__click("HUD look")');
@@ -227,7 +224,7 @@ it("Hairline: the unit frames lose their plates, the name reads over the lines, 
   expect([addon.eval("return ns.Theme.BareOf(Vanguard_player)"), shape(addon, "player").edges, rows(addon, "player").top], "High contrast wins: the plates come back, the bars back under the top edge (two pixels in, past the line)").toEqual([false, ["BOTTOM", "LEFT", "RIGHT", "TOP"], [r2(2 * px), r2(-2 * px)]]);
   addon.slash("variant default");
   addon.eval('ns.Theme.Settings().hudLook = "plain" ns.Theme.Refresh()');
-  expect([hairlines(addon, "player", "accentDim"), rows(addon, "player").top, rows(addon, "player").name, rows(addon, "player").outlined], "Plain: no line, the bars a pixel in, the name on the bar, shadowed text").toEqual([0, [r2(px), r2(-px)], 0, false]);
+  expect([hairlines(addon, "player", "accentDim"), rows(addon, "player").top, rows(addon, "player").name, rows(addon, "player").outlined], "Plain: no line, the bars a pixel in, the name on its plate, outlined as the plate's text is").toEqual([0, [r2(px), r2(-px)], 0, true]);
 });
 
 it("Rimmed: every unit frame and tool rounds four pixels with a two-line rim, the border outside and brass inside; the plinth comes on; the deck's frames keep the deck's rim", () => {
@@ -263,8 +260,8 @@ const TAB_LUA = `local f, T, UF = Vanguard_%KEY%, ns.Theme, ns.GetModule("UnitFr
   local _, _, iconPoint, iconX = f.raidIcon:GetPoint(1)
   local crown = UF.Crown(f)
   return { shown = f.tab:IsShown(), at = point .. " " .. p.relPoint .. " " .. math.floor(p.y / px + 0.5), fits = f.tab:GetWidth() == T.PixelRound(f, math.min(f.vgWidth / 2, math.max(48, want))),
-    width = f.tab:GetWidth(), edges = edges, home = home == f.tab and "tab" or (home == f.health and "health" or "?"), icon = iconPoint .. " " .. iconX,
-    crown = crown:GetTop() == f.tab:GetTop() and "tab" or (crown:GetTop() == f:GetTop() and "frame" or "?") }`;
+    width = f.tab:GetWidth(), edges = edges, home = home == f.tab and "tab" or (home == f.health and "health" or (home == f.name and "plate" or "?")), icon = iconPoint .. " " .. iconX,
+    crown = crown:GetTop() == f.tab:GetTop() and "tab" or (crown:GetTop() == f:GetTop() and "frame" or (UF.Banner.Band(f) and crown:GetTop() == UF.Banner.Band(f):GetTop() and "plate" or "?")) }`;
 
 // The tab of the unit frame `key`.
 const tab = (addon, key) => addon.eval(TAB_LUA.replace("%KEY%", key));
@@ -279,7 +276,7 @@ it("Tabs: square frames and tools, each name on a tab over the frame's outer cor
   expect([addon.eval("return ns.Theme.CornerLook(Vanguard_CastBar_player, 'TOPLEFT')"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()"), rows(addon, "player").outlined], "the cast bar is square, no plinth, shadowed text").toEqual([null, false, false]);
   // The cast bars' default y, less the block's rise on this canvas (Core/Layout.lua HudLift).
   const castY = () => addon.eval("local rise = ns.Layout.HudLift({ 'BOTTOM', 'BOTTOM', 0, 0 }, UIParent:GetHeight()) return { select(4, ns.MoverPoint('cast_target')) - rise, select(4, ns.MoverPoint('cast_focus')) - rise }");
-  expect([castY(), addon.eval("return ns.GetModule('UnitFrames').TabLift(Vanguard_target)")], "the target's and focus's cast bars' default spots rise by the tab's 18 units").toEqual([[262 + 18, 324 + 18], 18]);
+  expect([castY(), addon.eval("return ns.GetModule('UnitFrames').CrownLift(Vanguard_target)")], "the target's and focus's cast bars' default spots rise by the tab's 18 units").toEqual([[262 + 18, 324 + 18], 18]);
   addon.eval('Vanguard_target.name:SetText("TEST-ONLY A very long name that no tab holds") ns.GetModule("UnitFrames").FitTab(Vanguard_target)');
   expect(addon.eval("return Vanguard_target.tab:GetWidth() <= 240 - 42 + ns.Theme.Pixel(Vanguard_target)"), "a long name's tab stops short of the inner corner's marks, 42 units in (whole pixels)").toBe(true);
   addon.eval("__wfgStub.setScreen(1229, 768)");
@@ -291,7 +288,7 @@ it("Tabs: square frames and tools, each name on a tab over the frame's outer cor
   expect([tab(addon, "player").shown, tab(addon, "player").crown, tab(addon, "focus").shown], "the deck's pair drops its tabs (the crown back on the frame); the focus keeps its tab").toEqual([false, "frame", true]);
   addon.eval("local UF = ns.GetModule('UnitFrames') UF.settings.deck = false UF.ApplyDeck()");
   addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
-  expect([tab(addon, "player").shown, tab(addon, "player").home, tab(addon, "player").crown, castY()], "Shield: the tabs go, the name back on the bar, the crown on the frame, the cast bars back down").toEqual([false, "health", "frame", [262, 324]]);
+  expect([tab(addon, "player").shown, tab(addon, "player").home, tab(addon, "player").crown, castY()], "Shield: the tabs go, the level and name onto the plate, the crown on the plate's band, the target's cast bar risen by the plate's 25 units instead, the focus's back down").toEqual([false, "plate", "plate", [262 + 25, 324]]);
 });
 
 // H46-13-3: the target's and focus's cast bars' default y on a 1920x1080 canvas, less the block's rise there (Core/Layout.lua HudLift).

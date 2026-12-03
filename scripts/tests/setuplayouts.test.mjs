@@ -432,8 +432,9 @@ it("setup layouts: with the meter on, target of target stays clear of it from 13
 it("meter: target of target takes its narrow spot while the meter is on and goes back when it is off, under 1838 wide only", () => {
   // Where target of target sits now.
   const spot = (addon) => addon.eval("return { ns.MoverPoint('uf_targettarget') }");
-  // Both spots rise with the block around your character: 44 on a canvas 900 tall, 104 on 1080.
-  const home = (rise) => ["BOTTOM", "BOTTOM", 426, 196 + rise], narrow = ["BOTTOM", "BOTTOM", 180, 280 + 44];
+  // Both spots rise with the block around your character: 44 on a canvas 900 tall, 104 on 1080; the narrow one also
+  // by the target's name plate (25), as the target's cast bar under it does.
+  const home = (rise) => ["BOTTOM", "BOTTOM", 426, 196 + rise], narrow = ["BOTTOM", "BOTTOM", 180, 280 + 25 + 44];
   const addon = loggedIn(UI_ENV + UNITS_ENV + "__wfgStub.setScreen(1600, 900)");
   expect(spot(addon), "meter off: the default spot at 1600 wide").toEqual(home(44));
   addon.slash("meter on");
@@ -668,8 +669,9 @@ it("Centered layout: compact raid grid, one-time migrations, a strip with nothin
 });
 it("default sizes for a 1080p screen: 240 x 36 unit frames with 12 px names, 38 px buttons; a saved profile keeps its sizes", () => {
   const addon = loggedIn(ACTIONS_ENV + UNITS_ENV);
-  // The player frame's size and name size, bar 1's button size, the XP bar's width and the 1080p preset's buttons.
-  const sizes = (a) => a.eval(`return { Vanguard_player:GetWidth(), Vanguard_player:GetHeight(), select(2, Vanguard_player.name:GetFont()),
+  // The player frame's size, the focus's name size (yours sits on its plate, larger), bar 1's button size, the XP bar's
+  // width and the 1080p preset's buttons.
+  const sizes = (a) => a.eval(`return { Vanguard_player:GetWidth(), Vanguard_player:GetHeight(), select(2, Vanguard_focus.name:GetFont()),
     Vanguard_Bar1Button1:GetWidth(), ns.Settings("DataBars").width, ns.Setup.ScreenPreset("1080").button }`);
   expect(sizes(addon), "a new profile: the plan's 1080p sizes (frames in whole screen pixels), and the 1080p preset agrees").toEqual([px(addon, 240), px(addon, 36), 12, px(addon, 38), 478, 38]);
   const old = loggedIn(ACTIONS_ENV + UNITS_ENV, { savedVariables: 'VanguardDB = { profiles = { Default = { ActionBars = { size = 36, layout = 2 }, DataBars = { width = 454, layout = 2 }, positions = { uf_player = { point = "BOTTOM", relPoint = "BOTTOM", x = -250, y = 180 } } } } }' });

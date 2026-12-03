@@ -99,6 +99,18 @@ function CH.DefaultSize(width)
   return math.max(CH.SMALL[1], math.min(CH.SPOT[3], roomWidth(width))), CH.SPOT[4]
 end
 
+-- Whether the main window's panel, at its own bottom-left spot, ends a clearance short of `x` units in from the
+-- screen's left edge (the keep's wall asks): its left margin, its width on screen (the first-time width while the
+-- client hides it) and the panel's reach past its right edge.
+---@param x number
+---@return boolean
+function CH.ClearsLeftOf(x)
+  local frame = _G.ChatFrame1
+  local w = type(frame) == "table" and ns.PlainNumber(frame:GetWidth())
+  local width = w and w * (ns.PlainNumber(frame:GetScale()) or 1) or CH.DefaultSize()
+  return CH.SPOT[1] + width + CH.SIDE_COLUMN + T.SPACE.tight + CH.CLEARANCE <= x
+end
+
 -- Chat text sizes before the Text size setting; 0 keeps each window's own size (a number, as the
 -- setting's default is: a saved value of another type is put back to the default at login).
 CH.SIZES = { { 10, L["Small"] }, { 12, L["Medium"] }, { 14, L["Large"] }, { 0, L["The game's chat setting"] } }
@@ -1151,8 +1163,8 @@ end
 -- The Chat window size choices: the default size times 1, 1.5 or 2.
 CH.WINDOW_SCALES = { { 1, L["Default"] }, { 1.5, L["Larger"] }, { 2, L["Largest"] } }
 
--- Sets the main chat window to the default size times the Chat window size choice, and keeps that size for this
--- character (CH.KeepSize).
+-- Sets the main chat window to the default size times the Chat window size choice, keeps that size for this
+-- character (CH.KeepSize) and places it again (the keep's wall may no longer leave it room in its own spot).
 function CH.ApplySize()
   local frame = _G.ChatFrame1
   if type(frame) ~= "table" then return end
@@ -1160,6 +1172,7 @@ function CH.ApplySize()
   local scale = tonumber(CH.settings.windowScale) or 1
   frame:SetSize(w * scale, h * scale)
   CH.KeepSize(w * scale, h * scale)
+  ns.PlaceMover("chat")
 end
 
 -- The first sizes earlier versions gave the window (0.6's 420 x 140, 0.7.0's 500 x 154 and 420 x 154,

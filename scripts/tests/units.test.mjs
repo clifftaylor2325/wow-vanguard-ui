@@ -99,7 +99,7 @@ it("class bars: the totem row sits above the player frame, clear of the chat's t
     const [rowBottom, playerTop, chatTop, chatLeft, chatRight, rowLeft, rowRight] = addon.eval(`local CB, CH = ns.GetModule("ClassBars"), ns.GetModule("Chat")
       local chat = ns.MoverFrame("chat")
       return { CB.totems:GetBottom(), Vanguard_player:GetTop(), chat:GetTop() + CH.BAR, chat:GetLeft(), chat:GetRight(), CB.totems:GetLeft(), CB.totems:GetRight() }`);
-    expect(rowBottom, `${w} wide: the row stands just above the player frame`).toBeCloseTo(playerTop + 3, 5);
+    expect(rowBottom, `${w} wide: the row stands just above the player frame's name plate (its band 7 over the frame, 18 tall, each in whole pixels)`).toBeCloseTo(playerTop + 25 + 3, 0);
     const clearOfChat = rowBottom >= chatTop || rowLeft >= chatRight || rowRight <= chatLeft;
     expect(clearOfChat, `${w} wide: the row is off the chat panel and its tab bar`).toBe(true);
   }
@@ -789,7 +789,7 @@ it("a raid target icon sits on every unit frame's top edge, following the Raid t
   // The raid icon on a unit frame: shown, its sheet cell, and where it sits.
   const icon = (key) => addon.eval(`local t = Vanguard_${key}.raidIcon local p, rel, rp = t:GetPoint()
     return { t:IsShown(), t:IsShown() and t.__texCoord or false, p, rel == Vanguard_${key}, rp }`);
-  expect(icon("target"), "skull on the target: the last cell, centred on the top edge").toEqual([true, [0.75, 1, 0.25, 0.5], "CENTER", true, "TOP"]);
+  expect(icon("target"), "skull on the target: the last cell, beside its name plate's outer end (the dress)").toEqual([true, [0.75, 1, 0.25, 0.5], "LEFT", false, "RIGHT"]);
   expect(icon("party1").slice(0, 2), "star on a party member").toEqual([true, [0, 0.25, 0, 0.25]]);
   expect(icon("player")[0], "no mark: none").toBe(false);
   addon.eval("__marks = { player = 2, target = { __secret = true } }");
@@ -993,8 +993,8 @@ it("Versus deck: one rounded panel behind the player and target, the crest at th
   setCombat(addon, false);
   expect(deck(addon), "and takes it away when the fight ends").toMatchObject({ shown: false, fills: false });
   expect([corners(addon, "Vanguard_player", "CornerCutLine"), maskArt(addon, "Vanguard_target.health.bg")], "the two frames get their shield corners back, bars too").toEqual([4, ["TOPLEFT CornerCutMask", "TOPRIGHT CornerCutMaskTR"]]);
-  expect(addon.eval("return { select(2, Vanguard_player.name:GetFont()), select(2, Vanguard_target.healthText:GetFont()) }"), "the texts back in their own sizes")
-    .toEqual(addon.eval("return { select(2, ns.Theme.Text(UIParent:CreateFontString(), 'name'):GetFont()), select(2, ns.Theme.Text(UIParent:CreateFontString(), 'number'):GetFont()) }"));
+  expect(addon.eval("return { select(2, Vanguard_player.name:GetFont()), select(2, Vanguard_target.healthText:GetFont()) }"), "the texts back in the dress's sizes (the name on its plate)")
+    .toEqual(addon.eval("return { select(2, ns.Theme.Text(UIParent:CreateFontString(), 'bannerName'):GetFont()), select(2, ns.Theme.Text(UIParent:CreateFontString(), 'hudNumber'):GetFont()) }"));
 });
 
 // The deck's top and bottom against the rows the player frame carries, as [deck top, deck bottom, row top, row bottom] (TEST-ONLY reads).
@@ -1100,7 +1100,7 @@ const FIGHT_LUA = `UnitAffectingCombat = function(unit) return __units[unit] and
 it("in-combat mark: crossed swords and a vermilion edge on your frame from the fight's start to its end", () => {
   const addon = loggedIn(UNITS_ENV + FIGHT_LUA);
   const swords = addon.eval("local s = Vanguard_player.combat return { s.swords:GetTexture() == ns.Theme.Icon('Combat'), math.floor(s:GetWidth() + 0.5), math.floor(s.swords:GetWidth() * 100 + 0.5) / 100, select(2, s:GetPoint()) == Vanguard_player }");
-  expect(swords, "the badge, 18 across (in whole pixels) with the swords icon 11.16 inside it, on the player frame's corner").toEqual([true, 18, 11.16, true]);
+  expect(swords, "the badge, 22 across (in whole pixels) with the swords icon 13.64 inside it, beside the player frame's name plate").toEqual([true, 22, 13.64, false]);
   expect(addon.eval("return __fight()"), "out of combat: the theme's edge, no swords").toEqual(["theme", "none", "theme"]);
   addon.world.combat(true);
   expect(addon.eval("return __fight()"), "the fight starts: swords and the vermilion edge on yours at once").toEqual(["bad", "swords", "theme"]);
@@ -1273,7 +1273,7 @@ it("a narrow target frame with Health as Both hides the level instead of squeezi
   };
   const narrow = boot(100);
   const problems = narrow.textFit("Vanguard_target").filter((x) => x.kind === "overlap" || /squeezed/.test(x.other ?? ""));
-  expect([problems, narrow.eval("return Vanguard_target.level:IsShown()")], "100 wide: the level gives way, nothing overlaps or is squeezed").toEqual([[], false]);
+  expect([problems, narrow.eval("return Vanguard_target.level:IsShown()")], "100 wide: the name plate holds the level and the cut name, nothing overlaps or is squeezed").toEqual([[], true]);
   expect(boot(240).eval("return Vanguard_target.level:IsShown()"), "240 wide: the level stays").toBe(true);
   narrow.eval("ns.Theme.Settings().hudLook = 'tabs' ns.Theme.Refresh()");
   narrow.update(0.3);
