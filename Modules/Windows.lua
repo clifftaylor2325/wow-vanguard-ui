@@ -1206,10 +1206,11 @@ local function skinMailBars(page)
   end
 end
 
--- The send page's letter: the stationery faded and the scroll frame an inset panel, the body in light text
+-- The send page's letter: the stationery faded and the scroll frame's art faded (the window's inset is the recess,
+-- and a second edge a few units inside it read as a doubled line), the body in light text
 -- (the game draws it dark for the parchment), the To and Subject boxes as theme edit boxes with their labels.
 local function skinLetter()
-  GW.InsetPanel(_G.SendMailScrollFrame)
+  GW.FadeInset(_G.SendMailScrollFrame)
   GW.PaintNamed({ "SendMailBodyEditBox" }, "text")
   eachNamed(GW.MAIL_BOXES, function(box)
     GW.SkinEditBox(box)
@@ -1383,10 +1384,10 @@ local function dressControls(frame)
   for _, key in ipairs(GW.DRESS_PANELS) do GW.SkinSidePanel(frame[key]) end
 end
 
--- The dressing room's inside: the model's painted backdrop an inset, then its outfit controls (Cancel and Reset
+-- The dressing room's inside: the model's painted backdrop faded (the window's inset is the recess), then its outfit controls (Cancel and Reset
 -- are in GW.EXTRA_BUTTONS).
 GW.INSIDES.DressUpFrame = function(frame)
-  GW.InsetPanel(frame.ModelScene)
+  GW.FadeInset(frame.ModelScene)
   dressControls(frame)
 end
 
@@ -1419,10 +1420,11 @@ end
 
 -- Books and letters ---------------------------------------------------------------------------
 
--- A book or letter's inside: the page area an inset (its parchment is faded with the text, GW.LightItemText),
+-- A book or letter's inside: the page area faded with no edge of its own (the window's inset is the recess; its
+-- parchment is faded with the text, GW.LightItemText),
 -- the page arrows and the reading bar (its fill the dim accent), and the page count in small text.
 GW.INSIDES.ItemTextFrame = function()
-  GW.InsetPanel(_G.ItemTextScrollFrame)
+  GW.FadeInset(_G.ItemTextScrollFrame)
   GW.SkinPager(_G.ItemTextPrevPageButton, "left")
   GW.SkinPager(_G.ItemTextNextPageButton, "right")
   GW.SkinAccentBar(_G.ItemTextStatusBar)

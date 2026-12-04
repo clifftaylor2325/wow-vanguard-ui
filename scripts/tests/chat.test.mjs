@@ -2352,7 +2352,7 @@ const MAIL_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
     end
     return { parchment = InboxFrameBg.__alpha == 0, rows = rows, items = items, slots = slots, texts = texts, pagers = pagers, page = __themed(InboxCurrentPage),
       bars = bars, coin = SendMailErrorCoin.__alpha ~= 0, attached = attached, pictures = pictures, boxes = boxes,
-      letter = __faded(SendMailScrollFrame) and __sunk(SendMailScrollFrame) and SendStationeryBackgroundLeft.__alpha == 0, body = SendMailBodyEditBox.__textColor[1] > 0.5,
+      letter = __faded(SendMailScrollFrame) and not __sunk(SendMailScrollFrame) and SendStationeryBackgroundLeft.__alpha == 0, body = SendMailBodyEditBox.__textColor[1] > 0.5,
       radios = ns.Theme.PaintedCount() > 0 and __faded(SendMailCODButton) and __faded(SendMailSendMoneyButton), plate = SendMailMoneyBg.__alpha,
       well = __faded(SendMailMoneyInset) and not __sunk(SendMailMoneyInset), label = __themed(SendMailMoneyText), lines = __themed(SendMailMoneyFrame.GoldButton.Text) and __themed(SendMailCostMoneyFrame.CopperButton.Text),
       coins = (SendMailMoney.gold.texture.__alpha == 1 and 1 or 0) + (SendMailMoney.silver.texture.__alpha == 1 and 1 or 0) + (SendMailMoney.copper.texture.__alpha == 1 and 1 or 0), painted = ns.Theme.PaintedCount() }
@@ -2662,7 +2662,7 @@ it("R2.12 the dressing room: the model an inset, the outfit controls and side pa
       return __faded(p) and painted and not __sunk(p) and rel == DressUpFrame and rp == "TOPRIGHT" and px == x and py == y
     end`);
   const read = () => addon.eval(`local f = DressUpFrame
-    return { model = __faded(f.ModelScene) and __sunk(f.ModelScene), panels = __apart(f.SetSelectionPanel, 16, -30) and __apart(f.CustomSetDetailsPanel, 16, -29),
+    return { model = __faded(f.ModelScene) and not __sunk(f.ModelScene), panels = __apart(f.SetSelectionPanel, 16, -30) and __apart(f.CustomSetDetailsPanel, 16, -29),
       buttons = __tiled(DressUpFrameCancelButton) and __tiled(DressUpFrameResetButton) and __tiled(f.LinkButton) and __tiled(f.CustomSetDropdown.SaveButton), dropdown = f.CustomSetDropdown.Arrow.__alpha,
       toggle = __tiled(f.ToggleCustomSetDetailsButton), painted = ns.Theme.PaintedCount(), errors = #ns.errors }`);
   const first = read();
@@ -2677,7 +2677,7 @@ it("R2.12 books and letters: the page area an inset, flat page arrows, a flat re
   const addon = loggedIn(INNER_ENV);
   addon.eval("ItemTextFrame:Show()");
   // The book window's parts as the skin leaves them.
-  const read = () => addon.eval(`return { page = __sunk(ItemTextScrollFrame), arrows = ns.Theme.ArrowParts(ItemTextPrevPageButton) ~= nil and ns.Theme.ArrowParts(ItemTextNextPageButton) ~= nil,
+  const read = () => addon.eval(`return { page = __faded(ItemTextScrollFrame) and not __sunk(ItemTextScrollFrame), arrows = ns.Theme.ArrowParts(ItemTextPrevPageButton) ~= nil and ns.Theme.ArrowParts(ItemTextNextPageButton) ~= nil,
     captions = __themed(select(2, ItemTextPrevPageButton:GetRegions())) and __themed(select(2, ItemTextNextPageButton:GetRegions())), bar = __track(ItemTextStatusBar), count = __themed(ItemTextCurrentPage),
     painted = ns.Theme.PaintedCount(), errors = #ns.errors }`);
   const first = read();
