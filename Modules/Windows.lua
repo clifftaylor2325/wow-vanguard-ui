@@ -1793,7 +1793,7 @@ end
 GW.JOURNAL_PAGES = { "MountJournal", "PetJournal", "ToyBox", "HeirloomsJournal" }
 -- The wells on a page (the mount and pet journals' list and display), the count plates (mounts, pets, toys) and the
 -- keys a search box, a dropdown and a push button are found under on a page.
-GW.JOURNAL_INSETS = { "LeftInset", "BottomLeftInset", "RightInset", "iconsFrame" }
+GW.JOURNAL_INSETS = { "LeftInset", "BottomLeftInset", "RightInset", "PetCardInset", "iconsFrame" }
 GW.JOURNAL_COUNTS = { "MountCount", "PetCount", "ProgressTracker" }
 GW.JOURNAL_SEARCH = { "searchBox", "SearchBox" }
 GW.JOURNAL_DROPDOWNS = { "FilterDropdown", "ClassDropdown" }
@@ -1828,12 +1828,21 @@ local function evenEquipmentWell(page)
   well:SetWidth(width - (T.SPACE.tight - 1))
 end
 
+-- The pet journal's battle slot area: its gold corner frame and title plate faded, the "Battle Pet Slots" heading
+-- a section head on the panel (the plate behind it is textures, the heading is a font string that stays).
+local function skinPetLoadout(page)
+  if type(page.loadoutBorder) ~= "table" then return end
+  GW.FadeArt(page.loadoutBorder)
+  GW.SkinSection(_G.PetJournalLoadoutBorderSlotHeaderText)
+end
+
 -- One journal page: its wells and leather grid as insets, its count plates and collected-count bar, search box,
 -- dropdowns, action button and page arrows in the theme.
 local function skinJournal(page)
   if type(page) ~= "table" then return end
   GW.EachKey(page, GW.JOURNAL_INSETS, GW.InsetPanel)
   evenEquipmentWell(page)
+  skinPetLoadout(page)
   GW.EachKey(page, GW.JOURNAL_COUNTS, skinJournalCount)
   GW.SkinAccentBar(page.progressBar)
   GW.EachKey(page, GW.JOURNAL_SEARCH, GW.SkinSearch)

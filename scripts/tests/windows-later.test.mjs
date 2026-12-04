@@ -535,6 +535,9 @@ const JOURNAL_ENV = `${READERS_ENV}
   mount.searchBox, mount.FilterDropdown, mount.MountButton, mount.MountCount = __mkbox(mount), __mkbutton(mount, "Arrow"), __mkbutton(mount), count(mount)
   local pet = CreateFrame("Frame", "PetJournal", f)
   pet.LeftInset, pet.RightInset, pet.searchBox = __well(nil, pet), __well(nil, pet), __mkbox(pet)
+  -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_PetCollection.xml 842 (PetCardInset), 886-961 (loadoutBorder with its corner atlases and the SlotHeaderText font string).
+  pet.PetCardInset, pet.loadoutBorder = __well(nil, pet), CreateFrame("Frame", nil, pet)
+  __art(pet.loadoutBorder) PetJournalLoadoutBorderSlotHeaderText = __text(pet.loadoutBorder, "Battle Pet Slots")
   pet.FilterDropdown, pet.SummonButton, pet.PetCount = __mkbutton(pet, "Arrow"), __mkbutton(pet), count(pet)
   local toys = CreateFrame("Frame", "ToyBox", f)
   toys.progressBar, toys.searchBox, toys.FilterDropdown, toys.iconsFrame = bar(toys), __mkbox(toys), __mkbutton(toys, "Arrow"), __well(nil, toys)
@@ -549,7 +552,7 @@ const JOURNAL_ENV = `${READERS_ENV}
     local function accent(b) local d, r, g, bl = { ns.Theme.RGB("accentDim") }, unpack(b.__barColor) return r == d[1] and g == d[2] and bl == d[3] end
     local function track(b) return b.border.__alpha == 0 and __sunk(b) and b:GetStatusBarTexture().__alpha ~= 0 and accent(b) end
     local function drop(d) return __button(d) and d.Arrow.__alpha == 0 end
-    return { mount = well(mount.LeftInset) and well(mount.RightInset) and well(mount.BottomLeftInset), pet = well(pet.LeftInset) and well(pet.RightInset),
+    return { mount = well(mount.LeftInset) and well(mount.RightInset) and well(mount.BottomLeftInset), pet = well(pet.LeftInset) and well(pet.RightInset) and well(pet.PetCardInset), loadout = __faded(pet.loadoutBorder) and __lit(PetJournalLoadoutBorderSlotHeaderText, "section", "text2") and PetJournalLoadoutBorderSlotHeaderText:GetText() == "BATTLE PET SLOTS",
       counts = plate(mount.MountCount) and plate(pet.PetCount) and plate(toys.ProgressTracker), bars = track(toys.progressBar) and track(heirlooms.progressBar),
       search = __box(mount.searchBox) and __box(pet.searchBox) and __box(toys.searchBox) and __box(heirlooms.SearchBox),
       dropdowns = drop(mount.FilterDropdown) and drop(pet.FilterDropdown) and drop(toys.FilterDropdown) and drop(heirlooms.FilterDropdown) and drop(heirlooms.ClassDropdown),
@@ -565,8 +568,8 @@ it("R2.18 the collections journals: wells and grids as insets, counts, bars, sea
   addon.fire("ADDON_LOADED", "Blizzard_Collections");
   addon.eval("CollectionsJournal:Show()");
   const first = journalState(addon);
-  expect(first, "the mount and pet wells and the toy and heirloom grids sunk, three count plates, two collected-count bars (flat, in the dim accent instead of the game's green)").toMatchObject({
-    mount: true, pet: true, grids: true, counts: true, bars: true, errors: 0,
+  expect(first, "the mount and pet wells (the pet card too), the battle slot frame faded with its heading a section head, and the toy and heirloom grids sunk, three count plates, two collected-count bars (flat, in the dim accent instead of the game's green)").toMatchObject({
+    mount: true, pet: true, loadout: true, grids: true, counts: true, bars: true, errors: 0,
   });
   expect(first, "the four search boxes, five dropdowns with arrows, the Mount and Summon buttons, the paging arrows and count").toMatchObject({
     search: true, dropdowns: true, buttons: true, paging: true,
