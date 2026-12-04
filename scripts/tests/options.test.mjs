@@ -3057,3 +3057,18 @@ it("options window nav: the shade starts one pixel in from the window's left edg
   addon.advance(0.1);
   expect(shadeIn(), "still one pixel after a UI scale change").toBeCloseTo(1, 3);
 });
+
+it("options window nav: the lines between page groups are one screen pixel tall, at any scale (H66-v-11)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  // The height of each divider in the nav, in screen pixels.
+  const rules = () => addon.eval(`local nav, out = Vanguard_Options.navPanel, {}
+    for _, r in ipairs({ nav:GetRegions() }) do if r:GetDrawLayer() == "ARTWORK" then out[#out + 1] = r:GetHeight() / ns.Theme.Pixel(nav) end end
+    return out`);
+  expect(rules().length, "the page list has dividers").toBeGreaterThan(0);
+  expect(rules().every((h) => Math.abs(h - 1) < 1e-6), "each one pixel").toBe(true);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(rules().every((h) => Math.abs(h - 1) < 1e-6), "still one pixel after a UI scale change").toBe(true);
+});

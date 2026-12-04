@@ -954,7 +954,7 @@ O.NavOrder = navOrder
 -- A thin divider across the nav at y.
 local function divider(nav, y)
   local d = W.Flat(nav, "ARTWORK", "divider")
-  d:SetHeight(1)
+  T.PixelHeight(d, nav)
   d:SetPoint("TOPLEFT", T.SPACE.col, -y)
   d:SetPoint("TOPRIGHT", -T.SPACE.col, -y)
 end
