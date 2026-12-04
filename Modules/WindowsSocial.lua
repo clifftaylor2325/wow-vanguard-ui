@@ -148,20 +148,23 @@ local function fadeFrameArt(frame)
 end
 
 -- The fill behind a pane's content, for a pane whose InsetFrame is drawn above that content (the game puts the
--- guild window's insets at frame levels 100 and 200, over the rows, for their border): a frame of its own one
--- level below the pane, so under the rows and the column headers, filling the inset's rectangle. The inset
--- itself then keeps only its border.
+-- guild window's insets at frame levels 100 and 200, over the rows, for their border): a frame of its own at the
+-- pane's level, never under the window's own panel, filling the inset's rectangle as one well. It sits below the
+-- rows and the column headers (children of the pane, a level up), so the well's edge (drawn in High contrast only)
+-- never runs across them. The inset itself is left unpainted.
 local function insetFill(pane, inset)
   if not vgInsetFill[inset] then
+    local window = pane:GetParent()
+    local level = math.max(ns.PlainNumber(pane:GetFrameLevel()) or 1, (ns.PlainNumber(window:GetFrameLevel()) or 0) + 1)
     vgInsetFill[inset] = CreateFrame("Frame", nil, pane)
     vgInsetFill[inset]:SetAllPoints(inset)
-    vgInsetFill[inset]:SetFrameLevel(math.max(0, (ns.PlainNumber(pane:GetFrameLevel()) or 1) - 1))
+    vgInsetFill[inset]:SetFrameLevel(level)
   end
-  T.Panel(vgInsetFill[inset], { inset = true, noSheen = true, noBorder = true })
+  T.Panel(vgInsetFill[inset], GW.WELL)
 end
 
--- One pane in the theme: its art faded and an inset panel behind it (the fill under its content and the border on
--- its InsetFrame when it has one, else the whole panel on the pane itself).
+-- One pane in the theme: its art faded and a well behind it (the fill under its content when it has an InsetFrame,
+-- else the whole well on the pane itself).
 local function dressPane(pane)
   if type(pane) ~= "table" or not pane.GetRegions then return end
   fadeFrameArt(pane)
@@ -169,7 +172,6 @@ local function dressPane(pane)
   if not inset then return T.Panel(pane, GW.WELL) end
   fadeFrameArt(inset)
   insetFill(pane, inset)
-  T.Panel(inset, { inset = true, noBg = true })
 end
 
 -- Guild roster: the game lays out its columns from tables local to Blizzard_Communities (GUILD_COLUMN_INFO), so
@@ -461,13 +463,27 @@ local function dressGuildInfo(info)
   paintLink(info.EditDetailsButton, "text")
 end
 
--- The boss-kill pop-out on the News page: the stone frame faded under a floating panel, its text box an inset, the boss's name in
--- the text color.
+-- The frame the boss pop-out's panel is painted on, made once: the model's top left to the text box's bottom right (the
+-- game hangs the name plate and the location box under the 230-tall model), one level under the model. Kept in
+-- vgInsetFill, which keys it by the model.
+local function bossHost(model)
+  if not vgInsetFill[model] then
+    local host = CreateFrame("Frame", nil, model)
+    host:SetPoint("TOPLEFT", model, "TOPLEFT")
+    host:SetPoint("BOTTOMRIGHT", type(model.TextFrame) == "table" and model.TextFrame or model, "BOTTOMRIGHT")
+    host:SetFrameLevel(math.max(0, (ns.PlainNumber(model:GetFrameLevel()) or 1) - 1))
+    vgInsetFill[model] = host
+  end
+  return vgInsetFill[model]
+end
+
+-- The boss-kill pop-out on the News page: the stone frame faded under one floating panel that holds the model, the
+-- name and the location text (no box of its own for the text), the boss's name in the text color.
 local function dressBossModel(model)
   if type(model) ~= "table" or not model.GetRegions then return end
   T.FadeRegions(model)
-  T.Panel(model, { shadow = true })
-  GW.InsetPanel(model.TextFrame)
+  T.Panel(bossHost(model), { shadow = true })
+  fadeFrameArt(model.TextFrame)
   paintText(model.BossName, "text")
 end
 
@@ -538,16 +554,39 @@ local function dressGuildButton(button)
   GW.SkinButton(button)
 end
 
+-- How tall the chat's message box is drawn (the game's 32 hung 8 units across the chat well's bottom edge); with its
+-- 4 units below the chat it ends 4 units above that edge.
+GW.GUILD_CHAT_BOX_HEIGHT = 20
+
 -- The window's dropdowns, the chat box, the jump button over the chat and the bottom row of buttons; the calendar button
 -- keeps its icon on a tile.
 local function dressGuildControls(frame)
   GW.EachKey(frame, GW.GUILD_DROPDOWNS, GW.SkinDropdown)
   paintText(GW.Part(frame, "AddToChatButton.Label"), "text")
   GW.SkinEditBox(frame.ChatEditBox)
+  if type(frame.ChatEditBox) == "table" and frame.ChatEditBox.SetHeight then frame.ChatEditBox:SetHeight(GW.GUILD_CHAT_BOX_HEIGHT) end
   GW.SkinButton(_G.JumpToUnreadButton)
   GW.EachKey(frame, GW.GUILD_BUTTONS, dressGuildButton)
   GW.EachKey(frame.CommunitiesControlFrame, GW.GUILD_CONTROLS, GW.SkinButton)
   GW.SkinPlate(frame.CommunitiesCalendarButton)
+end
+
+-- Whether the guild window is minimised (only its chat shows); false when the client has no such modes.
+local function isMinimised(frame)
+  local modes = _G.COMMUNITIES_FRAME_DISPLAY_MODES
+  return type(modes) == "table" and type(frame.GetDisplayMode) == "function" and frame:GetDisplayMode() == modes.MINIMIZED
+end
+
+-- The window's own Inset (the game shows it in every mode but the finders) as the one well behind the panes: faded
+-- when maximised, where the panes are the wells; kept when minimised, where it is the chat's only well (the game hides
+-- the chat's own InsetFrame then, and its fill goes with it). Read the mode, not the InsetFrame: the game switches
+-- the mode before it hides the inset.
+local function dressGuildInset(frame)
+  local minimised = isMinimised(frame)
+  if type(frame.Inset) == "table" and frame.Inset.SetAlpha then frame.Inset:SetAlpha(minimised and 1 or 0) end
+  local chatInset = type(frame.Chat) == "table" and frame.Chat.InsetFrame
+  local fill = vgInsetFill[chatInset]
+  if fill then fill:SetShown(not minimised) end
 end
 
 -- The guild window: the window skin (its maximize and minimize buttons with it), the portrait art faded, each pane
@@ -557,6 +596,7 @@ function GW.SkinGuildWindow(frame)
   GW.Skin(frame)
   dressPortrait(frame)
   for _, key in ipairs(GW.GUILD_PANES) do dressPane(frame[key]) end
+  dressGuildInset(frame)
   dressGuildControls(frame)
   dressGuildPages(frame)
   GW.SkinCommunitiesDialogs(frame)
@@ -1172,14 +1212,14 @@ local function dressCard(card)
   watchCardNames(card)
 end
 
--- The reward card above the recruit list: its backdrop faded (the watermark kept) under a panel, its claim button flat, its gold counts light.
+-- The reward card above the recruit list: its backdrop faded (the watermark kept) under a well, its claim button flat, its gold counts light.
 GW.REWARD_TEXTS = { "MonthCount.Text", "NextRewardName.Text" }
 
 -- The recruit tab's reward card (RewardClaiming).
 local function dressRewardClaiming(card)
   if not isFrame(card) then return end
   T.FadeRegions(card, GW.KeepKeys(card, { "Watermark" }))
-  T.Panel(card, { noSheen = true })
+  T.Panel(card, GW.WELL)
   GW.SkinButton(card.ClaimOrViewRewardButton)
   for _, path in ipairs(GW.REWARD_TEXTS) do paintText(GW.Part(card, path), "text") end
 end
@@ -1203,7 +1243,7 @@ end
 local function dressSocialRaidGroup(group)
   if not isFrame(group) then return end
   T.FadeRegions(group)
-  T.Panel(group, { inset = true, noSheen = true })
+  T.Panel(group, GW.WELL)
 end
 
 -- One raid member card (a secure unit button): a flat button, the game's drag look kept to show while it is dragged.
@@ -1245,9 +1285,10 @@ local function dressNamedRow(row)
   paintText(row.name, "text")
 end
 
--- The ignore list (a ButtonFrameTemplate beside the window): the window skin, its two buttons flat, its names light.
+-- The ignore list (a ButtonFrameTemplate beside the window): the window skin with a narrow panel pad (the side tabs move
+-- out the full pad, so the list's panel keeps the room the game left it), its two buttons flat, its names light.
 local function skinIgnoreList(frame)
-  GW.Skin(frame)
+  GW.Skin(frame, T.SPACE.tight)
   dressKeys(frame, GW.SOCIAL_DIALOG_BUTTONS, GW.SkinButton)
   GW.WatchRows(frame.ScrollBox, dressNamedRow)
 end
@@ -1274,7 +1315,7 @@ local sideSkins = {
 -- own padding back into that spacing. `gap` is what Vanguard keeps between a side window's panel and the tabs, and
 -- between it and the next window's panel. The game is never told of more width (a taint path): the side panels stay
 -- inside the room it reserved.
-GW.SOCIAL_SIDE_ROOM = { tabColumnGap = 7, spacing = 32, gap = 1 }
+GW.SOCIAL_SIDE_ROOM = { spacing = 32, gap = 1 }
 
 -- How far a side window with `pad` of panel padding may move out before its panel would come within the gap of the
 -- next window's panel (whose padding is the social window's own, as every window's).
@@ -1283,18 +1324,15 @@ local function sideReach(window, pad)
   return room.spacing - T.Padding(window) - pad - room.gap
 end
 
--- How far the side tabs move out (units): toward the window's padded edge, as other windows' tabs (GW.TabPad), but
--- only so far that the widest side panel (a framed side window, padded as the window is) still keeps the gap from
--- them where it may sit. With a 12-unit padding that is 1 unit (other windows' tabs move 11).
+-- How far the side tabs move out (units): to the window's padded edge, as every window's tabs (GW.TabPad). The room
+-- the game leaves holds them: the side windows give up panel padding instead (the ignore list's is T.SPACE.tight).
 function GW.SocialTabPad(window)
-  local room, pad = GW.SOCIAL_SIDE_ROOM, T.Padding(window)
-  local free = sideReach(window, pad) + room.tabColumnGap - pad - room.gap
-  return math.max(0, math.min(GW.TabPad(window), free))
+  return GW.TabPad(window)
 end
 
 -- How far a side window moves out (units): past the side tabs' move and its own panel padding, so the game's gap
--- between the tab column and the side window holds, but never past sideReach. The ignore list (padded 12) moves 7, its
--- panel ending 1 unit short of the next window's; the side dialogs (unpadded) move as far as the tabs did.
+-- between the tab column and the side window holds, but never past sideReach. The ignore list (padded 4) moves 15, its
+-- panel 7 from the tabs and ending 1 unit short of the next window's; the side dialogs (unpadded) move as far as the tabs.
 local function sideShift(window, side)
   local tabs = 0
   if GW.GroupOn("tabs") then tabs = GW.SocialTabPad(window) end
@@ -1393,10 +1431,23 @@ local function dressTabardPicker(i)
   GW.SkinArrow(_G[name .. "RightButton"], "right")
 end
 
+-- The tabard model's two turn buttons (the game's round gold buttons, 35 wide, the right one 5 over the left one) as
+-- theme arrows side by side with a gap: two bordered tiles would show one box over the other's edge. Anchored again
+-- each time, the same way, so a second pass moves nothing.
+local function dressTabardTurn()
+  local left, right = _G.TabardCharacterModelRotateLeftButton, _G.TabardCharacterModelRotateRightButton
+  GW.SkinArrow(left, "left")
+  GW.SkinArrow(right, "right")
+  if not (isFrame(left) and isFrame(right)) then return end
+  right:ClearAllPoints()
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT", T.SPACE.tight, 0)
+end
+
 -- The tabard window's pickers, its cost box (a tooltip backdrop) and money strip (a marble inset and a gold edge) as insets,
--- and its two price lines in the number font. The model and its rotate buttons stay the game's.
+-- and its two price lines in the number font, the model's turn buttons as theme arrows. The model stays the game's.
 local function dressTabard()
   GW.FadeNamed({ "TabardFrameCustomizationBorder" })
+  dressTabardTurn()
   for i = 1, COUNT.TABARD_PICKERS do dressTabardPicker(i) end
   GW.InsetPanel(_G.TabardFrameCostFrame)
   GW.InsetPanel(_G.TabardFrameMoneyInset)
@@ -1470,7 +1521,7 @@ local function dressRaidGroup(i)
   local label = _G["RaidGroup" .. i .. "Label"]
   fadeFrameArt(label)
   paintText(type(label) == "table" and type(label.GetFontString) == "function" and label:GetFontString(), "text")
-  T.Panel(group, { inset = true, noSheen = true })
+  T.Panel(group, GW.WELL)
 end
 
 -- How many class count buttons run along the raid tab's edge (RaidClassButton1-16).

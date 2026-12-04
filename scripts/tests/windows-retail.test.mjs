@@ -79,10 +79,16 @@ it("windows-retail: the premade groups' invite dialog takes the window skin and 
 
 it("windows-retail: the Adventure Guide is dressed when it loads; its tabs are theme tabs and its pages keep the game's parchment and pictures", () => {
   const addon = retail();
-  addon.eval(`__wfgRetailWindows.build("EncounterJournal") __wfgStub.fire("ADDON_LOADED", "Blizzard_EncounterJournal") EncounterJournal:Show()`);
+  // Blizzard_FrameXML/Mainline/NavigationBar.lua NavBar_AddButton: makes one crumb button on the bar (the game's own makes it from a template).
+  addon.eval(`function NavBar_AddButton(bar) local b = CreateFrame("Button", nil, bar) b.Art = b:CreateTexture() bar.navList = bar.navList or {} bar.navList[#bar.navList + 1] = b end
+    __wfgRetailWindows.build("EncounterJournal") __wfgStub.fire("ADDON_LOADED", "Blizzard_EncounterJournal") EncounterJournal:Show()`);
   expect(windowState(addon, "EncounterJournal")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
+  expect(borderOf(addon, "EncounterJournal.navBar"), "H66-a-18: the breadcrumb bar is a well, as the map's").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
+  expect(addon.eval(`local bar, other = EncounterJournal.navBar, CreateFrame("Frame", nil, UIParent)
+    NavBar_AddButton(bar) NavBar_AddButton(other)
+    return { __button(bar.navList[1]), __button(other.navList[1]) }`), "a crumb the game adds later is flat; another bar's is left alone").toEqual([true, false]);
   const state = addon.eval(`local ej = EncounterJournal
-    return { wells = __well(ej.inset) and __well(ej.navBar), search = __box(ej.searchBox),
+    return { wells = __well(ej.inset) and __faded(ej.navBar) and __sunk(ej.navBar), search = __box(ej.searchBox),
       dropdowns = __button(ej.instanceSelect.ExpansionDropdown) and __button(ej.encounter.info.difficulty),
       tab = ej.Tabs[1].Left.__alpha == 0 and ej.Tabs[3].Right.__alpha == 0,
       pages = { ej.instanceSelect.bg:GetAlpha(), ej.encounter.info.BG:GetAlpha() } }`);
