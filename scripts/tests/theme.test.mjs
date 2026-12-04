@@ -1383,6 +1383,18 @@ it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns 
   expect(looks()[0], "square again").toBe("nil");
 });
 
+it("H66-v-14 rounded corners: a panel's opts.square corners (and the ends of its open sides) stay square; the others round", () => {
+  const addon = loggedIn(`__bar = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { raised = true, square = { BOTTOMLEFT = true, BOTTOMRIGHT = true } })
+    __foot = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { open = { bottom = true } }) __bar:SetSize(200, 30) __foot:SetSize(200, 30)`);
+  addon.slash("corners rounded");
+  // Which of a frame's four corners are rounded, in the order top left, top right, bottom left, bottom right.
+  const rounded = (name) => addon.eval(`local out = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = tostring(ns.Theme.CornerLook(${name}, p)) end return out`);
+  expect(rounded("__bar"), "a header-like bar: round on top, square under").toEqual(["rounded", "rounded", "nil", "nil"]);
+  expect(rounded("__foot"), "a panel open at its foot squares both foot corners").toEqual(["rounded", "rounded", "nil", "nil"]);
+  addon.slash("corners square");
+  expect(rounded("__bar"), "square look: nothing to square").toEqual(["nil", "nil", "nil", "nil"]);
+});
+
 // The masks on a texture: how many, and the first one's art, size, wrap and corner (TEST-ONLY reads).
 const masks = (addon, region) => addon.eval(`local t = ${region} local m = t.__masks and t.__masks[1]
   return { n = t.__masks and #t.__masks or 0, art = m and tostring(m.__texture):match("[^\\\\/]+$") or "none", w = m and m:GetWidth() or 0, wrap = m and m.__wrap or {} }`);

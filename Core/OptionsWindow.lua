@@ -776,9 +776,11 @@ end
 
 -- Header, nav and footer ---------------------------------------------------------------------
 
--- A full-width raised bar, `height` tall, along the top or bottom edge.
+-- A full-width raised bar, `height` tall, along the top or bottom edge; its corners on the inner side (under the header,
+-- over the footer) are square, so a rounded look does not notch where it meets the window's straight sides.
 local function bar(f, edge, height)
-  local b = T.Panel(CreateFrame("Frame", nil, f), { raised = true })
+  local inner = edge == "TOP" and { BOTTOMLEFT = true, BOTTOMRIGHT = true } or { TOPLEFT = true, TOPRIGHT = true }
+  local b = T.Panel(CreateFrame("Frame", nil, f), { raised = true, square = inner })
   b:SetHeight(height)
   b:SetPoint(edge .. "LEFT")
   b:SetPoint(edge .. "RIGHT")

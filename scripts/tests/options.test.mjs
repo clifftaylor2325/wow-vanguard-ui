@@ -3084,3 +3084,13 @@ it("options window nav: the lines between page groups are one screen pixel tall,
   addon.advance(0.1);
   expect(rules().every((h) => Math.abs(h - 1) < 1e-6), "still one pixel after a UI scale change").toBe(true);
 });
+
+it("options window: with Corners rounded the header and footer bars are square where they meet the window's straight sides (H66-v-14)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  addon.slash("");
+  // The corner looks of a bar: top left, top right, bottom left, bottom right.
+  const looks = (bar) => addon.eval(`local out = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = tostring(ns.Theme.CornerLook(Vanguard_Options.${bar}, p)) end return out`);
+  expect(looks("header"), "the header: the window's top corners round, its bottom ones square").toEqual(["rounded", "rounded", "nil", "nil"]);
+  expect(looks("footer"), "the footer: its top corners square, the window's bottom ones round").toEqual(["nil", "nil", "rounded", "rounded"]);
+});

@@ -1349,10 +1349,10 @@ end
 -- with its own border colour (a check box's hover, a slot well, a quality border). Edge width and corner size share it.
 function corner.ringed(entry) return entry.opts.accent end
 
--- A painted frame's corner geometry now: the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
+-- A painted frame's corner geometry before any squaring (corner.geometry): the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
 -- false there is square whatever the settings say) unless the deck rounds it; else one size from its corner look, in
 -- pixels (times the variant's ring on an accent-bordered frame); else nil for square corners.
-function corner.geometry(frame, entry)
+function corner.shaped(frame, entry)
   if not entry.opts.round and entry.opts.role and T.HudCorners then
     local geo = T.HudCorners(frame, entry)
     if geo then return corner.finish(geo) end
@@ -1362,6 +1362,27 @@ function corner.geometry(frame, entry)
   if not look then return nil end
   local scale = corner.ringed(entry) and v and v.ring or 1
   return T.UniformCorners(T.CORNER_ART[look].size * T.Pixel(frame) * scale, look)
+end
+
+-- The corner points a frame squares whatever its look: the corners opts.square names (the options window's header and
+-- footer bars, square where they meet the window's straight sides) and both ends of each side opts.open leaves undrawn
+-- (the keep's gatehouse, whose foot joins the wall).
+function corner.squaredPoints(entry)
+  local points = {}
+  for point in pairs(entry.opts.square or NO_PARTS) do points[point] = true end
+  for side in pairs(entry.opts.open or NO_PARTS) do
+    for _, point in ipairs(EDGE_POINTS[side] or NO_PARTS) do points[point] = true end
+  end
+  return points
+end
+
+-- A painted frame's corner geometry now: its look's (corner.shaped) with the corners it squares set to nothing; nil
+-- (square) stays nil.
+function corner.geometry(frame, entry)
+  local geo = corner.shaped(frame, entry)
+  if type(geo) ~= "table" then return geo end
+  for point in pairs(corner.squaredPoints(entry)) do geo.r[point], geo.art[point] = 0, nil end
+  return corner.finish(geo)
 end
 
 -- Hides the edges a painted frame leaves undrawn: its own open sides (opts.open: the keep's gatehouse where it meets
