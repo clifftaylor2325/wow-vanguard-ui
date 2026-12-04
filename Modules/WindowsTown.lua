@@ -418,14 +418,6 @@ local function skinPageArrow(button, direction)
   regionFonts(button, "label", "text")
 end
 
--- An inset under the money or token line: its art faded and no panel of its own, so the line sits on the window's
--- panel (a dark box there read as a second box butted under the item list and poking out of it).
-local function fadeInset(part)
-  if type(part) ~= "table" or not part.GetRegions then return end
-  T.FadeRegions(part)
-  fadeWhole(part, { "NineSlice" })
-end
-
 -- The window's foot: the page arrows and page count, the money line in the theme font, the gold-edged plates
 -- and the insets under them faded.
 local function skinMerchantFooter()
@@ -433,7 +425,7 @@ local function skinMerchantFooter()
   GW.SkinText(_G.MerchantPageText, "label", "text")
   GW.SkinMoney(_G.MerchantMoneyFrame)
   GW.FadeNamed(MERCHANT_PLATES)
-  for _, name in ipairs(MERCHANT_INSETS) do fadeInset(_G[name]) end
+  for _, name in ipairs(MERCHANT_INSETS) do GW.FadeInset(_G[name]) end
 end
 
 -- The inside of the merchant window: every row of the page, the buyback slot, the tiles, the filter button and the

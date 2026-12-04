@@ -750,6 +750,15 @@ function GW.InsetPanel(part)
   T.Panel(part, GW.WELL)
 end
 
+-- An inset that only holds a money, count or cost line, or sits inside the window's own well: its art and
+-- nine-slice faded and no panel of its own, so the line sits on the window's panel (a dark box there read as a
+-- second box butted under the list, or an edge a few units inside the window's).
+function GW.FadeInset(part)
+  if type(part) ~= "table" or not part.GetRegions then return end
+  T.FadeRegions(part)
+  GW.FadeFrame(GW.Part(part, "NineSlice"))
+end
+
 -- An item button (a trade row's, a mail attachment's) in the bags' item look: a thin border in the item's
 -- quality colour; a button the client lacks is skipped.
 function GW.SkinItem(button)
@@ -2326,10 +2335,10 @@ local function skinSearchBar(bar)
   GW.SkinIconDropdown(bar.FavoritesSearchButton)
 end
 
--- The money line at the window's foot: the well behind it an inset, the gold-edged plate faded, the line centred in the well
--- and in the theme font.
+-- The money line at the window's foot: the inset behind it faded (the line sits on the window's panel), the
+-- gold-edged plate faded, the line centred under the list and in the theme font.
 local function skinMoneyBar(frame)
-  GW.InsetPanel(frame.MoneyFrameInset)
+  GW.FadeInset(frame.MoneyFrameInset)
   GW.FadeArt(frame.MoneyFrameBorder)
   GW.PadMoneyLine(frame.MoneyFrameBorder, frame.MoneyFrameInset, frame.CategoriesList)
   GW.SkinMoneyDisplay(GW.Part(frame, "MoneyFrameBorder.MoneyFrame"))

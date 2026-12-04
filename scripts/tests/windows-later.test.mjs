@@ -941,6 +941,8 @@ const AH_ENV = `${READERS_ENV}
   end
   -- TEST-ONLY readers: __ahTile(frame) a list or well as a sunk inset with its art faded; __ahThemed(money) whether a money display's figures are in the theme font.
   function __ahTile(f) return __faded(f) and f.NineSlice.__alpha == 0 and __sunk(f) end
+  -- TEST-ONLY: __ahBare(frame) an inset faded with no panel of its own (a line that sits on the window's panel).
+  function __ahBare(f) return __faded(f) and f.NineSlice.__alpha == 0 and not __sunk(f) end
   function __ahThemed(m) return __themed(m.GoldDisplay.Text) and __themed(m.SilverDisplay.Text) and __themed(m.CopperDisplay.Text) and m.GoldDisplay.Icon:GetAlpha() == 1 end
   function __ahLit(fs) return fs.__textColor ~= nil and fs.__textColor[1] == (ns.Theme.RGB("text")) end
   function __ahForms(f)
@@ -975,7 +977,7 @@ const AH_ENV = `${READERS_ENV}
     local bar, ib, af, d = f.SearchBar, f.ItemBuyFrame, f.AuctionsFrame, f.BuyDialog
     local function boxed(b) return __faded(b, b.texture) and b.texture.__alpha == 1 end
     return {
-      money = __ahTile(f.MoneyFrameInset) and __faded(f.MoneyFrameBorder) and __ahThemed(f.MoneyFrameBorder.MoneyFrame),
+      money = __ahBare(f.MoneyFrameInset) and __faded(f.MoneyFrameBorder) and __ahThemed(f.MoneyFrameBorder.MoneyFrame),
       search = __box(bar.SearchBox) and __button(bar.SearchButton) and __button(bar.FilterButton) and bar.FilterButton.Arrow.__alpha == 0
         and __button(bar.FavoritesSearchButton) and bar.FavoritesSearchButton.Icon.__alpha == 1,
       categories = __ahTile(f.CategoriesList),
