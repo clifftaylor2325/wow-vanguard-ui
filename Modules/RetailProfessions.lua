@@ -140,11 +140,11 @@ function RP.SkinBook(frame)
   for _, name in ipairs(RP.BOOK_ROWS) do skinBookRow(_G[name]) end
 end
 
--- The crafting orders window you place an order at: the window skin, and its money line on an inset (the gold edge
--- round it faded). Its pages stay the game's.
+-- The crafting orders window you place an order at: the window skin, and its money line on the window's panel (its
+-- inset and the gold edge round it faded). Its pages stay the game's.
 function RP.SkinCustomerOrders(frame)
   GW.Skin(frame)
-  GW.InsetPanel(frame.MoneyFrameInset)
+  GW.FadeInset(frame.MoneyFrameInset)
   GW.FadeArt(frame.MoneyFrameBorder)
   GW.SkinMoneyDisplay(GW.Part(frame, "MoneyFrameBorder.MoneyFrame"))
 end

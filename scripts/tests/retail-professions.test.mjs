@@ -117,8 +117,8 @@ it("retail professions: the profession book and the crafting orders window are g
     __gameArt(PrimaryProfession1.statusBar), __panel(SecondaryProfession3.statusBar), PrimaryProfession1.missingText.__textColor ~= nil, PrimaryProfession1.rank.__textColor == nil }`);
   expect(book, "the window and its pages faded, the skill bars flat, the ink texts light (the rank's white kept)").toEqual([0, 0, 0, 0, true, true, true]);
   const orders = addon.eval(`local f = ProfessionsCustomerOrdersFrame
-    return { __gameArt(f), __panel(f.MoneyFrameInset), __gameArt(f.MoneyFrameBorder), __themed(f.MoneyFrameBorder.MoneyFrame.CopperDisplay.Text) }`);
-  expect(orders, "the window skin, its money line on an inset, the gold edge faded, the figures themed").toEqual([0, true, 0, true]);
+    return { __gameArt(f), __panel(f.MoneyFrameInset), __gameArt(f.MoneyFrameInset), __gameArt(f.MoneyFrameBorder), __themed(f.MoneyFrameBorder.MoneyFrame.CopperDisplay.Text) }`);
+  expect(orders, "the window skin, its money line on the window's panel (inset and gold edge faded, no panel of its own), the figures themed").toEqual([0, false, 0, 0, true]);
   expect(addon.eval("local handle = ns.FrameState('vgMoveHandle') return { handle[ProfessionsBookFrame] ~= nil, handle[ProfessionsCustomerOrdersFrame] ~= nil }"), "both by their title bar").toEqual([true, true]);
 });
 
