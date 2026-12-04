@@ -55,8 +55,7 @@ local function iconFrame(parent, size)
   local f = T.Panel(CreateFrame("Frame", nil, parent), { inset = true, noSheen = true })
   f:SetSize(size, size)
   f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetPoint("TOPLEFT", 1, -1)
-  f.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+  T.PixelInset(f.icon, f)
   T.Crop(f.icon)
   return f
 end

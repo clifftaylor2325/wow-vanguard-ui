@@ -340,6 +340,8 @@ it("quest dialog: the header sits at the window inset, the NPC's name in the win
     return { b:GetLeft() - f:GetLeft(), f:GetTop() - b:GetTop(), b:GetWidth(), n:GetLeft() - b:GetRight(), b:GetTop() - n:GetTop(), t:GetLeft() - n:GetLeft(), n:GetBottom() - t:GetTop(),
       f.scroll:GetLeft() - f:GetLeft(), f:GetTop() - f.scroll:GetTop() }`);
   expect(header, "the portrait T.SPACE.pad in from the corner, the name T.SPACE.col right of it and 2 down, the quest title T.SPACE.tight under the name; the body starts at the pad, under the 64 px header").toEqual([pad, pad, 40, col, 2, 0, tight, pad, 64]);
+  const inner = addon.eval("local b, p = Vanguard_QuestDialog.portraitBox, Vanguard_QuestDialog.portrait local px = ns.Theme.Pixel(b) return { p:GetLeft() - b:GetLeft() - px, b:GetTop() - p:GetTop() - px, b:GetRight() - p:GetRight() - px, p:GetBottom() - b:GetBottom() - px }");
+  for (const off of inner) expect(off, "H66-f-R1: the portrait sits one screen pixel (T.PixelInset) inside its box's border").toBeCloseTo(0, 6);
   expect(addon.eval("return { Vanguard_QuestDialog.close == nil, Vanguard_QuestDialog.title:GetText() }"), "no X: Goodbye closes the dialog; a quest's page names the quest").toEqual([true, "TEST-ONLY Wolves"]);
   expect(fillAlpha(addon, "Vanguard_QuestDialog"), "the panel is T.ALPHA.dialog (it was 0.96)").toBe(addon.eval("return ns.Theme.ALPHA.dialog"));
   addon.fire("GOSSIP_SHOW");
