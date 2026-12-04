@@ -276,6 +276,14 @@ local function dressStatLines()
   if type(pane) == "table" then GW.EachActive(pane.statsFramePool, dressStatLine) end
 end
 
+-- The stats well (InsetRight) overlapping the window's own well by one pixel instead of leaving the game's 1 unit strip
+-- of panel between them (a gap in every look, two lines 1 unit apart in High contrast): one recess, one line. Out of
+-- combat, as the pane holds the gear slots; the game moves only the window inset's bottom right, never this well.
+local function joinStatsWell()
+  local well = _G.CharacterFrameInsetRight
+  if type(well) == "table" and well.GetPointByName then ns.OutOfCombat(function() GW.SetOffset(well, "TOPLEFT", -T.Pixel(well)) end) end
+end
+
 -- What the character pane's inside is on both clients (Modules/WindowsTabs.lua).
 local sharedPane = GW.INSIDE.CharacterFrame
 
@@ -284,6 +292,7 @@ local sharedPane = GW.INSIDE.CharacterFrame
 GW.INSIDE.CharacterFrame = function()
   sharedPane()
   GW.DressRetailParts("CharacterFrame")
+  joinStatsWell()
   dressStatLines()
   GW.HookGlobalOnce("PaperDollFrame_UpdateStats", "retail stat lines", dressStatLines)
 end

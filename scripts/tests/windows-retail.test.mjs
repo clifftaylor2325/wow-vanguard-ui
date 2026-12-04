@@ -4,7 +4,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { borderOf, expectErrors, INSIDES_LUA, loggedIn, WINDOWS_ENV, windowState } from "./helpers.mjs";
+import { borderOf, expectErrors, INSIDES_LUA, loggedIn, setCombat, WINDOWS_ENV, windowState } from "./helpers.mjs";
 
 // TEST-ONLY readers: __button(b) whether the theme made b a flat button, __box(b) whether a search box lost its art
 // and kept its magnifier, __plate(b) whether a control tile went behind b, __card(b, icon, name) whether a category
@@ -119,6 +119,20 @@ it("windows-retail: the mainline character pane: its stats well, class picture, 
   expect(addon.eval(lineLit.replace("%", "1")), "the line the pane had").toBe(true);
   addon.eval("PaperDollFrame_UpdateStats()");
   expect(addon.eval(lineLit.replace("%", "2")), "a line the game's update made").toBe(true);
+});
+
+it("windows-retail: the stats well overlaps the window's well by one pixel instead of a 1 unit strip, out of combat (H66-a-R1)", () => {
+  // Live Blizzard_UIPanels_Game/Mainline/CharacterFrame.xml 293-297: InsetRight TOPLEFT on the Inset's TOPRIGHT at x=1.
+  const addon = retail(["CharacterFrame"]);
+  addon.eval(`CharacterFrameInsetRight:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 1, 0)`);
+  addon.eval("CharacterFrame:Show()");
+  const read = () => addon.eval(`local _, _, rp, x, y = CharacterFrameInsetRight:GetPointByName("TOPLEFT") return { rp, x == -ns.Theme.Pixel(CharacterFrameInsetRight), y }`);
+  expect(read(), "the well starts one pixel inside the window's well, y as the game set it").toEqual(["TOPRIGHT", true, 0]);
+  setCombat(addon, true);
+  addon.eval(`CharacterFrameInsetRight:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 1, 0) ns.GetModule("Windows").INSIDE.CharacterFrame()`);
+  expect(read()[1], "in a fight the move waits").toBe(false);
+  setCombat(addon, false);
+  expect(read()[1], "and is made when the fight ends").toBe(true);
 });
 
 it("windows-retail: the paper doll's three sidebar tabs lose the game's bronze tab art, and the open side's tab is marked selected (H7-1-1)", () => {
