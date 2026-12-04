@@ -1547,6 +1547,8 @@ it("quest log: the faction crest is a watermark behind the top-right corner, as 
   expect(buttons.map((b) => [b[0], b[2]]), "four buttons 81 wide: Abandon alone at the details column's left edge, Track, Share and Map in a row ending at its right").toEqual([[81, 4 * 81 + 3 * gap - 3 * 81 - 2 * gap], [81, 4 * 81 + 3 * gap - 2 * 81 - gap], [81, 0], [81, 4 * 81 + 3 * gap - 81]]);
   expect(buttons.map((b) => b[3]), "a pad up from the window's foot").toEqual([pad, pad, pad, pad]);
   expect(addon.eval("local f = Vanguard_QuestLog return f.buttons.map:GetRight() - f.detailScroll:GetRight()"), "the last one ends where the details column does").toBe(0);
+  // H66-f-9: the details' thumb sits ns.ScrollView's T.SPACE.col right of the column, so the window leaves that and the pad.
+  expect(addon.eval("local f = Vanguard_QuestLog return f:GetRight() - f.detailScroll:GetRight()"), "the column's thumb column and the pad line are inside the window").toBe(addon.eval("return ns.Theme.SPACE.col") + pad);
 });
 it("quest log: the watermark follows the faction look, in both reading windows", () => {
   const addon = loggedIn(TRACK_ENV + QLOG_ENV + QUEST_ENV);
