@@ -501,6 +501,14 @@ it("chat side buttons are window controls: a glyph on the menu, minimize, scroll
   for (const name of ["ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton", "TextToSpeechButton"]) {
     expect(look(name), `${name}: round art faded, its own icon with no tile at rest`).toEqual([0, 0, 0, false, false, 1]);
   }
+  // H66-h-14 (decide: tint the state icons): each state icon is grey and in the theme's text colour, and stays so when the game swaps its art.
+  const tint = (name) => addon.eval(`local i = ${name}.Icon local r, g, b = i:GetVertexColor() local t = { ns.Theme.RGB("text") }
+    return { i:IsDesaturated(), math.abs(r - t[1]) < 0.01 and math.abs(g - t[2]) < 0.01 and math.abs(b - t[3]) < 0.01 }`);
+  for (const name of ["ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton", "TextToSpeechButton"]) {
+    expect(tint(name), `${name}: its icon grey and in the text colour`).toEqual([true, true]);
+    addon.eval(`local i = ${name}.Icon i:SetDesaturated(false) i:SetVertexColor(1, 0.8, 0) i:SetTexture("TEST-ONLY-OTHER-ICON")`);
+    expect(tint(name), `${name}: the game's new state art is tinted again`).toEqual([true, true]);
+  }
   expect(addon.eval("return { ChatFrameChannelButton.Flash:GetAlpha(), ChatFrame1.ScrollToBottomButton.Flash:GetAlpha() }"), "the game's alert flashes are faded, never hidden or shown (their animation drives the alpha)").toEqual([0, 0]);
   addon.eval("FCF_OpenTemporaryWindow('WHISPER', 'TEST-ONLY Name')");
   const painted = addon.eval("return ns.Theme.PaintedCount()");
