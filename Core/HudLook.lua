@@ -88,12 +88,22 @@ local function pointGeometry(frame, entry)
   return geo
 end
 
--- A tool's cuts under the Shield look: the shield-corner cuts (T.CORNER_CUT) on all four corners while the switch is
--- on, else nil (plain corners). A gauge (opts.gauge: a cast bar, whose fill moves and runs square past an angled end)
--- keeps its plain corners.
+-- A cut no deeper than half the frame's height in whole pixels, so a short frame's top and bottom cuts meet at a point
+-- and never cross. The full cut stays while the frame has no height yet; while the client hides the height (a fight) the
+-- cut it was last painted with stays.
+local function fitCut(frame, entry, cut)
+  local px, h = T.Pixel(frame), ns.PlainNumber(frame:GetHeight())
+  if not h then return entry.geo and entry.geo.max or cut end
+  if h <= 0 then return cut end
+  return math.min(cut, math.floor(h / px / 2) * px)
+end
+
+-- A tool's cuts under the Shield look: the shield-corner cuts (T.CORNER_CUT) on all four corners (never crossing on a
+-- short frame) while the switch is on, else nil (plain corners). A gauge (opts.gauge: a cast bar, whose fill moves and
+-- runs square past an angled end) keeps its plain corners.
 local function cutGeometry(frame, entry)
   if not T.Settings().shield or entry.opts.gauge then return nil end
-  return T.UniformCorners(T.CORNER_CUT * T.Pixel(frame), "cut")
+  return T.UniformCorners(fitCut(frame, entry, T.CORNER_CUT * T.Pixel(frame)), "cut")
 end
 
 -- Square corners whatever the corner settings say (false: a shape, not the plain corners' nil).

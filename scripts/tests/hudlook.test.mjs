@@ -204,6 +204,21 @@ it("H45-13-3: the capped power line on a short bare frame is never negative, and
   expect(line(), "a half-pixel share is rounded, and never negative").toEqual([true, true]);
 });
 
+it("H66-h-2 the tools' Shield cuts never cross on a short frame: no deeper than half its height, whole pixels", () => {
+  const addon = loggedIn(UNITS_ENV + CLICK_LUA, NO_RAID);
+  addon.eval(`__short = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" }) __short:SetSize(100, 10) ns.Theme.RepaintFrame(__short)
+    __tall = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" }) __tall:SetSize(100, 40) ns.Theme.RepaintFrame(__tall)
+    __bare = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" })`);
+  // A frame's top left cut in screen pixels.
+  const cutOf = (name) => addon.eval(`return ns.Theme.CornerAt(${name}, "TOPLEFT") / ns.Theme.Pixel(${name})`);
+  const half = addon.eval("return math.floor(10 / ns.Theme.Pixel(__short) / 2)");
+  expect([Math.round(cutOf("__short")), half < 8], "a 10-unit frame's cut is half its height in pixels, short of the 8-pixel cut").toEqual([half, true]);
+  expect(Math.round(cutOf("__tall")), "a tall one keeps the full 8").toBe(8);
+  expect(Math.round(cutOf("__bare")), "a frame with no height yet keeps the full 8 until it has one").toBe(8);
+  addon.eval("local t = __short local h = t.GetHeight t.GetHeight = function() return { __secret = true } end ns.Theme.RepaintFrame(t) t.GetHeight = h");
+  expect([Math.round(cutOf("__short")), addon.eval("return #ns.errors")], "a hidden height (a fight) keeps the cut it was painted with, with no error").toEqual([half, 0]);
+});
+
 it("Hairline: the unit frames lose their plates, the name reads over the lines, one brass line closes each frame at the bottom, the texts are outlined, the cast bar keeps its plate, and High contrast brings the plates back", () => {
   const addon = loggedIn(UNITS_ENV + CLICK_LUA, onLook("hairline"));
   const px = addon.eval("return ns.Theme.Pixel(Vanguard_player)");
