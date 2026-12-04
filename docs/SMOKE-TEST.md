@@ -8167,6 +8167,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under High contrast each well inside the window has a visible grey line round it; back on Slate and brass the line is gone again at once.
 - If it fails, paste: a screenshot under High contrast and `/vg errors`
 
+### 33.1024 Posting the last stack raises no icon error (WoW Forever and Retail)
+
+- Do: `/vg` → Feedback → Bug log → Clear the bug log. At the auction house, on Posting, click a stack in your bags (all you have of that item), set Quantity and Stack to Max and click Post; wait for "Auction created.". Then put an item on the card and, before posting, sell or move every copy of it out of your bags. [Client: Forever and Retail.]
+- Expect: no "C_Item.GetItemIcon(itemLocation)" error in chat, `/vg errors` or the bug log; once the last copy has left the bags the card still shows the item's icon and the guide says it isn't in your bags now.
+- If it fails, paste: `/vg errors` and the bug log's newest entry
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
