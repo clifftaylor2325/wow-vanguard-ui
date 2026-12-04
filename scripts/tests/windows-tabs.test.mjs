@@ -398,7 +398,7 @@ it("character pane lists: a bar that is a real StatusBar gets the theme's textur
   expect(gameOwn.eval("return __a(__repEntry.bar.backdrop)"), "and so are they when the character window itself is the game's").toBe(-1);
 });
 
-it("character pane stat boxes: the title plate faded and an inset panel, whether plain frames or scroll box rows", () => {
+it("character pane stat headers: the title plate faded, no box, the title a section head, whether plain frames or scroll box rows", () => {
   const addon = loggedIn(PANE_ENV + `
     CharacterStatsPane = CreateFrame("Frame", "CharacterStatsPane", CharacterFrame)
     local function category(parent) local c = CreateFrame("Frame", nil, parent) c.Background = __art(c) c.Title = c:CreateFontString() return c end
@@ -408,7 +408,7 @@ it("character pane stat boxes: the title plate faded and an inset panel, whether
     CharacterStatsPaneScrollBox.ScrollBox = __box(CharacterStatsPaneScrollBox)
     __cat2 = CharacterStatsPaneScrollBox.ScrollBox:Acquire(category(CharacterStatsPaneScrollBox.ScrollBox))
   `);
-  expect(addon.eval("return { __cat1.Background.__alpha, __panel(__cat1), __cat2.Background.__alpha, __panel(__cat2) }"), "both kinds of category box").toEqual([0, true, 0, true]);
+  expect(addon.eval("return { __cat1.Background.__alpha, __panel(__cat1), __looks(__cat1.Title, 'section', 'text2'), __cat2.Background.__alpha, __panel(__cat2), __looks(__cat2.Title, 'section', 'text2') }"), "both kinds of category header: a section head over the lines, not a box").toEqual([0, false, true, 0, false, true]);
   expect(addon.eval("return { __a(__statLine.Background), __panel(__statLine) }"), "a stat line (no title) is left alone").toEqual([-1, false]);
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
 });
@@ -746,6 +746,7 @@ it("tab labels: a dressed bottom tab's label sits in its middle whichever state 
     __stray = CreateFrame("Button", nil, UIParent) __stray:SetFontString(__stray:CreateFontString(nil, "OVERLAY"))
     ns.GetModule("Windows").Add("windows", { "TestOnlyLabels" })`);
   addon.eval("TestOnlyLabels:Show()");
+  // The vertical offset of a tab's label from its middle.
   const y = (tab) => addon.eval(`return ${tab}:GetFontString().__points.CENTER.y`);
   expect(y("TestOnlyLabelsTab1"), "dressed: the game's lift taken off").toBe(0);
   addon.eval("PanelTemplates_SelectTab(TestOnlyLabelsTab1) PanelTemplates_DeselectTab(TestOnlyLabelsTab2) PanelTemplates_SelectTab(__stray)");

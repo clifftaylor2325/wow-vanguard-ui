@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 const OFF = "VanguardDB.profiles = { Default = { Windows = { town = false } } }";
 
@@ -738,6 +738,21 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   const painted = windowState(addon, "MerchantFrame").painted;
   addon.eval("MerchantFrame:Hide() MerchantFrame:Show() MerchantFrame_UpdateMerchantInfo()");
   expect(windowState(addon, "MerchantFrame").painted, "showing and paging again paints nothing more").toBe(painted);
+});
+
+it("game window wells: a window's Inset draws its edge in its own inset colour (no line inside the window), High contrast a visible divider, Classic its own inset", () => {
+  const addon = loggedIn(MERCHANT_ENV);
+  addon.eval("MerchantFrame:Show()");
+  // The colour the merchant window's Inset edge is drawn in now.
+  const edge = () => borderOf(addon, "MerchantFrame.Inset");
+  // A theme token's colour now.
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect(edge(), "default: the inset colour").toEqual(token("inset"));
+  expect(borderOf(addon, "MerchantFrame"), "the window keeps its own edge").toEqual(token("edge"));
+  addon.slash("variant contrast");
+  expect([edge(), token("wellEdge")], "High contrast: its divider").toEqual([token("divider"), token("divider")]);
+  addon.slash("variant classic");
+  expect(edge(), "Classic: its own inset colour, followed live").toEqual(token("inset"));
 });
 
 it("R1.3 the merchant: the town group off leaves its inside the game's (the window stays the windows group's); a merchant without the sell-junk button, the guild repair button or the page call loads cleanly", () => {

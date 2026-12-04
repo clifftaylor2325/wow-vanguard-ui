@@ -72,7 +72,7 @@ local vgStableFoot = ns.FrameState("vgStableFoot")
 local function styleStableScene(scene)
   if type(scene) ~= "table" then return end
   fadeWhole(scene, STABLE_ART)
-  T.Panel(scene, { inset = true, noSheen = true })
+  T.Panel(scene, GW.WELL)
   GW.SkinModelControls(scene)
 end
 
@@ -223,7 +223,7 @@ local function insetPanel(part)
   if type(part) ~= "table" or not part.GetRegions then return end
   T.FadeRegions(part)
   fadeWhole(part, { "NineSlice" })
-  T.Panel(part, { inset = true, noSheen = true })
+  T.Panel(part, GW.WELL)
 end
 
 -- The profession rank bar at the top left: a flat inset track with the theme's bar texture in the accent, its numbers in

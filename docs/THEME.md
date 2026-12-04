@@ -41,6 +41,7 @@ The surfaces (`inset`, `panel`, `raised`, `raisedHover`, `divider`, `borderHi`) 
 | | `borderHi` | `43484f` | A lighter line: the inner bevel, the base of a focus ring and the outline of a switch or slider track (`PillLine`, `SliderLine`) and a slider's fill under its thumb (`T.SLIDER`). |
 | | `sheen` | `ffffff` at 0.06 | The one-pixel light line inside a panel's top border. |
 | | `divider` | `2f343d` | Lines between sections (the options window). |
+| | `wellEdge` | the inset colour | The edge of a well inside a game window (`GW.WELL`): the inset colour (the saved one, or the variant's), so a well draws no line and the window's own edge is the only hard edge. High contrast sets its own (`3a414c`, its divider), so its wells keep a visible edge. |
 | | `shade` | `000000` at 0.5 | Dimming behind or under things: the options nav, unit frame bar backgrounds, the cast bar's latency zone, the AFK screen (0.75 alone, 0.45 over its scene), the shade under a switch knob or slider thumb (`KnobShade`), the backing under the debuff type badge, the backpack free count and the calendar invite count (none of the looks redefines it, so the small text on them keeps its contrast). |
 | | `clear` | `000000` at 0 | A fully see-through black: the shadow colour of text that wants none (the `void` text role). |
 | | `hover` | `ffffff` at 0.08 | The faint white wash under the mouse on rows, tabs, raid tiles and menu icons (see-through things; buttons ease to `raisedHover`). |

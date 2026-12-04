@@ -305,7 +305,7 @@ local function skinQuestList(list)
   if not isFrame(list) then return end
   GW.FadeParts(list, { "BorderFrame" })
   if type(list.ScrollFrame) == "table" then GW.FadeParts(list.ScrollFrame, { "Background", "Edge", "BorderFrame" }) end
-  T.Panel(list, { inset = true, noSheen = true })
+  T.Panel(list, GW.WELL)
   skinQuestTools(list.ScrollFrame)
 end
 
@@ -366,7 +366,7 @@ local function skinQuestDetails(details)
   if not isFrame(details) then return end
   GW.FadeParts(details, GW.QUEST_DETAIL_ART)
   if type(details.RewardsFrameContainer) == "table" then GW.FadeParts(details.RewardsFrameContainer, { "RewardsFrame" }) end
-  T.Panel(details, { inset = true, noSheen = true })
+  T.Panel(details, GW.WELL)
   skinDetailButtons(details)
   GW.SkinText(GW.Part(details, "RewardsFrameContainer.RewardsFrame.Label"), "heading", "text")
   watchQuestRewards()
@@ -516,7 +516,7 @@ end
 -- The inset panel under a page's content, on the first part of GW.LFG_WELLS the page has.
 local function panelWell(page)
   for _, key in ipairs(GW.LFG_WELLS) do
-    if isFrame(page[key]) then return T.Panel(page[key], { inset = true, noSheen = true }) end
+    if isFrame(page[key]) then return T.Panel(page[key], GW.WELL) end
   end
 end
 
@@ -828,7 +828,7 @@ local function skinLegacyPage(page)
   flattenCrests(page)
   if isFrame(page.VerticalDivider) then dressDivider(page) end
   for _, key in ipairs(GW.LEGACY_PANES) do
-    if isFrame(page[key]) then T.Panel(page[key], { inset = true, noSheen = true }) end
+    if isFrame(page[key]) then T.Panel(page[key], GW.WELL) end
   end
   if isFrame(page.DetailPane) then GW.WatchEmpty(page.DetailPane.ScrollBox, challengeNote(page.DetailPane)) end
 end

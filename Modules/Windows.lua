@@ -122,6 +122,10 @@ GW.CONTENT_ART = {
 -- What each window adds inside its frame, by name: function(frame), run by GW.SkinFramed after the window skin
 -- (the sections below fill it, each beside the window's other code).
 GW.INSIDES = {}
+-- How a well inside a game window is painted (the sunk area behind a list, a model or a pane): a darker fill with its
+-- edge in the well's own colour (the wellEdge token), so the window keeps one hard edge, its own, and its wells read as
+-- recesses rather than boxes inside a box. High contrast draws the edge (its wellEdge is a visible divider).
+GW.WELL = { inset = true, noSheen = true, border = "wellEdge" }
 -- How far a window's panel reaches out past the window (units): the game's thick border art sat in
 -- that room; it is the contents' margin to the panel's edge on every side (art that fills the window
 -- edge to edge, like the spellbook's pages, included), and keeps the close button 12 in from the window.
@@ -397,7 +401,7 @@ end
 -- as an inset panel, once (T.Panel paints a frame only once); a window without one is skipped.
 local function paintInset(frame)
   local inset = frame.Inset
-  if type(inset) == "table" and inset.CreateTexture then T.Panel(inset, { inset = true, noSheen = true }) end
+  if type(inset) == "table" and inset.CreateTexture then T.Panel(inset, GW.WELL) end
 end
 
 -- A window's flat opaque panel (the world never shows through a window) with a soft shadow `pad` units (default
@@ -743,7 +747,7 @@ function GW.InsetPanel(part)
   if type(part) ~= "table" or not part.GetRegions or not part.CreateTexture then return end
   T.FadeRegions(part)
   GW.FadeFrame(GW.Part(part, "NineSlice"))
-  T.Panel(part, { inset = true, noSheen = true })
+  T.Panel(part, GW.WELL)
 end
 
 -- An item button (a trade row's, a mail attachment's) in the bags' item look: a thin border in the item's
@@ -1468,7 +1472,7 @@ end
 -- effects stay) and the tree an inset; the tree's buttons are content.
 local function skinTalentBackdrop(talents)
   T.FadeRegions(talents, GW.KeepKeys(talents, GW.TALENT_FX))
-  T.Panel(talents, { inset = true, noSheen = true })
+  T.Panel(talents, GW.WELL)
   local currency = talents.ClassCurrencyDisplay
   if type(currency) == "table" then GW.FadeParts(currency, { "Border" }) end
 end

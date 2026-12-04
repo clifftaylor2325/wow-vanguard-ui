@@ -492,12 +492,15 @@ local function flatBox(frame)
   T.Panel(frame, { inset = true, noSheen = true })
 end
 
--- A stat category's box (it has a Title): its title plate faded, a flat inset panel behind its title.
+-- A stat category's header (it has a Title): its title plate faded and no box of its own, its title a section head
+-- (small grey capitals, as Vanguard's own windows head their sections), so the stats read as one list under headings.
 local function skinCategory(frame)
-  if type(frame) == "table" and type(frame.Title) == "table" then flatBox(frame) end
+  if type(frame) ~= "table" or type(frame.Title) ~= "table" then return end
+  GW.FadeParts(frame, { "Background" })
+  GW.SkinSection(frame.Title)
 end
 
--- A row of a stat box: a category header as a flat box, a stat line (a Label and a zebra Background) with its stripe
+-- A row of a stat box: a category header as a section head, a stat line (a Label and a zebra Background) with its stripe
 -- faded, so the box's inset shows through, and its name (the game's gold) in the text colour.
 local function skinStatRow(row)
   if type(row) ~= "table" then return end
@@ -535,7 +538,7 @@ local function flattenStatBoxes()
     local box = _G[name]
     if type(box) == "table" and box.GetRegions then
       T.FadeRegions(box)
-      T.Panel(box, { inset = true, noSheen = true })
+      T.Panel(box, GW.WELL)
     end
   end
 end
@@ -807,7 +810,7 @@ local function flattenLists()
   for _, name in ipairs(GW.PANE_LISTS) do
     local box = boxOf(name)
     if type(box) == "table" and box.GetRegions then
-      T.Panel(box, { inset = true, noSheen = true })
+      T.Panel(box, GW.WELL)
       fadeLines(box)
     end
   end
@@ -968,7 +971,7 @@ local function skinModelArea()
   if type(scene) ~= "table" or not scene.GetRegions then return end
   T.FadeRegions(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
-  T.Panel(scene, { inset = true, noSheen = true })
+  T.Panel(scene, GW.WELL)
   GW.SkinModelControls(scene)
 end
 
@@ -980,7 +983,7 @@ GW.SET_ROW_KEEP = { "icon", "Check", "SpecIcon" }
 local function insetPane(pane)
   if type(pane) ~= "table" or not pane.GetRegions then return end
   T.FadeRegions(pane)
-  T.Panel(pane, { inset = true, noSheen = true })
+  T.Panel(pane, GW.WELL)
 end
 
 -- Has a row's selected look follow the game's global that marks a row selected or not (called with the row and a flag at
@@ -1127,7 +1130,7 @@ local function skinBackdrop(frame)
   if type(frame) ~= "table" or not frame.GetRegions then return end
   T.FadeRegions(frame)
   if type(frame.NineSlice) == "table" and frame.NineSlice.SetAlpha then frame.NineSlice:SetAlpha(0) end
-  T.Panel(frame, { inset = true, noSheen = true })
+  T.Panel(frame, GW.WELL)
 end
 
 -- What the appearances grid says while it shows nothing (on Forever it lists only collected appearances, so a

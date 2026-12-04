@@ -186,6 +186,7 @@ T.VARIANTS = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
       panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
+      wellEdge = "3a414c",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
       good = "00e060", warn = "ff9a1f", bad = "ff4040", info = "4da6ff",
@@ -249,6 +250,9 @@ T.VARIANTS = {
 }
 for _, v in pairs(T.VARIANTS) do
   for name, c in pairs(v.tokens) do v.tokens[name] = type(c) == "table" and fromHex(c[1], c[2]) or fromHex(c) end
+  -- A well's edge (GW.WELL, the game windows' wells) is the variant's inset colour, so it draws no line, unless the
+  -- variant names its own (High contrast keeps a visible one).
+  v.tokens.wellEdge = v.tokens.wellEdge or v.tokens.inset
 end
 
 local DEFAULTS = {
@@ -361,8 +365,8 @@ function T.PanelColor(inset)
   return c[1], c[2], c[3], c[4]
 end
 
--- The user-adjustable tokens live in the theme settings (the rest are fixed).
-local SETTING_TOKENS = { accent = "accent", panel = "panel", inset = "inset", edge = "border" }
+-- The user-adjustable tokens live in the theme settings (the rest are fixed). A well's edge follows the inset colour.
+local SETTING_TOKENS = { accent = "accent", panel = "panel", inset = "inset", edge = "border", wellEdge = "inset" }
 
 -- The accent's text and dim variants (#230), each { OKLCH lightness change, chroma factor }:
 -- accentText is lighter, for accent-coloured text; accentDim is darker, for borders and
