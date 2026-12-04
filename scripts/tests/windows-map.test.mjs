@@ -833,6 +833,9 @@ const LEGACY_ENV = WINDOWS_ENV + `
     tree.Node = CreateFrame("Button", nil, tree.LegacyTreeTraitPanel.ButtonsParent) tree.Node:CreateTexture()
     chal.VerticalDivider = CreateFrame("Frame", nil, chal) chal.VerticalDivider:CreateTexture()
     chal.CategoryList, chal.DetailPane = CreateFrame("Frame", nil, chal), CreateFrame("Frame", nil, chal)
+    -- Blizzard_LegacySystem/Blizzard_LegacyChallenges.xml: the list from 6,-80 down to the bottom, the pane from the bottom right corner only.
+    chal.CategoryList:SetPoint("TOPLEFT", chal, "TOPLEFT", 6, -80) chal.CategoryList:SetPoint("BOTTOMLEFT", chal, "BOTTOMLEFT", 0, 8)
+    chal.DetailPane:SetPoint("BOTTOMRIGHT", chal, "BOTTOMRIGHT", -24, 8)
     local box = CreateFrame("Frame", nil, chal.DetailPane) chal.DetailPane.ScrollBox = box
     box.rows = 0
     function box:GetDataProviderSize() return self.rows end
@@ -936,10 +939,15 @@ it("legacy system: the window in the theme, its page backgrounds faded and its p
   expect(addon.eval("local f = LegacySystemFrame return { f.TreePage.Background:GetAlpha(), f.ChallengesPage.Background:GetAlpha(), f.RewardTrackPage.Background:GetAlpha(), (f.TreePage.VerticalDivider:GetRegions()):GetAlpha(), (f.ChallengesPage.VerticalDivider:GetRegions()):GetAlpha() }"), "the three page backgrounds and both dividers are faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local f = LegacySystemFrame return { ns.Theme.DividerParts(f.TreePage.VerticalDivider) ~= nil, ns.Theme.DividerParts(f.ChallengesPage.VerticalDivider) ~= nil }"), "the tree's is one pixel of divider in its place, the challenges' (its panes have edges) is faded with none").toEqual([true, false]);
   expect([fills(addon, "LegacySystemFrame.ChallengesPage.CategoryList"), fills(addon, "LegacySystemFrame.ChallengesPage.DetailPane")], "the challenge panes are inset panels").toEqual([1, 1]);
+  const anchors = () => addon.eval(`local pane, list, out = LegacySystemFrame.ChallengesPage.DetailPane, LegacySystemFrame.ChallengesPage.CategoryList, {}
+    for i = 1, pane:GetNumPoints() do local p, rel, relPoint, x, y = pane:GetPoint(i) out[p] = { rel == list, relPoint, x, y } end
+    return { pane:GetNumPoints(), out.TOPLEFT, out.BOTTOMRIGHT and out.BOTTOMRIGHT[3], out.BOTTOMRIGHT and out.BOTTOMRIGHT[4] }`);
+  expect(anchors(), "H66-d-7: the pane starts one tight gutter right of the list's top right, its bottom right the game's").toEqual([2, [true, "TOPRIGHT", 4, 0], -24, 8]);
   expect(addon.eval("local f = LegacySystemFrame return { (f.LegacyTreeTab:GetRegions()):GetAlpha(), (f.TabIndicators:GetRegions()):GetAlpha(), (f.TreePage.Node:GetRegions()):GetAlpha(), tostring(ns.FrameState('vgWindow')[f.TreePage.Node]) }"), "the tabs, their indicators and the tree's node buttons are left to the game").toEqual([1, 1, 1, "nil"]);
   expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreeTraitPanel"), "the tree's panel is not covered, so it does not hide the close button's corner").toBe(0);
   addon.eval("LegacySystemFrame:Hide() LegacySystemFrame:Show()");
   expect(windowState(addon, "LegacySystemFrame"), "showing it again paints nothing new").toMatchObject({ panel: true, painted: first.painted });
+  expect(anchors(), "and moves nothing").toEqual([2, [true, "TOPRIGHT", 4, 0], -24, 8]);
 });
 
 it("legacy system: the challenge detail pane prompts for a category while nothing is picked, and says when a category has none", () => {

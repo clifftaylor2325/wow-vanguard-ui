@@ -826,16 +826,27 @@ local function skinLegacyBar(bar)
 end
 
 -- The line between a page's list and content: one pixel of `divider` on a page without panes (the tree), faded on one
--- whose two panes have edges of their own (the challenges), where it showed as a stray bar between them.
+-- whose two panes are wells with a gutter between them (the challenges), where its frame runs past both wells.
 local function dressDivider(page)
   if isFrame(page.CategoryList) or isFrame(page.DetailPane) then return GW.FadeParts(page, { "VerticalDivider" }) end
   T.Divider(page.VerticalDivider, { vertical = true })
 end
 
+-- The challenge pane's top left one gutter right of the category list's top right: the game butts the two at x = 336 and
+-- hangs the pane's top 3 units above the list's (Blizzard_LegacyChallenges.xml), one dark area with a notch. Its bottom
+-- right stays the game's, so the two corners size it. Set outright, out of combat.
+local function seatDetailPane(page)
+  local list, pane = page.CategoryList, page.DetailPane
+  if not (isFrame(list) and isFrame(pane)) then return end
+  ns.OutOfCombat(function() pane:SetPoint("TOPLEFT", list, "TOPRIGHT", T.SPACE.tight, 0) end, pane)
+end
+
 -- One page's background art faded, the divider between its list and content one pixel of `divider`, an inset panel
--- under each of its panes and the challenge list's empty note. The talent tree's node buttons are the game's.
+-- under each of its panes, a gutter and one top between the two and the challenge list's empty note. The talent tree's
+-- node buttons are the game's.
 local function skinLegacyPage(page)
   if not isFrame(page) then return end
+  seatDetailPane(page)
   GW.FadeParts(page, GW.LEGACY_PAGE_ART)
   flattenCrests(page)
   if isFrame(page.VerticalDivider) then dressDivider(page) end
