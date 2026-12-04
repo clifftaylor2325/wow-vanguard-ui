@@ -91,9 +91,9 @@ local function gateTop()
   return ns.KEEP.pad, true
 end
 
--- Pins the gatehouse ns.KEEP.pad around your cast bar (its top under the swing timer while that stands over it), its
--- foot two pixels down over the wall's top border and parapet hairline so the two join; hidden while your cast bar
--- isn't there to hold.
+-- Pins the gatehouse ns.KEEP.pad around your cast bar and its spell icon, which stands out to the bar's left (its top
+-- under the swing timer while that stands over it), its foot two pixels down over the wall's top border and parapet
+-- hairline so the two join; hidden while your cast bar isn't there to hold.
 local function anchorGate(w)
   local cast, pad, g = gateCast(), ns.KEEP.pad, w.gate
   g:SetShown(cast ~= nil)
@@ -101,7 +101,7 @@ local function anchorGate(w)
   local top, crest = gateTop()
   g.crest:SetShown(crest)
   g:ClearAllPoints()
-  g:SetPoint("LEFT", cast, "LEFT", -pad, 0)
+  g:SetPoint("LEFT", cast.icon and cast.icon:IsShown() and cast.icon or cast, "LEFT", -pad, 0)
   g:SetPoint("RIGHT", cast, "RIGHT", pad, 0)
   g:SetPoint("TOP", cast, "TOP", 0, top)
   g:SetPoint("BOTTOM", w, "TOP", 0, -2 * T.Pixel(w))
@@ -179,8 +179,8 @@ local function layBlock(m, line)
   m.line:SetHeight(math.max(px, T.PixelRound(m, line)))
 end
 
--- Stands a tower over the wall's `side` end: from the wall's foot to LY.TRIM.tower.rise over its top, its cap along
--- the top and its finial on the cap's middle.
+-- Stands a tower over the wall's `side` end: from a pixel over the wall's foot (so the foot's border runs unbroken)
+-- to LY.TRIM.tower.rise over its top, its cap along the top and its finial on the cap's middle.
 local function placeTower(w, t, side)
   local m = LY.TRIM.tower
   t:ClearAllPoints()
