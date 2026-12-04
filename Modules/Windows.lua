@@ -1732,12 +1732,12 @@ local function skinBankColumn(column)
 end
 
 -- The three money lines (the bank's balance, your withdrawal allowance, the cost of a new tab) in the theme font,
--- the gold-edged plate behind them an inset.
+-- the gold-edged plate behind them faded with no box of its own (the lines sit on the window's panel).
 local function skinBankMoney(frame)
   GW.SkinMoney(frame.MoneyFrame)
   GW.SkinMoney(frame.WithdrawMoneyFrame)
   GW.SkinMoney(_G.GuildBankFrameTabCostMoneyFrame)
-  GW.InsetPanel(frame.MoneyFrameBG)
+  GW.FadeInset(frame.MoneyFrameBG)
 end
 
 -- The deposit, withdraw, purchase and save buttons, the item search box, and the tab info and log areas as insets

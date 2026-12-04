@@ -478,7 +478,7 @@ const BANK_ENV = `${READERS_ENV}
       if __faded(column) and __sunk(column) then columns = columns + 1 end
       for i = 1, 14 do if column["Button" .. i].icon.__texCoord ~= nil then items = items + 1 end end
     end
-    return { columns = columns, items = items, plate = __faded(f.MoneyFrameBG) and __sunk(f.MoneyFrameBG),
+    return { columns = columns, items = items, plate = __faded(f.MoneyFrameBG) and not __sunk(f.MoneyFrameBG),
       money = __themed(f.MoneyFrame.GoldButton.Text) and __themed(f.WithdrawMoneyFrame.CopperButton.Text) and __themed(GuildBankFrameTabCostMoneyFrame.SilverButton.Text),
       buttons = __button(f.DepositButton) and __button(f.WithdrawButton) and __button(f.BuyInfo.PurchaseButton) and __button(f.Info.SaveButton),
       search = __box(GuildItemSearchBox), info = __sunk(f.Info.ScrollFrame), log = __sunk(f.Log.MessageFrame) and not __sunk(f.Log),
@@ -494,7 +494,7 @@ it("R2.17 the guild bank: columns faded and inset, ninety-eight slots in the ite
   addon.fire("ADDON_LOADED", "Blizzard_GuildBankUI");
   addon.eval("GuildBankFrame:Show()");
   const first = bankState(addon);
-  expect(first, "seven columns on insets, ninety-eight item buttons, the money plate sunk, three money lines, four buttons, the search box").toMatchObject({
+  expect(first, "seven columns on insets, ninety-eight item buttons, the money plate faded with no box, three money lines, four buttons, the search box").toMatchObject({
     columns: 7, items: 98, plate: true, money: true, buttons: true, search: true, errors: 0,
   });
   expect(first, "the info area and the log's message frame insets, the tab title, the limit labels and the notice in their roles").toMatchObject({
