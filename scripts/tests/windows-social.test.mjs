@@ -839,6 +839,10 @@ const CREATION_PARTS_ENV = CREATION_ENV + INSIDES_LUA + `
   end
   TabardFrameCostFrame, TabardFrameMoneyInset = __well("TabardFrameCostFrame", TabardFrame), __well("TabardFrameMoneyInset", TabardFrame)
   TabardFrameMoneyBg = CreateFrame("Frame", "TabardFrameMoneyBg", TabardFrame) __art(TabardFrameMoneyBg)
+  -- Blizzard_UIPanels_Game/Mainline/TabardFrame.xml: two 35 x 35 turn buttons, the right one anchored 5 units over the left one.
+  local left = CreateFrame("Button", "TabardCharacterModelRotateLeftButton", TabardFrame) left:SetSize(35, 35) left:SetPoint("BOTTOMLEFT", TabardFrame, "BOTTOMLEFT", 14, 33)
+  local right = CreateFrame("Button", "TabardCharacterModelRotateRightButton", TabardFrame) right:SetSize(35, 35) right:SetPoint("TOPLEFT", left, "TOPRIGHT", -5, 0)
+  left.Art, right.Art = left:CreateTexture(), right:CreateTexture()
 `;
 
 // The creation windows' names.
@@ -897,6 +901,10 @@ it("guild registrar and tabard: headings and labels light, the options rows keep
     for i = 1, 5 do local p = _G["TabardFrameCustomization" .. i]
       out[i] = { __sunk(p), p.caption:GetAlpha(), ns.Theme.ArrowParts(_G[p:GetName() .. "LeftButton"]) ~= nil, ns.Theme.ArrowParts(_G[p:GetName() .. "RightButton"]) ~= nil } end
     return out`), "five pickers: an inset, the caption kept, two theme arrows each").toEqual(Array(5).fill([true, 1, true, true]));
+  expect(addon.eval(`local l, r = TabardCharacterModelRotateLeftButton, TabardCharacterModelRotateRightButton
+    local _, rel, relPoint, x = r:GetPoint(1)
+    return { ns.Theme.ArrowParts(l) ~= nil, ns.Theme.ArrowParts(r) ~= nil, l.Art.__alpha, r.Art.__alpha, rel == l, relPoint, x == ns.Theme.SPACE.tight, r:GetNumPoints() }`),
+    "H66-c-6: the turn buttons are theme arrows (the game's round art faded), side by side with a gap, not 5 units over each other").toEqual([true, true, 0, 0, true, "TOPRIGHT", true, 1]);
   expect(addon.eval(`return { TabardFrameCustomizationBorder.__alpha, __sunk(TabardFrameCostFrame), __sunk(TabardFrameMoneyInset), __faded(TabardFrameMoneyBg), __faded(TabardFrameCostFrame) }`),
     "the border art faded, the cost box and money inset sunk, the gold edge faded").toEqual([0, true, true, true, true]);
   expect(addon.eval(`return { __themed(GuildRegistrarMoneyFrame.GoldButton.Text), __themed(TabardFrameCostMoneyFrame.GoldButton.Text), __themed(TabardFrameMoneyFrame.CopperButton.Text) }`), "the prices in the number font").toEqual([true, true, true]);

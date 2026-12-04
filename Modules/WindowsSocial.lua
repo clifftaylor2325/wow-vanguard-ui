@@ -1417,10 +1417,23 @@ local function dressTabardPicker(i)
   GW.SkinArrow(_G[name .. "RightButton"], "right")
 end
 
+-- The tabard model's two turn buttons (the game's round gold buttons, 35 wide, the right one 5 over the left one) as
+-- theme arrows side by side with a gap: two bordered tiles would show one box over the other's edge. Anchored again
+-- each time, the same way, so a second pass moves nothing.
+local function dressTabardTurn()
+  local left, right = _G.TabardCharacterModelRotateLeftButton, _G.TabardCharacterModelRotateRightButton
+  GW.SkinArrow(left, "left")
+  GW.SkinArrow(right, "right")
+  if not (isFrame(left) and isFrame(right)) then return end
+  right:ClearAllPoints()
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT", T.SPACE.tight, 0)
+end
+
 -- The tabard window's pickers, its cost box (a tooltip backdrop) and money strip (a marble inset and a gold edge) as insets,
--- and its two price lines in the number font. The model and its rotate buttons stay the game's.
+-- and its two price lines in the number font, the model's turn buttons as theme arrows. The model stays the game's.
 local function dressTabard()
   GW.FadeNamed({ "TabardFrameCustomizationBorder" })
+  dressTabardTurn()
   for i = 1, COUNT.TABARD_PICKERS do dressTabardPicker(i) end
   GW.InsetPanel(_G.TabardFrameCostFrame)
   GW.InsetPanel(_G.TabardFrameMoneyInset)
