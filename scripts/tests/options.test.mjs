@@ -3094,3 +3094,20 @@ it("options window: with Corners rounded the header and footer bars are square w
   expect(looks("header"), "the header: the window's top corners round, its bottom ones square").toEqual(["rounded", "rounded", "nil", "nil"]);
   expect(looks("footer"), "the footer: its top corners square, the window's bottom ones round").toEqual(["nil", "nil", "rounded", "rounded"]);
 });
+
+it("options General page sample: the unit frame's bars and the button's icon sit one screen pixel inside their border, at any scale (H66-v-R1)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  addon.eval('ns.Options.Show("general")');
+  // The sample row's offsets in screen pixels: the health bar's top left, the power bar's bottom left, the icon's top left.
+  const offsets = () => addon.eval(`local r for _, w in ipairs(__wfgStub.frames) do if w.unit and w.button and w.unit.power then r = w end end
+    local px = ns.Theme.Pixel(r.unit)
+    local function at(region, point) for i = 1, region:GetNumPoints() do local p, _, _, x, y = region:GetPoint(i) if p == point then return { x / px, y / px } end end end
+    return { at(r.unit.health, "TOPLEFT"), at(r.unit.power, "BOTTOMLEFT"), at(r.button.icon, "TOPLEFT") }`);
+  const near = (list) => list.map((p) => p.map((n) => Math.round(n * 100) / 100));
+  expect(near(offsets()), "one pixel in from each border").toEqual([[1, -1], [1, 1], [1, -1]]);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(near(offsets()), "still one pixel after a UI scale change").toEqual([[1, -1], [1, 1], [1, -1]]);
+});
