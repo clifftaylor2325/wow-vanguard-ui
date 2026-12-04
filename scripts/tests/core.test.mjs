@@ -640,6 +640,23 @@ it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, 
   expect(near(fades()), "and after a look change").toEqual(Array(4).fill([1, 1]));
 });
 
+it("H66-v-8 the copy dialog's only button sits at the bottom right; with a primary it goes back to its left", () => {
+  const addon = loggedIn();
+  // How far the Close button's right edge is from the dialog's, and whether it is left of the primary.
+  const closeAt = () => addon.eval(`local f, c = Vanguard_TextDialog, Vanguard_TextDialog.close
+    return { f:GetRight() - c:GetRight(), f.primary:IsShown() and c:GetRight() < f.primary:GetLeft() }`);
+  addon.eval("ns.ShowText('Export', 'VG1:...')");
+  expect(closeAt(), "alone, Close takes the primary's spot, T.SPACE.pad from the right").toEqual([16, false]);
+  addon.eval("ns.AskText('Paste it', function() end)");
+  expect(closeAt(), "with Import shown, Cancel is left of it").toEqual([addon.eval("return Vanguard_TextDialog.primary:GetWidth()") + 24, true]);
+  addon.eval("ns.ShowErrors('Errors', 'none')");
+  expect(closeAt()[1], "the errors window's Close is left of Report a bug").toBe(true);
+  addon.eval("ns.TextProgress('Importing 40%')");
+  expect(closeAt()[0], "a progress title hides the primary and Close moves right").toBe(16);
+  addon.eval("ns.TextProgress(nil)");
+  expect(closeAt()[1], "and back left of it").toBe(true);
+});
+
 it("the text dialog: a window title with its X and Escape at the dialog alpha, its text in a scroll view whose thumb shows only when the text overflows", () => {
   const addon = loggedIn();
   addon.eval("ns.AskText('Paste it', function() end) __selected = 0 Vanguard_TextEdit.HighlightText = function() __selected = __selected + 1 end");

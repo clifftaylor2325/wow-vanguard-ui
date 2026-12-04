@@ -215,6 +215,15 @@ local function addTextButtons(f)
   f.close:SetScript("OnClick", ns.Guard("click close text box", function() f:Hide() end))
 end
 
+-- Shows or hides the text dialog's primary button and anchors Close by it: left of the primary while it shows, else at
+-- the bottom right in its place (the footer's rule: the primary rightmost, a secondary to its left).
+local function setPrimary(f, shown)
+  f.primary:SetShown(shown)
+  f.close:ClearAllPoints()
+  if shown then f.close:SetPoint("RIGHT", f.primary, "LEFT", -T.SPACE.gap, 0)
+  else f.close:SetPoint("BOTTOMRIGHT", -T.SPACE.pad, T.SPACE.pad) end
+end
+
 -- The text dialog's buttons in Tab order (the errors window's Clear once it exists; hidden ones are skipped).
 local function textButtons()
   local list = { box.primary, box.close }
@@ -260,7 +269,7 @@ function ns.ShowText(title, text)
   dismissText(f)
   titleText(f, title)
   boxText(f, text)
-  f.primary:Hide()
+  setPrimary(f, false)
   f.close.text:SetText(L["Close"])
   f:Show()
   f.edit:SetFocus()
@@ -286,7 +295,7 @@ function ns.ShowErrors(title, text)
   f.primary.text:SetText(L["Report a bug"])
   ns.WidenToLabel(f.primary)
   f.primary:SetScript("OnClick", ns.Guard("click report a bug", function() f:Hide() ns.Feedback.Open("bug") end))
-  f.primary:Show()
+  setPrimary(f, true)
   clearButton(f):Show()
 end
 
@@ -320,7 +329,7 @@ function ns.AskText(title, onImport, label)
   boxText(f, "")
   f.primary.text:SetText(label or L["Import"])
   f.close.text:SetText(L["Cancel"])
-  f.primary:Show()
+  setPrimary(f, true)
   f.primary:SetScript("OnClick", ns.Guard("click text box primary", function() onImport(f.edit:GetText()) end))
   f:Show()
   f.edit:SetFocus()
@@ -338,7 +347,7 @@ end
 function ns.TextProgress(title)
   local f = textBox()
   titleText(f, title or f.ownTitle)
-  f.primary:SetShown(title == nil)
+  setPrimary(f, title == nil)
 end
 
 -- Hides the text dialog.
