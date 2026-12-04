@@ -117,7 +117,7 @@
       "mouseover bars are revealed during a drag and restored after",
       "one cooldown event refreshes the sweeps",
       "reagent and item counts show even at 0 and 1",
-      "the bars stand a whole-pixel Button spacing apart at a UI scale where a button rounds up to a whole pixel (the 1440p preset), and re-stack when the scale changes",
+      "the bars touch at a UI scale where a button rounds up to a whole pixel (the 1440p preset), and re-stack when the scale changes",
       "the bottom stack follows per-bar size and rows, live",
       "the mouseover fade still follows hovering an action button",
       "the right-edge bars start off and show on mouseover when turned on"
