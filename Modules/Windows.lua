@@ -720,6 +720,23 @@ function GW.DressIcon(button, alsoKeep)
   T.Panel(button, { inset = true, noBg = true })
 end
 
+-- A model scene's control buttons (ModelSceneControlFrameTemplate: zoom, rotate, reset), by key on its ControlFrame.
+GW.MODEL_CONTROLS = { "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }
+
+-- A model scene's zoom, rotate and reset buttons as theme buttons that keep their icons (the stable's, the dressing
+-- rooms' and the character pane's); a scene without controls is skipped.
+function GW.SkinModelControls(scene)
+  local box = type(scene) == "table" and scene.ControlFrame
+  if type(box) ~= "table" then return end
+  for _, key in ipairs(GW.MODEL_CONTROLS) do
+    local button = box[key]
+    if type(button) == "table" and button.GetRegions then
+      T.Button(button)
+      GW.ShowTexture(button.Icon)
+    end
+  end
+end
+
 -- A frame that is only art in the game (an InsetFrameTemplate well, a model scene): its art and nine-slice faded
 -- and a flat inset panel in their place (T.Panel paints once); anything that is not a frame is skipped.
 function GW.InsetPanel(part)

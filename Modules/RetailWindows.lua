@@ -110,10 +110,11 @@ GW.FINDER_CARD_ART = { "bg", "ring", "Background", "Ring" }
 GW.COLUMN_HEADER_ART = { "Left", "Middle", "Right" }
 
 -- The character model's backdrop: its art faded for a flat inset panel, and its dark overlay kept faded when the
--- game sets its alpha for the race (SetPaperDollBackground). The model and its controls stay the game's.
+-- game sets its alpha for the race (SetPaperDollBackground), and its zoom and turn buttons themed. The model stays the game's.
 local function dressScene(scene)
   GW.InsetPanel(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
+  GW.SkinModelControls(scene)
 end
 
 -- A category card's name in the theme: light text, the muted tier while the card is disabled.

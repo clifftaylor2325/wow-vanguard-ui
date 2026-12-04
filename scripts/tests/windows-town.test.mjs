@@ -732,7 +732,7 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   expect(alphas(addon, "MerchantPrevPageButton.up", "MerchantNextPageButton.off", "MerchantMoneyBg", "MerchantExtraCurrencyBg", "MerchantMoneyInset.NineSlice"), "the game's page arrow art faded under the theme arrows; the money plates and the insets' art faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { __lit(fs, 'label', 'text'), __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's caption and the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([true, true, true]);
   expect(arrowTurn(addon, "MerchantPrevPageButton", "MerchantNextPageButton"), "the page arrows are theme arrows pointing left and right").toEqual([[true, true, 1, 0], [true, true, 0, 1]]);
-  expect(dressed(addon, "MerchantMoneyInset", "MerchantExtraCurrencyInset"), "dark panels under the money and token lines").toEqual([true, true]);
+  expect(dressed(addon, "MerchantMoneyInset", "MerchantExtraCurrencyInset"), "no box of their own under the money and token lines: they sit on the window's panel").toEqual([false, false]);
   addon.eval("MerchantItem3.SlotTexture:SetAlpha(1) MerchantFrame_UpdateMerchantInfo()");
   expect(alphas(addon, "MerchantItem3.SlotTexture"), "a page turn runs the pass again").toEqual([0]);
   const painted = windowState(addon, "MerchantFrame").painted;

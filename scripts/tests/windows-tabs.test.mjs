@@ -427,7 +427,7 @@ it("character pane gear slots: each item button's bronze frame faded and a flat 
   expect(addon.eval("return ns.errors[1] == nil"), "a slot the client lacks is skipped without an error").toBe(true);
 });
 
-it("character pane model area: the strip above the model and the model scene's backdrop faded, a flat panel behind the model", () => {
+it("character pane model area: the strip above the model and the model scene's backdrop faded, a flat panel behind the model, its zoom and turn buttons themed", () => {
   const addon = loggedIn(PANE_ENV + `
     PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", CharacterFrame)
     PaperDollFrame.TopBackgroundStripHost = CreateFrame("Frame", nil, PaperDollFrame)
@@ -435,10 +435,15 @@ it("character pane model area: the strip above the model and the model scene's b
     PaperDollFrame.CharacterModelScene = CreateFrame("Frame", nil, PaperDollFrame) -- the harness has no ModelScene type; the skin only reads regions
     __backdrop = __art(PaperDollFrame.CharacterModelScene)
     PaperDollFrame.CharacterModelScene.BackgroundOverlay = __art(PaperDollFrame.CharacterModelScene, "BORDER")
+    local controls = CreateFrame("Frame", nil, PaperDollFrame.CharacterModelScene) PaperDollFrame.CharacterModelScene.ControlFrame = controls
+    for _, key in ipairs({ "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }) do
+      local b = CreateFrame("Button", nil, controls) b.Icon = b:CreateTexture(nil, "ARTWORK") controls[key] = b
+    end
   `);
   addon.eval("CharacterFrame:Show()");
   expect(addon.eval("return { __a(__strip), __a(__backdrop), __panel(PaperDollFrame.CharacterModelScene) }"), "strip and backdrop faded, a panel behind the model").toEqual([0, 0, true]);
   expect(addon.eval("local o = PaperDollFrame.CharacterModelScene.BackgroundOverlay local before = __a(o) o:SetAlpha(0.7) return { before, __a(o) }"), "the overlay the game sets by race (SetPaperDollBackground) stays faded").toEqual([0, 0]);
+  expect(addon.eval("local c = PaperDollFrame.CharacterModelScene.ControlFrame return { ns.Theme.HoverParts(c.zoomInButton) ~= nil, ns.Theme.HoverParts(c.resetButton) ~= nil, c.zoomInButton.Icon:GetAlpha() }"), "the model's zoom and turn buttons are theme buttons that keep their icon").toEqual([true, true, 1]);
   expect(addon.eval("return ns.errors[1] == nil"), "nothing reported").toBe(true);
 });
 
@@ -707,6 +712,44 @@ it("tabs and the window's padding: a tab set outside the window moves out to the
     local c, r, b = CommunitiesFrame.ChatTab.__points.TOPLEFT, CommunitiesFrame.RosterTab.__points.TOP, TestOnlyBottomTab1.__points.TOPLEFT
     return { math.abs(c.x - pad) < 1e-9, c.y, r.rel == CommunitiesFrame.ChatTab, r.y, b.x, math.abs(b.y + pad) < 1e-9, ns.Theme.Padding(CommunitiesFrame) }`);
   expect(out, "the guild window's first side tab sits on the panel's padded edge (shown twice: moved once), the next still follows it; the bottom tab drops below the padding").toEqual([true, -40, true, -8, 11, true, 12]);
+  expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
+});
+
+// The merchant's tabs (Blizzard_UIPanels_Game Mainline/MerchantFrame.xml: MerchantFrameTab1 CENTER on the window's
+// BOTTOMLEFT, 50 across and 15 down; Tab2 beside it) hang by their middle, so an edge-only mover left them across the
+// panel's bottom edge.
+it("tabs and the window's padding: a tab the game hangs by its middle under the window moves out so its top meets the panel's edge", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyHung") TestOnlyHung:SetSize(300, 200) TestOnlyHung:SetPoint("CENTER")
+    local tab = __tab(TestOnlyHung, "TestOnlyHungTab1") tab:SetSize(80, 32) tab:SetPoint("CENTER", TestOnlyHung, "BOTTOMLEFT", 50, -15)
+    local next = __tab(TestOnlyHung, "TestOnlyHungTab2") next:SetSize(80, 32) next:SetPoint("LEFT", tab, "RIGHT", 4, 0)
+    local inside = __tab(TestOnlyHung, "TestOnlyHungTab3") inside:SetSize(80, 32) inside:SetPoint("CENTER", TestOnlyHung, "BOTTOMLEFT", 200, 20)
+    ns.GetModule("Windows").Add("windows", { "TestOnlyHung" })`);
+  addon.eval("TestOnlyHung:Show() TestOnlyHung:Hide() TestOnlyHung:Show()");
+  const out = addon.eval(`local pad = ns.GetModule("Windows").TabPad(TestOnlyHung)
+    local a, b, c = TestOnlyHungTab1.__points.CENTER, TestOnlyHungTab2.__points.LEFT, TestOnlyHungTab3.__points.CENTER
+    return { a.x, math.abs(a.y + pad + 16) < 1e-9, b.rel == TestOnlyHungTab1, b.y, c.y, ns.errors[1] == nil }`);
+  expect(out, "the first tab keeps its place across and hangs pad + half its height down (moved once), the next follows it; a tab centred above the edge stays").toEqual([50, true, true, 0, 20, true]);
+});
+
+// PanelTemplates_SelectTab drops a tab's label a few units and PanelTemplates_DeselectTab lifts it (TEST-ONLY shapes of
+// the game's: the selected label 3 down, the others 2 up), for the old raised art.
+it("tab labels: a dressed bottom tab's label sits in its middle whichever state the game puts it in; a tab Vanguard never dressed keeps the game's offset", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    function PanelTemplates_SelectTab(tab) tab:GetFontString():SetPoint("CENTER", tab, "CENTER", 0, -3) end
+    function PanelTemplates_DeselectTab(tab) tab:GetFontString():SetPoint("CENTER", tab, "CENTER", 0, 2) end
+    __window("TestOnlyLabels") TestOnlyLabels:SetSize(300, 200) TestOnlyLabels:SetPoint("CENTER")
+    for i = 1, 2 do
+      local tab = __tab(TestOnlyLabels, "TestOnlyLabelsTab" .. i) tab:SetSize(80, 32) tab:SetPoint("TOPLEFT", TestOnlyLabels, "BOTTOMLEFT", i * 90, 2)
+      tab:SetFontString(tab:CreateFontString(nil, "OVERLAY")) tab:GetFontString():SetPoint("CENTER", tab, "CENTER", 0, 2)
+    end
+    __stray = CreateFrame("Button", nil, UIParent) __stray:SetFontString(__stray:CreateFontString(nil, "OVERLAY"))
+    ns.GetModule("Windows").Add("windows", { "TestOnlyLabels" })`);
+  addon.eval("TestOnlyLabels:Show()");
+  const y = (tab) => addon.eval(`return ${tab}:GetFontString().__points.CENTER.y`);
+  expect(y("TestOnlyLabelsTab1"), "dressed: the game's lift taken off").toBe(0);
+  addon.eval("PanelTemplates_SelectTab(TestOnlyLabelsTab1) PanelTemplates_DeselectTab(TestOnlyLabelsTab2) PanelTemplates_SelectTab(__stray)");
+  expect([y("TestOnlyLabelsTab1"), y("TestOnlyLabelsTab2"), y("__stray")], "selected and not: both in the middle; another button keeps the game's drop").toEqual([0, 0, -3]);
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
 });
 

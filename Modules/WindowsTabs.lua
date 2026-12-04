@@ -13,6 +13,7 @@ local L = ns.L
 local vgTabPadded = ns.FrameState("vgTabPadded")
 local vgSeeded = ns.FrameState("vgSeeded")
 local vgUnmasked = ns.FrameState("vgUnmasked")
+local vgLabelled = ns.FrameState("vgLabelled")
 
 local T = ns.Theme
 
@@ -161,12 +162,22 @@ local function outside(point, relPoint, near, far, out, offset)
   return offset
 end
 
--- One anchor of a tab (as GetPoint gives it) moved out when it is set against an outer edge of its window, as the
--- arguments SetPoint takes (read through ns.PlainPoint); nothing when the anchor is not on the window, or the client
--- hides its offsets or its anchoring.
-local function movedOut(window, pad, point, rel, relPoint, x, y)
+-- The offset that hangs a tab anchored by its middle row (CENTER, LEFT or RIGHT) under the window's bottom edge (the
+-- merchant's tabs: CENTER on BOTTOMLEFT, 15 down) with its top edge `pad` units under that edge; nil for any other
+-- anchor, or while the client hides the tab's height.
+local function hungByMiddle(tab, point, relPoint, y, pad)
+  if point:find("TOP") or point:find("BOTTOM") or not relPoint:find("BOTTOM") or y >= 0 then return nil end
+  local height = ns.PlainNumber(tab:GetHeight())
+  return height and -(pad + height / 2) or nil
+end
+
+-- One anchor of a tab (as GetPoint gives it) moved out when it is set against an outer edge of its window, or hangs
+-- by its middle under the bottom edge, as the arguments SetPoint takes (read through ns.PlainPoint); nothing when the
+-- anchor is not on the window, or the client hides its offsets or its anchoring.
+local function movedOut(tab, window, pad, point, rel, relPoint, x, y)
   if not (x and y) or rel ~= window or type(point) ~= "string" or type(relPoint) ~= "string" then return end
   x = outside(point, relPoint, "RIGHT", "LEFT", -pad, outside(point, relPoint, "LEFT", "RIGHT", pad, x))
+  y = hungByMiddle(tab, point, relPoint, y, pad) or y
   y = outside(point, relPoint, "BOTTOM", "TOP", pad, outside(point, relPoint, "TOP", "BOTTOM", -pad, y))
   return point, rel, relPoint, x, y
 end
@@ -184,7 +195,7 @@ function GW.ClearPadding(tab, window, pad)
   pad = pad or GW.TabPad(window)
   if vgTabPadded[tab] or pad <= 0 or count < 1 or count > 2 then return end
   vgTabPadded[tab] = true
-  for i = 1, count do moved[i] = { movedOut(window, pad, ns.PlainPoint(tab, i)) } end
+  for i = 1, count do moved[i] = { movedOut(tab, window, pad, ns.PlainPoint(tab, i)) } end
   for _, anchor in ipairs(moved) do if anchor[1] then tab:SetPoint(unpack(anchor)) end end
 end
 
@@ -231,8 +242,38 @@ local function padAfterReanchor(button, window)
   GW.HookAfter(button, "ClearAllPoints", function() vgTabPadded[button] = nil end)
 end
 
+-- The game's functions that move a bottom tab's label for its state, for the old raised art (PanelTemplates_SelectTab
+-- drops it a few units, PanelTemplates_DeselectTab lifts it): on the flat theme tabs that read as two labels at two
+-- heights side by side.
+GW.TAB_LABEL_MOVERS = { "PanelTemplates_SelectTab", "PanelTemplates_DeselectTab" }
+
+-- Puts a dressed bottom tab's label (its font string) back in the tab's middle, after the game moved it; a tab
+-- Vanguard never dressed, a side tab or an icon tab keeps the game's offset.
+local function centreLabel(tab)
+  if type(tab) ~= "table" or not vgLabelled[tab] then return end
+  local label = tab:GetFontString()
+  if type(label) ~= "table" or not label.SetPoint then return end
+  label:ClearAllPoints()
+  label:SetPoint("CENTER", tab, "CENTER", 0, 0)
+end
+
+-- Has each of the game's label movers this client has put a dressed tab's label back in its middle after it runs.
+local function watchLabels()
+  if type(hooksecurefunc) ~= "function" then return end
+  for _, name in ipairs(GW.TAB_LABEL_MOVERS) do
+    if type(_G[name]) == "function" then hooksecurefunc(name, ns.Guard("hook " .. name, centreLabel)) end
+  end
+end
+
+-- Marks a bottom tab with a label (not a side tab or an icon tab) as one whose label stays in its middle, and puts it there.
+local function labelInMiddle(button, side)
+  if side == true or button.tabIcon ~= nil or type(button.GetFontString) ~= "function" then return end
+  vgLabelled[button] = true
+  centreLabel(button)
+end
+
 -- One tab button of a window in the theme, whichever template it came from: out past the window's padding,
--- and a side tab's or icon tab's icon greyed while another is selected.
+-- a side tab's or icon tab's icon greyed while another is selected, and a bottom tab's label in its middle.
 local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
@@ -240,6 +281,7 @@ local function dressTab(button, window, side)
   T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil })
   seedChecked(button)
   fadeSideArt(button)
+  labelInMiddle(button, side)
 end
 
 -- A side tab a window takes from a pool (LargeSideTabButtonTemplate: WoW Forever's bank page tabs,
@@ -917,17 +959,17 @@ end
 
 -- The model area's art: the strip above the model (its rock tile and edge) and the model scene's backdrop
 -- textures faded (the retail scene's dark overlay stays faded when the game sets its alpha for the race), with a flat
--- inset panel behind the model. The model and its controls stay the game's.
+-- inset panel behind the model, and its zoom and turn buttons themed. The model stays the game's.
 local function skinModelArea()
   local paper = _G.PaperDollFrame
   if type(paper) ~= "table" then return end
   fadeHost(paper.TopBackgroundStripHost)
   local scene = paper.CharacterModelScene
-  if type(scene) == "table" and scene.GetRegions then
-    T.FadeRegions(scene)
-    GW.KeepFaded(scene.BackgroundOverlay)
-    T.Panel(scene, { inset = true, noSheen = true })
-  end
+  if type(scene) ~= "table" or not scene.GetRegions then return end
+  T.FadeRegions(scene)
+  GW.KeepFaded(scene.BackgroundOverlay)
+  T.Panel(scene, { inset = true, noSheen = true })
+  GW.SkinModelControls(scene)
 end
 
 -- What stays on a gear set row (GearSetButtonTemplate): the set's icon, the equipped tick and the spec icon. The card's
@@ -1269,6 +1311,7 @@ end
 -- and later those that load with their part of the game.
 local function enable()
   if not GW.GroupOn("tabs") then return end
+  watchLabels()
   dressAll(GW.ORDER)
   dressAll(GW.TAB_WINDOWS)
   ns.On("ADDON_LOADED", onLoaded)

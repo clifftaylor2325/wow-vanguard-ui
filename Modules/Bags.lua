@@ -128,8 +128,15 @@ local function unchanged(button, r, g, b)
   return last ~= false and last[1] == r and last[2] == g and last[3] == b
 end
 
--- Paints the slot's border r, g, b (nil r: the theme's), only when that is a change.
+-- Whether r, g, b is the white the game paints a common item's border in (never asked of a secret colour).
+local function isCommon(r, g, b)
+  return r ~= nil and r >= 0.99 and g >= 0.99 and b >= 0.99
+end
+
+-- Paints the slot's border r, g, b (nil r: the theme's), only when that is a change. A common item keeps the theme's
+-- border, so only an uncommon or better item stands out and a list of common goods reads as no grid of white boxes.
 local function paintQuality(button, r, g, b)
+  if not anySecret(r, g, b) and isCommon(r, g, b) then r, g, b = nil, nil, nil end
   if unchanged(button, r, g, b) then return end
   local rgb = r ~= nil and { r, g, b } or nil
   T.SetBorder(button, rgb)
