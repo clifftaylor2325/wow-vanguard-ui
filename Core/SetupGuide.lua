@@ -284,20 +284,24 @@ local function pageLabel(page, text, role, color)
   return fs
 end
 
--- A row's switch: it stages the pick (and marks the row touched); the row re-reads the pick.
+-- A row's switch: it stages the pick (and marks the row touched); the row re-reads the pick. The row stands
+-- T.SPACE.gap out of the page's text column each side (its caption sits that far in, its switch that far from the right),
+-- so the caption lines up with the question and the switch ends on the Next button's edge.
 local function addRow(page, spec)
   local r = W.Check(page, spec.caption, function() return picks[spec.key] == true end,
-    function(v) picks[spec.key], touched[spec.key] = v == true, true end, PAGE_W)
+    function(v) picks[spec.key], touched[spec.key] = v == true, true end, PAGE_W + 2 * T.SPACE.gap)
   r.spec = spec
   local above = page.rows[#page.rows] or page.question
-  r:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, above == page.question and -T.SPACE.gap or 0)
+  local first = above == page.question
+  r:SetPoint("TOPLEFT", above, "BOTTOMLEFT", first and -T.SPACE.gap or 0, first and -T.SPACE.gap or 0)
   page.rows[#page.rows + 1], page.choices[#page.choices + 1] = r, r
 end
 
 -- The Use recommended button under a step's rows, as wide as its label needs.
 local function addUseButton(page)
   page.use = W.Button(page, L["Use recommended"], function() useRecommended(page) end)
-  page.use:SetPoint("TOPLEFT", page.rows[#page.rows] or page.question, "BOTTOMLEFT", 0, -T.SPACE.gap)
+  local last = page.rows[#page.rows]
+  page.use:SetPoint("TOPLEFT", last or page.question, "BOTTOMLEFT", last and T.SPACE.gap or 0, -T.SPACE.gap)
   ns.WidenToLabel(page.use)
   page.choices[#page.choices + 1] = page.use
 end
