@@ -118,7 +118,8 @@ it("the keep: one wall on the background strata from the focus to your target's 
   expect(addon.eval("return { Vanguard_Keep:IsShown(), Vanguard_Keep.__strata, Vanguard_Keep.gate:IsShown() }"), "the wall and gatehouse show").toEqual([true, "BACKGROUND", true]);
   expect([pin(addon, "Vanguard_Keep", "LEFT"), pin(addon, "Vanguard_Keep", "RIGHT"), pin(addon, "Vanguard_Keep", "TOP"), pin(addon, "Vanguard_Keep", "BOTTOM")], "the wall reaches 12 past the outermost and lowest frames it holds: the focus's left, the target's cast bar's right, the first bar's top and the target of target's bottom").toEqual(["Vanguard_focus LEFT -12 0", "Vanguard_CastBar_target RIGHT 12 0", "Vanguard_Bar1 TOP 0 12", "Vanguard_targettarget BOTTOM 0 -12"]);
   const px = addon.eval("return math.floor(ns.Theme.Pixel(Vanguard_Keep) * 100 + 0.5) / 100");
-  expect([pin(addon, "Vanguard_Keep.gate", "LEFT"), pin(addon, "Vanguard_Keep.gate", "RIGHT"), pin(addon, "Vanguard_Keep.gate", "TOP"), pin(addon, "Vanguard_Keep.gate", "BOTTOM")], "the gatehouse reaches 12 past your cast bar's sides and top, its foot a pixel down over the wall's top border").toEqual(["Vanguard_CastBar_player LEFT -12 0", "Vanguard_CastBar_player RIGHT 12 0", "Vanguard_CastBar_player TOP 0 12", `Vanguard_Keep TOP 0 ${-px}`]);
+  expect([pin(addon, "Vanguard_Keep.gate", "LEFT"), pin(addon, "Vanguard_Keep.gate", "RIGHT"), pin(addon, "Vanguard_Keep.gate", "TOP"), pin(addon, "Vanguard_Keep.gate", "BOTTOM")], "the gatehouse reaches 12 past your cast bar's sides and top, its foot two pixels down over the wall's top border and parapet hairline").toEqual(["Vanguard_CastBar_player LEFT -12 0", "Vanguard_CastBar_player RIGHT 12 0", "Vanguard_CastBar_player TOP 0 12", `Vanguard_Keep TOP 0 ${-2 * px}`]);
+  expect(addon.eval("local g, T = Vanguard_Keep.gate, ns.Theme return { tostring(T.CornerLook(g, 'BOTTOMLEFT')), tostring(T.CornerLook(g, 'BOTTOMRIGHT')) }"), "the gatehouse's open foot meets the wall with square corners").toEqual(["nil", "nil"]);
   expect([thin(addon, "Vanguard_Keep"), bottoms(addon, "Vanguard_Keep"), thin(addon, "Vanguard_Keep.gate"), bottoms(addon, "Vanguard_Keep.gate")], "the wall draws four edges and one hairline (the parapet along the top); the gatehouse three edges and its parapet, nothing along its open foot").toEqual([5, 1, 4, 0]);
   expect(addon.eval("local g = Vanguard_Keep.gate return { g.crest ~= nil and g.crest:IsShown(), g.crest.__points.CENTER.relPoint }"), "the crest on the gatehouse's peak").toEqual([true, "TOP"]);
   expect([size(addon, "Vanguard_player"), size(addon, "Vanguard_target"), size(addon, "Vanguard_focus"), size(addon, "Vanguard_pet"), size(addon, "Vanguard_targettarget")], "the wall holds 200 x 40 frames for you and your target over 96 x 24 ones").toEqual([[200, 40], [200, 40], [96, 24], [96, 24], [96, 24]]);
@@ -139,7 +140,7 @@ it("the keep: one wall on the background strata from the focus to your target's 
 // tall canvas the wall still stands behind them, as it does at the game's own UI scale.
 // The keep's trim as drawn (TEST-ONLY reads), in whole screen pixels: each tower's rise over the wall's top, width,
 // reach past the wall's end and finial on its top's middle; the merlons shown, whether every one stands between the
-// towers and off the gatehouse with its foot a pixel down over the wall's top; the studs' x along the wall, and
+// towers and off the gatehouse with its foot two pixels down over the wall's top; the studs' x along the wall, and
 // whether the foot shows.
 const TRIM_LUA = `local w = Vanguard_Keep local t, px = w.trim, ns.Theme.Pixel(w)
   local function n(x) return math.floor(x / px + 0.5) end

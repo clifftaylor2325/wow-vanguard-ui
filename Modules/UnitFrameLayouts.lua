@@ -92,7 +92,8 @@ local function gateTop()
 end
 
 -- Pins the gatehouse ns.KEEP.pad around your cast bar (its top under the swing timer while that stands over it), its
--- foot a pixel down over the wall's top border so the two join; hidden while your cast bar isn't there to hold.
+-- foot two pixels down over the wall's top border and parapet hairline so the two join; hidden while your cast bar
+-- isn't there to hold.
 local function anchorGate(w)
   local cast, pad, g = gateCast(), ns.KEEP.pad, w.gate
   g:SetShown(cast ~= nil)
@@ -103,7 +104,7 @@ local function anchorGate(w)
   g:SetPoint("LEFT", cast, "LEFT", -pad, 0)
   g:SetPoint("RIGHT", cast, "RIGHT", pad, 0)
   g:SetPoint("TOP", cast, "TOP", 0, top)
-  g:SetPoint("BOTTOM", w, "TOP", 0, -T.Pixel(w))
+  g:SetPoint("BOTTOM", w, "TOP", 0, -2 * T.Pixel(w))
 end
 
 -- The gatehouse: a HUD panel in the tool role on the wall, the parapet line along its top, open at the bottom where it
