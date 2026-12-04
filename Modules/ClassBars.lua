@@ -123,14 +123,15 @@ function CB.InForm()
   return kind ~= nil and kind ~= CB.MANA
 end
 
--- Pins the mana bar under the player frame, its outer end pulled in by the frame's outer bottom corner (the Shield
--- look points that corner, and a full-width bar would stand out past the point). Out of combat: the player frame is
--- a secure frame.
+-- Pins the mana bar under the player frame, its outer end pulled in by the frame's outer bottom corner when that
+-- corner is a point (the Shield look; a full-width bar would stand out past the point), flush under a rounded or cut
+-- one. Out of combat: the player frame is a secure frame.
 function CB.PlaceMana()
   local player, holder = UF.frames.player, CB.manaHolder
   if not (player and holder) then return end
   local outer = player.outer or "LEFT"
-  local pull = T.CornerAt(player, "BOTTOM" .. outer)
+  local corner = "BOTTOM" .. outer
+  local pull = T.CornerLook(player, corner) == "point" and T.CornerAt(player, corner) or 0
   holder:ClearAllPoints()
   holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", outer == "LEFT" and pull or 0, -CB.ROW_OFFSET)
   holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", outer == "RIGHT" and -pull or 0, -CB.ROW_OFFSET)

@@ -630,6 +630,7 @@
       "H37-5-1: the deck wraps a shaman's totem row, and a row built after the deck moves the live panel",
       "H45-13-3: a short Hairline frame keeps its health line at least as tall as its power line; Plain and tall frames keep the setting",
       "H45-13-4: the target's health number stays clear of the tag mark in every look, at 36 and 24 units, power text on or off",
+      "H66-CR-1 the druid mana strip stays flush under a rounded outer corner",
       "H66-h-17 the druid mana strip stays under the player frame's point: pulled in at its outer end by the corner, level again on Hairline",
       "Versus deck: one rounded panel behind the player and target, the crest at the seam, the target's bars mirrored",
       "a ?? (boss or far higher) level reads in the hardest difficulty color, not the easiest",

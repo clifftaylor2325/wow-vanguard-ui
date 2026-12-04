@@ -1337,3 +1337,13 @@ it("H66-h-17 the druid mana strip stays under the player frame's point: pulled i
   addon.eval('ns.Theme.Settings().hudLook = "hairline" ns.Theme.Refresh()');
   expect(ends(), "Hairline squares the corner: both ends flush").toEqual([0, 0, 0]);
 });
+// H66-CR-1: only a pointed corner pulls the strip in; a rounded one (the Rimmed look) leaves both ends flush.
+it("H66-CR-1 the druid mana strip stays flush under a rounded outer corner", () => {
+  const addon = loggedIn(UNITS_ENV + '__units.player.class = "DRUID" __form = 1 UnitPowerType = function() return __form end');
+  addon.advance(1);
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  const r = addon.eval(`local CB, T = ns.GetModule("ClassBars"), ns.Theme
+    local corner = "BOTTOM" .. Vanguard_player.outer
+    return { CB.manaHolder.__points.TOPLEFT.x, CB.manaHolder.__points.TOPRIGHT.x, tostring(T.CornerLook(Vanguard_player, corner)) }`);
+  expect(r, "a rounded corner pulls nothing").toEqual([0, 0, "rounded"]);
+});
