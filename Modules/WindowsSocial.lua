@@ -104,10 +104,10 @@ local function dressInvoice()
   if type(line) == "table" and line.SetAlpha then T.Divider(line) end
 end
 
--- The letter's page as a sunk area (its stationery faded with the rest of its art), the subject and the sender's name in
--- the text colour.
+-- The letter's page on the window's own inset (its stationery faded with the rest of its art, no second edge a few
+-- units inside the window's), the subject and the sender's name in the text colour.
 local function dressLetter(frame)
-  GW.InsetPanel(frame.ScrollFrame)
+  GW.FadeInset(frame.ScrollFrame)
   paintText(_G.OpenMailSubject, "text")
   paintText(GW.Part(_G, "OpenMailSender.Name"), "text")
 end
@@ -993,11 +993,12 @@ local function dressRosterRow(row)
   GW.DressRow(row, { "Rank" })
 end
 
--- The channels window: the window skin, its two buttons, its two insets, the roster's heading and rows, the channel list's rows.
+-- The channels window: the window skin, its two buttons, its two insets' art faded (the window's own inset is the recess
+-- behind them, and a list box poked 2 units out past it), the roster's heading and rows, the channel list's rows.
 local function dressChannels(frame)
   GW.Skin(frame)
   GW.EachKey(frame, { "NewButton", "SettingsButton" }, GW.SkinButton)
-  GW.EachKey(frame, { "LeftInset", "RightInset" }, GW.InsetPanel)
+  GW.EachKey(frame, { "LeftInset", "RightInset" }, GW.FadeInset)
   paintKeys(frame.ChannelRoster, { "ChannelName", "ChannelCount" }, "text")
   GW.WatchRows(GW.Part(frame, "ChannelRoster.ScrollBox"), dressRosterRow)
   if type(frame.ChannelList) ~= "table" then return end
@@ -1393,13 +1394,14 @@ local function dressTabardPicker(i)
   GW.SkinArrow(_G[name .. "RightButton"], "right")
 end
 
--- The tabard window's pickers, its cost box (a tooltip backdrop) and money strip (a marble inset and a gold edge) as insets,
--- and its two price lines in the number font. The model and its rotate buttons stay the game's.
+-- The tabard window's pickers as insets, its cost box (a tooltip backdrop) and money strip (a marble inset and a gold edge)
+-- faded with no box of their own (the lines sit on the window's panel and its recess), and its two price lines in the
+-- number font. The model and its rotate buttons stay the game's.
 local function dressTabard()
   GW.FadeNamed({ "TabardFrameCustomizationBorder" })
   for i = 1, COUNT.TABARD_PICKERS do dressTabardPicker(i) end
-  GW.InsetPanel(_G.TabardFrameCostFrame)
-  GW.InsetPanel(_G.TabardFrameMoneyInset)
+  GW.FadeInset(_G.TabardFrameCostFrame)
+  GW.FadeInset(_G.TabardFrameMoneyInset)
   GW.FadeArt(_G.TabardFrameMoneyBg)
   GW.SkinMoney(_G.TabardFrameCostMoneyFrame)
   GW.SkinMoney(_G.TabardFrameMoneyFrame)
