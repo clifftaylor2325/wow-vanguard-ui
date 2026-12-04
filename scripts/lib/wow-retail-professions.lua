@@ -111,8 +111,7 @@ local function orderView(page)
   well(view, "OrderDetails").SchematicForm = CreateFrame("Frame", nil, view.OrderDetails)
   -- Live Blizzard_Professions/Blizzard_ProfessionsCrafterOrderView.xml 44 and 302-306: info 300 wide at 5,-72; details 793 wide, 2 units right of the info.
   info:SetPoint("TOPLEFT", view, "TOPLEFT", 5, -72)
-  view.OrderDetails:SetPoint("TOPLEFT", info, "TOPRIGHT", 2, 0)
-  view.OrderDetails:SetSize(793, 553)
+  view.OrderDetails:SetPoint("TOPLEFT", info, "TOPRIGHT", 2, 0) view.OrderDetails:SetSize(793, 553)
   view.OrderDetails.MinimumQualityIcon = view.OrderDetails:CreateTexture(nil, "OVERLAY")
   buttons(view, { "CreateButton", "CompleteOrderButton", "StartRecraftButton", "StopRecraftButton" })
   page.OrderView = view

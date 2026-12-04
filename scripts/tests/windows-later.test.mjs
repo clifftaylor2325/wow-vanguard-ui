@@ -337,6 +337,7 @@ it("H66-a-17 a filter dropdown's clear cross is the theme's cross inside the but
     end
     __a, __b, __c = __filter("ResetButton"), __filter("ClearFiltersButton"), __mkbutton(UIParent, "Arrow")
     local W = ns.GetModule("Windows") W.SkinDropdown(__a) W.SkinDropdown(__b) W.SkinDropdown(__c) W.SkinDropdown(__a) W.SkinFilterReset(nil) W.PlaceFilterReset(__c, {}) __c:SetHeight(4) W.PlaceFilterReset(__c, CreateFrame("Button", nil, __c))`);
+  // Reads a close glyph and its anchor.
   const cross = (name, key) => addon.eval(`local r = ${name}.${key} local _, rel, rp, x = r:GetPointByName("RIGHT") return { ns.Theme.ControlGlyph(r) ~= nil, rel == ${name}, rp, x, r:GetWidth(), r:GetNumPoints() }`);
   expect(cross("__a", "ResetButton"), "the cross is a theme control, inside the button's right end, 10 units (18 less 4 each side), anchored once").toEqual([true, true, "RIGHT", -4, 10, 1]);
   expect(cross("__b", "ClearFiltersButton"), "the auction house filter's ClearFiltersButton the same").toEqual([true, true, "RIGHT", -4, 10, 1]);
@@ -346,6 +347,7 @@ it("H66-a-13 the professions window: the recipe form keeps an even gap from the 
   const addon = loggedIn(PROF_ENV);
   addon.fire("ADDON_LOADED", "Blizzard_Professions");
   addon.eval("ProfessionsFrame:Show()");
+  // Reads where the crafting form sits.
   const form = () => addon.eval("local _, rel, rp, x, y = ProfessionsFrame.CraftingPage.SchematicForm:GetPointByName('TOPLEFT') return { rel == ProfessionsFrame.CraftingPage.RecipeList, rp, x, y }");
   expect(form(), "at skin time the form is T.SPACE.tight from the list, not the game's 2").toEqual([true, "TOPRIGHT", 4, 0]);
   addon.eval("ProfessionsFrame.CraftingPage:SetMinimized()");
@@ -1129,6 +1131,7 @@ it("H66-a-2 the auction house panels: side by side wells keep one even gutter an
     f.BrowseResultsFrame.ItemList:SetPoint("TOPLEFT", f.BrowseResultsFrame, "TOPLEFT", 0, -1)`);
   addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
   addon.eval("AuctionHouseFrame:Show()");
+  // Reads one anchor of a frame.
   const point = (path, name) => addon.eval(`local _, rel, rp, x, y = ${path}:GetPointByName("${name}") return { rp, x, y }`);
   expect(point("AuctionHouseFrame.ItemSellList", "TOPLEFT"), "the sell list starts T.SPACE.tight right of the form, top edge to top edge").toEqual(["TOPRIGHT", 4, 0]);
   expect(point("AuctionHouseFrame.ItemSellList", "BOTTOMLEFT"), "and ends level with it").toEqual(["BOTTOMRIGHT", 4, 0]);

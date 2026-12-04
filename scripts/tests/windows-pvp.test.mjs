@@ -95,6 +95,7 @@ it("H66-b-5 scoreboard and match results on WoW Forever: the table has 8 units o
     -- UIPanelCloseButtonDefaultAnchors (Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua 139-143): TOPRIGHT on TOPRIGHT at 1,0.
     PVPMatchScoreboard.ClosePanelButton = CreateFrame("Button", nil, PVPMatchScoreboard) PVPMatchScoreboard.ClosePanelButton:SetPoint("TOPRIGHT", PVPMatchScoreboard, "TOPRIGHT", 1, 0)
     PVPMatchResults.CloseButton:SetPoint("TOPRIGHT", PVPMatchResults, "TOPRIGHT", 1, 0)`;
+  // Reads the content frame anchor.
   const read = (addon) => addon.eval(`local out = {}
     for _, f in ipairs({ PVPMatchScoreboard, PVPMatchResults }) do
       local c = f.Content or f.content local _, _, _, bx, by = c:GetPointByName("BOTTOMRIGHT") local _, _, _, tx = c:GetPointByName("TOPLEFT")

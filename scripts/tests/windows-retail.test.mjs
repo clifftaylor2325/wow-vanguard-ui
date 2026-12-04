@@ -126,6 +126,7 @@ it("windows-retail: the stats well overlaps the window's well by one pixel inste
   const addon = retail(["CharacterFrame"]);
   addon.eval(`CharacterFrameInsetRight:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 1, 0)`);
   addon.eval("CharacterFrame:Show()");
+  // Reads the right inset anchor.
   const read = () => addon.eval(`local _, _, rp, x, y = CharacterFrameInsetRight:GetPointByName("TOPLEFT") return { rp, x == -ns.Theme.Pixel(CharacterFrameInsetRight), y }`);
   expect(read(), "the well starts one pixel inside the window's well, y as the game set it").toEqual(["TOPRIGHT", true, 0]);
   setCombat(addon, true);

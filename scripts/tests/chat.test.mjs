@@ -2661,6 +2661,7 @@ it("R2.12 the dressing room: the model an inset, the outfit controls and side pa
       for _, r in ipairs({ p:GetRegions() }) do local v = r.__vertexColor if v and v[1] == c[1] and v[2] == c[2] and v[3] == c[3] then painted = true end end
       return __faded(p) and painted and not __sunk(p) and rel == DressUpFrame and rp == "TOPRIGHT" and px == x and py == y
     end`);
+  // Reads the dress-up window parts.
   const read = () => addon.eval(`local f = DressUpFrame
     return { model = __faded(f.ModelScene) and not __sunk(f.ModelScene), panels = __apart(f.SetSelectionPanel, 16, -30) and __apart(f.CustomSetDetailsPanel, 16, -29),
       buttons = __tiled(DressUpFrameCancelButton) and __tiled(DressUpFrameResetButton) and __tiled(f.LinkButton) and __tiled(f.CustomSetDropdown.SaveButton), dropdown = f.CustomSetDropdown.Arrow.__alpha,

@@ -84,6 +84,7 @@ it("retail professions: the order list's well stops 5 units short of the window'
 it("retail professions: an order's details stand T.SPACE.tight from its info, once, keeping the page's right margin (H66-a-14)", () => {
   const addon = professions();
   addon.eval("ProfessionsFrame:Show()");
+  // Reads where the order details sit.
   const read = () => addon.eval(`local d = ProfessionsFrame.OrdersPage.OrderView.OrderDetails local _, rel, rp, x, y = d:GetPointByName("TOPLEFT")
     return { rel == ProfessionsFrame.OrdersPage.OrderView.OrderInfo, rp, x, y, d:GetWidth() }`);
   expect(read(), "the gap is 4, not the game's 2, and the width gives up the 2 units the details moved").toEqual([true, "TOPRIGHT", 4, 0, 791]);
