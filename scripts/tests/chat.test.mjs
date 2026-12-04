@@ -2616,6 +2616,8 @@ const INNER_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
   dress.CustomSetDropdown.SaveButton = CreateFrame("Button", nil, dress.CustomSetDropdown)
   dress.LinkButton, dress.ToggleCustomSetDetailsButton = CreateFrame("Button", nil, dress), CreateFrame("Button", nil, dress)
   dress.SetSelectionPanel, dress.CustomSetDetailsPanel = __well(nil, dress), __well(nil, dress)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml 392-402: the side panels hang on the window's TOPRIGHT, 7 and 9 units inside it.
+  dress.SetSelectionPanel:SetPoint("TOPLEFT", dress, "TOPRIGHT", -7, -30) dress.CustomSetDetailsPanel:SetPoint("TOPLEFT", dress, "TOPRIGHT", -9, -29)
   __window("ItemTextFrame")
   ItemTextScrollFrame, ItemTextCurrentPage = __well("ItemTextScrollFrame", ItemTextFrame), __text(ItemTextFrame)
   for _, name in ipairs({ "ItemTextPrevPageButton", "ItemTextNextPageButton" }) do local b = CreateFrame("Button", name, ItemTextFrame) __art(b) __text(b, name == "ItemTextPrevPageButton" and PREV or NEXT) end
@@ -2652,8 +2654,15 @@ it("R2.12 the dressing room: the model an inset, the outfit controls and side pa
   const addon = loggedIn(INNER_ENV);
   addon.eval("DressUpFrame:Show()");
   // The dressing room's parts as the skin leaves them.
+  addon.eval(`-- A side panel faded, painted as a flat panel (not the inset's fill), on the window's TOPRIGHT x units out and y down.
+    function __apart(p, x, y)
+      local _, rel, rp, px, py = p:GetPointByName("TOPLEFT")
+      local c, painted = { ns.Theme.PanelColor(false) }, false
+      for _, r in ipairs({ p:GetRegions() }) do local v = r.__vertexColor if v and v[1] == c[1] and v[2] == c[2] and v[3] == c[3] then painted = true end end
+      return __faded(p) and painted and not __sunk(p) and rel == DressUpFrame and rp == "TOPRIGHT" and px == x and py == y
+    end`);
   const read = () => addon.eval(`local f = DressUpFrame
-    return { model = __faded(f.ModelScene) and __sunk(f.ModelScene), panels = __sunk(f.SetSelectionPanel) and __faded(f.SetSelectionPanel) and __sunk(f.CustomSetDetailsPanel),
+    return { model = __faded(f.ModelScene) and __sunk(f.ModelScene), panels = __apart(f.SetSelectionPanel, 16, -30) and __apart(f.CustomSetDetailsPanel, 16, -29),
       buttons = __tiled(DressUpFrameCancelButton) and __tiled(DressUpFrameResetButton) and __tiled(f.LinkButton) and __tiled(f.CustomSetDropdown.SaveButton), dropdown = f.CustomSetDropdown.Arrow.__alpha,
       toggle = __tiled(f.ToggleCustomSetDetailsButton), painted = ns.Theme.PaintedCount(), errors = #ns.errors }`);
   const first = read();

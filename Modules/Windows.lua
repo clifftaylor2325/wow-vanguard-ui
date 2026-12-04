@@ -1361,6 +1361,18 @@ end
 -- The two side panels of the outfit controls (a list of sets, and the details of a custom set).
 GW.DRESS_PANELS = { "SetSelectionPanel", "CustomSetDetailsPanel" }
 
+-- A side panel of the dressing room as a panel of its own beside the window (not a well across its edge): its art
+-- faded, a flat panel with a shadow, and its left edge GW.PAD + T.SPACE.tight right of the window's own edge, where
+-- the window's panel ends and the two stand one gap apart (the game overlaps the window by 7 to 9 units). A frame
+-- that is no frame is skipped.
+function GW.SkinSidePanel(panel)
+  if type(panel) ~= "table" or not panel.GetRegions or not panel.CreateTexture then return end
+  T.FadeRegions(panel)
+  GW.FadeFrame(GW.Part(panel, "NineSlice"))
+  T.Panel(panel, { shadow = true, alpha = 1 })
+  GW.SetOffset(panel, "TOPLEFT", GW.PAD + T.SPACE.tight)
+end
+
 -- The outfit controls on the dressing room's model: the outfit dropdown and its Save button, the Link button, the
 -- details toggle and the two side panels. Each is skipped when the client lacks it.
 local function dressControls(frame)
@@ -1368,7 +1380,7 @@ local function dressControls(frame)
   GW.SkinButton(type(frame.CustomSetDropdown) == "table" and frame.CustomSetDropdown.SaveButton or nil)
   GW.SkinButton(frame.LinkButton)
   GW.SkinPlate(frame.ToggleCustomSetDetailsButton)
-  for _, key in ipairs(GW.DRESS_PANELS) do GW.InsetPanel(frame[key]) end
+  for _, key in ipairs(GW.DRESS_PANELS) do GW.SkinSidePanel(frame[key]) end
 end
 
 -- The dressing room's inside: the model's painted backdrop an inset, then its outfit controls (Cancel and Reset
