@@ -1089,11 +1089,15 @@ end
 
 -- The trade window ----------------------------------------------------------------------------
 
--- The six wells behind its item columns and money lines (InsetFrameTemplate frames that all carry the key LeftInset).
+-- The four wells behind its item and enchant rows, and the two insets under its money lines (InsetFrameTemplate
+-- frames that all carry the key LeftInset). The money insets are faded with no panel: the lines sit on the window's
+-- well, which already runs behind both columns.
 GW.TRADE_INSETS = {
   "TradeRecipientItemsInset", "TradeRecipientEnchantInset", "TradePlayerItemsInset", "TradePlayerEnchantInset",
-  "TradePlayerInputMoneyInset", "TradeRecipientMoneyInset",
 }
+GW.TRADE_MONEY_INSETS = { "TradePlayerInputMoneyInset", "TradeRecipientMoneyInset" }
+-- The enchant wells, which the game starts 2 units under the item wells above them.
+GW.TRADE_ENCHANT_INSETS = { "TradePlayerEnchantInset", "TradeRecipientEnchantInset" }
 -- The two column headings (the other player's name and yours), gold in the game.
 GW.TRADE_HEADS = { "TradeFrameRecipientNameText", "TradeFramePlayerNameText" }
 
@@ -1117,9 +1121,19 @@ local function skinTradeMoney()
   GW.ShowTexture(type(trade) == "table" and trade.WarningIcon or nil)
 end
 
--- The trade window's inside: the wells as inset panels, the fourteen item rows, the money lines and the headings.
-GW.INSIDES.TradeFrame = function()
+-- The enchant wells set T.SPACE.tight under the item wells (the game leaves a 2 unit sliver of panel there).
+local function evenEnchantWells()
+  local itemsBottom = -352
+  eachNamed(GW.TRADE_ENCHANT_INSETS, function(well) GW.SetOffset(well, "TOPLEFT", nil, itemsBottom - T.SPACE.tight) end)
+end
+
+-- The trade window's inside: the four wells as inset panels, the window's own inset faded (it is only the strip
+-- behind them), the money insets faded, the fourteen item rows, the money lines and the headings.
+GW.INSIDES.TradeFrame = function(frame)
+  GW.FadeFrame(frame.Inset)
   eachNamed(GW.TRADE_INSETS, GW.InsetPanel)
+  eachNamed(GW.TRADE_MONEY_INSETS, GW.FadeInset)
+  evenEnchantWells()
   for i = 1, 7 do skinTradeRow("TradePlayerItem" .. i) skinTradeRow("TradeRecipientItem" .. i) end
   skinTradeMoney()
   GW.TextNamed(GW.TRADE_HEADS, "label", "text")

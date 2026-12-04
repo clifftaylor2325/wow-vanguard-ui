@@ -2190,7 +2190,7 @@ it("R2.4 shared skin helpers: a glyph keeps its picture, a dropdown its arrow, a
   expect(out, "pictures shown again after the theme faded the game's art; odd input skipped without an error; the magnifier a gap in from the left with the text after it").toEqual([1, 1, 0, 1, true, 0, 8, 8, 28, 28]);
   expect(addon.eval('return { type(ns.GetModule("Windows").DressChecks), ns.GetModule("Windows").CHECK_DEPTH }'), "the check-box helpers live with the shared ones").toEqual(["function", 5]);
 });
-// TEST-ONLY trade window (TradeFrame.xml): the frame and its buttons, six wells, seven item rows a side (each with a
+// TEST-ONLY trade window (TradeFrame.xml): the frame and its buttons, four wells and two money insets, seven item rows a side (each with a
 // slot plate, a name plate and an item button; the seventh is the enchant row with an icon of its own), your money
 // input line, the other player's money plate and figure, and the two column headings.
 const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
@@ -2198,6 +2198,9 @@ const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
   for _, name in ipairs({ "TradeFrameTradeButton", "TradeFrameCancelButton" }) do CreateFrame("Button", name, f) end
   TradeFrameTradeButton.WarningIcon = __art(TradeFrameTradeButton)
   for _, name in ipairs(ns.GetModule("Windows").TRADE_INSETS) do __well(name, f) end
+  for _, name in ipairs(ns.GetModule("Windows").TRADE_MONEY_INSETS) do __well(name, f) end
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml 375-379: the enchant wells start 2 units under the item wells (-352).
+  for _, name in ipairs(ns.GetModule("Windows").TRADE_ENCHANT_INSETS) do _G[name]:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -354) end
   for _, side in ipairs({ "TradePlayerItem", "TradeRecipientItem" }) do
     for i = 1, 7 do
       local row = CreateFrame("Frame", side .. i, f) row.SlotTexture = __art(row) row.Icon = __art(row)
@@ -2231,12 +2234,18 @@ const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
       if select(1, box:GetRegions()).__alpha == 0 then boxes = boxes + 1 end
       if box.texture.__alpha == 1 then coins = coins + 1 end
     end
-    return { wells = wells, rows = rows, skinned = skinned, icons = icons, boxes = boxes, coins = coins, bg = TradeRecipientMoneyBg.__alpha,
+    local lines = 0
+    for _, name in ipairs(ns.GetModule("Windows").TRADE_MONEY_INSETS) do
+      local w = _G[name]
+      if __faded(w) and w.NineSlice.__alpha == 0 and not __sunk(w) then lines = lines + 1 end
+    end
+    local enchant = select(5, TradePlayerEnchantInset:GetPoint(1)) + select(5, TradeRecipientEnchantInset:GetPoint(1))
+    return { wells = wells, lines = lines, enchantTop = enchant, strip = TradeFrame.Inset.__alpha, rows = rows, skinned = skinned, icons = icons, boxes = boxes, coins = coins, bg = TradeRecipientMoneyBg.__alpha,
       figure = __themed(TradeRecipientMoneyFrame.GoldButton.Text), heads = __looks(TradeFramePlayerNameText, "label", "text") and __looks(TradeFrameRecipientNameText, "label", "text"),
       warning = TradeFrameTradeButton.WarningIcon.__alpha, painted = ns.Theme.PaintedCount() }
   end
 `;
-// The trade window's inside: how many of the six wells are faded and sunk, how many rows have their plates faded
+// The trade window's inside: how many of the four wells are faded and sunk, how many rows have their plates faded
 // and their item button skinned, whether the enchant icon stays, the money boxes and their coins, the recipient
 // plate, the headings, and the Trade button's warning icon.
 const tradeState = (addon) => addon.eval("return __tradeState()");
@@ -2244,7 +2253,7 @@ it("R2.8 the trade window: wells sunk, the fourteen rows' plates faded with item
   const addon = loggedIn(TRADE_ENV);
   addon.eval("TradeFrame:Show()");
   const first = tradeState(addon);
-  expect(first, "six wells, all rows done, no enchant icon faded, coins and the warning icon shown, plate faded, texts themed").toMatchObject({ wells: 6, rows: 14, skinned: 14, icons: 0, boxes: 3, coins: 3, bg: 0, figure: true, heads: true, warning: 1 });
+  expect(first, "four wells, the money insets faded with no panel, the window's own inset faded, the enchant wells T.SPACE.tight under the item wells, all rows done, no enchant icon faded, coins and the warning icon shown, plate faded, texts themed").toMatchObject({ wells: 4, lines: 2, enchantTop: -712, strip: 0, rows: 14, skinned: 14, icons: 0, boxes: 3, coins: 3, bg: 0, figure: true, heads: true, warning: 1 });
   expect(windowState(addon, "TradeFrame"), "and the window skin as ever").toMatchObject({ art: 0, panel: true, title: true });
   addon.eval("TradeFrame:Hide() TradeFrame:Show()");
   expect(tradeState(addon).painted, "a second show paints nothing new").toBe(first.painted);
