@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, windowState } from "./helpers.mjs";
 
 // The switch off: the map group's windows stay the game's.
 const MAP_OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { map = false } } }" };
@@ -150,6 +150,7 @@ it("world map: the nav bar, its crumbs and the quest log toggle are dressed, and
     return { tex, (select(1, n.overlay:GetRegions())):GetAlpha(), (select(1, n.home:GetRegions())):GetAlpha(), (select(1, n.overflow:GetRegions())):GetAlpha(), #n.navList, flat }`);
   expect(nav(), "the strip, the overlay and the buttons' art are faded; the home button is flat").toEqual([0, 0, 0, 0, 1, 1]);
   expect(fills(addon, "WorldMapFrame.NavBar"), "the nav bar has an inset panel").toBe(1);
+  expect(borderOf(addon, "WorldMapFrame.NavBar"), "H66-d-1: a well, its edge the inset colour, not the black edge").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
   expect(addon.eval("local g = ns.FrameState('vgGlyph')[WorldMapFrame.NavBar.overflow] return g:GetText()"), "the overflow button gets a text glyph in place of its art").toBe("...");
   addon.eval("WorldMapFrame.NavBar:Refresh() WorldMapFrame.NavBar:Refresh()");
   expect(nav().slice(4), "two new crumbs, each a flat button as it is made").toEqual([3, 3]);

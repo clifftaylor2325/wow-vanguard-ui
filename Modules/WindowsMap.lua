@@ -148,12 +148,12 @@ local function skinNavButtons(nav)
   overflowGlyph(overflow)
 end
 
--- The map's nav bar (made in Lua on load): its strip and overlay faded, an inset panel, its buttons flat.
+-- The map's nav bar (made in Lua on load, the journal's too): its strip and overlay faded, a well, its buttons flat.
 function GW.SkinNavBar(nav)
   if not isFrame(nav) then return end
   T.FadeRegions(nav)
   GW.FadeParts(nav, { "overlay" })
-  T.Panel(nav, { inset = true, noSheen = true })
+  T.Panel(nav, GW.WELL)
   skinNavButtons(nav)
 end
 
