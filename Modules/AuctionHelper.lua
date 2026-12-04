@@ -81,10 +81,10 @@ AH.ROW_H, AH.UNKNOWN_ICON = T.CONTROL_H, "Interface\\Icons\\INV_Misc_QuestionMar
 -- cancelling run only from a click), and a list that arrives during a fight must not be dropped.
 local on = ns.On
 
--- A card's box on a column: a raised panel with the theme's border (the options window's card
--- look), from y (down from the column's top), h units tall, AH.PAD in from the column's sides.
+-- A card's box on a column: a well (the Windows module's WELL, as the game's lists in the same window), with no
+-- hard edge of its own, from y (down from the column's top), h units tall, AH.PAD in from the column's sides.
 local function box(f, y, h)
-  local b = T.Panel(CreateFrame("Frame", nil, f), { raised = true })
+  local b = T.Panel(CreateFrame("Frame", nil, f), ns.GetModule("Windows").WELL)
   b:SetPoint("TOPLEFT", f, "TOPLEFT", AH.PAD, y)
   b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -AH.PAD, y)
   b:SetHeight(h)
