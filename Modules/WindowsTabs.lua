@@ -967,6 +967,16 @@ local function skinSlots()
   fadeAmmoPlate(_G.CharacterAmmoSlot)
 end
 
+-- The model scene's right edge one pixel over the stats well's left edge (the two wells meet at the pane's seam), so
+-- the two edge lines are one line in High contrast and the same fill lies on the same fill in the other looks.
+function GW.JoinModelToStats(scene)
+  ns.OutOfCombat(function()
+    local pixel = T.Pixel(scene)
+    GW.SetOffset(scene, "TOPRIGHT", pixel)
+    GW.SetOffset(scene, "BOTTOMRIGHT", pixel)
+  end)
+end
+
 -- The model area's art: the strip above the model (its rock tile and edge) and the model scene's backdrop
 -- textures faded (the retail scene's dark overlay stays faded when the game sets its alpha for the race), with a flat
 -- inset panel behind the model, and its zoom and turn buttons themed. The model stays the game's.
@@ -979,6 +989,7 @@ local function skinModelArea()
   T.FadeRegions(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
   T.Panel(scene, GW.WELL)
+  GW.JoinModelToStats(scene)
   GW.SkinModelControls(scene)
 end
 

@@ -435,6 +435,8 @@ it("character pane model area: the strip above the model and the model scene's b
     PaperDollFrame.CharacterModelScene = CreateFrame("Frame", nil, PaperDollFrame) -- the harness has no ModelScene type; the skin only reads regions
     __backdrop = __art(PaperDollFrame.CharacterModelScene)
     PaperDollFrame.CharacterModelScene.BackgroundOverlay = __art(PaperDollFrame.CharacterModelScene, "BORDER")
+    local scene = PaperDollFrame.CharacterModelScene
+    scene:SetPoint("TOPRIGHT", PaperDollFrame, "TOPRIGHT", 0, -20) scene:SetPoint("BOTTOMRIGHT", CharacterFrame, "BOTTOMRIGHT", 0, 4)
     local controls = CreateFrame("Frame", nil, PaperDollFrame.CharacterModelScene) PaperDollFrame.CharacterModelScene.ControlFrame = controls
     for _, key in ipairs({ "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }) do
       local b = CreateFrame("Button", nil, controls) b.Icon = b:CreateTexture(nil, "ARTWORK") controls[key] = b
@@ -442,6 +444,9 @@ it("character pane model area: the strip above the model and the model scene's b
   `);
   addon.eval("CharacterFrame:Show()");
   expect(addon.eval("return { __a(__strip), __a(__backdrop), __panel(PaperDollFrame.CharacterModelScene) }"), "strip and backdrop faded, a panel behind the model").toEqual([0, 0, true]);
+  expect(addon.eval(`local s = PaperDollFrame.CharacterModelScene local px = ns.Theme.Pixel(s)
+    local _, _, _, tx, ty = s:GetPointByName("TOPRIGHT") local _, _, _, bx, by = s:GetPointByName("BOTTOMRIGHT")
+    return { math.abs(tx - px) < 0.001, math.abs(bx - px) < 0.001, ty, by }`), "the scene's right edge one pixel over the stats well's, its y offsets as the game set them").toEqual([true, true, -20, 4]);
   expect(addon.eval("local o = PaperDollFrame.CharacterModelScene.BackgroundOverlay local before = __a(o) o:SetAlpha(0.7) return { before, __a(o) }"), "the overlay the game sets by race (SetPaperDollBackground) stays faded").toEqual([0, 0]);
   expect(addon.eval("local c = PaperDollFrame.CharacterModelScene.ControlFrame return { ns.Theme.HoverParts(c.zoomInButton) ~= nil, ns.Theme.HoverParts(c.resetButton) ~= nil, c.zoomInButton.Icon:GetAlpha() }"), "the model's zoom and turn buttons are theme buttons that keep their icon").toEqual([true, true, 1]);
   expect(addon.eval("return ns.errors[1] == nil"), "nothing reported").toBe(true);
