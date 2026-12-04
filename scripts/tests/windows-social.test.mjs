@@ -622,9 +622,15 @@ it("guild info and news: titles, section heads, counts and links in the theme, t
   expect(addon.eval(`local n = CommunitiesFrame.GuildDetailsFrame.News local m = n.BossModel
     local caps = {} for _, r in ipairs({ n:GetRegions() }) do if r.GetText and r:GetText() == "GUILD NEWS" then caps[#caps + 1] = __looks(r, "section", "text2") end end
     return { __faded(n), __headed(n.TitleText), n.TitleText:GetText(), caps[1], #caps, n.SetFiltersButton:GetFontString().__textColor[1] == ns.Theme.RGB("text"),
-      __faded(m), __faded(m.TextFrame), __sunk(m.TextFrame), m.BossName.__textColor[1] == ns.Theme.RGB("text"), ns.Theme.RowParts(__n1) ~= nil, __n1.header:GetAlpha(), __n1.icon:GetAlpha() }`),
-  "the News page: art faded, title heading text, its header a section head, the link light, the boss pop-out panelled with a sunk text box, rows keeping their icon")
+      __faded(m), __faded(m.TextFrame), not __sunk(m.TextFrame), m.BossName.__textColor[1] == ns.Theme.RGB("text"), ns.Theme.RowParts(__n1) ~= nil, __n1.header:GetAlpha(), __n1.icon:GetAlpha() }`),
+  "the News page: art faded, title heading text, its header a section head, the link light, the boss pop-out's text box with no panel of its own, rows keeping their icon")
     .toEqual([true, true, "Guild News", true, 1, true, true, true, true, true, true, 0, 1]);
+  // Blizzard_Communities/GuildNews.xml: the name plate and the location box hang under the model (H66-c-7), so one panel spans them all.
+  expect(addon.eval(`local m = CommunitiesFrame.GuildDetailsFrame.News.BossModel local host = ns.FrameState("vgInsetFill")[m]
+    local rel, relPoint for i = 1, host:GetNumPoints() do local p, r, rp = host:GetPoint(i) if p == "BOTTOMRIGHT" then rel, relPoint = r, rp end end
+    local function shown(f) local n = 0 for _, r in ipairs({ f:GetRegions() }) do if r.__kind == "Texture" and r.__alpha ~= 0 then n = n + 1 end end return n end
+    return { host:GetParent() == m, host:GetFrameLevel() < m:GetFrameLevel(), rel == m.TextFrame, relPoint, shown(host) > 0, shown(m) > 0 }`),
+  "one host under the model from its top to the text box's bottom, painted; the model itself is not").toEqual([true, true, true, "BOTTOMRIGHT", true, false]);
   expect([windowErrors(addon), addon.eval("return #ns.errors")], "no errors").toEqual(["none", 0]);
 });
 

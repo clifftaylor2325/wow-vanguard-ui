@@ -463,13 +463,27 @@ local function dressGuildInfo(info)
   paintLink(info.EditDetailsButton, "text")
 end
 
--- The boss-kill pop-out on the News page: the stone frame faded under a floating panel, its text box an inset, the boss's name in
--- the text color.
+-- The frame the boss pop-out's panel is painted on, made once: the model's top left to the text box's bottom right (the
+-- game hangs the name plate and the location box under the 230-tall model), one level under the model. Kept in
+-- vgInsetFill, which keys it by the model.
+local function bossHost(model)
+  if not vgInsetFill[model] then
+    local host = CreateFrame("Frame", nil, model)
+    host:SetPoint("TOPLEFT", model, "TOPLEFT")
+    host:SetPoint("BOTTOMRIGHT", type(model.TextFrame) == "table" and model.TextFrame or model, "BOTTOMRIGHT")
+    host:SetFrameLevel(math.max(0, (ns.PlainNumber(model:GetFrameLevel()) or 1) - 1))
+    vgInsetFill[model] = host
+  end
+  return vgInsetFill[model]
+end
+
+-- The boss-kill pop-out on the News page: the stone frame faded under one floating panel that holds the model, the
+-- name and the location text (no box of its own for the text), the boss's name in the text color.
 local function dressBossModel(model)
   if type(model) ~= "table" or not model.GetRegions then return end
   T.FadeRegions(model)
-  T.Panel(model, { shadow = true })
-  GW.InsetPanel(model.TextFrame)
+  T.Panel(bossHost(model), { shadow = true })
+  fadeFrameArt(model.TextFrame)
   paintText(model.BossName, "text")
 end
 
