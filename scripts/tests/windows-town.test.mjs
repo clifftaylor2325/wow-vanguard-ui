@@ -592,6 +592,7 @@ it("S2.6 macro, icon pickers, stopwatch, recipe inspection: skinned when their p
   }
   expect(alphas(addon, "StopwatchTabFrame.art", "StopwatchPlayPauseButton.up", "StopwatchResetButton.off"), "the title tab's art faded, the play and reset pictures kept").toEqual([0, 1, 1]);
   expect(dressed(addon, "StopwatchCloseButton", "StopwatchPlayPauseButton", "StopwatchResetButton"), "its three buttons themed").toEqual([true, true, true]);
+  expect(addon.eval(`local p, r = StopwatchPlayPauseButton, StopwatchResetButton local _, rel, rp, x = p:GetPointByName("RIGHT")
     return { p:GetWidth(), p:GetHeight(), r:GetWidth(), rel == r, rp, x, p:GetNumPoints() }`), "the play and reset tiles are the control tile's size, the play one a gap left of the reset one: side by side, not overlapping").toEqual([20, 20, 20, true, "LEFT", -4, 1]);
   expect(addon.eval("return StopwatchTitle:GetFont() ~= nil and StopwatchTitle.__textColor[1] == (ns.Theme.RGB('text'))"), "the title in the theme font and the text colour").toBe(true);
   const painted = windowState(addon, "StopwatchFrame").painted;

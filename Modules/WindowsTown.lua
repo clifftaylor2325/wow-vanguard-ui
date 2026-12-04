@@ -603,6 +603,18 @@ function GW.SkinMacro(frame)
   styleMacroText()
 end
 
+-- The play and reset tiles side by side, not one over the other (the game sets the play button 5 units into the reset
+-- button, for glyph art with margins): both the control tile's size, the play button T.SPACE.tight left of the reset.
+function GW.SpaceStopwatchButtons(play, reset)
+  if type(play) ~= "table" or type(reset) ~= "table" or not play.SetSize then return end
+  ns.OutOfCombat(function()
+    play:SetSize(T.CONTROL.tile, T.CONTROL.tile)
+    reset:SetSize(T.CONTROL.tile, T.CONTROL.tile)
+    play:ClearAllPoints()
+    play:SetPoint("RIGHT", reset, "LEFT", -T.SPACE.tight, 0)
+  end)
+end
+
 -- The stopwatch: its two background plates and the title tab's art faded under a flat panel, the close,
 -- play and reset buttons in the theme (play and reset keep their pictures), the title in the theme font and the
 -- text colour.
@@ -612,6 +624,7 @@ function GW.SkinStopwatch(frame)
   GW.DressClose(frame, _G.StopwatchCloseButton)
   GW.SkinGlyph(_G.StopwatchPlayPauseButton)
   GW.SkinGlyph(_G.StopwatchResetButton)
+  GW.SpaceStopwatchButtons(_G.StopwatchPlayPauseButton, _G.StopwatchResetButton)
   GW.TextNamed({ "StopwatchTitle" }, "small", "text")
 end
 
