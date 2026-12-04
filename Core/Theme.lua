@@ -2120,11 +2120,22 @@ local function focusBox(box, on)
   repaint(box, entry)
 end
 
--- Hooks a real edit box's focus (a scroll view painted as an input has none).
+-- The edit box whose typing lights a painted frame's border: the frame when it is one, else the edit box that a scroll
+-- view holds as its scroll child (ns.ScrollView sets it before T.EditBox runs); nil when there is none.
+local function focusSource(box)
+  -- Whether the frame is a real edit box.
+  local function isEdit(frame) return type(frame) == "table" and frame.GetObjectType and frame:GetObjectType() == "EditBox" end
+  if isEdit(box) then return box end
+  local child = type(box.GetScrollChild) == "function" and box:GetScrollChild() or nil
+  return isEdit(child) and child or nil
+end
+
+-- Hooks the focus of a painted frame's edit box (its own, or its scroll view's), and repaints the painted frame.
 local function watchFocus(box)
-  if not (box.GetObjectType and box:GetObjectType() == "EditBox") then return end
-  box:HookScript("OnEditFocusGained", ns.Guard("edit focus", function(b) focusBox(b, true) end))
-  box:HookScript("OnEditFocusLost", ns.Guard("edit focus", function(b) focusBox(b, false) end))
+  local source = focusSource(box)
+  if not source then return end
+  source:HookScript("OnEditFocusGained", ns.Guard("edit focus", function() focusBox(box, true) end))
+  source:HookScript("OnEditFocusLost", ns.Guard("edit focus", function() focusBox(box, false) end))
 end
 
 -- A near-black input box with a border (accentText while it has the typing); template art faded.

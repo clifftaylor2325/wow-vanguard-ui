@@ -1711,6 +1711,18 @@ it("an edit box turns its border accentText while it has the typing and back to 
   expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
 });
 
+it("H66-v-6 a text view's border turns accentText while its edit box has the typing, as a one-line input's does", () => {
+  const addon = loggedIn();
+  addon.eval(`__view = ns.TextView(UIParent, CreateFrame("EditBox", nil, UIParent)) __edit = __view.edit`);
+  const border = () => borderOf(addon, "__view");
+  expect(isTok(addon, border(), "edge"), "resting: the edge border").toBe(true);
+  addon.eval("__edit.__scripts.OnEditFocusGained(__edit)");
+  expect(isTok(addon, border(), "accentText"), "focused: accentText on the view's border").toBe(true);
+  addon.eval("__edit.__scripts.OnEditFocusLost(__edit)");
+  expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
+  expect(addon.eval(`local box = CreateFrame("ScrollFrame", nil, UIParent) ns.Theme.EditBox(box) return ns.errors[1] == nil`), "a scroll frame with no edit box in it is left alone").toBe(true);
+});
+
 it("the search box shows a clear glyph only while it has text; clicking it empties the box and runs onChange", () => {
   const addon = loggedIn();
   addon.eval(`__seen = {} __s = ns.Widgets.Search(UIParent, 200, "Find", function(t) __seen[#__seen + 1] = t end)`);
