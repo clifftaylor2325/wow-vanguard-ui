@@ -86,6 +86,30 @@ const MATCH_ENV = PVP_ENV + `
   end
 `;
 
+// Interface/AddOns/Blizzard_PVPMatch/Camelot/PVPMatchScoreboard.xml 31-35 (Content 8,-23 / 0,5) and PVPMatchResults.xml 34-37 (8,-23 / 0,55).
+it("H66-b-5 scoreboard and match results on WoW Forever: the table has 8 units of panel on each side and the close cross clears its top edge; Retail's are left as the game's", () => {
+  const anchors = `__matches()
+    for _, spec in ipairs({ { PVPMatchScoreboard, "Content", 5 }, { PVPMatchResults, "content", 55 } }) do
+      local c = spec[1][spec[2]] c:SetPoint("TOPLEFT", spec[1], "TOPLEFT", 8, -23) c:SetPoint("BOTTOMRIGHT", spec[1], "BOTTOMRIGHT", 0, spec[3])
+    end
+    -- UIPanelCloseButtonDefaultAnchors (Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua 139-143): TOPRIGHT on TOPRIGHT at 1,0.
+    PVPMatchScoreboard.ClosePanelButton = CreateFrame("Button", nil, PVPMatchScoreboard) PVPMatchScoreboard.ClosePanelButton:SetPoint("TOPRIGHT", PVPMatchScoreboard, "TOPRIGHT", 1, 0)
+    PVPMatchResults.CloseButton:SetPoint("TOPRIGHT", PVPMatchResults, "TOPRIGHT", 1, 0)`;
+  const read = (addon) => addon.eval(`local out = {}
+    for _, f in ipairs({ PVPMatchScoreboard, PVPMatchResults }) do
+      local c = f.Content or f.content local _, _, _, bx, by = c:GetPointByName("BOTTOMRIGHT") local _, _, _, tx = c:GetPointByName("TOPLEFT")
+      local close = f.ClosePanelButton or f.CloseButton local cy = select(5, close:GetPointByName("CENTER"))
+      out[#out + 1] = { tx, bx, by, math.floor(cy + 0.5) }
+    end
+    return out`);
+  const forever = loggedIn(MATCH_ENV + anchors);
+  forever.eval("PVPMatchScoreboard:Show() PVPMatchResults:Show() PVPMatchScoreboard:Hide() PVPMatchScoreboard:Show()");
+  expect(read(forever), "the right edge comes in 8 (the bottom as the game set it), the cross is 11 down (the title row's middle), shown twice and still the same").toEqual([[8, -8, 5, -11], [8, -8, 55, -11]]);
+  const retail = loggedIn(MATCH_ENV + anchors, { client: RETAIL_CLIENT });
+  retail.eval("PVPMatchScoreboard:Show() PVPMatchResults:Show()");
+  expect(read(retail).map((r) => r[1]), "on Retail the table's right edge stays where the game put it").toEqual([0, 0]);
+});
+
 it("S8.1 scoreboard and match results: window skin, table panel, the team wash and the reward burst kept", () => {
   const addon = loggedIn(MATCH_ENV + "__matches()");
   addon.eval("PVPMatchScoreboard:Show() PVPMatchResults:Show()");
