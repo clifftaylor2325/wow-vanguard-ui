@@ -484,12 +484,12 @@ function GW.SkinMoney(frame)
 end
 
 -- A money line that sits in a gold coin box (ContainerMoneyFrameTemplate's Border: the stable's and the bags' foot):
--- the figures in the theme font and the box's art faded for a flat inset behind them; a frame without the box
--- gets the figures only.
+-- the figures in the theme font and the box's art faded with no panel of its own (the line sits on the window's
+-- panel, not in a dark strip under the slots); a frame without the box gets the figures only.
 function GW.SkinCoinBox(money)
   if type(money) ~= "table" then return end
   GW.SkinMoney(money)
-  GW.InsetPanel(money.Border)
+  GW.FadeInset(money.Border)
 end
 
 -- A money display's three denominations (MoneyDisplayFrameTemplate, Blizzard_MoneyFrame: a frame each, its figure in

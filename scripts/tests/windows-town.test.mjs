@@ -122,7 +122,7 @@ const STABLE_ENV = `${TOWN_READERS}
       and slot.icon:GetAlpha() == 1 and slot.checked:GetAlpha() == 1,
     slots = select('#', PetStableStabledPet2:GetRegions()) > 6 and __quiet(PetStableStabledPet2) == 4,
     dividers = dividers, purchase = __button(f.purchaseButton),
-    money = __faded(PetStableMoneyFrame.Border) and __sunk(PetStableMoneyFrame.Border) and __themed(PetStableMoneyFrame.GoldButton.Text) and __themed(PetStableCostMoneyFrame.CopperButton.Text),
+    money = __faded(PetStableMoneyFrame.Border) and not __sunk(PetStableMoneyFrame.Border) and __themed(PetStableMoneyFrame.GoldButton.Text) and __themed(PetStableCostMoneyFrame.CopperButton.Text),
     painted = ns.Theme.PaintedCount(), errors = #ns.errors }
   end
 `;
@@ -139,7 +139,7 @@ it("R2.21 the pet stable: scene, experience bar, three slot tiles, rules, money 
   expect(first, "the experience bar's track faded, its fill kept, an inset behind it, its text in the theme font").toMatchObject({ bar: true });
   expect(first, "the gold texts in the text colour, the white loyalty line only in the theme font, the slot captions small").toMatchObject({ texts: true, captions: true });
   expect(first, "the slots lose their rims and keep icon, lock, generic picture, glow and checked mark; the purchase button is a theme button").toMatchObject({ slotArt: true, slots: true, purchase: true });
-  expect(first, "both rules are one pixel of divider; the money lines: the coin box an inset, the figures in the theme font").toMatchObject({ dividers: 2, money: true, errors: 0 });
+  expect(first, "both rules are one pixel of divider; the money lines: the coin box faded with no panel, the figures in the theme font").toMatchObject({ dividers: 2, money: true, errors: 0 });
   expect(addon.eval("return PetStableFrame.insideFrameBottom.__alpha"), "the sunk strip's art faded").toBe(0);
   expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot ~= nil, foot:GetFrameLevel() == PetStableFrame:GetFrameLevel(), foot.__points.TOPLEFT.rel == PetStableFrame.insideFrameBottom, foot.__points.BOTTOMRIGHT.rel == PetStableFrame.insideFrameBottom }"), "an inset panel laid corner to corner where it was, level with the window").toEqual([true, true, true, true]);
   addon.eval("PetStableFrame:Hide() PetStableFrame:Show()");
@@ -426,7 +426,7 @@ it("S2.4 separate bag windows: with Combined bags off the window and its items t
   addon.eval("ContainerFrame1:Show()");
   const first = windowState(addon, "ContainerFrame1");
   expect([first.art, first.panel, skinnedItems(addon, "ContainerFrame1")], "the window skinned and both item slots done").toEqual([0, true, 2]);
-  expect(addon.eval("local m = ContainerFrame1.MoneyFrame return { __themed(m.GoldButton.Text), __faded(m.Border), __sunk(m.Border) }"), "the backpack's money line in the theme font, its coin box a flat inset").toEqual([true, true, true]);
+  expect(addon.eval("local m = ContainerFrame1.MoneyFrame return { __themed(m.GoldButton.Text), __faded(m.Border), __sunk(m.Border) }"), "the backpack's money line in the theme font, its coin box faded with no panel").toEqual([true, true, false]);
   addon.eval("local b = CreateFrame('Button', nil, ContainerFrame1) b.icon = b:CreateTexture() b.IconBorder = b:CreateTexture() table.insert(ContainerFrame1.items, b) ContainerFrame1:UpdateItems()");
   expect(skinnedItems(addon, "ContainerFrame1"), "a slot the game adds is dressed when it fills the bag").toBe(3);
   addon.eval("ContainerFrame1:Hide() ContainerFrame1:Show() ContainerFrame2:Show()");

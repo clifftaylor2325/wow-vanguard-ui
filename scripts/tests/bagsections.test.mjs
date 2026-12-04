@@ -505,7 +505,7 @@ it("the combined bag's money line takes the theme font and its gold coin box bec
     m.Border = CreateFrame("Frame", nil, m) m.Border:CreateTexture():SetTexture("TEST-ONLY-ART")
     ContainerFrameCombinedBags:Hide() ContainerFrameCombinedBags:Show()`);
   expect(addon.eval(`local m = ContainerFrameCombinedBags.MoneyFrame
-    return { m.GoldButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.CopperButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.Border:GetRegions():GetAlpha(), select("#", m.Border:GetRegions()) > 1 }`), "figures in the theme font; the coin box's art faded and a panel of the theme's put in its place").toEqual([true, true, 0, true]);
+    return { m.GoldButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.CopperButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.Border:GetRegions():GetAlpha(), select("#", m.Border:GetRegions()) > 1 }`), "figures in the theme font; the coin box's art faded and no panel of the theme's put in its place").toEqual([true, true, 0, false]);
 });
 
 it("bag categories: your own sections above the built-in ones, in list order, first in the list winning", () => {
