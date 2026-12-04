@@ -95,6 +95,9 @@ local function browseFrame(page)
   buttons(browse, { "PublicOrdersButton", "GuildOrdersButton", "NpcOrdersButton", "PersonalOrdersButton", "SearchButton", "BackButton", "FavoritesSearchButton" })
   recipeList(browse)
   well(browse, "OrderList").ScrollBar = world.scrollBar(browse.OrderList)
+  -- Live Blizzard_Professions/Blizzard_ProfessionsCrafterOrderPage.xml 90-127: the order list's right anchors are the page's own, with no offset.
+  browse.OrderList:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+  browse.OrderList:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
   artFrame(browse, "OrdersRemainingDisplay")
   page.BrowseFrame = browse
 end

@@ -54,9 +54,13 @@ local function skinOrderTab(tab)
   if type(tab) == "table" and tab.CreateTexture then T.Tab(tab) end
 end
 
--- A list on an inset: its art and nine-slice faded for the inset panel, its scroll bar in the theme.
+-- A list on an inset: its art and nine-slice faded for the inset panel, its scroll bar in the theme, and (the order
+-- list) its right edge 5 units in from the window's, the margin the recipe list has on the left: the game runs the
+-- list to the window's own edge.
 local function skinInsetList(list)
   GW.InsetPanel(list)
+  GW.SetOffset(list, "TOPRIGHT", -5)
+  GW.SetOffset(list, "BOTTOMRIGHT", -5)
   local bar = type(list) == "table" and list.ScrollBar
   if type(bar) == "table" then T.ScrollBar(bar) end
 end

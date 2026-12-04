@@ -72,6 +72,15 @@ it("retail professions: the crafting orders page's tabs, lists, order view and m
   expect(view, "the order's info and details on insets, the recipe form, the money lines and the buttons").toEqual([true, true, true, true, true, true, true]);
 });
 
+it("retail professions: the order list's well stops 5 units short of the window's right edge, as the recipe list starts 5 in (H66-a-15)", () => {
+  const addon = professions();
+  addon.eval("ProfessionsFrame:Show()");
+  expect(addon.eval(`local l = ProfessionsFrame.OrdersPage.BrowseFrame.OrderList
+    local _, _, _, tx, ty = l:GetPointByName("TOPRIGHT") local _, _, _, bx, by = l:GetPointByName("BOTTOMRIGHT") return { tx, ty, bx, by }`), "both right anchors moved in by 5, their other offsets as the game set them").toEqual([-5, 0, -5, 0]);
+  addon.eval("ProfessionsFrame.OrdersPage.BrowseFrame.OrderList:ClearAllPoints() ns.RetailProfessions.SkinBrowse(ProfessionsFrame.OrdersPage.BrowseFrame)");
+  expect(addon.eval("return #ns.errors"), "a list the game laid out with no anchors yet is left alone").toBe(0);
+});
+
 it("retail professions: an order's details stand T.SPACE.tight from its info, once, keeping the page's right margin (H66-a-14)", () => {
   const addon = professions();
   addon.eval("ProfessionsFrame:Show()");
