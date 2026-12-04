@@ -25,7 +25,7 @@ table.insert(GW.GROUPS, "finder")
 
 -- The order a window's parts are dressed in: the art first, then the controls, then the texts.
 GW.RETAIL_STEPS = {
-  "fade", "inset", "scene", "card", "header", "button", "plate", "dropdown", "search", "edit", "check", "money", "heading", "label",
+  "fade", "inset", "nav", "scene", "card", "header", "button", "plate", "dropdown", "search", "edit", "check", "money", "heading", "label",
   "note",
 }
 
@@ -78,7 +78,8 @@ GW.RETAIL_PARTS = {
   -- The Adventure Guide (Blizzard_EncounterJournal): its inset, the breadcrumb bar, search box and dropdowns. The
   -- journal's pages and pictures are content and stay the game's.
   EncounterJournal = {
-    inset = { "EncounterJournal.inset", "EncounterJournal.navBar" },
+    inset = { "EncounterJournal.inset" },
+    nav = { "EncounterJournal.navBar" },
     dropdown = {
       "EncounterJournal.LootJournalViewDropdown", "EncounterJournal.instanceSelect.ExpansionDropdown",
       "EncounterJournal.encounter.info.difficulty", "EncounterJournal.encounter.info.LootContainer.filter",
@@ -188,7 +189,7 @@ end
 
 -- What each step does to a part (the shared dressers are Modules/Windows.lua's; each skips what is not its kind).
 local DRESSERS = {
-  fade = GW.FadeFrame, inset = GW.InsetPanel, scene = dressScene, card = dressCard, header = dressHeader,
+  fade = GW.FadeFrame, inset = GW.InsetPanel, nav = GW.SkinNavBar, scene = dressScene, card = dressCard, header = dressHeader,
   button = GW.SkinButton, plate = GW.SkinPlate, dropdown = GW.SkinDropdown, search = GW.SkinSearch,
   edit = GW.SkinEditBox, check = GW.SkinCheck, money = GW.SkinMoney, heading = lightHeading, label = lightLabel,
   note = quietNote,
@@ -207,6 +208,14 @@ function GW.DressRetailParts(key)
   end
 end
 
+-- The Adventure Guide's crumbs are made later, each time an instance or a boss is opened (NavBar_AddButton): the bar is
+-- dressed again after each, as the map's is after its Refresh.
+local function watchJournalCrumbs()
+  GW.HookGlobalOnce("NavBar_AddButton", "journal crumbs", function(bar)
+    if type(_G.EncounterJournal) == "table" and bar == _G.EncounterJournal.navBar then GW.SkinNavBar(bar) end
+  end)
+end
+
 -- A Retail window: the window skin (panel, close button, title, art faded), then its own parts (Modules/RetailVault.lua
 -- and RetailLanding.lua register theirs with it too).
 ---@param frame table  a window named by a key of GW.RETAIL_PARTS
@@ -214,6 +223,7 @@ function GW.SkinRetailWindow(frame)
   GW.Skin(frame)
   GW.DressRetailParts(frame:GetName())
   watchOpenCards()
+  watchJournalCrumbs()
 end
 
 -- A page the game shows inside another window (the PvP tab, inside the group finder), or a screen of its own with no
