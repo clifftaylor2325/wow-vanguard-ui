@@ -348,6 +348,9 @@ const DRESSUP_ENV = `${TOWN_READERS}${ARROWS_ENV}
   for _, n in ipairs({ "SideDressUpFrameTop", "SideDressUpFrameBackgroundTop", "SideDressUpFrameBackgroundBot" }) do d:CreateTexture(n) end
   d.ResetButton = CreateFrame("Button", nil, d)
   d.ModelScene = CreateFrame("Frame", nil, d) __art(d.ModelScene) d.ModelScene.ControlFrame = CreateFrame("Frame", nil, d.ModelScene)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml 88-91 and 111-113: the model at 5,-13 / -11,40; the close button CENTER on the window's TOPRIGHT at -15,-16.
+  d.ModelScene:SetPoint("TOPLEFT", d, "TOPLEFT", 5, -13) d.ModelScene:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -11, 40)
+  d.CloseButton:SetPoint("CENTER", d, "TOPRIGHT", -15, -16)
   for _, key in ipairs({ "zoomInButton", "rotateLeftButton" }) do
     local b = CreateFrame("Button", nil, d.ModelScene.ControlFrame) b.Icon = b:CreateTexture() d.ModelScene.ControlFrame[key] = b
   end
@@ -382,6 +385,9 @@ it("S2.3 side dress-up, stack split and coin pickup: plates faded, buttons theme
   expect(first.map((s) => s.panel), "a panel on each").toEqual([true, true, true]);
   expect([first[0].art, first[1].art, first[2].art], "the game's plates faded").toEqual([0, 0, 0]);
   const d = "SideDressUpFrame";
+  expect(addon.eval(`local m = SideDressUpFrame.ModelScene local _, _, _, x, y = m:GetPointByName("TOPLEFT") local _, _, _, bx, by = m:GetPointByName("BOTTOMRIGHT")
+    local c = SideDressUpFrame.CloseButton local _, rel, rp, cx, cy = c:GetPointByName("CENTER")
+    return { x, y, bx, by, rel == SideDressUpFrame, rp, math.abs(cx + ns.Theme.CONTROL.inset - ns.GetModule("Windows").PanelPad(SideDressUpFrame)) < 0.2, cy == cx }`), "the model's recess starts 26 down (5 across as the game set it, its bottom right untouched); the close cross sits in the standard corner on the panel").toEqual([5, -26, -11, 40, true, "TOPRIGHT", true, true]);
   expect(alphas(addon, `${d}.BGTopLeft`, `${d}.BGBottomLeft`, "SideDressUpFrameTop", "SideDressUpFrameBackgroundBot"), "the dress-up window's named art").toEqual([0, 0, 0, 0]);
   expect(flatButton(addon, `${d}.ResetButton`, `${d}.ModelScene.ControlFrame.zoomInButton`), "Reset and the model's buttons are theme buttons").toEqual([true, true]);
   expect(addon.eval(`local b = ${d}.ModelScene.ControlFrame.rotateLeftButton return b.Icon:GetAlpha()`), "a model button keeps its icon").toBe(1);

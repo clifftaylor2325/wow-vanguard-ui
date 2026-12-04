@@ -286,14 +286,24 @@ local SPLIT_ART = { "SingleItemSplitBackground", "MultiItemSplitBackground", "Fr
 local COIN_ICONS = { "CoinPickupGoldIcon", "CoinPickupSilverIcon", "CoinPickupCopperIcon" }
 local COIN_BUTTONS = { "CoinPickupOkayButton", "CoinPickupCancelButton" }
 
+-- The close cross in the window's standard corner on the panel (the game sets it by its centre, which GW.PlaceControls
+-- leaves alone) and the model's recess lowered below the control row, so the cross no longer sits across the recess's
+-- top-right corner (cross x -25..-5, y -6..-26; recess corner -11, -13): the recess loses 13 units of height.
+local function clearSideDressUpCorner(frame)
+  local close = frame.CloseButton or _G.SideDressUpFrameCloseButton
+  if type(close) == "table" and close.SetPoint then T.PlaceClose(close, frame, nil, GW.PanelPad(frame)) end
+  GW.SetOffset(frame.ModelScene, "TOPLEFT", nil, -(T.CONTROL.inset + T.CONTROL.tile / 2 + T.SPACE.tight - GW.PAD))
+end
+
 -- The side dress-up window (beside the auction house and merchant): the window skin, the game's
--- plates faded, the model on an inset, the Reset and model buttons in the theme.
+-- plates faded, the model on an inset below the close cross, the Reset and model buttons in the theme.
 function GW.SkinSideDressUp(frame)
   GW.Skin(frame)
   GW.FadeParts(frame, DRESSUP_ART)
   GW.FadeNamed(DRESSUP_NAMED)
   GW.EachKey(frame, { "ResetButton" }, GW.SkinButton)
   GW.InsetPanel(frame.ModelScene)
+  clearSideDressUpCorner(frame)
   GW.SkinModelControls(frame.ModelScene)
 end
 
