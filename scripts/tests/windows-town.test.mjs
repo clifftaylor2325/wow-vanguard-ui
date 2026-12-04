@@ -711,7 +711,8 @@ const MERCHANT_ENV = `${TOWN_READERS}${ARROWS_ENV}
   __money("MerchantMoneyFrame", MerchantFrame)
   for _, n in ipairs({ "MerchantMoneyBg", "MerchantExtraCurrencyBg" }) do CreateFrame("Frame", n, MerchantFrame):CreateTexture() end
   for _, n in ipairs({ "MerchantMoneyInset", "MerchantExtraCurrencyInset" }) do CreateFrame("Frame", n, MerchantFrame).NineSlice = CreateFrame("Frame", nil, MerchantFrame) end
-  MerchantFrame.FilterDropdown = CreateFrame("Button", nil, MerchantFrame)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml 615 (WowStyle1DropdownTemplate) with its Arrow (Blizzard_Menu/Mainline/MenuTemplates.xml 15-19).
+  MerchantFrame.FilterDropdown = CreateFrame("Button", nil, MerchantFrame) MerchantFrame.FilterDropdown.Arrow = MerchantFrame.FilterDropdown:CreateTexture(nil, "OVERLAY")
   function MerchantFrame_UpdateMerchantInfo() end
 `;
 
@@ -731,6 +732,7 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   const row = [0, 0, true, true, true, true, 1, true];
   expect([merchantRow(addon, "MerchantItem1"), merchantRow(addon, "MerchantItem12"), merchantRow(addon, "MerchantBuyBackItem")], "first and last rows and the buyback slot: plates faded, slot in the bags' look, name and prices in the theme font, coin kept").toEqual([row, row, row]);
   expect(addon.eval("return { ns.Theme.HoverParts(MerchantRepairAllButton) ~= nil, ns.Theme.HoverParts(MerchantSellAllJunkButton) ~= nil, MerchantRepairAllButton.Icon:GetAlpha(), MerchantGuildBankRepairButton.Icon:GetAlpha(), ns.Theme.HoverParts(MerchantFrame.FilterDropdown) ~= nil }"), "the tiles and the filter button are theme buttons, the tiles keep their icon").toEqual([true, true, 1, 1, true]);
+  expect(addon.eval("return { MerchantFrame.FilterDropdown.Arrow.__alpha, ns.FrameState('vgDropArrow')[MerchantFrame.FilterDropdown] ~= nil }"), "the vendor's class filter keeps an arrow: the game's faded, the theme's made").toEqual([0, true]);
   expect([plateAlpha(addon, "MerchantRepairItemButton"), plateAlpha(addon, "MerchantSellAllJunkButton")], "the tiles' slot plates faded").toEqual([0, 0]);
   expect(alphas(addon, "MerchantPrevPageButton.up", "MerchantNextPageButton.off", "MerchantMoneyBg", "MerchantExtraCurrencyBg", "MerchantMoneyInset.NineSlice"), "the game's page arrow art faded under the theme arrows; the money plates and the insets' art faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { __lit(fs, 'label', 'text'), __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's caption and the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([true, true, true]);

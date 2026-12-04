@@ -437,7 +437,7 @@ function GW.SkinMerchant()
   for i = 1, TOWN.MERCHANT_ITEMS do skinMerchantRow("MerchantItem" .. i) end
   skinMerchantRow("MerchantBuyBackItem")
   skinMerchantTiles()
-  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinButton)
+  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinDropdown)
   skinMerchantFooter()
 end
 
