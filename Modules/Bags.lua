@@ -201,12 +201,22 @@ local function skinSearch(name)
   if type(box) == "table" and box.SetText then ns.GetModule("Windows").SkinSearch(box) end
 end
 
+-- Fades the gold-edged box art of the currency tracker the game hangs under the money line (Interface/AddOns/
+-- Blizzard_TokenUI BackpackTokenFrame, its Border of ContainerFrameCurrencyBorderTemplate) when it sits in this bag, so the
+-- currency line rests on the window's panel like the money line.
+local function fadeTrackerBox(frame)
+  local tracker = _G.BackpackTokenFrame
+  if type(tracker) ~= "table" or tracker:GetParent() ~= frame or type(tracker.Border) ~= "table" then return end
+  T.FadeRegions(tracker.Border)
+end
+
 -- Skins the window and its item buttons, on every show: the game windows' skin (its art and portrait
 -- faded again in case the game restored them, a padded panel, the theme's close button set evenly in
 -- its corner, the title font); slots already skinned are skipped. The money line in its coin box
 -- (the combined bag's, and the backpack window's) goes in the theme font on a flat inset.
 function BG.SkinWindow(frame)
   ns.GetModule("Windows").Skin(frame)
+  fadeTrackerBox(frame)
   ns.GetModule("Windows").SkinCoinBox(frame.MoneyFrame)
   skinItems(frame)
   skinSearch("BagItemSearchBox")
@@ -348,6 +358,7 @@ function BG.FitSearch(frame)
   local box = _G.BagItemSearchBox
   if not BG.sort or type(box) ~= "table" or box:GetParent() ~= frame then return end
   alignSearch(frame, box)
+  box:SetHeight(T.CONTROL_H)
   local _, _, _, left = ns.PlainPoint(box, 1)
   if box:GetNumPoints() > 0 and not left then return end
   box:SetWidth(frame:GetWidth() - rightRoom(frame) - BG.sort:GetWidth() - SORT_GAP - BG.ToolsWidth() - (left or 0))
