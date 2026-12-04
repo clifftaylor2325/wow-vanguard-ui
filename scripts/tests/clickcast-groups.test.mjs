@@ -116,6 +116,7 @@ it("H66-f-R1 a binding's spell icon sits one screen pixel (T.PixelInset) inside 
 it("H66-f-7 the buttons on the layout and share rows are as tall as the dropdowns beside them", () => {
   const addon = priest("", {});
   addon.eval('ns.Options.Show("clickcast")');
+  // The height of the button labelled text on the page.
   const high = (text) => addon.eval(`local b = __find("${text}") return b and b:GetHeight()`);
   expect(["Clear all", "More modifiers", "Export", "Import"].map(high), "T.CONTROL_H each").toEqual([20, 20, 20, 20]);
 });
