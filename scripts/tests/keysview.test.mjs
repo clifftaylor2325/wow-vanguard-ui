@@ -87,6 +87,17 @@ it("your keys: the Shift tab shows the Shift keys", () => {
   expect(lines(addon).some((l) => l.includes("Bar 2 button 1")), "and the list says so").toBe(true);
 });
 
+it("H66-f-11 the tabs are flat theme tabs as tall as the layout dropdown, the one showing checked and centred with it on the row", () => {
+  const addon = withKeys();
+  clickTab(addon, "shift");
+  const tabs = addon.eval(`local first for _, w in ipairs(__wfgStub.frames) do if w.tabId == "none" and w:IsVisible() then first = w end end
+    local r, out = first:GetParent(), {}
+    for i, t in ipairs(r.tabs) do out[i] = { t:GetHeight(), ns.Theme.IsChecked(t), t:GetObjectType() } end
+    out[#out + 1] = { r.layout:GetHeight(), (r.layout:GetTop() + r.layout:GetBottom()) / 2 - (r.tabs[1]:GetTop() + r.tabs[1]:GetBottom()) / 2 }
+    return out`);
+  expect(tabs, "T.CONTROL_H tall Buttons, only Shift checked; the dropdown the same height, level with the tabs").toEqual([[20, false, "Button"], [20, true, "Button"], [20, false, "Button"], [20, false, "Button"], [20, 0]]);
+});
+
 it("your keys: a held modifier shows its tab and letting go goes back to the tab clicked", () => {
   const addon = withKeys();
   for (const [mod, tab] of [["alt", "alt"], ["ctrl", "ctrl"], ["shift", "shift"]]) {

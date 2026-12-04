@@ -209,11 +209,12 @@ local function addText(group, field, text, height, y)
   return y + CAPTION + height + T.SPACE.gap
 end
 
--- A group of fields for one kind, anchored under the summary.
+-- A group of fields for one kind, anchored under the summary (one gutter wider than it: the boxes stop short of the group's right
+-- by the gutter, on the summary's own edge).
 local function group(f)
   local g = CreateFrame("Frame", nil, f)
   g:SetPoint("TOPLEFT", f.summary, "BOTTOMLEFT", 0, -T.SPACE.gap)
-  g:SetPoint("TOPRIGHT", f.summary, "BOTTOMRIGHT", 0, -T.SPACE.gap)
+  g:SetPoint("TOPRIGHT", f.summary, "BOTTOMRIGHT", T.SPACE.col, -T.SPACE.gap)
   g:SetHeight(GROUP_H)
   return g
 end
@@ -286,7 +287,7 @@ local function addSummary(f)
   local top = ns.DIALOG.head + T.ROW.height + T.SPACE.gap
   local text = ns.Format(L["Short summary ({least} to {most} characters)"], { least = count(LIMITS.title[1]), most = count(LIMITS.title[2]) })
   caption(f, text, 0):SetPoint("TOPLEFT", T.SPACE.pad, -top)
-  f.summary = W.Input(f, FIELD_W)
+  f.summary = W.Input(f, AREA_W)
   f.summary:SetMaxLetters(LIMITS.title[2])
   f.summary:SetPoint("TOPLEFT", T.SPACE.pad, -(top + CAPTION))
   f.summary:SetScript("OnEscapePressed", function() f:Hide() end)

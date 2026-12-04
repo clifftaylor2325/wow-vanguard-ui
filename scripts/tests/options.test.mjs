@@ -1711,6 +1711,19 @@ it("an edit box turns its border accentText while it has the typing and back to 
   expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
 });
 
+it("H66-v-6 a text view's border turns accentText while its edit box has the typing, as a one-line input's does", () => {
+  const addon = loggedIn();
+  addon.eval(`__view = ns.TextView(UIParent, CreateFrame("EditBox", nil, UIParent)) __edit = __view.edit`);
+  // The text view's border as borderOf reads it.
+  const border = () => borderOf(addon, "__view");
+  expect(isTok(addon, border(), "edge"), "resting: the edge border").toBe(true);
+  addon.eval("__edit.__scripts.OnEditFocusGained(__edit)");
+  expect(isTok(addon, border(), "accentText"), "focused: accentText on the view's border").toBe(true);
+  addon.eval("__edit.__scripts.OnEditFocusLost(__edit)");
+  expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
+  expect(addon.eval(`local box = CreateFrame("ScrollFrame", nil, UIParent) ns.Theme.EditBox(box) return ns.errors[1] == nil`), "a scroll frame with no edit box in it is left alone").toBe(true);
+});
+
 it("the search box shows a clear glyph only while it has text; clicking it empties the box and runs onChange", () => {
   const addon = loggedIn();
   addon.eval(`__seen = {} __s = ns.Widgets.Search(UIParent, 200, "Find", function(t) __seen[#__seen + 1] = t end)`);
@@ -2987,4 +3000,117 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
   addon.eval("ns.Options.Show()");
   addon.slash("snap on");
   expect(addon.eval("return __refreshes > 0"), "the same count sees the refresh once it is shown").toBe(true);
+});
+
+// The options window's tab strips (H66-v-1, H66-v-2). `stripTabsOf` shows a page on a tab and lists each tab as
+// { box: its fill's alpha, edge: one-pixel lines shown along its foot, mark: those drawn (alpha above 0) }.
+const STRIP_TABS_LUA = `local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+  local out = { wrapped = v.wrapped, tabs = {} }
+  for i, card in ipairs(v.cards) do
+    local t, px = card.tab, ns.Theme.Pixel(card.tab)
+    local row = { box = 0, edge = 0, mark = 0 }
+    for _, r in ipairs({ t:GetRegions() }) do
+      local _, b, _, h = r:GetRect()
+      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 then
+        if math.abs(b - t:GetBottom()) < 0.01 then row.edge = row.edge + 1 row.mark = row.mark + (r:GetAlpha() > 0 and 1 or 0)  end
+      elseif r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" then row.box = r:GetAlpha() end
+    end
+    out.tabs[i] = row
+  end
+  return out`;
+// Shows `page` on tab `shown` and reads the strip (see above).
+const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
+
+it("options tabs: on a strip of one line the shown tab is open at its foot, so its card's top edge is the one line there", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  const second = stripTabsOf(addon, "profiles", 2);
+  expect(second.wrapped, "the Profiles page's tabs fit on one line").toBe(false);
+  expect(second.tabs[1], "the shown tab is a raised box with no foot edge").toEqual({ box: 1, edge: 0, mark: 0 });
+  expect(second.tabs[0], "another tab keeps its foot edge, unseen while it has no box").toEqual({ box: 0, edge: 1, mark: 0 });
+  const first = stripTabsOf(addon, "profiles", 1);
+  expect([first.tabs[0].edge, first.tabs[1].edge], "showing the first tab opens its foot and gives the second its edge back").toEqual([0, 1]);
+});
+
+it("options tabs: on a strip of several lines no tab is a box and the shown one is marked by an accent line", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  const first = stripTabsOf(addon, "modules", 1);
+  expect(first.wrapped, "the Modules page's tabs wrap to several lines").toBe(true);
+  expect(first.tabs.map((t) => t.box).filter((a) => a > 0), "no tab draws a box").toEqual([]);
+  expect([first.tabs[0].mark, first.tabs[1].mark], "the shown tab has its mark").toEqual([1, 0]);
+  const second = stripTabsOf(addon, "modules", 2);
+  expect([second.tabs[0].mark, second.tabs[1].mark], "the mark moves with the selection").toEqual([0, 1]);
+});
+
+it("options tabs: a Text size that wraps a one-line strip takes the box from its shown tab", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  expect(stripTabsOf(addon, "profiles", 2).tabs[1].box, "one line: the shown tab is a box").toBe(1);
+  addon.eval("__fullWidth = ns.Theme.FullWidth ns.Theme.FullWidth = function() return 200 end ns.Theme.Refresh()");
+  const wide = stripTabsOf(addon, "profiles", 2);
+  expect([wide.wrapped, wide.tabs[1].box, wide.tabs[1].mark], "wrapped: no box, marked by the line").toEqual([true, 0, 1]);
+  addon.eval("ns.Theme.FullWidth = __fullWidth ns.Theme.Refresh()");
+  const narrow = stripTabsOf(addon, "profiles", 2).tabs[1];
+  expect([narrow.box, narrow.mark], "one line again: a box, no mark").toEqual([1, 0]);
+});
+
+it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  // How far the nav's shade is in from its left edge (the window's), in screen pixels.
+  const shadeIn = () => addon.eval(`local nav = Vanguard_Options.navPanel
+    for _, r in ipairs({ nav:GetRegions() }) do
+      if r:GetDrawLayer() == "BACKGROUND" then
+        for i = 1, r:GetNumPoints() do local point, _, _, x = r:GetPoint(i) if point == "TOPLEFT" then return x / ns.Theme.Pixel(nav) end end
+      end
+    end`);
+  expect(shadeIn(), "one screen pixel, so the window's edge stays whole beside the nav").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(shadeIn(), "still one pixel after a UI scale change").toBeCloseTo(1, 3);
+});
+
+it("options window nav: the lines between page groups are one screen pixel tall, at any scale (H66-v-11)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  // The height of each divider in the nav, in screen pixels.
+  const rules = () => addon.eval(`local nav, out = Vanguard_Options.navPanel, {}
+    for _, r in ipairs({ nav:GetRegions() }) do if r:GetDrawLayer() == "ARTWORK" then out[#out + 1] = r:GetHeight() / ns.Theme.Pixel(nav) end end
+    return out`);
+  expect(rules().length, "the page list has dividers").toBeGreaterThan(0);
+  expect(rules().every((h) => Math.abs(h - 1) < 1e-6), "each one pixel").toBe(true);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(rules().every((h) => Math.abs(h - 1) < 1e-6), "still one pixel after a UI scale change").toBe(true);
+});
+
+it("options window: with Corners rounded the header and footer bars are square where they meet the window's straight sides (H66-v-14)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  addon.slash("");
+  // The corner looks of a bar: top left, top right, bottom left, bottom right.
+  const looks = (bar) => addon.eval(`local out = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = tostring(ns.Theme.CornerLook(Vanguard_Options.${bar}, p)) end return out`);
+  expect(looks("header"), "the header: the window's top corners round, its bottom ones square").toEqual(["rounded", "rounded", "nil", "nil"]);
+  expect(looks("footer"), "the footer: its top corners square, the window's bottom ones round").toEqual(["nil", "nil", "rounded", "rounded"]);
+});
+
+it("options General page sample: the unit frame's bars and the button's icon sit one screen pixel inside their border, at any scale (H66-v-R1)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  addon.eval('ns.Options.Show("general")');
+  // The sample row's offsets in screen pixels: the health bar's top left, the power bar's bottom left, the icon's top left.
+  const offsets = () => addon.eval(`local r for _, w in ipairs(__wfgStub.frames) do if w.unit and w.button and w.unit.power then r = w end end
+    local px = ns.Theme.Pixel(r.unit)
+    local function at(region, point) for i = 1, region:GetNumPoints() do local p, _, _, x, y = region:GetPoint(i) if p == point then return { x / px, y / px } end end end
+    return { at(r.unit.health, "TOPLEFT"), at(r.unit.power, "BOTTOMLEFT"), at(r.button.icon, "TOPLEFT") }`);
+  // The pairs' numbers rounded to a hundredth.
+  const near = (list) => list.map((p) => p.map((n) => Math.round(n * 100) / 100));
+  expect(near(offsets()), "one pixel in from each border").toEqual([[1, -1], [1, 1], [1, -1]]);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(near(offsets()), "still one pixel after a UI scale change").toEqual([[1, -1], [1, 1], [1, -1]]);
 });

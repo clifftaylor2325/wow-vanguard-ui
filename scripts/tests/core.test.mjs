@@ -621,6 +621,45 @@ it("a retail client is not WoW Forever and keeps its aura state readable", () =>
   expect(chatHas(addon, /Client Retail/), "/vg status says Retail").toBeTruthy();
 });
 
+it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, so its four edges stay drawn", () => {
+  const addon = loggedIn();
+  addon.eval("ns.AskText('Paste it', function() end)");
+  // Where each soft edge's corner anchors sit from the view's own, in screen pixels: { x, y } of its two outer anchors.
+  const fades = () => addon.eval(`local v, out = Vanguard_TextDialog.view, {}
+    for _, key in ipairs({ "fadeTop", "fadeBottom" }) do
+      for i = 1, 2 do local _, _, _, x, y = v[key]:GetPoint(i) out[#out + 1] = { x / ns.Theme.Pixel(v), y / ns.Theme.Pixel(v) } end
+    end
+    return out`);
+  // The pairs' numbers as sizes, rounded to a hundredth.
+  const near = (list) => list.map((p) => p.map((n) => Math.round(Math.abs(n) * 100) / 100));
+  expect(near(fades()), "one pixel in from the sides and from the top or bottom edge").toEqual(Array(4).fill([1, 1]));
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(near(fades()), "still one pixel after a UI scale change").toEqual(Array(4).fill([1, 1]));
+  addon.eval("ns.Theme.Refresh()");
+  expect(near(fades()), "and after a look change").toEqual(Array(4).fill([1, 1]));
+  addon.slash("corners rounded");
+  expect(near(fades())[0][0], "with Corners rounded the box is rounded too (H66-v-13): the edges stand clear of its arcs").toBeGreaterThan(1);
+});
+
+it("H66-v-8 the copy dialog's only button sits at the bottom right; with a primary it goes back to its left", () => {
+  const addon = loggedIn();
+  // How far the Close button's right edge is from the dialog's, and whether it is left of the primary.
+  const closeAt = () => addon.eval(`local f, c = Vanguard_TextDialog, Vanguard_TextDialog.close
+    return { f:GetRight() - c:GetRight(), f.primary:IsShown() and c:GetRight() < f.primary:GetLeft() }`);
+  addon.eval("ns.ShowText('Export', 'VG1:...')");
+  expect(closeAt(), "alone, Close takes the primary's spot, T.SPACE.pad from the right").toEqual([16, false]);
+  addon.eval("ns.AskText('Paste it', function() end)");
+  expect(closeAt(), "with Import shown, Cancel is left of it").toEqual([addon.eval("return Vanguard_TextDialog.primary:GetWidth()") + 24, true]);
+  addon.eval("ns.ShowErrors('Errors', 'none')");
+  expect(closeAt()[1], "the errors window's Close is left of Report a bug").toBe(true);
+  addon.eval("ns.TextProgress('Importing 40%')");
+  expect(closeAt()[0], "a progress title hides the primary and Close moves right").toBe(16);
+  addon.eval("ns.TextProgress(nil)");
+  expect(closeAt()[1], "and back left of it").toBe(true);
+});
+
 it("the text dialog: a window title with its X and Escape at the dialog alpha, its text in a scroll view whose thumb shows only when the text overflows", () => {
   const addon = loggedIn();
   addon.eval("ns.AskText('Paste it', function() end) __selected = 0 Vanguard_TextEdit.HighlightText = function() __selected = __selected + 1 end");

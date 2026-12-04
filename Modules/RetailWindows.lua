@@ -25,7 +25,7 @@ table.insert(GW.GROUPS, "finder")
 
 -- The order a window's parts are dressed in: the art first, then the controls, then the texts.
 GW.RETAIL_STEPS = {
-  "fade", "inset", "scene", "card", "header", "button", "plate", "dropdown", "search", "edit", "check", "money", "heading", "label",
+  "fade", "inset", "nav", "scene", "card", "header", "button", "plate", "dropdown", "search", "edit", "check", "money", "heading", "label",
   "note",
 }
 
@@ -78,7 +78,8 @@ GW.RETAIL_PARTS = {
   -- The Adventure Guide (Blizzard_EncounterJournal): its inset, the breadcrumb bar, search box and dropdowns. The
   -- journal's pages and pictures are content and stay the game's.
   EncounterJournal = {
-    inset = { "EncounterJournal.inset", "EncounterJournal.navBar" },
+    inset = { "EncounterJournal.inset" },
+    nav = { "EncounterJournal.navBar" },
     dropdown = {
       "EncounterJournal.LootJournalViewDropdown", "EncounterJournal.instanceSelect.ExpansionDropdown",
       "EncounterJournal.encounter.info.difficulty", "EncounterJournal.encounter.info.LootContainer.filter",
@@ -188,7 +189,7 @@ end
 
 -- What each step does to a part (the shared dressers are Modules/Windows.lua's; each skips what is not its kind).
 local DRESSERS = {
-  fade = GW.FadeFrame, inset = GW.InsetPanel, scene = dressScene, card = dressCard, header = dressHeader,
+  fade = GW.FadeFrame, inset = GW.InsetPanel, nav = GW.SkinNavBar, scene = dressScene, card = dressCard, header = dressHeader,
   button = GW.SkinButton, plate = GW.SkinPlate, dropdown = GW.SkinDropdown, search = GW.SkinSearch,
   edit = GW.SkinEditBox, check = GW.SkinCheck, money = GW.SkinMoney, heading = lightHeading, label = lightLabel,
   note = quietNote,
@@ -207,13 +208,34 @@ function GW.DressRetailParts(key)
   end
 end
 
+-- The Adventure Guide's crumbs are made later, each time an instance or a boss is opened (NavBar_AddButton): the bar is
+-- dressed again after each, as the map's is after its Refresh.
+local function watchJournalCrumbs()
+  GW.HookGlobalOnce("NavBar_AddButton", "journal crumbs", function(bar)
+    if type(_G.EncounterJournal) == "table" and bar == _G.EncounterJournal.navBar then GW.SkinNavBar(bar) end
+  end)
+end
+
+-- The Raid Finder's lower well lined up with the role well above it (the game's two insets differ by 1 unit on the
+-- left and 2 on the right, offsets its thick borders hid): the role well's own offsets, 3 and -6, y as the game set it.
+local function evenRaidFinder()
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "TOPLEFT", 3)
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "BOTTOMRIGHT", -6)
+end
+
+-- What a Retail window does after its parts are dressed, by name.
+GW.RETAIL_EXTRAS = { PVEFrame = evenRaidFinder }
+
 -- A Retail window: the window skin (panel, close button, title, art faded), then its own parts (Modules/RetailVault.lua
 -- and RetailLanding.lua register theirs with it too).
 ---@param frame table  a window named by a key of GW.RETAIL_PARTS
 function GW.SkinRetailWindow(frame)
   GW.Skin(frame)
   GW.DressRetailParts(frame:GetName())
+  local extra = GW.RETAIL_EXTRAS[frame:GetName()]
+  if extra then extra() end
   watchOpenCards()
+  watchJournalCrumbs()
 end
 
 -- A page the game shows inside another window (the PvP tab, inside the group finder), or a screen of its own with no
@@ -264,6 +286,14 @@ local function dressStatLines()
   if type(pane) == "table" then GW.EachActive(pane.statsFramePool, dressStatLine) end
 end
 
+-- The stats well (InsetRight) overlapping the window's own well by one pixel instead of leaving the game's 1 unit strip
+-- of panel between them (a gap in every look, two lines 1 unit apart in High contrast): one recess, one line. Out of
+-- combat, as the pane holds the gear slots; the game moves only the window inset's bottom right, never this well.
+local function joinStatsWell()
+  local well = _G.CharacterFrameInsetRight
+  if type(well) == "table" and well.GetPointByName then ns.OutOfCombat(function() GW.SetOffset(well, "TOPLEFT", -T.Pixel(well)) end) end
+end
+
 -- What the character pane's inside is on both clients (Modules/WindowsTabs.lua).
 local sharedPane = GW.INSIDE.CharacterFrame
 
@@ -272,6 +302,7 @@ local sharedPane = GW.INSIDE.CharacterFrame
 GW.INSIDE.CharacterFrame = function()
   sharedPane()
   GW.DressRetailParts("CharacterFrame")
+  joinStatsWell()
   dressStatLines()
   GW.HookGlobalOnce("PaperDollFrame_UpdateStats", "retail stat lines", dressStatLines)
 end

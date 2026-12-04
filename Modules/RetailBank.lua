@@ -52,13 +52,14 @@ function RB.DressSideTabs(panel)
   once(panel.PurchaseTab, GW.DressIcon, RB.TAB_KEEP)
 end
 
--- The warband bank's gold row and deposit row in the theme: buttons, the check box and the money in a flat box.
+-- The warband bank's gold row and deposit row in the theme: buttons, the check box and the money on the bank's panel
+-- (its gold-edged plate faded, no box).
 function RB.DressRows(panel)
   local GW, money, deposit = ns.GetModule("Windows"), panel.MoneyFrame or {}, panel.AutoDepositFrame or {}
   once(money.WithdrawButton, GW.SkinButton)
   once(money.DepositButton, GW.SkinButton)
   once(money.MoneyDisplay, GW.SkinMoney)
-  once(money.Border, GW.InsetPanel)
+  once(money.Border, GW.FadeInset)
   once(deposit.DepositButton, GW.SkinButton)
   once(deposit.IncludeReagentsCheckbox, GW.SkinCheck)
 end

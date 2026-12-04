@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 // The social group's switch turned off in the saved variables.
 const OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { social = false } } }" };
@@ -122,7 +122,7 @@ const isText = (addon, expr) => isTok(addon, addon.eval(`return ${expr}.__textCo
 it("open mail: the letter's page is a sunk area, the subject, sender and invoice in the text colour, the sum line one pixel of divider, again after a redraw", () => {
   const addon = loggedIn(INVOICE_ENV);
   addon.eval("OpenMailFrame:Show()");
-  expect(addon.eval("return { __sunk(OpenMailFrame.ScrollFrame), __faded(OpenMailFrame.ScrollFrame) }"), "the page sunk, its art faded").toEqual([true, true]);
+  expect(addon.eval("return { __sunk(OpenMailFrame.ScrollFrame), __faded(OpenMailFrame.ScrollFrame) }"), "the page's art faded with no panel of its own: the window's inset is the recess").toEqual([false, true]);
   expect([isText(addon, "OpenMailSubject"), isText(addon, "OpenMailSender.Name"), isText(addon, "OpenMailInvoicePurchaser"), isText(addon, "OpenMailInvoiceMoneyDelay")],
     "gold and brown strings go to the text colour").toEqual([true, true, true, true]);
   expect(addon.eval(`return { __themed(OpenMailDepositMoneyFrame.GoldButton.Text), __themed(OpenMailTransactionAmountMoneyFrame.CopperButton.Text),
@@ -190,7 +190,7 @@ it("guild window: panes faded and panelled, portrait art faded, dropdown and max
   expect(addon.eval(`local f = CommunitiesFrame
     local function painted(x) for _, r in ipairs({ x:GetRegions() }) do if r.__alpha ~= 0 then return true end end return false end
     return { painted(f.CommunitiesList.InsetFrame), painted(f.MemberList.InsetFrame), painted(f.GuildBenefitsFrame), painted(f.StreamDropdown),
-      painted(f.MaximizeMinimizeFrame.MaximizeButton), painted(f.MaximizeMinimizeFrame.MinimizeButton) }`), "inset panels, a themed dropdown and flat max/min buttons").toEqual([true, true, true, true, true, true]);
+      painted(f.MaximizeMinimizeFrame.MaximizeButton), painted(f.MaximizeMinimizeFrame.MinimizeButton) }`), "no panel on the insets (the fill is the well), a themed dropdown and flat max/min buttons").toEqual([false, false, true, true, true, true]);
   expect(addon.eval(`local box = CommunitiesFrame.MaximizeMinimizeFrame
     local function glyph(b) for _, r in ipairs({ b:GetRegions() }) do if r.__layer == "OVERLAY" then return r.__texture:match("(%a+)$") end end end
     return { glyph(box.MaximizeButton), glyph(box.MinimizeButton) }`), "the max/min buttons draw the theme's Maximize and Minimize glyphs").toEqual(["Maximize", "Minimize"]);
@@ -198,22 +198,56 @@ it("guild window: panes faded and panelled, portrait art faded, dropdown and max
   expect(addon.eval("return { __modes, CommunitiesFrame.CommunitiesList.Art.__alpha }"), "a page switch is skinned again").toEqual([1, 0]);
 });
 
-it("guild window: the fill goes under the rows and the inset above them keeps only its border", () => {
-  const addon = loggedIn(GUILD_ENV);
-  addon.eval(`for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
-    local pane = CommunitiesFrame[key] pane:SetFrameLevel(5) pane.InsetFrame:SetFrameLevel(100)
-    pane.Rows = CreateFrame("Frame", nil, pane) pane.Rows:SetFrameLevel(6)
-  end CommunitiesFrame:Show()`);
-  expect(addon.eval(`local out, T = {}, ns.Theme
+// The guild window's panes with the game's levels: the window at 10, CommunitiesList at the same level (useParentLevel,
+// Blizzard_Communities/CommunitiesFrame.xml), the other panes one up, the rows two above their pane (a ScrollBox's
+// grandchildren) and the InsetFrame at 100 (CommunitiesMemberList.xml).
+const LEVELS = `CommunitiesFrame:SetFrameLevel(10)
+  for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
+    local pane = CommunitiesFrame[key] pane:SetFrameLevel(key == "CommunitiesList" and 10 or 11) pane.InsetFrame:SetFrameLevel(100)
+    pane.Rows = CreateFrame("Frame", nil, pane) pane.Rows:SetFrameLevel(pane:GetFrameLevel() + 2)
+  end
+`;
+
+it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never under the window's panel, and the inset above them draws nothing", () => {
+  const addon = loggedIn(GUILD_ENV + LEVELS);
+  addon.eval("CommunitiesFrame:Show()");
+  expect(addon.eval(`local out = {}
     for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
       local pane = CommunitiesFrame[key]
       local fill = ns.FrameState("vgInsetFill")[pane.InsetFrame]
       local function textures(f) local n = 0 for _, r in ipairs({ f:GetRegions() }) do if r.__alpha ~= 0 then n = n + 1 end end return n end
-      out[#out + 1] = { fill ~= nil and fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(fill) == 1, textures(pane.InsetFrame) == 4 }
+      out[#out + 1] = { fill:GetFrameLevel() > CommunitiesFrame:GetFrameLevel(), fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(pane.InsetFrame) }
     end
-    return out`), "the fill is below the rows (one texture), the inset has its four border lines and no fill").toEqual(Array(3).fill([true, true, true, true]));
+    return out`), "the fill above the window's level and below the rows, the inset with no visible texture").toEqual(Array(3).fill([true, true, true, 0]));
+  // The border colour of the fill under one guild pane's inset frame.
+  const edge = (key) => borderOf(addon, `ns.FrameState("vgInsetFill")[CommunitiesFrame.${key}.InsetFrame]`);
+  // A theme token's colour now.
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect(edge("MemberList"), "the well's edge is the inset colour, not the black edge").toEqual(token("inset"));
+  addon.slash("variant contrast");
+  expect(edge("MemberList"), "High contrast: the divider, drawn under the column headers").toEqual(token("divider"));
   addon.eval("CommunitiesFrame:Hide() CommunitiesFrame:Show() CommunitiesFrame:SetDisplayMode(2)");
   expect(addon.eval("return { select('#', CommunitiesFrame.MemberList:GetChildren()) }"), "again makes no second fill").toEqual([3]);
+});
+
+it("H66-c-2 guild window: the window's own Inset is faded when maximised and kept, with the chat's fill hidden, when minimised", () => {
+  const addon = loggedIn(GUILD_ENV + `COMMUNITIES_FRAME_DISPLAY_MODES = { CHAT = 1, MINIMIZED = 2 }
+    function CommunitiesFrame:GetDisplayMode() return __mode end __mode = 1
+` + LEVELS);
+  addon.eval("CommunitiesFrame:Show()");
+  // The window's Inset alpha and whether the chat's fill is shown.
+  const state = () => addon.eval(`return { CommunitiesFrame.Inset:GetAlpha(), ns.FrameState("vgInsetFill")[CommunitiesFrame.Chat.InsetFrame]:IsShown() }`);
+  expect(state(), "maximised: the panes are the wells").toEqual([0, true]);
+  addon.eval("__mode = 2 CommunitiesFrame:SetDisplayMode(2)");
+  expect(state(), "minimised: the window's Inset is the chat's well").toEqual([1, false]);
+  addon.eval("__mode = 1 CommunitiesFrame:SetDisplayMode(1)");
+  expect(state(), "maximised again").toEqual([0, true]);
+});
+
+it("H66-c-3 guild window: the chat's message box is drawn 20 tall, inside the chat's recess", () => {
+  const addon = loggedIn(GUILD_ENV + `CommunitiesFrame.ChatEditBox = CreateFrame("EditBox", nil, CommunitiesFrame) CommunitiesFrame.ChatEditBox:SetHeight(32)`);
+  addon.eval("CommunitiesFrame:Show()");
+  expect(addon.eval("return CommunitiesFrame.ChatEditBox:GetHeight()"), "the game's 32 cut to the table's height").toBe(addon.eval("return ns.GetModule('Windows').GUILD_CHAT_BOX_HEIGHT"));
 });
 
 it("guild window: a second show paints nothing more, the switch off leaves the game's, missing parts load cleanly", () => {
@@ -591,9 +625,15 @@ it("guild info and news: titles, section heads, counts and links in the theme, t
   expect(addon.eval(`local n = CommunitiesFrame.GuildDetailsFrame.News local m = n.BossModel
     local caps = {} for _, r in ipairs({ n:GetRegions() }) do if r.GetText and r:GetText() == "GUILD NEWS" then caps[#caps + 1] = __looks(r, "section", "text2") end end
     return { __faded(n), __headed(n.TitleText), n.TitleText:GetText(), caps[1], #caps, n.SetFiltersButton:GetFontString().__textColor[1] == ns.Theme.RGB("text"),
-      __faded(m), __faded(m.TextFrame), __sunk(m.TextFrame), m.BossName.__textColor[1] == ns.Theme.RGB("text"), ns.Theme.RowParts(__n1) ~= nil, __n1.header:GetAlpha(), __n1.icon:GetAlpha() }`),
-  "the News page: art faded, title heading text, its header a section head, the link light, the boss pop-out panelled with a sunk text box, rows keeping their icon")
+      __faded(m), __faded(m.TextFrame), not __sunk(m.TextFrame), m.BossName.__textColor[1] == ns.Theme.RGB("text"), ns.Theme.RowParts(__n1) ~= nil, __n1.header:GetAlpha(), __n1.icon:GetAlpha() }`),
+  "the News page: art faded, title heading text, its header a section head, the link light, the boss pop-out's text box with no panel of its own, rows keeping their icon")
     .toEqual([true, true, "Guild News", true, 1, true, true, true, true, true, true, 0, 1]);
+  // Blizzard_Communities/GuildNews.xml: the name plate and the location box hang under the model (H66-c-7), so one panel spans them all.
+  expect(addon.eval(`local m = CommunitiesFrame.GuildDetailsFrame.News.BossModel local host = ns.FrameState("vgInsetFill")[m]
+    local rel, relPoint for i = 1, host:GetNumPoints() do local p, r, rp = host:GetPoint(i) if p == "BOTTOMRIGHT" then rel, relPoint = r, rp end end
+    local function shown(f) local n = 0 for _, r in ipairs({ f:GetRegions() }) do if r.__kind == "Texture" and r.__alpha ~= 0 then n = n + 1 end end return n end
+    return { host:GetParent() == m, host:GetFrameLevel() < m:GetFrameLevel(), rel == m.TextFrame, relPoint, shown(host) > 0, shown(m) > 0 }`),
+  "one host under the model from its top to the text box's bottom, painted; the model itself is not").toEqual([true, true, true, "BOTTOMRIGHT", true, false]);
   expect([windowErrors(addon), addon.eval("return #ns.errors")], "no errors").toEqual(["none", 0]);
 });
 
@@ -808,6 +848,10 @@ const CREATION_PARTS_ENV = CREATION_ENV + INSIDES_LUA + `
   end
   TabardFrameCostFrame, TabardFrameMoneyInset = __well("TabardFrameCostFrame", TabardFrame), __well("TabardFrameMoneyInset", TabardFrame)
   TabardFrameMoneyBg = CreateFrame("Frame", "TabardFrameMoneyBg", TabardFrame) __art(TabardFrameMoneyBg)
+  -- Blizzard_UIPanels_Game/Mainline/TabardFrame.xml: two 35 x 35 turn buttons, the right one anchored 5 units over the left one.
+  local left = CreateFrame("Button", "TabardCharacterModelRotateLeftButton", TabardFrame) left:SetSize(35, 35) left:SetPoint("BOTTOMLEFT", TabardFrame, "BOTTOMLEFT", 14, 33)
+  local right = CreateFrame("Button", "TabardCharacterModelRotateRightButton", TabardFrame) right:SetSize(35, 35) right:SetPoint("TOPLEFT", left, "TOPRIGHT", -5, 0)
+  left.Art, right.Art = left:CreateTexture(), right:CreateTexture()
 `;
 
 // The creation windows' names.
@@ -866,8 +910,12 @@ it("guild registrar and tabard: headings and labels light, the options rows keep
     for i = 1, 5 do local p = _G["TabardFrameCustomization" .. i]
       out[i] = { __sunk(p), p.caption:GetAlpha(), ns.Theme.ArrowParts(_G[p:GetName() .. "LeftButton"]) ~= nil, ns.Theme.ArrowParts(_G[p:GetName() .. "RightButton"]) ~= nil } end
     return out`), "five pickers: an inset, the caption kept, two theme arrows each").toEqual(Array(5).fill([true, 1, true, true]));
+  expect(addon.eval(`local l, r = TabardCharacterModelRotateLeftButton, TabardCharacterModelRotateRightButton
+    local _, rel, relPoint, x = r:GetPoint(1)
+    return { ns.Theme.ArrowParts(l) ~= nil, ns.Theme.ArrowParts(r) ~= nil, l.Art.__alpha, r.Art.__alpha, rel == l, relPoint, x == ns.Theme.SPACE.tight, r:GetNumPoints() }`),
+    "H66-c-6: the turn buttons are theme arrows (the game's round art faded), side by side with a gap, not 5 units over each other").toEqual([true, true, 0, 0, true, "TOPRIGHT", true, 1]);
   expect(addon.eval(`return { TabardFrameCustomizationBorder.__alpha, __sunk(TabardFrameCostFrame), __sunk(TabardFrameMoneyInset), __faded(TabardFrameMoneyBg), __faded(TabardFrameCostFrame) }`),
-    "the border art faded, the cost box and money inset sunk, the gold edge faded").toEqual([0, true, true, true, true]);
+    "the border art faded, the cost box and money inset faded with no box of their own, the gold edge faded").toEqual([0, false, false, true, true]);
   expect(addon.eval(`return { __themed(GuildRegistrarMoneyFrame.GoldButton.Text), __themed(TabardFrameCostMoneyFrame.GoldButton.Text), __themed(TabardFrameMoneyFrame.CopperButton.Text) }`), "the prices in the number font").toEqual([true, true, true]);
   addon.eval("GuildRegistrar_OnShow() TabardFrameNameText:SetTextColor(1, 0.8, 0)");
   expect([isText(addon, "AvailableServicesText"), windowErrors(addon), addon.eval("return #ns.errors")], "again after the game redraws").toEqual([true, "none", 0]);
@@ -1104,10 +1152,10 @@ it("social window: the window and its Battle.net bar, panes, side windows and ta
   expect(addon.eval(`local f = SocialUIFrame ${PAINTED}
     local function tab(i) local t = f.tabs[i] return { t.Background.__alpha, t.Icon.__alpha == ns.Theme.TAB_DIM, painted(t) } end
     local _, rel, _, x = f.tabs[1]:GetPoint(1)
-    return { tab(1), tab(2), rel == f, x, __refreshes }`),
-  "the side tabs: art faded, icons kept (greyed, none selected), flat, the first moved just out past the window's edge").toEqual([[0, true, true], [0, true, true], true, 1, 1]);
+    return { tab(1), tab(2), rel == f, x == ns.GetModule("Windows").TabPad(f), __refreshes }`),
+  "the side tabs: art faded, icons kept (greyed, none selected), flat, the first moved out to the panel's edge as every window's (H66-c-4)").toEqual([[0, true, true], [0, true, true], true, true, 1]);
   addon.eval("SocialUIFrame:RefreshTabs()");
-  expect(addon.eval(`local f = SocialUIFrame local _, _, _, x = f.tabs[1]:GetPoint(1) return { __refreshes, x, f.tabs[1].Background.__alpha }`), "made again: moved and skinned again").toEqual([2, 1, 0]);
+  expect(addon.eval(`local f = SocialUIFrame local _, _, _, x = f.tabs[1]:GetPoint(1) return { __refreshes, x == ns.GetModule("Windows").TabPad(f), f.tabs[1].Background.__alpha }`), "made again: moved and skinned again").toEqual([2, true, 0]);
   addon.eval("SocialUIFrame.BattleNetBroadcastFrame:Show() SocialUIFrame.IgnoreListFrame:Show()");
   expect(addon.eval(`local cast, ignore = SocialUIFrame.BattleNetBroadcastFrame, SocialUIFrame.IgnoreListFrame ${PAINTED}
     return { cast.Border.Edge.__alpha, painted(cast), painted(cast.EditBox), cast.EditBox.LeftBorder.__alpha, painted(cast.UpdateButton), painted(cast.CancelButton), __titled(cast.Title),
@@ -1163,22 +1211,22 @@ const openSide = (addon) => addon.eval("SocialUIFrame:Show() SocialUIFrame.Ignor
 it("social window: the side windows' panels stay between the side tabs and the next docked window's panel, tabs group on or off", () => {
   const addon = loggedIn(SIDE_GEOMETRY_ENV + '__window("FriendsFrame")');
   openSide(addon);
-  expect(sideGaps(addon), "on: the tabs 1 out, the ignore list's panel 1 past them, the unpadded dialog the game's 7").toEqual([1, 7]);
-  expect(nextGaps(addon), "and 1 short of the next window's panel; the dialog well short").toEqual([1, 19]);
+  expect(sideGaps(addon), "on: the tabs out past the panel as every window's (H66-c-4), both side panels the game's 7 past them").toEqual([7, 7]);
+  expect(nextGaps(addon), "and the ignore list 1 short of the next window's panel; the dialog well short").toEqual([1, 9]);
   addon.eval("SocialUIFrame:Hide() SocialUIFrame:Show() SocialUIFrame:RefreshTabs() SocialUIFrame.IgnoreListFrame:Hide() SocialUIFrame.IgnoreListFrame:Show()");
-  expect([sideGaps(addon), nextGaps(addon)], "moved once: showing again moves nothing further").toEqual([[1, 7], [1, 19]]);
+  expect([sideGaps(addon), nextGaps(addon)], "moved once: showing again moves nothing further").toEqual([[7, 7], [1, 9]]);
   const noTabs = loggedIn(SIDE_GEOMETRY_ENV + '__window("FriendsFrame")', { savedVariables: "VanguardDB.profiles = { Default = { Windows = { tabs = false } } }" });
   openSide(noTabs);
-  expect([sideGaps(noTabs), nextGaps(noTabs)], "off: the game's tabs where it puts them, both side panels still between them and the next window").toEqual([[2, 7], [1, 20]]);
+  expect([sideGaps(noTabs), nextGaps(noTabs)], "off: the game's tabs where it puts them, both side panels still between them and the next window").toEqual([[7, 7], [12, 20]]);
 });
 
 it("social window: a side window that first shows up in a fight moves out once the fight is over; a hidden offset leaves it where it is", () => {
   const addon = loggedIn(SIDE_GEOMETRY_ENV + "__cast, SocialUIFrame.BattleNetBroadcastFrame = SocialUIFrame.BattleNetBroadcastFrame, nil");
   setCombat(addon, true);
   addon.eval("SocialUIFrame.BattleNetBroadcastFrame = __cast SocialUIFrame:Show() SocialUIFrame.IgnoreListFrame:Show() __cast:Show()");
-  expect(sideGaps(addon)[1], "in the fight the broadcast dialog stays where the game put it (the tab column's 7, less the tabs' 1-unit move)").toBe(6);
+  expect(sideGaps(addon)[1], "in the fight the broadcast dialog stays where the game put it (the tab column's 7, less the tabs' 11-unit move)").toBe(-4);
   setCombat(addon, false);
-  expect(sideGaps(addon), "after it, both clear the tabs").toEqual([1, 7]);
+  expect(sideGaps(addon), "after it, both clear the tabs").toEqual([7, 7]);
   const hidden = loggedIn(SIDE_GEOMETRY_ENV + `
     local side = SocialUIFrame.IgnoreListFrame __gamePoint = side.GetPoint
     function side:GetPoint(i) local p, r, rp, x, y = __gamePoint(self, i) return p, r, rp, __wfgWorld.secret(x), y end`);
@@ -1625,9 +1673,9 @@ it("channels window: buttons, insets, roster heading and rows, and the channel l
   addon.eval("ChannelFrame:Show()");
   expect(windowState(addon, "ChannelFrame")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
   expect(addon.eval(`local f = ChannelFrame local r = f.ChannelRoster.ScrollBox.rows[1]
-    return { f.NewButton.Art:GetAlpha(), f.SettingsButton.Art:GetAlpha(), __sunk(f.LeftInset), __sunk(f.RightInset), __lit(f.ChannelRoster.ChannelName), __lit(f.ChannelRoster.ChannelCount),
+    return { f.NewButton.Art:GetAlpha(), f.SettingsButton.Art:GetAlpha(), __sunk(f.LeftInset), __sunk(f.RightInset), __faded(f.LeftInset) and __faded(f.RightInset), __lit(f.ChannelRoster.ChannelName), __lit(f.ChannelRoster.ChannelCount),
       ns.Theme.RowParts(r) ~= nil, r.NormalTexture:GetAlpha(), r.HighlightTexture:GetAlpha(), r.Rank:GetAlpha() }`),
-  "New and Settings flat, both insets sunk, the roster's heading and count light, its rows hoverable with the rank icon kept").toEqual([0, 0, true, true, true, true, true, 0, 0, 1]);
+  "New and Settings flat, both insets faded with no panel (the window's inset is the recess), the roster's heading and count light, its rows hoverable with the rank icon kept").toEqual([0, 0, false, false, true, true, true, true, 0, 0, 1]);
   // Reads what a channel list row looks like.
   const row = (r) => addon.eval(`local r = ${r} return { ns.Theme.RowParts(r) ~= nil, r.NormalTexture:GetAlpha(), r.HighlightTexture:GetAlpha(), ns.Theme.RowParts(r).rail:IsShown(), (r.Collapsed and r.Collapsed:GetAlpha()) or -1 }`);
   expect([row("__h"), row("__c1"), row("__c2")], "a header (its fold sign kept), the selected channel (lit), another channel").toEqual([[true, 0, 0, false, 1], [true, 0, 0, true, -1], [true, 0, 0, false, -1]]);
@@ -1822,6 +1870,20 @@ it("social window: the reward card, the raid tab's check box, description and gr
     return { __titled(f.BattleNetUnavailableNoticeFrame.Header.HeaderText), __sunk(f.RaidInfoFrame.ScrollBox), f.RaidInfoFrame.ScrollBox.Art:GetAlpha(), __lit(row.name), __lit(f.IgnoreListFrame.ScrollBox.rows[1].Name) }`),
   "the notice's heading a title, the saved-instance list inset with light names, the ignore list's names light").toEqual([true, true, 0, true, true]);
   expect([windowErrors(addon), addon.eval("return #ns.errors")], "no errors").toEqual(["none", 0]);
+});
+
+it("H66-c-8/c-9 social window: the reward card and every raid group are wells with no black edge, on both raid tabs", () => {
+  // A theme token's colour now.
+  const token = (addon, name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  const social = loggedIn(SOCIAL_CARDS_ENV);
+  social.eval("SocialUIFrame:Show()");
+  expect(borderOf(social, "SocialUIFrame.RecruitAFriendFrame.RewardClaiming"), "the reward card's edge is the inset colour").toEqual(token(social, "inset"));
+  expect(borderOf(social, "SocialUIFrame.RaidFrame.groups[1]"), "the social raid group's edge is the inset colour").toEqual(token(social, "inset"));
+  const raid = loggedIn(RAID_ENV);
+  raid.eval("RaidFrame:Show()");
+  expect(borderOf(raid, "RaidGroup8"), "the old raid tab's group edge is the inset colour").toEqual(token(raid, "inset"));
+  raid.slash("variant contrast");
+  expect(borderOf(raid, "RaidGroup8"), "High contrast: the divider").toEqual(token(raid, "divider"));
 });
 
 it("social window lists: with the group off they stay the game's; lists and side windows with parts missing or odd load cleanly", () => {

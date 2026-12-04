@@ -336,12 +336,53 @@ local function backingRuns()
   return ends
 end
 
--- Shows bar's backing (made when first wanted) from its top to the bottom of `last`, the pad out all round, or hides it.
-local function placeBacking(bar, last, shown)
+-- The enabled stacked bar right above bar n (the next one with a lower number), or nil.
+local function barAbove(n)
+  for k = n - 1, 1, -1 do
+    local s = AB.settings.bars[k]
+    if AB.InStack(k) and s and s.enabled then return k end
+  end
+end
+
+-- Whether bar n stands at its default spot: built and never dragged away.
+local function atHome(n)
+  return n ~= nil and AB.bars[n] ~= nil and not ns.MoverSaved("bar" .. n)
+end
+
+-- Whether stacked bars a and b touch: both stand at their spots in the stack (BAR_GAP is 0 there).
+local function stackTouches(a, b)
+  return atHome(a) and atHome(b) and AB.InStack(a) and AB.InStack(b)
+end
+
+-- Whether bars 4 and 5 stand side by side, AB.RIGHT_GAP apart, as the right edge gives them (bar 5 inside bar 4).
+local function sideBySide()
+  local bar4 = AB.settings.bars[4]
+  return atHome(4) and atHome(5) and bar4 ~= nil and bar4.enabled == true
+end
+
+-- How far (units) the backing of bar n, which runs down to bar `last`, reaches past the bars on each side: AB.BACKING_PAD
+-- all round, except where another bar's plate meets it. Touching stacked bars (unequal in width, or each its own plate)
+-- keep their plates from overlapping: the upper plate stops at its bar's bottom and the lower plate's top one screen
+-- pixel above its own, so their two edges are one line. Bars 4 and 5 split their gap, the right one's plate over the
+-- left one's by a pixel.
+local function backingPads(n, last)
+  local pad, px = AB.BACKING_PAD, T.Pixel(AB.bars[n])
+  local pads = { top = pad, bottom = pad, left = pad, right = pad }
+  if stackTouches(last, barBelow(last)) then pads.bottom = 0 end
+  if stackTouches(n, barAbove(n)) then pads.top = px end
+  if n == 5 and sideBySide() then pads.right = AB.RIGHT_GAP / 2 end
+  if n == 4 and sideBySide() then pads.left = AB.RIGHT_GAP / 2 + px end
+  return pads
+end
+
+-- Shows bar n's backing (made when first wanted) from the top of bar n to the bottom of bar `last`, its pads out all
+-- round (backingPads), or hides it.
+local function placeBacking(n, last, shown)
+  local bar, pads = AB.bars[n], backingPads(n, last)
   local f = bar.vgBacking or makeBacking(bar)
   f:ClearAllPoints()
-  f:SetPoint("TOPLEFT", bar, "TOPLEFT", -AB.BACKING_PAD, AB.BACKING_PAD)
-  f:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", AB.BACKING_PAD, -AB.BACKING_PAD)
+  f:SetPoint("TOPLEFT", bar, "TOPLEFT", -pads.left, pads.top)
+  f:SetPoint("BOTTOMRIGHT", AB.bars[last], "BOTTOMRIGHT", pads.right, -pads.bottom)
   f:SetShown(shown)
 end
 
@@ -351,6 +392,6 @@ function AB.UpdateBackings()
   local on, ends = AB.WantsBacking(), backingRuns()
   for n, bar in pairs(AB.bars) do
     local last = ends[n]
-    if (on and last) or bar.vgBacking then placeBacking(bar, AB.bars[last or n], on and last ~= nil) end
+    if (on and last) or bar.vgBacking then placeBacking(n, last or n, on and last ~= nil) end
   end
 end

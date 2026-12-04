@@ -8173,6 +8173,78 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "C_Item.GetItemIcon(itemLocation)" error in chat, `/vg errors` or the bug log; once the last copy has left the bags the card still shows the item's icon and the guide says it isn't in your bags now.
 - If it fails, paste: `/vg errors` and the bug log's newest entry
 
+### 33.1025 Bags and the vendor read as one window each (WoW Forever and Retail)
+
+- Do: open the combined bag (with a currency ticked Show on backpack, where the client allows it), then a vendor; Shift-click an item for sale; on Retail pick the vendor's class filter. [Client: Forever and Retail.]
+- Expect: the bag's money line sits on the window's panel with no dark box, the tracked currency line has no gold-edged box, and the search box is as tall as Filter, Groups and Sort beside it; the vendor's selected tab is in the window's colour with an accent line along its foot, not a lighter box of its own; the Stack and Max drawer continues the quantity window's panel (same sides, one bottom edge); the Retail class filter keeps the theme's arrow.
+- If it fails, paste: a screenshot of the bag and of the vendor with the drawer open, and `/vg errors`
+
+### 33.1026 The character window's wells and the item flyout (WoW Forever and Retail)
+
+- Do: press C; hold Alt over an equipment slot; on Retail open Reputation, click a faction, then Currency and its options; then `/vg variant contrast`, look between the model and the stats, and `/vg variant default`. [Client: Forever and Retail.]
+- Expect: the item level sits on the stats well with no box; under High contrast a single line (never a double-thick one) runs between the model and the right column; the flyout has even room round its items and its page bar is the grid's width a small gap under it; on Retail the pane's two wells meet with no strip between them and the faction and currency boxes keep the window's edge unbroken.
+- If it fails, paste: a screenshot of the window (and the flyout) and `/vg errors`
+
+### 33.1027 Mail, trade, guild bank and tabard money lines (WoW Forever and Retail)
+
+- Do: open the mailbox (with Find mail on), a letter and Send Mail; trade with a player and add an enchant; open the guild bank; open a guild tabard vendor. [Client: Forever and Retail.]
+- Expect: every money, postage and cost line sits on the window's panel with no dark box; the mail and guild bank bottom tabs hang under the window's bottom edge, not half inside it; the Find mail panel's top is level with the mail window panel's; the trade window's item and enchant wells keep one even gap; the guild bank's seven columns sit in one recess; the tabard's turn buttons are flat arrow tiles side by side.
+- If it fails, paste: a screenshot of each window that looks wrong and `/vg errors`
+
+### 33.1028 The auction house tabs and filters (WoW Forever and Retail)
+
+- Do: open the auction house; visit Buy, Sell (an item, then a commodity), Auctions, Lists and Posting; set a filter in the filter dropdown; open a profession with the window on the right of the screen. [Client: Forever and Retail.]
+- Expect: the money line sits on the panel with no box; wells side by side keep one even gutter and level tops; the Lists and Posting cards are recesses like the Buy list, not raised bordered boxes; the filter's clear cross is the theme's cross on a tile beside the button, not the game's red cross across its corner; the crafting panel's top is level with the profession window's panel and clears its edge.
+- If it fails, paste: a screenshot of the tab that looks wrong and `/vg errors`
+
+### 33.1029 Collections, dressing rooms, spellbook and flight map (WoW Forever and Retail)
+
+- Do: open the mount, pet and toy journals (pick a pet); open the dressing room and the side dressing room beside a vendor; open the spellbook; open the flight map at a flight master. [Client: Forever and Retail.]
+- Expect: the Total lines sit on the panel with no plate; the mount equipment well keeps an even gap from the display well; the pet card and battle slots show no game art; the dressing room's side panels stand beside the window, not across its edge, and the side dressing room's close cross sits on the panel clear of the model's recess; the spellbook is centred in its window with its tabs and search box in place; the flight map has one hard edge, the panel's.
+- If it fails, paste: a screenshot of the window that looks wrong and `/vg errors`
+
+### 33.1030 Guild and friends windows (WoW Forever and Retail)
+
+- Do: open the guild window on Chat, then Roster, then News (hover a boss kill); minimise the chat view; open the friends window (O), its Raid and Recruit a Friend tabs, and the ignore list. [Client: Forever and Retail.]
+- Expect: no black frame round the community list, the chat or the member list, and no line across the column headers; the community list is one even recess top to bottom; the message box sits wholly inside the chat recess, its text centred; the boss pop-out is one panel; the friends window's side tabs hang off the panel's right edge like the character pane's, and the ignore list's panel sits beside them; raid groups and the reward card are recesses with no outline.
+- If it fails, paste: a screenshot of the window and `/vg errors`
+
+### 33.1031 Map, game options, chat settings, calendar and Legacy (WoW Forever and Retail)
+
+- Do: open the world map (M) and its quest panel, click a quest; Esc → Options and search a setting; right-click a chat tab → Settings; open the calendar and click an event; on Forever open the Legacy window's Challenges and tree pages and the group finder's Browse page; on Retail click the quest panel's three side tabs; repeat the map and calendar under `/vg variant contrast`. [Client: Forever and Retail.]
+- Expect: the map's breadcrumb strip and the options and chat settings lists are recesses with no black outline, the chat settings show no doubled line between their two areas, and the options search box ends over the list's right edge (and still searches); the calendar's days are tiles with even thin gutters, room round the grid on every side, and its dialogs open beside it without covering it; Legacy's two panes keep a small gutter and level tops and the points crest has no box; the group finder list has even room and its side tabs share one line with the window's edge; under High contrast one line tops the quest details.
+- If it fails, paste: a screenshot of the window that looks wrong and `/vg errors`
+
+### 33.1032 Vanguard's own windows: options, setup, dialogs, popover (WoW Forever and Retail)
+
+- Do: type `/vg` and visit Feedback, Modules and a page whose tabs wrap; set Corners to Rounded and Panel texture to Fine grain, then the Classic look, then back; `/vg export`; `/vg feedback` and click into a box; `/vg unlock` and right-click Player; `/vg setup` to Comfort. [Client: Forever and Retail.]
+- Expect: one thin line between a tab and its card; on a strip of two or more lines no tab is a box, the shown one has an accent line; with Rounded corners the header and footer bars meet the sides straight, the search box rounds like the profile dropdown and the grain reaches the border; under Classic the window's left edge is one even line; the export box keeps its border while its text scrolls and Close sits at its right edge; the feedback boxes end on one right edge and the long box's border turns the accent when typing; the popover's fields and Done end on one right edge; setup's captions start on one left edge.
+- If it fails, paste: a screenshot of the window and `/vg errors`
+
+### 33.1033 HUD pieces: cast bars, tooltip, meter, menu strip, chat buttons, minimap (WoW Forever and Retail)
+
+- Do: with the Shield look, cast a spell and target an enemy caster with nameplates on; hover a creature; open the damage meter after a fight; look at the menu strip's bag tiles (Retail) and the chat button rail; set a custom UI scale; on a druid, shift to cat or bear; show bar 2 with fewer buttons than bar 1, and bars 4 and 5. [Client: Forever and Retail.]
+- Expect: the cast bar's fill stops at the cut corners and the plate cast bar's ends show one clean angle; the tooltip's health bar sits against its bottom edge, its width, with one border; the meter's rows have even margins and its buttons sit in like the title; glyphs on the menu strip and chat rail are in the theme's text colour, no gold game art; the minimap's border is even on all four sides; the druid mana strip sits inside the frame's point under Shield and flush under Rimmed; no bar's backing plate edge is drawn across another bar.
+- If it fails, paste: a screenshot of the piece and `/vg errors`
+
+### 33.1034 The Keep layout's wall and gatehouse (WoW Forever and Retail)
+
+- Do: pick the Keep layout with the Shield look and cast a spell. [Client: Forever and Retail.]
+- Expect: the gatehouse joins the wall with no notches and no line across its foot, the wall's bottom edge runs unbroken under both towers, and the spell icon sits inside the gatehouse with the same margin as the right end.
+- If it fails, paste: a screenshot of the bottom of the screen and `/vg errors`
+
+### 33.1035 Retail-only windows (Retail)
+
+- Do: open the bank's warband tab, the crafting orders window and a crafting order, a profession's recipe list, the Adventure Guide (click into a dungeon), and the Raid Finder. [Client: Retail.]
+- Expect: the warband and crafting orders gold sit on the panel with no box; the recipe list and form, and an order's info and details, keep one even gap; the orders list stops short of the window's edges; recipe categories are theme rows; the Adventure Guide's breadcrumb bar is flat with theme crumbs like the world map's; the Raid Finder's two wells share their edges.
+- If it fails, paste: a screenshot of the window that looks wrong and `/vg errors`
+
+### 33.1036 Small windows and Vanguard panels (WoW Forever and Retail)
+
+- Do: `/stopwatch`; `/macro` and pick a macro; on Forever finish a battleground and open the scoreboard; open Keep stocked, Click casting, Find mail, Your keys (Forever) and a quest dialog; follow a quest with an item; scroll the group board and the quest log details; in a dungeon with something short, look at Instance prep. [Client: Forever and Retail.]
+- Expect: the stopwatch's play and reset are two tiles with a gap; the macro text field has a thin border; the scoreboard has even side margins with the close cross clear of the table; buttons beside a box or dropdown are as tall as it; Your keys' None, Shift, Ctrl and Alt are flat tabs level with the dropdown; icons and the quest portrait have no dark ring; the tracker's item button clears the quest's accent line; scroll lines end on the window's padding line; Buy list is level with the card's close button.
+- If it fails, paste: a screenshot of what looks wrong and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

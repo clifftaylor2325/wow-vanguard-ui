@@ -3,7 +3,7 @@
 // the Blizzard XML (Camelot over Mainline) with the parts its skin reaches.
 
 import { expect, it } from "vitest";
-import { expectErrors, INSIDES_LUA, isTok, loggedIn, WINDOWS_ENV, windowState } from "./helpers.mjs";
+import { expectErrors, INSIDES_LUA, isTok, loggedIn, setCombat, WINDOWS_ENV, windowState } from "./helpers.mjs";
 
 // TEST-ONLY readers shared by the models below: __button(b) whether the theme painted a flat button on b, __arrow(b)
 // whether it is a theme arrow button, __plate(b) whether a control tile was put behind a button that has no art of
@@ -51,6 +51,8 @@ const READERS_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
 const SPELLS_ENV = `${READERS_ENV}
   local f = __window("PlayerSpellsFrame")
   local book = CreateFrame("Frame", nil, f) f.SpellBookFrame = book
+  -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml 52-60: the book hangs by its BOTTOMLEFT at 0,4 (the talents by BOTTOM at 0,4).
+  book:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 4)
   for _, key in ipairs({ "TopBar", "BookBGLeft", "BookBGRight", "Bookmark" }) do book[key] = __art(book) end
   book.PagedSpellsFrame = __well(nil, book) book.PagedSpellsFrame.PagingControls = __mkpaging(book.PagedSpellsFrame)
   book.SearchBox, book.SettingsDropdown = __mkbox(book), __mkbutton(book, "Icon")
@@ -115,6 +117,19 @@ it("R2.14 the spellbook and the talents: parchment faded to an inset, controls a
   expect(windowState(addon, "PlayerSpellsFrame"), "and the window skin as ever").toMatchObject({ art: 0, panel: true, title: true });
   addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
   expect(spellsState(addon).painted, "a second show paints nothing new").toBe(first.painted);
+});
+it("H66-a-R3 the spellbook is centred in the window like the talents, once, out of combat", () => {
+  const addon = loggedIn(`${SPELLS_ENV} __wfgStub.inCombat = true`);
+  addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
+  addon.eval("PlayerSpellsFrame:Show()");
+  // The book's anchors: how many, whether the corner is still there, and the bottom anchor's frame, point and offsets ("none" without it).
+  const read = () => addon.eval(`local b = PlayerSpellsFrame.SpellBookFrame local p, rel, rp, x, y = b:GetPointByName("BOTTOM")
+    return { b:GetNumPoints(), b:GetPointByName("BOTTOMLEFT") ~= nil, p and (rel == PlayerSpellsFrame and rp .. " " .. x .. " " .. y) or "none" }`);
+  expect(read(), "in a fight the book waits where the game hung it").toEqual([1, true, "none"]);
+  setCombat(addon, false);
+  expect(read(), "after it the book hangs by its bottom, 4 up, with no corner anchor left").toEqual([1, false, "BOTTOM 0 4"]);
+  addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
+  expect([read(), addon.eval("return #ns.errors")], "a second show leaves it, and nothing errors").toEqual([[1, false, "BOTTOM 0 4"], 0]);
 });
 it("a spellbook entry's smudged plate stays faded when the game lights it under the mouse", () => {
   const addon = loggedIn(SPELLS_ENV);
@@ -198,6 +213,11 @@ const PROF_ENV = `${READERS_ENV}
     if not category then
       row.SelectedOverlay, row.HighlightOverlay = __art(row), __art(row) row.SelectedOverlay:Hide()
       function row:SetSelected(selected) self.SelectedOverlay:SetShown(selected) self.HighlightOverlay:SetShown(not selected) end
+    elseif category ~= "divider" then
+      -- Interface/AddOns/Blizzard_SharedXML/ListTemplates.xml 22-43 (ListHeaderVisualTemplate): the bar art, ButtonText and a CollapseButton with an Icon.
+      row.NormalArt, row.HighlightArt, row.ButtonText = __art(row), __art(row), __text(row, "Mining")
+      row.CollapseButton = CreateFrame("Button", nil, row) row.CollapseButton.Icon, row.CollapseButton.Back = __art(row.CollapseButton), __art(row.CollapseButton)
+      function row:CheckHighlightTitle() self.ButtonText:SetTextColor(1, 0.82, 0) end
     end
     return box:Acquire(row)
   end
@@ -209,8 +229,12 @@ const PROF_ENV = `${READERS_ENV}
   local list = __well(nil, page) page.RecipeList = list
   list.BackgroundNineSlice = CreateFrame("Frame", nil, list) list.BackgroundNineSlice:CreateTexture(nil, "BORDER")
   list.FilterDropdown, list.SearchBox, list.NoResultsText, list.ScrollBox = __mkbutton(list, "Arrow"), __mkbox(list), __text(list, "None"), __list(list)
-  __recipe, __category = __recipeRow(list.ScrollBox), __recipeRow(list.ScrollBox, true)
+  __recipe, __category, __divider = __recipeRow(list.ScrollBox), __recipeRow(list.ScrollBox, true), __recipeRow(list.ScrollBox, "divider")
   page.SchematicForm = __form(page)
+  -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml 135-149 and .lua 280-294: maximised, the form hangs on the list's TOPRIGHT at 2; minimised, on the page at 4,-72.
+  function page:SetMaximized() self.SchematicForm:ClearAllPoints() self.SchematicForm:SetPoint("TOPLEFT", self.RecipeList, "TOPRIGHT", 2, 0) end
+  function page:SetMinimized() self.SchematicForm:ClearAllPoints() self.SchematicForm:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -72) end
+  page:SetMaximized()
   page.RankBar = CreateFrame("Frame", nil, page) page.RankBar.Fill, page.RankBar.Border, page.RankBar.Spark = __art(page.RankBar), __art(page.RankBar), __art(page.RankBar)
   page.CreateMultipleInputBox, page.MinimizedSearchBox, page.LinkButton = __mkbox(page), __mkbox(page), __mkbutton(page, "Icon")
   for _, key in ipairs(ns.GetModule("Windows").PROF_BUTTONS) do page[key] = __mkbutton(page) end
@@ -239,7 +263,7 @@ const PROF_ENV = `${READERS_ENV}
       rank = __faded(page.RankBar, page.RankBar.Fill) and page.RankBar.Fill.__alpha ~= 0 and __sunk(page.RankBar) and page.RankBar.Spark.__alpha == 0 and page.RankBar.__clips == true, box = __faded(page.CreateMultipleInputBox),
       small = __box(page.MinimizedSearchBox), buttons = __button(page.ViewGuildCraftersButton) and __button(page.CreateButton) and __button(page.CreateAllButton),
       link = __button(page.LinkButton) and page.LinkButton.Icon.__alpha == 1, gear = gear, divider = __faded(page.GearSlotDivider),
-      recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) == nil,
+      recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) ~= nil and __faded(__category) and __lit(__category.ButtonText, "section", "text2") and __category.ButtonText:GetText() == "MINING" and __category.CollapseButton.Back.__alpha == 0 and __category.CollapseButton.Icon.__alpha ~= 0, divider = ns.Theme.RowParts(__divider) == nil,
       form = __formState(page.SchematicForm), painted = ns.Theme.PaintedCount(), errors = #ns.errors }
   end
 `;
@@ -256,7 +280,7 @@ it("R2.15 the professions window: list, form, rank bar, controls and gear slots 
   expect(first, "the quantity box, the minimized search box, three buttons, the link picture, eleven gear slots and the divider").toMatchObject({
     box: true, small: true, buttons: true, link: true, gear: 11, divider: true,
   });
-  expect(first, "a recipe row a theme row with its overlays faded; a category row left as the game draws it").toMatchObject({ recipe: true, category: true });
+  expect(first, "a recipe row a theme row with its overlays faded; a category header a theme row with a section head name and a text-coloured plus or minus; a divider row left as the game draws it").toMatchObject({ recipe: true, category: true, divider: true });
   expect(first.form, "the form: a sunk well, two check boxes with small labels, the level dropdown, three notes, the slot it held").toMatchObject({
     inset: true, checks: true, label: true, level: true, sub: true, source: true, bonus: true, slots: 1,
   });
@@ -303,6 +327,35 @@ it("R2.15 the professions rank bar: a StatusBar gets the flat theme bar, a Fill-
   expect(addon.eval(`local W = ns.GetModule("Windows") local f = CreateFrame("Frame", nil, UIParent) f.Fill = __art(f) f.Spark = 1 W.SkinRankBar(f) return f.__clips == true`), "no Spark texture is fine").toBe(true);
 });
 
+it("H66-a-17 a filter dropdown's clear cross is the theme's cross inside the button's right end, once", () => {
+  // Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml 66 and Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml 867: a 23 unit ResetButton centred on the dropdown's top-right corner; Blizzard_AuctionHouseSearchBar.xml 19-31: ClearFiltersButton the same.
+  const addon = loggedIn(`${READERS_ENV}
+    function __filter(key)
+      local d = __mkbutton(UIParent, "Arrow") d:SetSize(135, 18)
+      local r = __mkbutton(d, "Normal") r:SetSize(23, 23) r:SetPoint("CENTER", d, "TOPRIGHT", -3, 0) d[key] = r
+      return d
+    end
+    __a, __b, __c = __filter("ResetButton"), __filter("ClearFiltersButton"), __mkbutton(UIParent, "Arrow")
+    local W = ns.GetModule("Windows") W.SkinDropdown(__a) W.SkinDropdown(__b) W.SkinDropdown(__c) W.SkinDropdown(__a) W.SkinFilterReset(nil) W.PlaceFilterReset(__c, {}) __c:SetHeight(4) W.PlaceFilterReset(__c, CreateFrame("Button", nil, __c))`);
+  // Reads a close glyph and its anchor.
+  const cross = (name, key) => addon.eval(`local r = ${name}.${key} local _, rel, rp, x = r:GetPointByName("RIGHT") return { ns.Theme.ControlGlyph(r) ~= nil, rel == ${name}, rp, x, r:GetWidth(), r:GetNumPoints() }`);
+  expect(cross("__a", "ResetButton"), "the cross is a theme control, inside the button's right end, 10 units (18 less 4 each side), anchored once").toEqual([true, true, "RIGHT", -4, 10, 1]);
+  expect(cross("__b", "ClearFiltersButton"), "the auction house filter's ClearFiltersButton the same").toEqual([true, true, "RIGHT", -4, 10, 1]);
+  expect(addon.eval("return { #ns.errors, __c.ResetButton == nil }"), "a dropdown without a cross, a nil one and a button too short for a cross are skipped without an error").toEqual([0, true]);
+});
+it("H66-a-13 the professions window: the recipe form keeps an even gap from the list every time the page is maximised", () => {
+  const addon = loggedIn(PROF_ENV);
+  addon.fire("ADDON_LOADED", "Blizzard_Professions");
+  addon.eval("ProfessionsFrame:Show()");
+  // Reads where the crafting form sits.
+  const form = () => addon.eval("local _, rel, rp, x, y = ProfessionsFrame.CraftingPage.SchematicForm:GetPointByName('TOPLEFT') return { rel == ProfessionsFrame.CraftingPage.RecipeList, rp, x, y }");
+  expect(form(), "at skin time the form is T.SPACE.tight from the list, not the game's 2").toEqual([true, "TOPRIGHT", 4, 0]);
+  addon.eval("ProfessionsFrame.CraftingPage:SetMinimized()");
+  expect(addon.eval("local _, rel, _, x, y = ProfessionsFrame.CraftingPage.SchematicForm:GetPointByName('TOPLEFT') return { rel == ProfessionsFrame.CraftingPage, x, y }"), "minimised, with no list beside it, the game's anchor is left alone").toEqual([true, 4, -72]);
+  addon.eval("ProfessionsFrame:Hide() ProfessionsFrame:Show() ProfessionsFrame.CraftingPage:SetMaximized()");
+  expect(form(), "the game puts it back at 2 when the page is maximised: kept at the even gap").toEqual([true, "TOPRIGHT", 4, 0]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
 it("R2.15 the professions window: reagent slots the form fills in when it shows a recipe, and the selected recipe", () => {
   const addon = loggedIn(PROF_ENV);
   addon.fire("ADDON_LOADED", "Blizzard_Professions");
@@ -312,6 +365,8 @@ it("R2.15 the professions window: reagent slots the form fills in when it shows 
   expect(addon.eval("return __formState(ProfessionsFrame.CraftingPage.SchematicForm).slots"), "the form is hooked once, a slot made later is skinned").toBe(4);
   expect(addon.eval("local form = ProfessionsFrame.CraftingPage.SchematicForm return { form.enchantSlot ~= nil, __formState(form).enchant }"), "an enchant recipe's item slot is in the item look too").toEqual([true, true]);
   expect(addon.eval("local form = __form(ProfessionsFrame) form.reagentSlots = nil form.enchantSlot = __slot(form) ns.GetModule('Windows').SkinSchematicForm(form) return form.enchantSlot.Button.icon.__texCoord ~= nil and __themed(form.enchantSlot.Name)"), "a form with no reagent slots still skins its enchant slot").toBe(true);
+  addon.eval("__category:CheckHighlightTitle()");
+  expect(addon.eval("return { __lit(__category.ButtonText, 'section', 'text2'), __category.ButtonText:GetText() }"), "a category header's name is a section head again after the game sets its gold under the mouse").toEqual([true, "MINING"]);
   // The first recipe row's selected fill and rail, as shown.
   const lit = () => addon.eval("return { ns.Theme.RowParts(__recipe).fill:IsShown(), ns.Theme.RowParts(__recipe).rail:IsShown() }");
   expect(lit(), "a row that is not selected shows no selected look").toEqual([false, false]);
@@ -433,6 +488,9 @@ it("R2.16 the flight map: the border frame's art, underlay and edge faded, close
   expect(art(), "underlay, top border, bronze frame and portrait faded").toEqual([0, 0, 0, 0]);
   const border = windowState(addon, "FlightMapFrame.BorderFrame");
   expect(border, "the border has its title in the heading role and a panel without a fill").toMatchObject({ title: true });
+  // The rim is drawn in the well edge (the inset colour in the default looks), not the theme's edge: the window keeps its panel's one hard edge.
+  expect(addon.eval(`local function has(f, c) for _, r in ipairs({ f:GetRegions() }) do local v = r.__vertexColor if v and v[1] == c[1] and v[2] == c[2] and v[3] == c[3] then return true end end return false end
+    local host = __panelHost(FlightMapFrame.BorderFrame) return { has(host, { ns.Theme.RGB("wellEdge") }), has(host, { ns.Theme.RGB("edge") }) }`), "the map's rim is the well edge, no theme edge line").toEqual([true, false]);
   expect(addon.eval("local p = FlightMapFrame.BorderFrame.CloseButton.__points.CENTER return p.x"), "the close button is placed 24 in from the right edge like the other windows'").toBeCloseTo(-24, 0);
   addon.eval("FlightMapFrame:Hide() FlightMapFrame:Show()");
   expect(windowState(addon, "FlightMapFrame.BorderFrame").painted, "a second show paints nothing new").toBe(border.painted);
@@ -475,10 +533,12 @@ const BANK_ENV = `${READERS_ENV}
     local items, columns = 0, 0
     for c = 1, 7 do
       local column = f["Column" .. c]
-      if __faded(column) and __sunk(column) then columns = columns + 1 end
+      if __faded(column) and not __sunk(column) then columns = columns + 1 end
       for i = 1, 14 do if column["Button" .. i].icon.__texCoord ~= nil then items = items + 1 end end
     end
-    return { columns = columns, items = items, plate = __faded(f.MoneyFrameBG) and __sunk(f.MoneyFrameBG),
+    local grid = ns.FrameState("vgEvened")[f]
+    local function recess() local _, first = grid:GetPointByName("TOPLEFT") local _, last = grid:GetPointByName("BOTTOMRIGHT") return __sunk(grid) and first == f.Column1 and last == f.Column7 and grid:GetParent() == f and grid:GetFrameLevel() == f:GetFrameLevel() end
+    return { columns = columns, items = items, grid = grid ~= nil and recess(), plate = __faded(f.MoneyFrameBG) and not __sunk(f.MoneyFrameBG),
       money = __themed(f.MoneyFrame.GoldButton.Text) and __themed(f.WithdrawMoneyFrame.CopperButton.Text) and __themed(GuildBankFrameTabCostMoneyFrame.SilverButton.Text),
       buttons = __button(f.DepositButton) and __button(f.WithdrawButton) and __button(f.BuyInfo.PurchaseButton) and __button(f.Info.SaveButton),
       search = __box(GuildItemSearchBox), info = __sunk(f.Info.ScrollFrame), log = __sunk(f.Log.MessageFrame) and not __sunk(f.Log),
@@ -494,8 +554,8 @@ it("R2.17 the guild bank: columns faded and inset, ninety-eight slots in the ite
   addon.fire("ADDON_LOADED", "Blizzard_GuildBankUI");
   addon.eval("GuildBankFrame:Show()");
   const first = bankState(addon);
-  expect(first, "seven columns on insets, ninety-eight item buttons, the money plate sunk, three money lines, four buttons, the search box").toMatchObject({
-    columns: 7, items: 98, plate: true, money: true, buttons: true, search: true, errors: 0,
+  expect(first, "seven columns faded with one recess behind them, ninety-eight item buttons, the money plate faded with no box, three money lines, four buttons, the search box").toMatchObject({
+    columns: 7, items: 98, grid: true, plate: true, money: true, buttons: true, search: true, errors: 0,
   });
   expect(first, "the info area and the log's message frame insets, the tab title, the limit labels and the notice in their roles").toMatchObject({
     info: true, log: true, title: true, limit: true, notice: true, labels: true,
@@ -528,9 +588,14 @@ const JOURNAL_ENV = `${READERS_ENV}
   local function count(parent) local c = __well(nil, parent) c.Label, c.Count = __text(c, "Mounts"), __text(c, "12") return c end
   local mount = CreateFrame("Frame", "MountJournal", f)
   mount.LeftInset, mount.RightInset, mount.BottomLeftInset = __well(nil, mount), __well(nil, mount), __well(nil, mount)
+  -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml 343-348: BottomLeftInset is 279 wide, its right edge 1 unit short of RightInset.
+  mount.BottomLeftInset:SetSize(279, 391)
   mount.searchBox, mount.FilterDropdown, mount.MountButton, mount.MountCount = __mkbox(mount), __mkbutton(mount, "Arrow"), __mkbutton(mount), count(mount)
   local pet = CreateFrame("Frame", "PetJournal", f)
   pet.LeftInset, pet.RightInset, pet.searchBox = __well(nil, pet), __well(nil, pet), __mkbox(pet)
+  -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_PetCollection.xml 842 (PetCardInset), 886-961 (loadoutBorder with its corner atlases and the SlotHeaderText font string).
+  pet.PetCardInset, pet.loadoutBorder = __well(nil, pet), CreateFrame("Frame", nil, pet)
+  __art(pet.loadoutBorder) PetJournalLoadoutBorderSlotHeaderText = __text(pet.loadoutBorder, "Battle Pet Slots")
   pet.FilterDropdown, pet.SummonButton, pet.PetCount = __mkbutton(pet, "Arrow"), __mkbutton(pet), count(pet)
   local toys = CreateFrame("Frame", "ToyBox", f)
   toys.progressBar, toys.searchBox, toys.FilterDropdown, toys.iconsFrame = bar(toys), __mkbox(toys), __mkbutton(toys, "Arrow"), __well(nil, toys)
@@ -541,11 +606,11 @@ const JOURNAL_ENV = `${READERS_ENV}
   -- TEST-ONLY reader of the journals (see journalState).
   function __journalState()
     local function well(w) return __faded(w) and w.NineSlice.__alpha == 0 and __sunk(w) end
-    local function plate(c) return well(c) and __lit(c.Label, "small", "text2") end
+    local function plate(c) return __faded(c) and c.NineSlice.__alpha == 0 and not __sunk(c) and __lit(c.Label, "small", "text2") end
     local function accent(b) local d, r, g, bl = { ns.Theme.RGB("accentDim") }, unpack(b.__barColor) return r == d[1] and g == d[2] and bl == d[3] end
     local function track(b) return b.border.__alpha == 0 and __sunk(b) and b:GetStatusBarTexture().__alpha ~= 0 and accent(b) end
     local function drop(d) return __button(d) and d.Arrow.__alpha == 0 end
-    return { mount = well(mount.LeftInset) and well(mount.RightInset) and well(mount.BottomLeftInset), pet = well(pet.LeftInset) and well(pet.RightInset),
+    return { mount = well(mount.LeftInset) and well(mount.RightInset) and well(mount.BottomLeftInset), pet = well(pet.LeftInset) and well(pet.RightInset) and well(pet.PetCardInset), loadout = __faded(pet.loadoutBorder) and __lit(PetJournalLoadoutBorderSlotHeaderText, "section", "text2") and PetJournalLoadoutBorderSlotHeaderText:GetText() == "BATTLE PET SLOTS",
       counts = plate(mount.MountCount) and plate(pet.PetCount) and plate(toys.ProgressTracker), bars = track(toys.progressBar) and track(heirlooms.progressBar),
       search = __box(mount.searchBox) and __box(pet.searchBox) and __box(toys.searchBox) and __box(heirlooms.SearchBox),
       dropdowns = drop(mount.FilterDropdown) and drop(pet.FilterDropdown) and drop(toys.FilterDropdown) and drop(heirlooms.FilterDropdown) and drop(heirlooms.ClassDropdown),
@@ -561,14 +626,21 @@ it("R2.18 the collections journals: wells and grids as insets, counts, bars, sea
   addon.fire("ADDON_LOADED", "Blizzard_Collections");
   addon.eval("CollectionsJournal:Show()");
   const first = journalState(addon);
-  expect(first, "the mount and pet wells and the toy and heirloom grids sunk, three count plates, two collected-count bars (flat, in the dim accent instead of the game's green)").toMatchObject({
-    mount: true, pet: true, grids: true, counts: true, bars: true, errors: 0,
+  expect(first, "the mount and pet wells (the pet card too), the battle slot frame faded with its heading a section head, and the toy and heirloom grids sunk, three count plates, two collected-count bars (flat, in the dim accent instead of the game's green)").toMatchObject({
+    mount: true, pet: true, loadout: true, grids: true, counts: true, bars: true, errors: 0,
   });
   expect(first, "the four search boxes, five dropdowns with arrows, the Mount and Summon buttons, the paging arrows and count").toMatchObject({
     search: true, dropdowns: true, buttons: true, paging: true,
   });
+  expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "the equipment well ends T.SPACE.tight short of the display well (the game leaves 1)").toBe(276);
   addon.eval("CollectionsJournal:Hide() CollectionsJournal:Show()");
   expect(journalState(addon).painted, "a second show paints nothing new").toBe(first.painted);
+  // Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.xml 26: on Retail ProgressTracker is a StatusBar (ToyProgressTracker), not a count plate.
+  const retail = loggedIn(`${JOURNAL_ENV} ToyBox.ProgressTracker = bar(ToyBox)`);
+  retail.fire("ADDON_LOADED", "Blizzard_Collections");
+  retail.eval("CollectionsJournal:Show()");
+  expect(retail.eval("local b = ToyBox.ProgressTracker local d, r = { ns.Theme.RGB('accentDim') }, b.__barColor[1] return { b.border.__alpha, __sunk(b), r == d[1], b:GetStatusBarTexture().__alpha ~= 0, #ns.errors }"), "a status bar tracker is the flat accent bar with its fill kept, not bare numbers").toEqual([0, true, true, true, 0]);
+  expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "and is narrowed once however often the window shows").toBe(276);
 });
 it("R2.18 the collections journals: the tabs switch off leaves them the game's; absent or odd pages load cleanly", () => {
   const off = loggedIn(JOURNAL_ENV, { savedVariables: "VanguardDB.profiles = { Default = { Windows = { tabs = false } } }" });
@@ -941,6 +1013,8 @@ const AH_ENV = `${READERS_ENV}
   end
   -- TEST-ONLY readers: __ahTile(frame) a list or well as a sunk inset with its art faded; __ahThemed(money) whether a money display's figures are in the theme font.
   function __ahTile(f) return __faded(f) and f.NineSlice.__alpha == 0 and __sunk(f) end
+  -- TEST-ONLY: __ahBare(frame) an inset faded with no panel of its own (a line that sits on the window's panel).
+  function __ahBare(f) return __faded(f) and f.NineSlice.__alpha == 0 and not __sunk(f) end
   function __ahThemed(m) return __themed(m.GoldDisplay.Text) and __themed(m.SilverDisplay.Text) and __themed(m.CopperDisplay.Text) and m.GoldDisplay.Icon:GetAlpha() == 1 end
   function __ahLit(fs) return fs.__textColor ~= nil and fs.__textColor[1] == (ns.Theme.RGB("text")) end
   function __ahForms(f)
@@ -975,7 +1049,7 @@ const AH_ENV = `${READERS_ENV}
     local bar, ib, af, d = f.SearchBar, f.ItemBuyFrame, f.AuctionsFrame, f.BuyDialog
     local function boxed(b) return __faded(b, b.texture) and b.texture.__alpha == 1 end
     return {
-      money = __ahTile(f.MoneyFrameInset) and __faded(f.MoneyFrameBorder) and __ahThemed(f.MoneyFrameBorder.MoneyFrame),
+      money = __ahBare(f.MoneyFrameInset) and __faded(f.MoneyFrameBorder) and __ahThemed(f.MoneyFrameBorder.MoneyFrame),
       search = __box(bar.SearchBox) and __button(bar.SearchButton) and __button(bar.FilterButton) and bar.FilterButton.Arrow.__alpha == 0
         and __button(bar.FavoritesSearchButton) and bar.FavoritesSearchButton.Icon.__alpha == 1,
       categories = __ahTile(f.CategoriesList),
@@ -1046,6 +1120,25 @@ it("R3.6 the auction house panels: one part that fails is named and the rest are
   expect(addon.eval("local p, rel, rp, x, y = AuctionHouseFrame.MoneyFrameInset:GetPoint() return { p, rel == AuctionHouseFrame.CategoriesList, rp, x, y }"), "the money well hangs T.SPACE.tight under the category list, edge to edge").toEqual(["TOPLEFT", true, "BOTTOMLEFT", 0, -4]);
   expect(addon.eval("local p, rel, rp, x = AuctionHouseFrame.MoneyFrameBorder.MoneyFrame:GetPoint() return { p, rel == AuctionHouseFrame.MoneyFrameInset, x }"), "the money line is centred in the well, set in from its edge").toEqual(["RIGHT", true, -8]);
   expect(addon.eval("return __tabLabel.__textColor[1] ~= 1 and (__tabLabel.__textColor[1] == (ns.Theme.RGB('text')) or __tabLabel.__textColor[1] == (ns.Theme.RGB('text2')))"), "a tab's label is in the text colours, not gold").toBe(true);
+});
+it("H66-a-2 the auction house panels: side by side wells keep one even gutter and level tops", () => {
+  // Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml 135-137, Mainline/Blizzard_AuctionHouseAuctionsFrame.xml 136, Shared/Blizzard_AuctionHouseBrowseResultsFrame.xml 14-16.
+  const addon = loggedIn(`${AH_WINDOW}
+    local f = AuctionHouseFrame
+    f.ItemSellList:SetPoint("TOPLEFT", f.ItemSellFrame, "TOPRIGHT", 1, 0) f.ItemSellList:SetPoint("RIGHT", f, "RIGHT", -5, 0)
+    f.ItemSellList:SetPoint("BOTTOMLEFT", f.ItemSellFrame, "BOTTOMRIGHT", 1, 0)
+    local af = f.AuctionsFrame af.AllAuctionsList:SetPoint("TOP", af.SummaryList, "TOP", 0, -1)
+    f.BrowseResultsFrame.ItemList:SetPoint("TOPLEFT", f.BrowseResultsFrame, "TOPLEFT", 0, -1)`);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show()");
+  // Reads one anchor of a frame.
+  const point = (path, name) => addon.eval(`local _, rel, rp, x, y = ${path}:GetPointByName("${name}") return { rp, x, y }`);
+  expect(point("AuctionHouseFrame.ItemSellList", "TOPLEFT"), "the sell list starts T.SPACE.tight right of the form, top edge to top edge").toEqual(["TOPRIGHT", 4, 0]);
+  expect(point("AuctionHouseFrame.ItemSellList", "BOTTOMLEFT"), "and ends level with it").toEqual(["BOTTOMRIGHT", 4, 0]);
+  expect(point("AuctionHouseFrame.ItemSellList", "RIGHT"), "its right margin is the game's").toEqual(["RIGHT", -5, 0]);
+  expect(point("AuctionHouseFrame.AuctionsFrame.AllAuctionsList", "TOP"), "the auctions list is level with the summary list").toEqual(["TOP", 0, 0]);
+  expect(point("AuctionHouseFrame.BrowseResultsFrame.ItemList", "TOPLEFT"), "the browse results are level with the categories").toEqual(["TOPLEFT", 0, 0]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
 it("R3.5 the auction house panels: the money lines take the theme font back after the game sets its own", () => {
   const addon = loggedIn(AH_WINDOW);

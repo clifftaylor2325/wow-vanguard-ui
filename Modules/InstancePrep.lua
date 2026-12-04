@@ -350,12 +350,13 @@ local function cardParts(f)
   f.packed:SetText(L["Everything's packed."])
 end
 
--- The card's Buy list button (T.BUTTON_H tall), left of the close button and level with its top, as wide as its
+-- The card's Buy list button (T.CONTROL_H tall, like the close button), left of it and centred on it, as wide as its
 -- label needs: what's short that you can buy becomes the Auction helper's Restock shopping list
 -- (Modules/AuctionRestock.lua). Hidden until PR.Paint shows it.
 local function buyButton(f)
   f.buy = ns.WidenToLabel(W.Button(f, L["Buy list"], function() ns.GetModule("AuctionHelper").Restock() end, 64))
-  f.buy:SetPoint("TOPRIGHT", f.close, "TOPLEFT", -T.SPACE.tight, 0)
+  f.buy:SetHeight(T.CONTROL_H)
+  f.buy:SetPoint("RIGHT", f.close, "LEFT", -T.SPACE.tight, 0)
   f.buy:Hide()
 end
 

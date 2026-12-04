@@ -340,6 +340,8 @@ it("quest dialog: the header sits at the window inset, the NPC's name in the win
     return { b:GetLeft() - f:GetLeft(), f:GetTop() - b:GetTop(), b:GetWidth(), n:GetLeft() - b:GetRight(), b:GetTop() - n:GetTop(), t:GetLeft() - n:GetLeft(), n:GetBottom() - t:GetTop(),
       f.scroll:GetLeft() - f:GetLeft(), f:GetTop() - f.scroll:GetTop() }`);
   expect(header, "the portrait T.SPACE.pad in from the corner, the name T.SPACE.col right of it and 2 down, the quest title T.SPACE.tight under the name; the body starts at the pad, under the 64 px header").toEqual([pad, pad, 40, col, 2, 0, tight, pad, 64]);
+  const inner = addon.eval("local b, p = Vanguard_QuestDialog.portraitBox, Vanguard_QuestDialog.portrait local px = ns.Theme.Pixel(b) return { p:GetLeft() - b:GetLeft() - px, b:GetTop() - p:GetTop() - px, b:GetRight() - p:GetRight() - px, p:GetBottom() - b:GetBottom() - px }");
+  for (const off of inner) expect(off, "H66-f-R1: the portrait sits one screen pixel (T.PixelInset) inside its box's border").toBeCloseTo(0, 6);
   expect(addon.eval("return { Vanguard_QuestDialog.close == nil, Vanguard_QuestDialog.title:GetText() }"), "no X: Goodbye closes the dialog; a quest's page names the quest").toEqual([true, "TEST-ONLY Wolves"]);
   expect(fillAlpha(addon, "Vanguard_QuestDialog"), "the panel is T.ALPHA.dialog (it was 0.96)").toBe(addon.eval("return ns.Theme.ALPHA.dialog"));
   addon.fire("GOSSIP_SHOW");
@@ -537,7 +539,7 @@ const TRACK_ENV = `
   function __besideBlock(button, block)
     local p, k = button.__points.TOPRIGHT, block:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local left, top = block:GetLeft(), block:GetTop()
-    return p.rel == UIParent and p.relPoint == "BOTTOMLEFT" and left ~= nil and math.abs(p.x - (left * k - 4)) < 0.01 and math.abs(p.y - top * k) < 0.01
+    return p.rel == UIParent and p.relPoint == "BOTTOMLEFT" and left ~= nil and math.abs(p.x - (left * k - 7)) < 0.01 and math.abs(p.y - top * k) < 0.01
   end
 `;
 // The tracker: shown, count, each shown block's title and lines, and the "+N more" line.
@@ -827,16 +829,16 @@ it("quest tracker: an item button sits at its block's spot on the screen, not an
   const addon = loggedIn(TRACK_ENV);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left, b.__bottom = 100, 500 ns.MoverChanged('questtracker')");
   expect(addon.eval("local p, b = Vanguard_QuestItem1.__points.TOPRIGHT, Vanguard_QuestTrackerFrame.blocks[1] return { p.rel == UIParent, p.relPoint, p.x, p.y == b:GetTop(), Vanguard_QuestItem1:IsShown() }"),
-    "a mover placement re-places it: left of the block by the tight gap, level with its top").toEqual([true, "BOTTOMLEFT", 96, true, true]);
+    "a mover placement re-places it: left of the block clear of its accent edge (1 + 2 + the tight gap, H66-f-10), level with its top").toEqual([true, "BOTTOMLEFT", 93, true, true]);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = 200 ns.MoverChanged('questbar')");
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "another mover leaves it be").toBe(96);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "another mover leaves it be").toBe(93);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = 300 ns.PlaceMover('questtracker')");
   addon.update(0);
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "the tracker's spot moved some other way (a linked frame): it follows a frame later").toBe(296);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "the tracker's spot moved some other way (a linked frame): it follows a frame later").toBe(293);
   addon.eval("Vanguard_QuestTrackerFrame.blocks[1].__left = 400");
   addon.fire("UI_SCALE_CHANGED");
   addon.update(0);
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "and after the screen's scale changes").toBe(396);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "and after the screen's scale changes").toBe(393);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = nil b.__bottom = nil __left = b.GetLeft b.GetLeft = function(self) __misses = (__misses or 0) + 1 if __misses == 1 then return nil end return __left(self) end ns.GetModule('QuestTracker').PlaceItems()");
   expect(addon.eval("return Vanguard_QuestItem1:IsShown()"), "a block with no spot yet: the button stays hidden").toBe(false);
   addon.update(0);
@@ -1547,6 +1549,8 @@ it("quest log: the faction crest is a watermark behind the top-right corner, as 
   expect(buttons.map((b) => [b[0], b[2]]), "four buttons 81 wide: Abandon alone at the details column's left edge, Track, Share and Map in a row ending at its right").toEqual([[81, 4 * 81 + 3 * gap - 3 * 81 - 2 * gap], [81, 4 * 81 + 3 * gap - 2 * 81 - gap], [81, 0], [81, 4 * 81 + 3 * gap - 81]]);
   expect(buttons.map((b) => b[3]), "a pad up from the window's foot").toEqual([pad, pad, pad, pad]);
   expect(addon.eval("local f = Vanguard_QuestLog return f.buttons.map:GetRight() - f.detailScroll:GetRight()"), "the last one ends where the details column does").toBe(0);
+  // H66-f-9: the details' thumb sits ns.ScrollView's T.SPACE.col right of the column, so the window leaves that and the pad.
+  expect(addon.eval("local f = Vanguard_QuestLog return f:GetRight() - f.detailScroll:GetRight()"), "the column's thumb column and the pad line are inside the window").toBe(addon.eval("return ns.Theme.SPACE.col") + pad);
 });
 it("quest log: the watermark follows the faction look, in both reading windows", () => {
   const addon = loggedIn(TRACK_ENV + QLOG_ENV + QUEST_ENV);

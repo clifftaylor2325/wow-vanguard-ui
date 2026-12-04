@@ -123,11 +123,29 @@ function CB.InForm()
   return kind ~= nil and kind ~= CB.MANA
 end
 
+-- Pins the mana bar under the player frame, its outer end pulled in by the frame's outer bottom corner when that
+-- corner is a point (the Shield look; a full-width bar would stand out past the point), flush under a rounded or cut
+-- one. Out of combat: the player frame is a secure frame.
+function CB.PlaceMana()
+  local player, holder = UF.frames.player, CB.manaHolder
+  if not (player and holder) then return end
+  local outer = player.outer or "LEFT"
+  local corner = "BOTTOM" .. outer
+  local pull = T.CornerLook(player, corner) == "point" and T.CornerAt(player, corner) or 0
+  holder:ClearAllPoints()
+  holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", outer == "LEFT" and pull or 0, -CB.ROW_OFFSET)
+  holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", outer == "RIGHT" and -pull or 0, -CB.ROW_OFFSET)
+end
+
+-- Pins the mana bar again out of combat, for a look change (the corner it follows changes with the look).
+function CB.ReplaceMana()
+  ns.OutOfCombat(CB.PlaceMana, "druid mana bar")
+end
+
 -- The thin mana bar just under the player frame, in the mana color.
 local function buildMana(player, height)
   CB.manaHolder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true })
-  CB.manaHolder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", 0, -CB.ROW_OFFSET)
-  CB.manaHolder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", 0, -CB.ROW_OFFSET)
+  CB.PlaceMana()
   CB.manaHolder:SetHeight(height)
   UF.RaiseDeckReach("ClassBars", "bottom", CB.ROW_OFFSET + height)
   CB.mana = T.BarColor(T.StyleBar(CreateFrame("StatusBar", nil, CB.manaHolder)), "mana")
@@ -171,6 +189,7 @@ local function showMana(settings, scope)
   if not (player and scope:Running()) then return end
   if not CB.manaHolder then buildMana(player, settings.manaHeight) end
   scope:Frame(CB.manaHolder)
+  scope:Gate("mana look", CB.ReplaceMana, T.OnChanged)
   CB.UpdateMana()
 end
 

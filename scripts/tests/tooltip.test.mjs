@@ -23,6 +23,26 @@ const TOOLTIP_ENV = `
   function __showUnit(unit) tt.__unit, tt.__lines = unit, {} if __pre[2] and __pre[2](tt) then return end __post[2](tt) tt:Show() end
 `;
 
+// The unit health bar's anchors: [point, relative point, x, y] in screen pixels, for its two points.
+// The game hangs it 2 units in from each side and 1 below (Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml, StatusBar).
+const barAnchors = (addon) => addon.eval(`local px, out = ns.Theme.Pixel(GameTooltipStatusBar), {}
+  for i = 1, GameTooltipStatusBar:GetNumPoints() do local p, rel, relPoint, x, y = GameTooltipStatusBar:GetPoint(i)
+    out[#out + 1] = { p, rel == GameTooltip and relPoint or "?", math.floor(x / px * 100 + 0.5) / 100, math.floor(y / px * 100 + 0.5) / 100 } end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  return out`);
+
+it("H66-h-4 the tooltip's health bar hangs flush under it, as wide as the tooltip, its top a pixel over the tooltip's bottom edge", () => {
+  const addon = loggedIn(UNITS_ENV + TOOLTIP_ENV);
+  expect(barAnchors(addon), "flush: no side inset, one pixel up").toEqual([["TOPLEFT", "BOTTOMLEFT", 0, 1], ["TOPRIGHT", "BOTTOMRIGHT", 0, 1]]);
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  expect(barAnchors(addon), "rounded: kept clear of the tooltip's bottom arcs").toEqual([["TOPLEFT", "BOTTOMLEFT", 4, 1], ["TOPRIGHT", "BOTTOMRIGHT", -4, 1]]);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(barAnchors(addon)[0][3], "still one pixel up after a UI scale change").toBe(1);
+  expect(addon.eval(`local n = 0 for _, r in ipairs({ GameTooltipStatusBar:GetRegions() }) do if r.__layer == "BORDER" and r:IsShown() then n = n + 1 end end return n`), "the bar has its own border, an inset panel's").toBeGreaterThan(0);
+});
+
 it("tooltips", () => {
   const addon = loggedIn(UNITS_ENV + TOOLTIP_ENV);
   let t = tooltip(addon);

@@ -366,12 +366,21 @@ end
 
 -- Building -------------------------------------------------------------------------------
 
+-- The regions pointed at the map's square, as { region, holder, size }, so a scale change sizes them again.
+MM.squares = {}
+
+-- The square's side: the map's size and a screen pixel of the holder's panel edge on each side.
+local function squareSide(holder, size)
+  return size + 2 * T.Pixel(holder)
+end
+
 -- Points a region at the square along the holder's bottom where the map sits (a round map's holder
 -- is a strip taller, for the zone name above the disc).
 local function onMapSquare(region, holder, size)
   region:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT")
   region:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT")
-  region:SetHeight(size + 2)
+  region:SetHeight(squareSide(holder, size))
+  MM.squares[#MM.squares + 1] = { region, holder, size }
 end
 
 -- A round map's backing: a disc in the panel color (it follows the theme).
@@ -382,11 +391,28 @@ local function roundBacking(holder, size)
   T.Tint(disc, "panel")
 end
 
+-- Sizes the holder round the map: a screen pixel past it on each side (so the map's own edge is whole pixels), and a
+-- round map's a band taller, for the zone name above it.
+function MM.SizeHolder(holder, size)
+  local side = squareSide(holder, size)
+  holder:SetSize(side, side + (MM.round and MM.BAND.top or 0))
+end
+
+-- Sizes and places everything built on the map's square again for the pixel now (a UI scale change).
+function MM.FitPixels()
+  local holder = MM.holder
+  if not holder then return end
+  MM.SizeHolder(holder, MM.size)
+  Minimap:ClearAllPoints()
+  Minimap:SetPoint("BOTTOM", holder, "BOTTOM", 0, T.Pixel(holder))
+  for _, square in ipairs(MM.squares) do square[1]:SetHeight(squareSide(square[2], square[3])) end
+end
+
 -- The themed holder the minimap moves into; a round map's is a band taller, for the zone name above it.
 local function createHolder(size)
   local holder = CreateFrame("Frame", "Vanguard_Minimap", UIParent)
   MM.holder = holder
-  holder:SetSize(size + 2, size + 2 + (MM.round and MM.BAND.top or 0))
+  MM.SizeHolder(holder, size)
   if MM.round then roundBacking(holder, size) else T.HudPanel(holder) end
   ns.Mover(holder, "minimap", L["Minimap"], { "TOPRIGHT", "TOPRIGHT", -12, -12 })
   return holder
@@ -432,17 +458,18 @@ local function followMapShown()
   syncShown()
 end
 
--- Moves the minimap into the holder, square and sized, a pixel in from its bottom edge.
+-- Moves the minimap into the holder, square and sized, a screen pixel in from its bottom edge.
 local function adoptMinimap(holder, size)
   Minimap:SetParent(holder)
   Minimap:SetFrameLevel(holder:GetFrameLevel() + MM.MAP_LEVEL)
   Minimap:ClearAllPoints()
-  Minimap:SetPoint("BOTTOM", holder, "BOTTOM", 0, 1)
+  Minimap:SetPoint("BOTTOM", holder, "BOTTOM", 0, T.Pixel(holder))
   Minimap:SetSize(size, size)
   applyMask()
   keepMask()
   wheelZoom()
   followMapShown()
+  T.OnScale(MM.FitPixels)
 end
 
 -- The game's hybrid map is a child of the minimap fixed at BACKGROUND strata, which stays there when the
@@ -476,10 +503,11 @@ end
 MM.RING_BAKE_FROM = 160
 
 -- The ring's file (under Media/Textures): the ornate band while window ornaments are on, at the bake the map's
--- drawn size needs, else the plain outline.
+-- drawn size needs (the map and a screen pixel each side, as squareSide draws it), else the plain outline.
 function MM.RingArt()
   if not T.OrnamentsOn() then return "RoundRing" end
-  return "RoundRingOrnate" .. ((MM.size + 2) * T.PixelsPerUnit() >= MM.RING_BAKE_FROM and 256 or 128)
+  local drawn = MM.size * T.PixelsPerUnit() + 2
+  return "RoundRingOrnate" .. (drawn >= MM.RING_BAKE_FROM and 256 or 128)
 end
 
 -- Paints the ring: its file, and its tint (the ornate band wears the ornament's accentDim, the outline the edge colour).

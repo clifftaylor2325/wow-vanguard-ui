@@ -380,12 +380,12 @@ local function addSpark(bar)
   bar.lag:Hide()
 end
 
--- Makes a status bar a themed cast bar (w x h), hidden until CB.Show finds a cast. A tool of the HUD look: under
--- Shield its corners take the shield cuts.
+-- Makes a status bar a themed cast bar (w x h), hidden until CB.Show finds a cast. A tool of the HUD look, and a
+-- gauge: under Shield it keeps its plain corners, as its fill is square and would run past an angled end.
 function CB.Build(bar, w, h)
   bar:SetSize(w, h)
   T.StyleBar(bar)
-  T.HudPanel(bar, { inset = true, role = "tool" })
+  T.HudPanel(bar, { inset = true, role = "tool", gauge = true })
   addParts(bar, h)
   addSpark(bar)
   bar:Hide()

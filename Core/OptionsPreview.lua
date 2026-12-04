@@ -107,16 +107,26 @@ local function sampleBar(f, h, value)
   return bar
 end
 
+-- Pins the sample unit frame's two bars one screen pixel inside its border (a unit would leave a dark ring where it is
+-- not a pixel).
+local function pinBars(f)
+  local px = T.Pixel(f)
+  f.health:ClearAllPoints()
+  f.health:SetPoint("TOPLEFT", px, -px)
+  f.health:SetPoint("TOPRIGHT", -px, -px)
+  f.power:ClearAllPoints()
+  f.power:SetPoint("BOTTOMLEFT", px, px)
+  f.power:SetPoint("BOTTOMRIGHT", -px, px)
+end
+
 -- The sample unit frame: health on top with the name and health text, power along the bottom.
 local function sampleUnit(r)
   local f = T.HudPanel(CreateFrame("Frame", nil, r))
   f:SetSize(220, 36)
   f:SetPoint("LEFT", 8, 0)
   f.health, f.power = sampleBar(f, 26, 72), sampleBar(f, 7, 60)
-  f.health:SetPoint("TOPLEFT", 1, -1)
-  f.health:SetPoint("TOPRIGHT", -1, -1)
-  f.power:SetPoint("BOTTOMLEFT", 1, 1)
-  f.power:SetPoint("BOTTOMRIGHT", -1, 1)
+  pinBars(f)
+  T.OnScale(function() pinBars(f) end)
   return f
 end
 
@@ -134,8 +144,7 @@ local function sampleButton(r)
   b:SetSize(36, 36)
   b:SetPoint("LEFT", r.unit, "RIGHT", 16, 0)
   b.icon = b:CreateTexture(nil, "ARTWORK")
-  b.icon:SetPoint("TOPLEFT", 1, -1)
-  b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+  T.PixelInset(b.icon, b)
   b.icon:SetTexture(T.Texture("Icon"))
   b.hotkey, b.count = T.Text(b:CreateFontString(nil, "OVERLAY"), "small", "text2"), T.Text(b:CreateFontString(nil, "OVERLAY"), "small", "white")
   b.glow = T.Glow(b, 6)

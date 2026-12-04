@@ -495,14 +495,23 @@ local function costLine(entry, index)
   entry.line:SetText(packs > 0 and ns.Format(L["Max {count} for {money}"], { count = packs * quantity, money = money(packs * price) }) or MC.ZERO_REASON[zeroReason(index)])
 end
 
--- The drawer that holds Stack, Max and the cost line, hung under the quantity window: a panel, so they read as
--- part of the window and the cost line is not drawn bare over the merchant's rows beneath. The game opens the
--- window with its bottom left on the clicked item, so this covers the rows below it; it takes their clicks too.
+-- Puts the drawer under the quantity window as the window's own panel continued: its sides on the window panel's
+-- sides (the panel reaches T.Padding out past the window) and its top on that panel's bottom edge, one pixel over
+-- it, so the two read as one panel with one edge. Done at every show, as the window's skin may come after the drawer.
+local function placeDrawer(drawer, frame)
+  local pad = T.Padding(frame)
+  drawer:ClearAllPoints()
+  drawer:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -pad, -pad + T.Pixel(frame))
+  drawer:SetWidth(math.max(frame:GetWidth() + 2 * pad, MC.DRAWER_W))
+end
+
+-- The drawer that holds Stack, Max and the cost line, hung under the quantity window: a panel the window's own
+-- (not an inset box), so they read as part of the window and the cost line is not drawn bare over the merchant's
+-- rows beneath. The game opens the window with its bottom left on the clicked item, so this covers the rows below
+-- it; it takes their clicks too.
 local function makeDrawer(frame)
-  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { inset = true })
-  local height = 3 * T.SPACE.gap + T.BUTTON_H + math.ceil(T.RoleSize("small")) + T.SPACE.tight
-  drawer:SetSize(math.max(frame:GetWidth(), MC.DRAWER_W), height)
-  drawer:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 0)
+  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { alpha = 1 })
+  drawer:SetHeight(3 * T.SPACE.gap + T.BUTTON_H + math.ceil(T.RoleSize("small")) + T.SPACE.tight)
   drawer:EnableMouse(true)
   return drawer
 end
@@ -556,6 +565,12 @@ local function makeBulk(frame)
   return entry
 end
 
+-- Shows or hides the drawer, its buttons and its line, the drawer placed under the window first.
+local function showBulk(entry, frame, on)
+  placeDrawer(entry.drawer, frame)
+  for _, part in ipairs({ entry.drawer, entry.stack, entry.max, entry.line }) do part:SetShown(on) end
+end
+
 -- The quantity window opened: for a merchant's item show the drawer with Stack, Max and the cost line; else hide them.
 function MC.OnSplitShow(frame)
   local entry, index = vgSplit[frame], MC.SplitIndex(frame)
@@ -563,7 +578,7 @@ function MC.OnSplitShow(frame)
   if on and not entry then entry = makeBulk(frame) vgSplit[frame] = entry end
   if not entry then return end
   entry.index = index
-  for _, part in ipairs({ entry.drawer, entry.stack, entry.max, entry.line }) do part:SetShown(on) end
+  showBulk(entry, frame, on)
   if on then
     entry.id, entry.price = MC.ItemID(ask("GetMerchantItemLink", index)), wares(index)
     costLine(entry, index)

@@ -4,7 +4,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { borderOf, expectErrors, INSIDES_LUA, loggedIn, WINDOWS_ENV, windowState } from "./helpers.mjs";
+import { borderOf, expectErrors, INSIDES_LUA, loggedIn, setCombat, WINDOWS_ENV, windowState } from "./helpers.mjs";
 
 // TEST-ONLY readers: __button(b) whether the theme made b a flat button, __box(b) whether a search box lost its art
 // and kept its magnifier, __plate(b) whether a control tile went behind b, __card(b, icon, name) whether a category
@@ -38,6 +38,14 @@ it("windows-retail: the group finder takes the window skin, and its pages' wells
       search = __box(list.SearchBox), edit = __faded(make.Name), label = __looks(make.NameLabel, "label", "text"),
       titles = __looks(LFGListFrame.CategorySelection.Label, "heading", "text") and __looks(make.Label, "heading", "text") }`);
   expect(state).toEqual({ role: 0, raidRole: 0, wells: true, card: true, buttons: true, dropdowns: true, plate: true, search: true, edit: true, label: true, titles: true });
+});
+
+it("windows-retail: the Raid Finder's two stacked wells share their left and right edges (H66-a-22)", () => {
+  // Live Blizzard_GroupFinder/Shared/RaidFinder.xml 57-68: RoleInset TOPLEFT 3,-26 BOTTOMRIGHT -6,-109 (on its TOPRIGHT); BottomInset TOPLEFT 2,-144, BOTTOMRIGHT -4,26.
+  const addon = retail(["PVEFrame"]);
+  addon.eval(`RaidFinderFrameBottomInset:SetPoint("TOPLEFT", PVEFrame, "TOPLEFT", 2, -144) RaidFinderFrameBottomInset:SetPoint("BOTTOMRIGHT", PVEFrame, "BOTTOMRIGHT", -4, 26)`);
+  addon.eval("PVEFrame:Show()");
+  expect(addon.eval(`local _, _, _, tx, ty = RaidFinderFrameBottomInset:GetPointByName("TOPLEFT") local _, _, _, bx, by = RaidFinderFrameBottomInset:GetPointByName("BOTTOMRIGHT") return { tx, ty, bx, by }`), "the lower well starts at 3 and ends at -6 like the role well, y as the game set it").toEqual([3, -144, -6, 26]);
 });
 
 it("windows-retail: the dungeon and raid finders' reward pages keep the game's parchment (their text is the game's dark quest text)", () => {
@@ -79,10 +87,16 @@ it("windows-retail: the premade groups' invite dialog takes the window skin and 
 
 it("windows-retail: the Adventure Guide is dressed when it loads; its tabs are theme tabs and its pages keep the game's parchment and pictures", () => {
   const addon = retail();
-  addon.eval(`__wfgRetailWindows.build("EncounterJournal") __wfgStub.fire("ADDON_LOADED", "Blizzard_EncounterJournal") EncounterJournal:Show()`);
+  // Blizzard_FrameXML/Mainline/NavigationBar.lua NavBar_AddButton: makes one crumb button on the bar (the game's own makes it from a template).
+  addon.eval(`function NavBar_AddButton(bar) local b = CreateFrame("Button", nil, bar) b.Art = b:CreateTexture() bar.navList = bar.navList or {} bar.navList[#bar.navList + 1] = b end
+    __wfgRetailWindows.build("EncounterJournal") __wfgStub.fire("ADDON_LOADED", "Blizzard_EncounterJournal") EncounterJournal:Show()`);
   expect(windowState(addon, "EncounterJournal")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
+  expect(borderOf(addon, "EncounterJournal.navBar"), "H66-a-18: the breadcrumb bar is a well, as the map's").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
+  expect(addon.eval(`local bar, other = EncounterJournal.navBar, CreateFrame("Frame", nil, UIParent)
+    NavBar_AddButton(bar) NavBar_AddButton(other)
+    return { __button(bar.navList[1]), __button(other.navList[1]) }`), "a crumb the game adds later is flat; another bar's is left alone").toEqual([true, false]);
   const state = addon.eval(`local ej = EncounterJournal
-    return { wells = __well(ej.inset) and __well(ej.navBar), search = __box(ej.searchBox),
+    return { wells = __well(ej.inset) and __faded(ej.navBar) and __sunk(ej.navBar), search = __box(ej.searchBox),
       dropdowns = __button(ej.instanceSelect.ExpansionDropdown) and __button(ej.encounter.info.difficulty),
       tab = ej.Tabs[1].Left.__alpha == 0 and ej.Tabs[3].Right.__alpha == 0,
       pages = { ej.instanceSelect.bg:GetAlpha(), ej.encounter.info.BG:GetAlpha() } }`);
@@ -111,6 +125,21 @@ it("windows-retail: the mainline character pane: its stats well, class picture, 
   expect(addon.eval(lineLit.replace("%", "1")), "the line the pane had").toBe(true);
   addon.eval("PaperDollFrame_UpdateStats()");
   expect(addon.eval(lineLit.replace("%", "2")), "a line the game's update made").toBe(true);
+});
+
+it("windows-retail: the stats well overlaps the window's well by one pixel instead of a 1 unit strip, out of combat (H66-a-R1)", () => {
+  // Live Blizzard_UIPanels_Game/Mainline/CharacterFrame.xml 293-297: InsetRight TOPLEFT on the Inset's TOPRIGHT at x=1.
+  const addon = retail(["CharacterFrame"]);
+  addon.eval(`CharacterFrameInsetRight:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 1, 0)`);
+  addon.eval("CharacterFrame:Show()");
+  // Reads the right inset anchor.
+  const read = () => addon.eval(`local _, _, rp, x, y = CharacterFrameInsetRight:GetPointByName("TOPLEFT") return { rp, x == -ns.Theme.Pixel(CharacterFrameInsetRight), y }`);
+  expect(read(), "the well starts one pixel inside the window's well, y as the game set it").toEqual(["TOPRIGHT", true, 0]);
+  setCombat(addon, true);
+  addon.eval(`CharacterFrameInsetRight:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 1, 0) ns.GetModule("Windows").INSIDE.CharacterFrame()`);
+  expect(read()[1], "in a fight the move waits").toBe(false);
+  setCombat(addon, false);
+  expect(read()[1], "and is made when the fight ends").toBe(true);
 });
 
 it("windows-retail: the paper doll's three sidebar tabs lose the game's bronze tab art, and the open side's tab is marked selected (H7-1-1)", () => {

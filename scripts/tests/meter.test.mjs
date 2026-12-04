@@ -227,7 +227,7 @@ it("the title is a card's heading on the click-to-switch button, the room above 
   expect([title.text, title.font.size, isTok(addon, title.textColor, "text"), title.rect.left - panel.rect.left, panel.rect.top - title.rect.top],
     "the heading role in text, T.SPACE.gap in and down from the card's corner").toEqual(["Damage per second", headingSize, true, gap, gap]);
   const button = addon.eval(`local b = Vanguard_Meter.title:GetParent() return { b:GetObjectType(), b:GetHeight(), b:GetWidth(), b.__scripts.OnClick ~= nil }`);
-  expect(button, "the string rides a button head tall, as wide as the panel less the Report and Reset buttons, that takes the click").toEqual(["Button", head, 300 - 2 * (52 + 1) - gap, true]);
+  expect(button, "the string rides a button head tall, as wide as the panel less the Report and Reset buttons, that takes the click").toEqual(["Button", head, 300 - 2 * 52 - 4 - 4 - gap, true]);
   expect([title.rect.bottom >= bar.rect.top, panel.rect.top - bar.rect.top], "the heading ends above the first bar, which starts a head down").toEqual([true, head]);
   expect([empty.visible, empty.text, empty.font.size, isTok(addon, empty.textColor, "muted")], "the empty-state line: label muted").toEqual([true, "No damage yet this fight", labelSize, true]);
 });
@@ -769,4 +769,13 @@ it("H65-m-1 a panel opened out of the fight, with plain figures, is left as it i
   addon.eval("Vanguard_Meter.rows[1]:GetScript('OnMouseUp')(Vanguard_Meter.rows[1])");
   addon.advance(1);
   expect(spellPanel(addon), "opened after the fight: its spells show and stay").toEqual([true, false, true, "Spell1", "Tess"]);
+});
+
+it("H66-h-3 the meter's header buttons stand a tight margin in from the corner, inline-control tall, and its rows draw no border of their own", () => {
+  const addon = loggedIn(METER_ENV + CLICK_LUA, METER_ON);
+  const margins = addon.eval(`local f = Vanguard_Meter
+    return { f:GetRight() - f.reset:GetRight(), f:GetTop() - f.reset:GetTop(), f.reset:GetLeft() - f.report:GetRight(), f.reset:GetHeight(), f.report:GetHeight() }`);
+  expect(margins, "Reset T.SPACE.tight (4) from the right and the top, Report 4 left of it, both T.CONTROL_H (20) tall").toEqual([4, 4, 4, 20, 20]);
+  expect(addon.eval(`local row = Vanguard_Meter.rows[1] local shown = 0
+    for _, t in ipairs({ row:GetRegions() }) do if t.__layer == "BORDER" and t:IsShown() then shown = shown + 1 end end return shown`), "a row draws no border edge").toBe(0);
 });

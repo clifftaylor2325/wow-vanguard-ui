@@ -11,7 +11,7 @@ local T, W = ns.Theme, ns.Widgets
 local QP = ns.QuestParts
 local QL = ns.GetModule("QuestLog")
 
-QL.W, QL.H, QL.LIST_W, QL.PER_ROW = 640, 440, 230, 2
+QL.H, QL.LIST_W, QL.PER_ROW = 440, 230, 2
 -- What the list says when you have no quests, pointing to where they come from.
 QL.EMPTY = L["No quests yet. Quest givers show a ! over their heads."]
 
@@ -29,6 +29,8 @@ local LIST_X, LIST_H, DETAIL_H = T.SPACE.pad, QL.H - TOP - T.SPACE.pad, QL.H - T
 -- The details column: right of the list, the list's scroll thumb and a gutter; two reward cards wide.
 local DETAIL_X = LIST_X + QL.LIST_W + 2 * T.SPACE.col
 local DETAIL_W = QL.PER_ROW * (QP.CARD_W + QP.GAP) - QP.GAP
+-- The window: the details' scroll thumb (T.SPACE.col out of the column) ends on the right pad line.
+QL.W = DETAIL_X + DETAIL_W + T.SPACE.col + T.SPACE.pad
 -- A zone header sits ZONE_X in from the list's edge (over the quests' icons) and ZONE_GAP under the quests above it.
 local ZONE_X, ZONE_GAP = T.SPACE.gap, T.SPACE.gap
 -- An objective row's check mark (square) and progress bar (height), in units.

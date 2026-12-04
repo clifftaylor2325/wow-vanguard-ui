@@ -172,13 +172,13 @@ it("a taller target frame (a role layout) deepens its point and moves its texts;
   expect(addon.eval("return ns.Theme.CornerLook(ns.Theme.HudPanel(CreateFrame('Frame', nil, UIParent), { role = 'unit' }), 'TOPLEFT')"), "a unit frame with no height yet is square").toBe(null);
 });
 
-it("the tools: under Shield the cast bars and the bar backing take the shield cuts while the switch is on, and the backing's Auto comes on", () => {
+it("the tools: under Shield the bar backing takes the shield cuts while the switch is on, the cast bars keep square ends (H66-h-1), and the backing's Auto comes on", () => {
   const addon = loggedIn(UNITS_ENV + CLICK_LUA, NO_RAID);
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "the player's cast bar is cut, the bars want their plinth").toEqual([4, true]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "the player's cast bar is not cut (its fill moves and is square), the bars want their plinth").toEqual([0, true]);
   addon.eval("ns.Theme.Settings().shield = false ns.Theme.Refresh()");
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), shape(addon, "player").corners[0]], "the switch off squares the tools, the frames keep their points").toEqual([0, `${shape(addon, "player").half} point`]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), shape(addon, "player").corners[0]], "the switch off: the frames keep their points").toEqual([0, `${shape(addon, "player").half} point`]);
   addon.eval('ns.Theme.Settings().shield = true ns.Theme.Settings().hudLook = "plain" ns.Theme.Refresh()');
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "Plain: the cast bar is square again and Auto means no plinth").toEqual([0, false]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "Plain: the cast bar is square and Auto means no plinth").toEqual([0, false]);
   addon.eval("ns.GetModule('ActionBars').settings.backing = 'on'");
   expect(addon.eval("return ns.GetModule('ActionBars').WantsBacking()"), "On is on under any look").toBe(true);
 });
@@ -202,6 +202,21 @@ it("H45-13-3: the capped power line on a short bare frame is never negative, and
   const line = () => addon.eval("local f = Vanguard_player local px = ns.Theme.Pixel(f) local y = f.health.__points.BOTTOMRIGHT.y - 2 * f.power.__points.BOTTOMRIGHT.y return { y >= 0, math.abs(y / px - math.floor(y / px + 0.5)) < 0.001 }");
   expect(set(25), "the shortest frames the slider allows").toBe(25);
   expect(line(), "a half-pixel share is rounded, and never negative").toEqual([true, true]);
+});
+
+it("H66-h-2 the tools' Shield cuts never cross on a short frame: no deeper than half its height, whole pixels", () => {
+  const addon = loggedIn(UNITS_ENV + CLICK_LUA, NO_RAID);
+  addon.eval(`__short = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" }) __short:SetSize(100, 10) ns.Theme.RepaintFrame(__short)
+    __tall = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" }) __tall:SetSize(100, 40) ns.Theme.RepaintFrame(__tall)
+    __bare = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { role = "tool" })`);
+  // A frame's top left cut in screen pixels.
+  const cutOf = (name) => addon.eval(`return ns.Theme.CornerAt(${name}, "TOPLEFT") / ns.Theme.Pixel(${name})`);
+  const half = addon.eval("return math.floor(10 / ns.Theme.Pixel(__short) / 2)");
+  expect([Math.round(cutOf("__short")), half < 8], "a 10-unit frame's cut is half its height in pixels, short of the 8-pixel cut").toEqual([half, true]);
+  expect(Math.round(cutOf("__tall")), "a tall one keeps the full 8").toBe(8);
+  expect(Math.round(cutOf("__bare")), "a frame with no height yet keeps the full 8 until it has one").toBe(8);
+  addon.eval("local t = __short local h = t.GetHeight t.GetHeight = function() return { __secret = true } end ns.Theme.RepaintFrame(t) t.GetHeight = h");
+  expect([Math.round(cutOf("__short")), addon.eval("return #ns.errors")], "a hidden height (a fight) keeps the cut it was painted with, with no error").toEqual([half, 0]);
 });
 
 it("Hairline: the unit frames lose their plates, the name reads over the lines, one brass line closes each frame at the bottom, the texts are outlined, the cast bar keeps its plate, and High contrast brings the plates back", () => {

@@ -625,12 +625,13 @@ end
 
 -- Puts a secure button beside its block, anchored to UIParent at the block's spot, never to the block: a frame
 -- a protected button is anchored to can't move in combat, and the blocks redraw in a fight. A block not laid
--- out yet leaves the button hidden, and the items are placed once more next frame (once, out of combat).
+-- out yet leaves the button hidden, and the items are placed once more next frame (once, out of combat). It sits
+-- T.SPACE.tight clear of the block's accent edge (which reaches QT.EDGE_X + QT.EDGE out), not touching it.
 local function anchorBeside(b, block)
   local left, top = screenSpot(block)
   if left then
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left - T.SPACE.tight, top)
+    b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left - (QT.EDGE_X + QT.EDGE + T.SPACE.tight), top)
     return b:Show()
   end
   if not QT.retryingItems then ns.Soon("questitems-rect", function() ns.OutOfCombat(QT.RetryItems, "questitems") end) end

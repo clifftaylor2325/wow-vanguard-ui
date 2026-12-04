@@ -15,6 +15,7 @@ local vgEmptyNote = ns.FrameState("vgEmptyNote")
 local vgEmptyWatched = ns.FrameState("vgEmptyWatched")
 local vgHeaderGlyph = ns.FrameState("vgHeaderGlyph")
 local vgHeadersWatched = ns.FrameState("vgHeadersWatched")
+local vgQuestTab = ns.FrameState("vgQuestTab")
 
 local T = ns.Theme
 local GW = ns.GetModule("Windows")
@@ -148,12 +149,12 @@ local function skinNavButtons(nav)
   overflowGlyph(overflow)
 end
 
--- The map's nav bar (made in Lua on load): its strip and overlay faded, an inset panel, its buttons flat.
+-- The map's nav bar (made in Lua on load, the journal's too): its strip and overlay faded, a well, its buttons flat.
 function GW.SkinNavBar(nav)
   if not isFrame(nav) then return end
   T.FadeRegions(nav)
   GW.FadeParts(nav, { "overlay" })
-  T.Panel(nav, { inset = true, noSheen = true })
+  T.Panel(nav, GW.WELL)
   skinNavButtons(nav)
 end
 
@@ -361,9 +362,21 @@ local function watchQuestRewards()
   GW.HookGlobalOnce("QuestInfo_Display", "hook QuestInfo_Display rewards", GW.SkinQuestRewards)
 end
 
--- One quest's details: the art faded (the rewards' tile too), an inset panel, the buttons flat, the Rewards heading light.
+-- The details' top on the list's top: the game hangs it 1 unit lower (DetailsFrame TOPRIGHT y = -1, QuestMapFrame.xml), so
+-- its well's edge sat inside the list's, two lines in High contrast; level with the list its well covers that edge and
+-- its own is the one line. Once, out of combat; an anchor that is not one plain point is left alone.
+local function seatDetails(details)
+  if ns.PlainNumber(details:GetNumPoints()) ~= 1 then return end
+  local point, rel, relPoint, x, y = ns.PlainPoint(details, 1)
+  if not (point and x and y) or y == 0 then return end
+  ns.OutOfCombat(function() details:SetPoint(point, rel, relPoint, x, 0) end, details)
+end
+
+-- One quest's details: the art faded (the rewards' tile too), an inset panel, the buttons flat, the Rewards heading light,
+-- seated level with the list.
 local function skinQuestDetails(details)
   if not isFrame(details) then return end
+  seatDetails(details)
   GW.FadeParts(details, GW.QUEST_DETAIL_ART)
   if type(details.RewardsFrameContainer) == "table" then GW.FadeParts(details.RewardsFrameContainer, { "RewardsFrame" }) end
   T.Panel(details, GW.WELL)
@@ -444,18 +457,32 @@ local function watchQuestHeaders(scroll)
   hooksecurefunc("QuestLogQuests_Update", ns.Guard("hook QuestLogQuests_Update", function() GW.SkinQuestHeaders(contents) end))
 end
 
--- The quest panel in the world map (the tabs and scroll bars are other streams'): the list and the details of one
--- quest. Dressed whether or not Vanguard's quest log is on, as its Map button opens the game's details here.
+-- The panel's first side tab one pixel in from the map's right edge, once (Retail; the tabs group dresses the three tabs):
+-- the game sets it TOPLEFT on the panel's TOPRIGHT at x = 3 (QuestMapFrame.lua:484, once, as the panel loads), the map's own
+-- edge, so the tab's first pixel lay against the map's last. The other two hang from it. Out of combat.
+local function seatQuestTab(panel)
+  local tab = panel.QuestsTab
+  if not isFrame(tab) or vgQuestTab[tab] or ns.PlainNumber(tab:GetNumPoints()) ~= 1 then return end
+  local point, rel, relPoint, x, y = ns.PlainPoint(tab, 1)
+  if not (point and x and y) then return end
+  vgQuestTab[tab] = true
+  ns.OutOfCombat(function() tab:SetPoint(point, rel, relPoint, x - T.Pixel(tab), y) end, tab)
+end
+
+-- The quest panel in the world map (the scroll bars are another stream's, the side tabs the tabs group's, but for
+-- seatQuestTab): the list and the details of one quest. Dressed whether or not Vanguard's quest log is on, as its Map
+-- button opens the game's details here.
 function GW.SkinQuestMap(panel)
+  seatQuestTab(panel)
   local list = panel.QuestsFrame
   skinQuestList(list)
   skinQuestDetails(panel.DetailsFrame or (type(list) == "table" and list.DetailsFrame))
   watchQuestHeaders(type(list) == "table" and list.ScrollFrame or QuestScrollFrame)
 end
 
--- The pop-out's text area on an inset, and its Show Map button keeping its map glyph with a light label.
+-- The pop-out's Show Map button keeping its map glyph with a light label. The quest text sits in the window's own Inset
+-- (the well GW.Skin paints), so its scroll frame has no box of its own.
 local function skinPopupParts(frame)
-  if isFrame(frame.ScrollFrame) then T.Panel(frame.ScrollFrame, { inset = true, noSheen = true }) end
   keepArt(frame.ShowMapButton, "Texture")
   GW.SkinText(GW.Part(frame, "ShowMapButton.Text"), "label", "text")
 end
@@ -723,10 +750,11 @@ function GW.SkinLFGPage(page)
   dressOwnParts(page)
 end
 
--- The finder's window: a panel with a shadow, the close button in the theme, and the eye (its portrait)
--- without its static picture (the animations it plays while you are listed stay).
+-- The finder's window: a panel with a shadow reaching GW.PAD past it (room round the browse list, and the panel's edge
+-- the side tabs move out to, as every window's), the close button in the theme, and the eye (its portrait) without its
+-- static picture (the animations it plays while you are listed stay).
 function GW.SkinLFGParent(frame)
-  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque })
+  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque, pad = GW.PAD })
   GW.DressClose(frame, _G.LFGParentFrameCloseButton)
   if type(_G.LFGParentFramePortrait) == "table" then GW.FadeParts(_G.LFGParentFramePortrait, { "texture" }) end
 end
@@ -814,16 +842,27 @@ local function skinLegacyBar(bar)
 end
 
 -- The line between a page's list and content: one pixel of `divider` on a page without panes (the tree), faded on one
--- whose two panes have edges of their own (the challenges), where it showed as a stray bar between them.
+-- whose two panes are wells with a gutter between them (the challenges), where its frame runs past both wells.
 local function dressDivider(page)
   if isFrame(page.CategoryList) or isFrame(page.DetailPane) then return GW.FadeParts(page, { "VerticalDivider" }) end
   T.Divider(page.VerticalDivider, { vertical = true })
 end
 
+-- The challenge pane's top left one gutter right of the category list's top right: the game butts the two at x = 336 and
+-- hangs the pane's top 3 units above the list's (Blizzard_LegacyChallenges.xml), one dark area with a notch. Its bottom
+-- right stays the game's, so the two corners size it. Set outright, out of combat.
+local function seatDetailPane(page)
+  local list, pane = page.CategoryList, page.DetailPane
+  if not (isFrame(list) and isFrame(pane)) then return end
+  ns.OutOfCombat(function() pane:SetPoint("TOPLEFT", list, "TOPRIGHT", T.SPACE.tight, 0) end, pane)
+end
+
 -- One page's background art faded, the divider between its list and content one pixel of `divider`, an inset panel
--- under each of its panes and the challenge list's empty note. The talent tree's node buttons are the game's.
+-- under each of its panes, a gutter and one top between the two and the challenge list's empty note. The talent tree's
+-- node buttons are the game's.
 local function skinLegacyPage(page)
   if not isFrame(page) then return end
+  seatDetailPane(page)
   GW.FadeParts(page, GW.LEGACY_PAGE_ART)
   flattenCrests(page)
   if isFrame(page.VerticalDivider) then dressDivider(page) end
@@ -875,7 +914,9 @@ local function skinTraitPanel(panel)
   GW.SkinSearch(panel.SearchBox)
 end
 
--- The tree page: the picker's cards, the points badge as an inset (its plate faded) and the trait panel's controls.
+-- The tree page: the picker's cards, the points badge with its plate faded and no box (its crest and the points line sit on
+-- the window's panel; the game's 212 x 36 frame is wider than its text, and the 46 x 64 crest hangs across its left edge),
+-- and the trait panel's controls.
 local function skinTreePage(page)
   if not isFrame(page) then return end
   skinTreePicker(page.LegacyTreeSelectionPanel)
@@ -883,7 +924,6 @@ local function skinTreePage(page)
   local summary = page.LegacyTreePointSummary
   if not isFrame(summary) then return end
   GW.FadeParts(summary, { "Border" })
-  T.Panel(summary, { inset = true, noSheen = true })
   flattenCrests(summary)
 end
 
@@ -1076,12 +1116,16 @@ GW.CALENDAR_EDITS = {
 }
 -- The pictures a dialog keeps: the icon on the create dialog (the border and the holiday dialog's backdrop art are faded).
 GW.CALENDAR_PICTURES = { "CalendarCreateEventIcon" }
--- The event dialogs' tooltip-style boxes (the description, the invite list), which the window skin leaves as the game
--- draws them, and their ornamental dividers.
+-- The event dialogs' tooltip-style boxes, which the window skin leaves as the game draws them: the read-only ones (the
+-- description you read, the invite lists) become wells; the one you type the description into stays an edged field,
+-- beside the title and invite boxes of its dialog (as a well it would show no field). And their ornamental dividers.
 GW.CALENDAR_BOXES = {
   CalendarViewEventFrame = { "CalendarViewEventDescriptionContainer", "CalendarViewEventInviteList" },
-  CalendarCreateEventFrame = { "CalendarCreateEventDescriptionContainer", "CalendarCreateEventInviteList" },
+  CalendarCreateEventFrame = { "CalendarCreateEventInviteList" },
 }
+GW.CALENDAR_FIELDS = { CalendarCreateEventFrame = { "CalendarCreateEventDescriptionContainer" } }
+-- How a dialog's text field is painted (an inset with the theme edge, as the edit boxes beside it).
+GW.CALENDAR_FIELD = { inset = true, noSheen = true }
 GW.CALENDAR_DIVIDERS = { CalendarViewEventFrame = "CalendarViewEventDivider", CalendarCreateEventFrame = "CalendarCreateEventDivider" }
 -- The dialogs' dropdowns (parentKeys, the game's arrows kept) and check boxes.
 GW.CALENDAR_DROPDOWNS = {
@@ -1105,14 +1149,19 @@ GW.CALENDAR_ROW_KEEP = { "ModIcon", "PartyIcon" }
 GW.CALENDAR_PICKERS = { CalendarEventPickerFrame = true, CalendarTexturePickerFrame = true }
 for name, list in pairs(GW.CALENDAR_BUTTONS) do GW.AddButtons(name, list) end
 
+-- A day cell's panel: a well one unit inside its cell. The game lays the 91 x 91 cells edge to edge (Blizzard_Calendar.lua
+-- CalendarFrame_InitDay), so cells with an edge each drew a 2-pixel line between days against the grid's 1-pixel outside;
+-- as wells one unit in they read as dark tiles with even 2-unit gutters (High contrast outlines each tile).
+GW.CELL = { inset = true, noSheen = true, border = "wellEdge", pad = -1 }
+
 -- One day of the grid: the parchment on its normal texture faded (the event icons, the date, the highlight and
--- the shadow stay), and an inset panel behind them.
+-- the shadow stay), and a well tile behind them.
 local function skinDay(button)
   if not isFrame(button) then return end
   local back = type(button.GetNormalTexture) == "function" and button:GetNormalTexture()
   if type(back) == "table" then back:SetAlpha(0) end
   GW.FadeFrame(_G[(button:GetName() or "") .. "OverlayFrame"])
-  T.Panel(button, { inset = true, noSheen = true })
+  T.Panel(button, GW.CELL)
 end
 
 -- The textures named in names that this client has, as a set.
@@ -1167,11 +1216,12 @@ local function skinToday(today)
 end
 
 -- The calendar window: every texture of its frame faded but the two it keeps (see GW.CALENDAR_KEEP), a panel with a
--- shadow, the close button with the filter button clear of it, the month buttons as theme arrows, today's cell as an accent outline,
--- the filter and class buttons, the weekday and year texts, and the day grid as inset panels.
+-- shadow reaching GW.PAD out past it (room round the day grid), the close button with the filter button clear of it, the
+-- month buttons as theme arrows, today's cell as an accent outline, the filter and class buttons, the weekday and year
+-- texts, and the day grid as well tiles (GW.CELL).
 function GW.SkinCalendar(frame)
   T.FadeRegions(frame, namedSet(GW.CALENDAR_KEEP))
-  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque })
+  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque, pad = GW.PAD })
   GW.DressClose(frame, _G.CalendarCloseButton)
   GW.BesideClose(_G.CalendarFilterButton or frame.FilterButton, _G.CalendarCloseButton)
   for _, name in ipairs(GW.CALENDAR_MONTH_BUTTONS) do skinMonthArrow(_G[name]) end
@@ -1197,12 +1247,13 @@ local function skinKeepingPictures(frame)
   for part, alpha in pairs(kept) do part:SetAlpha(alpha) end
 end
 
--- A tooltip-style box in a dialog (a description or an invite list): its game backdrop faded, an inset panel in the theme.
-local function dressBox(box)
+-- A tooltip-style box in a dialog (a description or an invite list): its game backdrop faded, a panel painted with `look`
+-- (GW.WELL for a list or text you read, GW.CALENDAR_FIELD for one you type in).
+local function dressBox(box, look)
   if not isFrame(box) then return end
   T.FadeRegions(box)
   GW.FadeFrame(GW.Part(box, "NineSlice"))
-  T.Panel(box, { inset = true, noSheen = true })
+  T.Panel(box, look)
 end
 
 -- A dialog's text boxes it has, its tooltip-style boxes and its divider as one pixel of `divider`
@@ -1211,7 +1262,8 @@ local function skinDialogBoxes(name)
   for _, edit in ipairs(GW.CALENDAR_EDITS[name] or {}) do
     if isFrame(_G[edit]) then T.EditBox(_G[edit]) end
   end
-  for _, box in ipairs(GW.CALENDAR_BOXES[name] or {}) do dressBox(_G[box]) end
+  for _, box in ipairs(GW.CALENDAR_BOXES[name] or {}) do dressBox(_G[box], GW.WELL) end
+  for _, box in ipairs(GW.CALENDAR_FIELDS[name] or {}) do dressBox(_G[box], GW.CALENDAR_FIELD) end
   local divider = _G[GW.CALENDAR_DIVIDERS[name] or ""]
   if type(divider) == "table" and divider.SetAlpha then T.Divider(divider) end
 end
@@ -1253,22 +1305,34 @@ local function skinPickerRow(row)
   followLock(row)
 end
 
--- A picker dialog's list: an inset panel under its rows, which are themed as the game makes them.
+-- A picker dialog's list: a well under its rows, which are themed as the game makes them.
 local function skinPicker(frame)
   if not isFrame(frame.ScrollBox) then return end
-  T.Panel(frame.ScrollBox, { inset = true, noSheen = true })
+  T.Panel(frame.ScrollBox, GW.WELL)
   GW.WatchRows(frame.ScrollBox, skinPickerRow)
 end
 
 -- A dialog's dropdowns (arrows kept), check boxes and texts, its invite list or picker list, and a text area
--- (the holiday and raid dialogs' ScrollingFont) as an inset panel.
+-- (the holiday and raid dialogs' ScrollingFont) as a well.
 local function skinDialogControls(frame, name)
   for _, key in ipairs(GW.CALENDAR_DROPDOWNS[name] or {}) do GW.SkinDropdown(frame[key]) end
   for _, check in ipairs(GW.CALENDAR_CHECKS[name] or {}) do GW.SkinCheck(_G[check]) end
   skinDialogTexts(name)
   skinInviteList(GW.CALENDAR_LISTS[name] or "")
   if GW.CALENDAR_PICKERS[name] then skinPicker(frame) end
-  if isFrame(frame.ScrollingFont) then T.Panel(frame.ScrollingFont, { inset = true, noSheen = true }) end
+  if isFrame(frame.ScrollingFont) then T.Panel(frame.ScrollingFont, GW.WELL) end
+end
+
+-- The four dialogs the game hangs at the calendar's right edge (TOPLEFT on CalendarFrame's TOPRIGHT, never anchored again);
+-- the others (the mass invite and the two pickers) are modals over the calendar by the game's design.
+GW.CALENDAR_SIDE = { CalendarViewHolidayFrame = true, CalendarViewRaidFrame = true, CalendarViewEventFrame = true, CalendarCreateEventFrame = true }
+
+-- A side dialog moved out past both panels (the calendar's reach, its own GW.PAD and a tight gap), so its panel and
+-- shadow lie beside the calendar's, not over its last column. Once (GW.ClearPadding keeps its flag).
+local function seatDialog(frame, name)
+  local calendar = _G.CalendarFrame
+  if not GW.CALENDAR_SIDE[name] or type(calendar) ~= "table" then return end
+  GW.ClearPadding(frame, calendar, GW.PanelPad(calendar) + GW.PAD + T.SPACE.tight)
 end
 
 -- One of the calendar's dialogs: the window skin keeping its pictures, the header, the close button, and its text
@@ -1280,6 +1344,7 @@ function GW.SkinCalendarDialog(frame)
   GW.DressClose(frame, _G[GW.CALENDAR_CLOSE[name] or ""])
   skinDialogBoxes(name)
   skinDialogControls(frame, name)
+  seatDialog(frame, name)
   GW.FadeFrame(frame.Border)
   if name == "CalendarViewHolidayFrame" then GW.FadeFrame(frame.Texture) end
 end
