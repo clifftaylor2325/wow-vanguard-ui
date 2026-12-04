@@ -1135,10 +1135,10 @@ it("social window: the window and its Battle.net bar, panes, side windows and ta
   expect(addon.eval(`local f = SocialUIFrame ${PAINTED}
     local function tab(i) local t = f.tabs[i] return { t.Background.__alpha, t.Icon.__alpha == ns.Theme.TAB_DIM, painted(t) } end
     local _, rel, _, x = f.tabs[1]:GetPoint(1)
-    return { tab(1), tab(2), rel == f, x, __refreshes }`),
-  "the side tabs: art faded, icons kept (greyed, none selected), flat, the first moved just out past the window's edge").toEqual([[0, true, true], [0, true, true], true, 1, 1]);
+    return { tab(1), tab(2), rel == f, x == ns.GetModule("Windows").TabPad(f), __refreshes }`),
+  "the side tabs: art faded, icons kept (greyed, none selected), flat, the first moved out to the panel's edge as every window's (H66-c-4)").toEqual([[0, true, true], [0, true, true], true, true, 1]);
   addon.eval("SocialUIFrame:RefreshTabs()");
-  expect(addon.eval(`local f = SocialUIFrame local _, _, _, x = f.tabs[1]:GetPoint(1) return { __refreshes, x, f.tabs[1].Background.__alpha }`), "made again: moved and skinned again").toEqual([2, 1, 0]);
+  expect(addon.eval(`local f = SocialUIFrame local _, _, _, x = f.tabs[1]:GetPoint(1) return { __refreshes, x == ns.GetModule("Windows").TabPad(f), f.tabs[1].Background.__alpha }`), "made again: moved and skinned again").toEqual([2, true, 0]);
   addon.eval("SocialUIFrame.BattleNetBroadcastFrame:Show() SocialUIFrame.IgnoreListFrame:Show()");
   expect(addon.eval(`local cast, ignore = SocialUIFrame.BattleNetBroadcastFrame, SocialUIFrame.IgnoreListFrame ${PAINTED}
     return { cast.Border.Edge.__alpha, painted(cast), painted(cast.EditBox), cast.EditBox.LeftBorder.__alpha, painted(cast.UpdateButton), painted(cast.CancelButton), __titled(cast.Title),
@@ -1194,22 +1194,22 @@ const openSide = (addon) => addon.eval("SocialUIFrame:Show() SocialUIFrame.Ignor
 it("social window: the side windows' panels stay between the side tabs and the next docked window's panel, tabs group on or off", () => {
   const addon = loggedIn(SIDE_GEOMETRY_ENV + '__window("FriendsFrame")');
   openSide(addon);
-  expect(sideGaps(addon), "on: the tabs 1 out, the ignore list's panel 1 past them, the unpadded dialog the game's 7").toEqual([1, 7]);
-  expect(nextGaps(addon), "and 1 short of the next window's panel; the dialog well short").toEqual([1, 19]);
+  expect(sideGaps(addon), "on: the tabs out past the panel as every window's (H66-c-4), both side panels the game's 7 past them").toEqual([7, 7]);
+  expect(nextGaps(addon), "and the ignore list 1 short of the next window's panel; the dialog well short").toEqual([1, 9]);
   addon.eval("SocialUIFrame:Hide() SocialUIFrame:Show() SocialUIFrame:RefreshTabs() SocialUIFrame.IgnoreListFrame:Hide() SocialUIFrame.IgnoreListFrame:Show()");
-  expect([sideGaps(addon), nextGaps(addon)], "moved once: showing again moves nothing further").toEqual([[1, 7], [1, 19]]);
+  expect([sideGaps(addon), nextGaps(addon)], "moved once: showing again moves nothing further").toEqual([[7, 7], [1, 9]]);
   const noTabs = loggedIn(SIDE_GEOMETRY_ENV + '__window("FriendsFrame")', { savedVariables: "VanguardDB.profiles = { Default = { Windows = { tabs = false } } }" });
   openSide(noTabs);
-  expect([sideGaps(noTabs), nextGaps(noTabs)], "off: the game's tabs where it puts them, both side panels still between them and the next window").toEqual([[2, 7], [1, 20]]);
+  expect([sideGaps(noTabs), nextGaps(noTabs)], "off: the game's tabs where it puts them, both side panels still between them and the next window").toEqual([[7, 7], [12, 20]]);
 });
 
 it("social window: a side window that first shows up in a fight moves out once the fight is over; a hidden offset leaves it where it is", () => {
   const addon = loggedIn(SIDE_GEOMETRY_ENV + "__cast, SocialUIFrame.BattleNetBroadcastFrame = SocialUIFrame.BattleNetBroadcastFrame, nil");
   setCombat(addon, true);
   addon.eval("SocialUIFrame.BattleNetBroadcastFrame = __cast SocialUIFrame:Show() SocialUIFrame.IgnoreListFrame:Show() __cast:Show()");
-  expect(sideGaps(addon)[1], "in the fight the broadcast dialog stays where the game put it (the tab column's 7, less the tabs' 1-unit move)").toBe(6);
+  expect(sideGaps(addon)[1], "in the fight the broadcast dialog stays where the game put it (the tab column's 7, less the tabs' 11-unit move)").toBe(-4);
   setCombat(addon, false);
-  expect(sideGaps(addon), "after it, both clear the tabs").toEqual([1, 7]);
+  expect(sideGaps(addon), "after it, both clear the tabs").toEqual([7, 7]);
   const hidden = loggedIn(SIDE_GEOMETRY_ENV + `
     local side = SocialUIFrame.IgnoreListFrame __gamePoint = side.GetPoint
     function side:GetPoint(i) local p, r, rp, x, y = __gamePoint(self, i) return p, r, rp, __wfgWorld.secret(x), y end`);

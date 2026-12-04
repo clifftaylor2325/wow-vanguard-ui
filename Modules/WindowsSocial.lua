@@ -1271,9 +1271,10 @@ local function dressNamedRow(row)
   paintText(row.name, "text")
 end
 
--- The ignore list (a ButtonFrameTemplate beside the window): the window skin, its two buttons flat, its names light.
+-- The ignore list (a ButtonFrameTemplate beside the window): the window skin with a narrow panel pad (the side tabs move
+-- out the full pad, so the list's panel keeps the room the game left it), its two buttons flat, its names light.
 local function skinIgnoreList(frame)
-  GW.Skin(frame)
+  GW.Skin(frame, T.SPACE.tight)
   dressKeys(frame, GW.SOCIAL_DIALOG_BUTTONS, GW.SkinButton)
   GW.WatchRows(frame.ScrollBox, dressNamedRow)
 end
@@ -1300,7 +1301,7 @@ local sideSkins = {
 -- own padding back into that spacing. `gap` is what Vanguard keeps between a side window's panel and the tabs, and
 -- between it and the next window's panel. The game is never told of more width (a taint path): the side panels stay
 -- inside the room it reserved.
-GW.SOCIAL_SIDE_ROOM = { tabColumnGap = 7, spacing = 32, gap = 1 }
+GW.SOCIAL_SIDE_ROOM = { spacing = 32, gap = 1 }
 
 -- How far a side window with `pad` of panel padding may move out before its panel would come within the gap of the
 -- next window's panel (whose padding is the social window's own, as every window's).
@@ -1309,18 +1310,15 @@ local function sideReach(window, pad)
   return room.spacing - T.Padding(window) - pad - room.gap
 end
 
--- How far the side tabs move out (units): toward the window's padded edge, as other windows' tabs (GW.TabPad), but
--- only so far that the widest side panel (a framed side window, padded as the window is) still keeps the gap from
--- them where it may sit. With a 12-unit padding that is 1 unit (other windows' tabs move 11).
+-- How far the side tabs move out (units): to the window's padded edge, as every window's tabs (GW.TabPad). The room
+-- the game leaves holds them: the side windows give up panel padding instead (the ignore list's is T.SPACE.tight).
 function GW.SocialTabPad(window)
-  local room, pad = GW.SOCIAL_SIDE_ROOM, T.Padding(window)
-  local free = sideReach(window, pad) + room.tabColumnGap - pad - room.gap
-  return math.max(0, math.min(GW.TabPad(window), free))
+  return GW.TabPad(window)
 end
 
 -- How far a side window moves out (units): past the side tabs' move and its own panel padding, so the game's gap
--- between the tab column and the side window holds, but never past sideReach. The ignore list (padded 12) moves 7, its
--- panel ending 1 unit short of the next window's; the side dialogs (unpadded) move as far as the tabs did.
+-- between the tab column and the side window holds, but never past sideReach. The ignore list (padded 4) moves 15, its
+-- panel 7 from the tabs and ending 1 unit short of the next window's; the side dialogs (unpadded) move as far as the tabs.
 local function sideShift(window, side)
   local tabs = 0
   if GW.GroupOn("tabs") then tabs = GW.SocialTabPad(window) end
