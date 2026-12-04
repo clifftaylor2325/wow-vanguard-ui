@@ -1216,8 +1216,9 @@ local function skinToday(today)
 end
 
 -- The calendar window: every texture of its frame faded but the two it keeps (see GW.CALENDAR_KEEP), a panel with a
--- shadow reaching GW.PAD out past it (room round the day grid, which the game's thick frame art filled), the close button with the filter button clear of it, the month buttons as theme arrows, today's cell as an accent outline,
--- the filter and class buttons, the weekday and year texts, and the day grid as inset panels.
+-- shadow reaching GW.PAD out past it (room round the day grid), the close button with the filter button clear of it, the
+-- month buttons as theme arrows, today's cell as an accent outline, the filter and class buttons, the weekday and year
+-- texts, and the day grid as well tiles (GW.CELL).
 function GW.SkinCalendar(frame)
   T.FadeRegions(frame, namedSet(GW.CALENDAR_KEEP))
   T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque, pad = GW.PAD })

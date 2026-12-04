@@ -98,6 +98,7 @@ it("the system group loads cleanly on a client without its windows", () => {
 it("H66-d-2 game options: the category list and the settings list are wells (the inset colour, no black edge, no sheen line), High contrast a divider", () => {
   const addon = loggedIn(SETTINGS_ENV);
   addon.eval("SettingsPanel:Show()");
+  // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   expect([borderOf(addon, "SettingsPanel.CategoryList"), borderOf(addon, "SettingsPanel.Container.SettingsList")], "both lists draw the well edge").toEqual([token("inset"), token("inset")]);
   addon.slash("variant contrast");
@@ -108,6 +109,7 @@ it("H66-d-4 game options: the search box's right edge sits on the settings list'
   const addon = loggedIn(SETTINGS_ENV);
   // Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml: SearchBox BOTTOMRIGHT on Container TOPRIGHT, x = 4, y = 20.
   addon.eval('SettingsPanel.SearchBox:SetPoint("BOTTOMRIGHT", SettingsPanel.Container, "TOPRIGHT", 4, 20) SettingsPanel:Show()');
+  // The search box's first anchor: point, whether it hangs on the Container, relative point, x, y and the anchor count.
   const anchor = () => addon.eval(`local p, rel, relPoint, x, y = SettingsPanel.SearchBox:GetPoint(1)
     return { p, rel == SettingsPanel.Container, relPoint, x, y, SettingsPanel.SearchBox:GetNumPoints() }`);
   expect(anchor(), "x 0, the game's y kept, still one anchor").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 20, 1]);
@@ -226,6 +228,7 @@ const CHAT_JOINED_ENV = CHAT_ENV + `
 it("H66-d-3 chat settings: the category list and the settings area are wells sharing one edge, not two edges a unit apart", () => {
   const addon = loggedIn(CHAT_JOINED_ENV);
   addon.eval("ChatConfigFrame:Show()");
+  // The settings area's top left anchor: point, whether it hangs on the category list, relative point, whether x is one pixel in, y and the anchor count.
   const anchor = () => addon.eval(`local area = ChatConfigBackgroundFrame
     local p, rel, relPoint, x, y for i = 1, area:GetNumPoints() do local a, b, c, d, e = area:GetPoint(i) if a == "TOPLEFT" then p, rel, relPoint, x, y = a, b, c, d, e end end
     return { p, rel == ChatConfigCategoryFrame, relPoint, x == -ns.Theme.Pixel(area), y, area:GetNumPoints() }`);

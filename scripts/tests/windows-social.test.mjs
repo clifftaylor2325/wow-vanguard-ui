@@ -219,7 +219,9 @@ it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never 
       out[#out + 1] = { fill:GetFrameLevel() > CommunitiesFrame:GetFrameLevel(), fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(pane.InsetFrame) }
     end
     return out`), "the fill above the window's level and below the rows, the inset with no visible texture").toEqual(Array(3).fill([true, true, true, 0]));
+  // The border colour of the fill under one guild pane's inset frame.
   const edge = (key) => borderOf(addon, `ns.FrameState("vgInsetFill")[CommunitiesFrame.${key}.InsetFrame]`);
+  // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   expect(edge("MemberList"), "the well's edge is the inset colour, not the black edge").toEqual(token("inset"));
   addon.slash("variant contrast");
@@ -233,6 +235,7 @@ it("H66-c-2 guild window: the window's own Inset is faded when maximised and kep
     function CommunitiesFrame:GetDisplayMode() return __mode end __mode = 1
 ` + LEVELS);
   addon.eval("CommunitiesFrame:Show()");
+  // The window's Inset alpha and whether the chat's fill is shown.
   const state = () => addon.eval(`return { CommunitiesFrame.Inset:GetAlpha(), ns.FrameState("vgInsetFill")[CommunitiesFrame.Chat.InsetFrame]:IsShown() }`);
   expect(state(), "maximised: the panes are the wells").toEqual([0, true]);
   addon.eval("__mode = 2 CommunitiesFrame:SetDisplayMode(2)");
@@ -1870,6 +1873,7 @@ it("social window: the reward card, the raid tab's check box, description and gr
 });
 
 it("H66-c-8/c-9 social window: the reward card and every raid group are wells with no black edge, on both raid tabs", () => {
+  // A theme token's colour now.
   const token = (addon, name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   const social = loggedIn(SOCIAL_CARDS_ENV);
   social.eval("SocialUIFrame:Show()");

@@ -292,6 +292,7 @@ it("H66-d-R1 side tabs: the world map's quest panel's three tabs are dressed on 
   const addon = loggedIn(env, { client: RETAIL_CLIENT });
   addon.eval("QuestMapFrame:Show()");
   expect(addon.eval("return { __sideState(QuestMapFrame.QuestsTab).art, __sideState(QuestMapFrame.EventsTab).art, __sideState(QuestMapFrame.MapLegendTab).art }"), "all three are theme side tabs").toEqual([0, 0, 0]);
+  // The first quest tab's anchor: point, whether it hangs on the panel, relative point, whether x is 3 less a pixel, y and the anchor count.
   const first = () => addon.eval(`local t = QuestMapFrame.QuestsTab local p, rel, relPoint, x, y = t:GetPoint(1)
     return { p, rel == QuestMapFrame, relPoint, math.abs(x - (3 - ns.Theme.Pixel(t))) < 0.001, y, t:GetNumPoints() }`);
   expect(first(), "the first tab's game anchor, one pixel in, its y kept").toEqual(["TOPLEFT", true, "TOPRIGHT", true, -28, 1]);

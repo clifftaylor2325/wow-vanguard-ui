@@ -278,6 +278,7 @@ const questPanel = (addon) => addon.eval(`local p, d = QuestMapFrame, QuestMapFr
 
 it("H66-d-6 quest panel in the map: the details sit level with the list's top (one well edge in High contrast), moved once and out of combat", () => {
   const addon = loggedIn(QUEST_MAP_ENV, { savedVariables: OWN_LOG_OFF });
+  // The details frame's first anchor: point, whether it hangs on the list, its relative point, x, y and the anchor count.
   const top = () => addon.eval(`local d = QuestMapFrame.QuestsFrame.DetailsFrame local p, rel, relPoint, x, y = d:GetPoint(1)
     return { p, rel == QuestMapFrame.QuestsFrame, relPoint, x, y, d:GetNumPoints() }`);
   addon.eval("QuestMapFrame:Show()");
@@ -591,6 +592,7 @@ it("H66-d-12 group finder: the window's panel reaches GW.PAD past it and the thr
   addon.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle");
   addon.eval("LFGParentFrame:Show()");
   expect(addon.eval("return ns.Theme.Padding(LFGParentFrame) == ns.GetModule('Windows').PAD"), "the panel reaches 12 out").toBe(true);
+  // The first side tab's anchor: whether it hangs on the window, its relative point, whether x is the tab pad, and y.
   const tabs = () => addon.eval(`local pad, out = ns.GetModule("Windows").TabPad(LFGParentFrame), {}
     for _, key in ipairs({ "ListingTab" }) do local p, rel, relPoint, x, y = LFGParentFrame[key]:GetPoint(1) out[#out + 1] = { rel == LFGParentFrame, relPoint, math.abs(x - pad) < 0.001, y } end
     return out`);
@@ -959,6 +961,7 @@ it("legacy system: the window in the theme, its page backgrounds faded and its p
   expect(addon.eval("local f = LegacySystemFrame return { f.TreePage.Background:GetAlpha(), f.ChallengesPage.Background:GetAlpha(), f.RewardTrackPage.Background:GetAlpha(), (f.TreePage.VerticalDivider:GetRegions()):GetAlpha(), (f.ChallengesPage.VerticalDivider:GetRegions()):GetAlpha() }"), "the three page backgrounds and both dividers are faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local f = LegacySystemFrame return { ns.Theme.DividerParts(f.TreePage.VerticalDivider) ~= nil, ns.Theme.DividerParts(f.ChallengesPage.VerticalDivider) ~= nil }"), "the tree's is one pixel of divider in its place, the challenges' (its panes have edges) is faded with none").toEqual([true, false]);
   expect([fills(addon, "LegacySystemFrame.ChallengesPage.CategoryList"), fills(addon, "LegacySystemFrame.ChallengesPage.DetailPane")], "the challenge panes are inset panels").toEqual([1, 1]);
+  // The challenge pane's anchors: how many, its top left (on the list, relative point, x, y) and its bottom right's x and y.
   const anchors = () => addon.eval(`local pane, list, out = LegacySystemFrame.ChallengesPage.DetailPane, LegacySystemFrame.ChallengesPage.CategoryList, {}
     for i = 1, pane:GetNumPoints() do local p, rel, relPoint, x, y = pane:GetPoint(i) out[p] = { rel == list, relPoint, x, y } end
     return { pane:GetNumPoints(), out.TOPLEFT, out.BOTTOMRIGHT and out.BOTTOMRIGHT[3], out.BOTTOMRIGHT and out.BOTTOMRIGHT[4] }`);
@@ -1334,6 +1337,7 @@ it("H66-d-10/d-11 calendar: the window's panel reaches GW.PAD past it, and the f
   expect(addon.eval(`return { ns.Theme.Padding(CalendarFrame) == ns.GetModule('Windows').PAD, ${GAP} }`), "the panel reaches 12 out; dialogs clear 12 + 12 + 4").toEqual([true, 28]);
   const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
   for (const name of names) addon.eval(`${name}:Show()`);
+  // One dialog's first anchor: point, whether it hangs on the calendar, its relative point, x and y.
   const anchor = (n) => addon.eval(`local p, rel, relPoint, x, y = ${n}:GetPoint(1) return { p, rel == CalendarFrame, relPoint, x, y }`);
   expect(names.slice(0, 4).map(anchor), "H66-d-11: each of the four, still TOPLEFT on the calendar's TOPRIGHT at the game's y, 28 out").toEqual(Array(4).fill(["TOPLEFT", true, "TOPRIGHT", 28, -24]));
   addon.eval("CalendarViewEventFrame:Hide() CalendarViewEventFrame:Show()");
