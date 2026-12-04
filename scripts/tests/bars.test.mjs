@@ -1053,6 +1053,28 @@ it("bar backing: a stacked bar dragged away keeps a plate of its own, and no two
   expect(shownBackings(addon).map((p) => p.bar), "a bar that fades on its own keeps its own plate").toEqual([1, 2, 3]);
 });
 
+// A bar's backing in a bar's own units, as the offsets from the bar's corners: { l, t } of the top left and { r, b } of the
+// bottom right corner (the bar it runs down to), read from its anchors.
+const backingPads = (addon, n) => addon.eval(`local f = Vanguard_Bar${n}.vgBacking
+  return { l = f.__points.TOPLEFT.x, t = f.__points.TOPLEFT.y, r = f.__points.BOTTOMRIGHT.x, b = f.__points.BOTTOMRIGHT.y, px = ns.Theme.Pixel(Vanguard_Bar${n}) }`);
+
+it("bar backing: stacked bars that touch keep their own plates from overlapping: the upper stops at its bar, the lower reaches one pixel up (H66-h-7)", () => {
+  const addon = loggedIn(ACTIONS_ENV);
+  setBarOption(addon, 2, "Visibility", '"mouseover"');
+  const [one, two, three] = [1, 2, 3].map((n) => backingPads(addon, n));
+  expect([one.t, one.b], "bar 1: the pad above, none below (bar 2's plate starts there)").toEqual([4, 0]);
+  expect([two.t - two.px, two.b], "bar 2: one pixel up over bar 1's plate, none below").toEqual([0, 0]);
+  expect([three.t - three.px, three.b], "bar 3: one pixel up, the pad below").toEqual([0, -4]);
+  expect([one.l, one.r, three.l, three.r], "the sides keep the pad").toEqual([-4, 4, -4, 4]);
+});
+
+it("bar backing: bars 4 and 5, a gap apart, split it: bar 5's plate stops half a gap out, bar 4's reaches half a gap and a pixel (H66-h-7)", () => {
+  const addon = loggedIn(ACTIONS_ENV, { savedVariables: 'VanguardDB.profiles = { Default = { ActionBars = { backing = "on", bars = { [4] = { enabled = true }, [5] = { enabled = true } } } } }' });
+  const [four, five] = [4, 5].map((n) => backingPads(addon, n));
+  expect([four.l, five.r], "each plate stops half the 4-unit gap from its bar, bar 4's a pixel further").toEqual([-(2 + four.px), 2]);
+  expect([four.r, five.l], "the other sides keep the pad").toEqual([4, -4]);
+});
+
 it("bar backing: under the Calm HUD's Hide each bar carries its own plate; Dim and Calm off share the plinth", () => {
   const addon = loggedIn(ACTIONS_ENV, { savedVariables: 'VanguardDB.profiles.Default = { UnitFrames = { calm = true, calmBars = "hide" } }' });
   // The bars (of 1 to 3) whose backing is shown; a faded bar's plate is drawn at the bar's alpha.
