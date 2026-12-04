@@ -8149,6 +8149,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "attempt to compare a secret boolean value" error in `/vg errors` or the bug log; the parts still dim, come back under the mouse and in the fight, and a right-click anywhere on your frame or your target's still opens its menu. [Needs in-game check: which frame the client held the mouse secret on was never seen; a part it holds that way no longer lights up under the mouse on its own, only through the frame around it.]
 - If it fails, paste: `/vg errors` and the bug log's newest entry
 
+### 33.1021 The vendor window reads as one window (WoW Forever and Retail)
+
+- Do: talk to any vendor, page through the list, click Buyback and back to Merchant. [Client: Forever and Retail.]
+- Expect: the Merchant and Buyback tabs hang just under the window's bottom edge, their tops on its line (not half inside the window), both labels at the same height whichever is picked; the money line sits on the window under the list with no box of its own; the item list's well has no black line round it (only the window has one); common (white) items have the plain dark frame, green and better items their colour. [Needs in-game check: the tabs' exact spot was worked out from the game's anchors, never seen.]
+- If it fails, paste: a screenshot of the whole vendor window and `/vg errors`
+
+### 33.1022 The character window's stats and model buttons (WoW Forever and Retail)
+
+- Do: press C, look at the stats column and the buttons over the model; open Reputation and Skills. [Client: Forever and Retail.]
+- Expect: the stat groups (General, Primary Attributes, Weapons...) are headed by small grey capitals with no box round each heading; the zoom and turn buttons over the model are flat Vanguard buttons with their icons, not the game's round gold ones, and still zoom and turn; the model's well and the lists' wells have no black line round them. [Needs in-game check: the headings in capitals were never seen on the game's stat pane.]
+- If it fails, paste: a screenshot of the window and `/vg errors`
+
+### 33.1023 High contrast keeps its well lines (WoW Forever and Retail)
+
+- Do: `/vg variant contrast`, open the vendor or the character window, then `/vg variant default`. [Client: Forever and Retail.]
+- Expect: under High contrast each well inside the window has a visible grey line round it; back on Slate and brass the line is gone again at once.
+- If it fails, paste: a screenshot under High contrast and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

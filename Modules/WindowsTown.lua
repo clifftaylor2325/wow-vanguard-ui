@@ -48,22 +48,6 @@ local function fadeWhole(frame, keys)
   end
 end
 
--- The model's control buttons (zoom, rotate, reset): their icon is the part that stays.
-local MODEL_CONTROLS = { "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }
-
--- The model scene's zoom, rotate and reset buttons as theme buttons that keep their icons.
-local function styleModelControls(scene)
-  local box = type(scene) == "table" and scene.ControlFrame
-  if type(box) ~= "table" then return end
-  for _, key in ipairs(MODEL_CONTROLS) do
-    local button = box[key]
-    if type(button) == "table" and button.GetRegions then
-      T.Button(button)
-      GW.ShowTexture(button.Icon)
-    end
-  end
-end
-
 -- Stable --------------------------------------------------------------------------------------------
 
 -- The art of the pet scene (its background, its inset frame and its shadow overlay): faded whole. The pet's drop
@@ -88,8 +72,8 @@ local vgStableFoot = ns.FrameState("vgStableFoot")
 local function styleStableScene(scene)
   if type(scene) ~= "table" then return end
   fadeWhole(scene, STABLE_ART)
-  T.Panel(scene, { inset = true, noSheen = true })
-  styleModelControls(scene)
+  T.Panel(scene, GW.WELL)
+  GW.SkinModelControls(scene)
 end
 
 -- The captions over the pet slots (the game's gold) and the stable's other texts, in the theme font and the text colour.
@@ -239,7 +223,7 @@ local function insetPanel(part)
   if type(part) ~= "table" or not part.GetRegions then return end
   T.FadeRegions(part)
   fadeWhole(part, { "NineSlice" })
-  T.Panel(part, { inset = true, noSheen = true })
+  T.Panel(part, GW.WELL)
 end
 
 -- The profession rank bar at the top left: a flat inset track with the theme's bar texture in the accent, its numbers in
@@ -298,7 +282,7 @@ function GW.SkinSideDressUp(frame)
   GW.FadeNamed(DRESSUP_NAMED)
   GW.EachKey(frame, { "ResetButton" }, GW.SkinButton)
   GW.InsetPanel(frame.ModelScene)
-  styleModelControls(frame.ModelScene)
+  GW.SkinModelControls(frame.ModelScene)
 end
 
 -- Each amount field made for a window (a border-only inset between the arrows; the amount is a font string
@@ -382,7 +366,7 @@ GW.Add("town", { "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "Conta
 local MERCHANT_TILES = { "MerchantRepairItemButton", "MerchantRepairAllButton", "MerchantGuildBankRepairButton", "MerchantSellAllJunkButton" }
 -- The page arrows (their arrow is their normal and disabled texture; a PREV or NEXT caption beside it).
 local MERCHANT_ARROWS = { "MerchantPrevPageButton", "MerchantNextPageButton" }
--- The gold-edged plates behind the money line and the token line, and the insets under them.
+-- The gold-edged plates behind the money line and the token line, and the insets under them (both faded).
 local MERCHANT_PLATES = { "MerchantMoneyBg", "MerchantExtraCurrencyBg" }
 local MERCHANT_INSETS = { "MerchantMoneyInset", "MerchantExtraCurrencyInset" }
 -- How many denominations a token price can show (SmallAlternateCurrencyFrameTemplate's Item1-3).
@@ -434,14 +418,22 @@ local function skinPageArrow(button, direction)
   regionFonts(button, "label", "text")
 end
 
+-- An inset under the money or token line: its art faded and no panel of its own, so the line sits on the window's
+-- panel (a dark box there read as a second box butted under the item list and poking out of it).
+local function fadeInset(part)
+  if type(part) ~= "table" or not part.GetRegions then return end
+  T.FadeRegions(part)
+  fadeWhole(part, { "NineSlice" })
+end
+
 -- The window's foot: the page arrows and page count, the money line in the theme font, the gold-edged plates
--- faded and the insets under them dark panels.
+-- and the insets under them faded.
 local function skinMerchantFooter()
   for i, name in ipairs(MERCHANT_ARROWS) do skinPageArrow(_G[name], i == 1 and "left" or "right") end
   GW.SkinText(_G.MerchantPageText, "label", "text")
   GW.SkinMoney(_G.MerchantMoneyFrame)
   GW.FadeNamed(MERCHANT_PLATES)
-  for _, name in ipairs(MERCHANT_INSETS) do insetPanel(_G[name]) end
+  for _, name in ipairs(MERCHANT_INSETS) do fadeInset(_G[name]) end
 end
 
 -- The inside of the merchant window: every row of the page, the buyback slot, the tiles, the filter button and the

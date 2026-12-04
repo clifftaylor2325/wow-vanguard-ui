@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 const OFF = "VanguardDB.profiles = { Default = { Windows = { town = false } } }";
 
@@ -732,12 +732,27 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   expect(alphas(addon, "MerchantPrevPageButton.up", "MerchantNextPageButton.off", "MerchantMoneyBg", "MerchantExtraCurrencyBg", "MerchantMoneyInset.NineSlice"), "the game's page arrow art faded under the theme arrows; the money plates and the insets' art faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { __lit(fs, 'label', 'text'), __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's caption and the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([true, true, true]);
   expect(arrowTurn(addon, "MerchantPrevPageButton", "MerchantNextPageButton"), "the page arrows are theme arrows pointing left and right").toEqual([[true, true, 1, 0], [true, true, 0, 1]]);
-  expect(dressed(addon, "MerchantMoneyInset", "MerchantExtraCurrencyInset"), "dark panels under the money and token lines").toEqual([true, true]);
+  expect(dressed(addon, "MerchantMoneyInset", "MerchantExtraCurrencyInset"), "no box of their own under the money and token lines: they sit on the window's panel").toEqual([false, false]);
   addon.eval("MerchantItem3.SlotTexture:SetAlpha(1) MerchantFrame_UpdateMerchantInfo()");
   expect(alphas(addon, "MerchantItem3.SlotTexture"), "a page turn runs the pass again").toEqual([0]);
   const painted = windowState(addon, "MerchantFrame").painted;
   addon.eval("MerchantFrame:Hide() MerchantFrame:Show() MerchantFrame_UpdateMerchantInfo()");
   expect(windowState(addon, "MerchantFrame").painted, "showing and paging again paints nothing more").toBe(painted);
+});
+
+it("game window wells: a window's Inset draws its edge in its own inset colour (no line inside the window), High contrast a visible divider, Classic its own inset", () => {
+  const addon = loggedIn(MERCHANT_ENV);
+  addon.eval("MerchantFrame:Show()");
+  // The colour the merchant window's Inset edge is drawn in now.
+  const edge = () => borderOf(addon, "MerchantFrame.Inset");
+  // A theme token's colour now.
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect(edge(), "default: the inset colour").toEqual(token("inset"));
+  expect(borderOf(addon, "MerchantFrame"), "the window keeps its own edge").toEqual(token("edge"));
+  addon.slash("variant contrast");
+  expect([edge(), token("wellEdge")], "High contrast: its divider").toEqual([token("divider"), token("divider")]);
+  addon.slash("variant classic");
+  expect(edge(), "Classic: its own inset colour, followed live").toEqual(token("inset"));
 });
 
 it("R1.3 the merchant: the town group off leaves its inside the game's (the window stays the windows group's); a merchant without the sell-junk button, the guild repair button or the page call loads cleanly", () => {

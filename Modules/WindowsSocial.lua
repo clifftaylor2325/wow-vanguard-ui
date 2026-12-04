@@ -166,7 +166,7 @@ local function dressPane(pane)
   if type(pane) ~= "table" or not pane.GetRegions then return end
   fadeFrameArt(pane)
   local inset = type(pane.InsetFrame) == "table" and pane.InsetFrame.GetRegions and pane.InsetFrame
-  if not inset then return T.Panel(pane, { inset = true, noSheen = true }) end
+  if not inset then return T.Panel(pane, GW.WELL) end
   fadeFrameArt(inset)
   insetFill(pane, inset)
   T.Panel(inset, { inset = true, noBg = true })
@@ -790,7 +790,7 @@ local function dressInviteManager(list)
   if not isFrame(list) then return end
   GW.FadeParts(list, { "ArtOverlay" })
   GW.EachKey(list, { "ScrollBox", "ScrollBar" }, fadeBackground)
-  T.Panel(list, { inset = true, noSheen = true })
+  T.Panel(list, GW.WELL)
   if isFrame(list.ColumnDisplay) then T.FadeRegions(list.ColumnDisplay) dressHeaders(list.ColumnDisplay) end
   GW.WatchRows(list.ScrollBox, dressTicketRow)
 end

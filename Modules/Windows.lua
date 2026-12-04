@@ -122,6 +122,10 @@ GW.CONTENT_ART = {
 -- What each window adds inside its frame, by name: function(frame), run by GW.SkinFramed after the window skin
 -- (the sections below fill it, each beside the window's other code).
 GW.INSIDES = {}
+-- How a well inside a game window is painted (the sunk area behind a list, a model or a pane): a darker fill with its
+-- edge in the well's own colour (the wellEdge token), so the window keeps one hard edge, its own, and its wells read as
+-- recesses rather than boxes inside a box. High contrast draws the edge (its wellEdge is a visible divider).
+GW.WELL = { inset = true, noSheen = true, border = "wellEdge" }
 -- How far a window's panel reaches out past the window (units): the game's thick border art sat in
 -- that room; it is the contents' margin to the panel's edge on every side (art that fills the window
 -- edge to edge, like the spellbook's pages, included), and keeps the close button 12 in from the window.
@@ -397,7 +401,7 @@ end
 -- as an inset panel, once (T.Panel paints a frame only once); a window without one is skipped.
 local function paintInset(frame)
   local inset = frame.Inset
-  if type(inset) == "table" and inset.CreateTexture then T.Panel(inset, { inset = true, noSheen = true }) end
+  if type(inset) == "table" and inset.CreateTexture then T.Panel(inset, GW.WELL) end
 end
 
 -- A window's flat opaque panel (the world never shows through a window) with a soft shadow `pad` units (default
@@ -720,13 +724,30 @@ function GW.DressIcon(button, alsoKeep)
   T.Panel(button, { inset = true, noBg = true })
 end
 
+-- A model scene's control buttons (ModelSceneControlFrameTemplate: zoom, rotate, reset), by key on its ControlFrame.
+GW.MODEL_CONTROLS = { "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }
+
+-- A model scene's zoom, rotate and reset buttons as theme buttons that keep their icons (the stable's, the dressing
+-- rooms' and the character pane's); a scene without controls is skipped.
+function GW.SkinModelControls(scene)
+  local box = type(scene) == "table" and scene.ControlFrame
+  if type(box) ~= "table" then return end
+  for _, key in ipairs(GW.MODEL_CONTROLS) do
+    local button = box[key]
+    if type(button) == "table" and button.GetRegions then
+      T.Button(button)
+      GW.ShowTexture(button.Icon)
+    end
+  end
+end
+
 -- A frame that is only art in the game (an InsetFrameTemplate well, a model scene): its art and nine-slice faded
 -- and a flat inset panel in their place (T.Panel paints once); anything that is not a frame is skipped.
 function GW.InsetPanel(part)
   if type(part) ~= "table" or not part.GetRegions or not part.CreateTexture then return end
   T.FadeRegions(part)
   GW.FadeFrame(GW.Part(part, "NineSlice"))
-  T.Panel(part, { inset = true, noSheen = true })
+  T.Panel(part, GW.WELL)
 end
 
 -- An item button (a trade row's, a mail attachment's) in the bags' item look: a thin border in the item's
@@ -1451,7 +1472,7 @@ end
 -- effects stay) and the tree an inset; the tree's buttons are content.
 local function skinTalentBackdrop(talents)
   T.FadeRegions(talents, GW.KeepKeys(talents, GW.TALENT_FX))
-  T.Panel(talents, { inset = true, noSheen = true })
+  T.Panel(talents, GW.WELL)
   local currency = talents.ClassCurrencyDisplay
   if type(currency) == "table" then GW.FadeParts(currency, { "Border" }) end
 end

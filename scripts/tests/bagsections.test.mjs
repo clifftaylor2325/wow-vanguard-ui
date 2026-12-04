@@ -289,6 +289,13 @@ it("quality borders, search dimming and item tooltips still work inside sections
   expect(lines, "the water's tooltip: what the stack sells for, and how many you have").toEqual(["Sells for", "You have 5"]);
 });
 
+it("a common (white) item keeps the theme border, an uncommon one and a gray one their quality colour", () => {
+  const addon = loggedIn(BAG_ENV);
+  addon.eval("__openBag()");
+  expect(borderOf(addon, "__slots.b0s6"), "the common letter's slot looks like an empty one, not a white box").toEqual(borderOf(addon, "__slots.b1s1"));
+  expect([borderOf(addon, "__slots.b0s4"), borderOf(addon, "__slots.b0s5")], "the sword in green, the gray item in gray").toEqual([[0.12, 1, 0, 1], [0.62, 0.62, 0.62, 1]]);
+});
+
 it("a slot emptied after the bag opened gets the theme border back, as the game hides its border with SetShown", () => {
   const addon = loggedIn(BAG_ENV);
   addon.eval("__openBag()");

@@ -55,7 +55,7 @@ GW.PVP_MATCHMAKING = { "MatchmakingText", "matchmakingText" }
 -- column headers and the team colour wash over them stay the game's), the edge lines of its tab strip faded.
 local function skinTable(content)
   T.FadeRegions(content)
-  T.Panel(content, { inset = true, noSheen = true })
+  T.Panel(content, GW.WELL)
   local strip = partOf(content, GW.PVP_TAB_STRIP)
   if strip and strip.GetRegions then T.FadeRegions(strip) end
 end
