@@ -1332,8 +1332,8 @@ local function paintRound(frame, entry, geo)
 end
 
 -- The painted kinds whose corners the corners setting rounds: panels (windows, HUD frames, tooltips)
--- and buttons. Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
-local ROUNDED_KINDS = { panel = true, button = true }
+-- and buttons and edit boxes (inset panels). Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
+local ROUNDED_KINDS = { panel = true, button = true, editbox = true }
 
 -- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck),
 -- "cut" for a shield frame (opts.shield) while the shield setting is on, else "rounded" with the corners
@@ -1349,10 +1349,10 @@ end
 -- with its own border colour (a check box's hover, a slot well, a quality border). Edge width and corner size share it.
 function corner.ringed(entry) return entry.opts.accent end
 
--- A painted frame's corner geometry now: the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
+-- A painted frame's corner geometry before any squaring (corner.geometry): the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
 -- false there is square whatever the settings say) unless the deck rounds it; else one size from its corner look, in
 -- pixels (times the variant's ring on an accent-bordered frame); else nil for square corners.
-function corner.geometry(frame, entry)
+function corner.shaped(frame, entry)
   if not entry.opts.round and entry.opts.role and T.HudCorners then
     local geo = T.HudCorners(frame, entry)
     if geo then return corner.finish(geo) end
@@ -1362,6 +1362,27 @@ function corner.geometry(frame, entry)
   if not look then return nil end
   local scale = corner.ringed(entry) and v and v.ring or 1
   return T.UniformCorners(T.CORNER_ART[look].size * T.Pixel(frame) * scale, look)
+end
+
+-- The corner points a frame squares whatever its look: the corners opts.square names (the options window's header and
+-- footer bars, square where they meet the window's straight sides) and both ends of each side opts.open leaves undrawn
+-- (the keep's gatehouse, whose foot joins the wall).
+function corner.squaredPoints(entry)
+  local points = {}
+  for point in pairs(entry.opts.square or NO_PARTS) do points[point] = true end
+  for side in pairs(entry.opts.open or NO_PARTS) do
+    for _, point in ipairs(EDGE_POINTS[side] or NO_PARTS) do points[point] = true end
+  end
+  return points
+end
+
+-- A painted frame's corner geometry now: its look's (corner.shaped) with the corners it squares set to nothing; nil
+-- (square) stays nil.
+function corner.geometry(frame, entry)
+  local geo = corner.shaped(frame, entry)
+  if type(geo) ~= "table" then return geo end
+  for point in pairs(corner.squaredPoints(entry)) do geo.r[point], geo.art[point] = 0, nil end
+  return corner.finish(geo)
 end
 
 -- Hides the edges a painted frame leaves undrawn: its own open sides (opts.open: the keep's gatehouse where it meets
@@ -2120,11 +2141,22 @@ local function focusBox(box, on)
   repaint(box, entry)
 end
 
--- Hooks a real edit box's focus (a scroll view painted as an input has none).
+-- The edit box whose typing lights a painted frame's border: the frame when it is one, else the edit box that a scroll
+-- view holds as its scroll child (ns.ScrollView sets it before T.EditBox runs); nil when there is none.
+local function focusSource(box)
+  -- Whether the frame is a real edit box.
+  local function isEdit(frame) return type(frame) == "table" and frame.GetObjectType and frame:GetObjectType() == "EditBox" end
+  if isEdit(box) then return box end
+  local child = type(box.GetScrollChild) == "function" and box:GetScrollChild() or nil
+  return isEdit(child) and child or nil
+end
+
+-- Hooks the focus of a painted frame's edit box (its own, or its scroll view's), and repaints the painted frame.
 local function watchFocus(box)
-  if not (box.GetObjectType and box:GetObjectType() == "EditBox") then return end
-  box:HookScript("OnEditFocusGained", ns.Guard("edit focus", function(b) focusBox(b, true) end))
-  box:HookScript("OnEditFocusLost", ns.Guard("edit focus", function(b) focusBox(b, false) end))
+  local source = focusSource(box)
+  if not source then return end
+  source:HookScript("OnEditFocusGained", ns.Guard("edit focus", function() focusBox(box, true) end))
+  source:HookScript("OnEditFocusLost", ns.Guard("edit focus", function() focusBox(box, false) end))
 end
 
 -- A near-black input box with a border (accentText while it has the typing); template art faded.
@@ -2963,31 +2995,79 @@ local function paintTabLabel(frame, on)
   if type(label) == "table" and label.SetTextColor then T.Color(label, token) end
 end
 
--- A flat tab (opts.flat, the chat tab bar): no fill or border until it is selected, then its raised
--- fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full strength),
--- so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
--- The lit line is made on the first flat paint (a tab that is never flat has none).
-local function paintFlat(entry, frame, on)
-  local p, a = entry.parts, on and 1 or 0
-  p.lit = p.lit or solid(frame, "BORDER", 1, "border")
+-- The parts of a tab's paint (a table, not locals: this file is close to Lua's limit on top-level locals).
+local tabPaint = {}
+
+-- Sets the alpha of a flat tab's box: its raised fill, rounded pieces and four edges.
+function tabPaint.boxAlpha(p, a)
   p.bg:SetAlpha(a)
   for _, key in ipairs({ "roundSides", "roundFill", "roundLine" }) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetAlpha(a) end
   end
   for _, t in pairs(p.edges) do t:SetAlpha(a) end
-  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
-  p.lit:SetShown(on)
 end
 
--- Paints a tab for its state: the selected one raised and its icon in color; the others
+-- A bare flat tab (opts.bare: a tab on a strip of several lines, which has no card under it to sit on) draws no box;
+-- the selected one is marked by an accent line one pixel tall along its foot, made on first use.
+function tabPaint.mark(p, frame, on)
+  if not (on or p.mark) then return end
+  if not p.mark then
+    p.mark = T.Tint(solid(frame, "BORDER", 2, "divider"), "accent")
+    p.mark:SetPoint("BOTTOMLEFT")
+    p.mark:SetPoint("BOTTOMRIGHT")
+    T.PixelHeight(p.mark, frame)
+  end
+  p.mark:SetShown(on)
+end
+
+-- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
+-- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
+-- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are. A
+-- bare one (opts.bare) is marked by an accent line instead of a box (tabPaint.mark).
+-- The lit line is made on the first flat paint (a tab that is never flat has none).
+local function paintFlat(entry, frame, on)
+  local p = entry.parts
+  local boxed = on and not entry.opts.bare
+  p.lit = p.lit or solid(frame, "BORDER", 1, "border")
+  tabPaint.boxAlpha(p, boxed and 1 or 0)
+  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
+  p.lit:SetShown(boxed)
+  tabPaint.mark(p, frame, on and entry.opts.bare == true)
+end
+
+-- Sets the fill a tab takes for its state: the selected one raised, the others inset; a selected joined tab
+-- (opts.joined) takes the window's own panel colour and strength instead, so it reads as part of the window.
+function tabPaint.fill(entry, on)
+  local joined = on and entry.opts.joined == true
+  entry.opts.inset, entry.opts.raised = not on, on and not joined
+  entry.opts.alpha = joined and T.ALPHA.opaque or nil
+end
+
+-- A selected joined tab (opts.joined: a bottom label tab of a game window) wears an accent line two pixels tall just
+-- inside its foot, made on first use and hidden again once another tab is selected; placed on every paint, so it
+-- follows a scale change.
+function tabPaint.join(entry, frame, on)
+  local p, show = entry.parts, on and entry.opts.joined == true
+  if not (show or p.join) then return end
+  local px = T.Pixel(frame)
+  p.join = p.join or T.Tint(solid(frame, "BORDER", 2, "fill"), "accent")
+  p.join:ClearAllPoints()
+  p.join:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", px, px)
+  p.join:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
+  p.join:SetHeight(2 * px)
+  p.join:SetShown(show)
+end
+
+-- Paints a tab for its state: the selected one raised (or joined to its window) and its icon in color; the others
 -- inset, their icon greyed when opts.dimIcon asks; its label in the text colours.
 local function paintTab(entry, frame)
-  local on, p = tabSelected(frame), entry.parts
-  entry.opts.inset, entry.opts.raised = not on, on
-  paintBg(p, entry.opts, entry.radius > 0)
+  local on = tabSelected(frame)
+  tabPaint.fill(entry, on)
+  paintBg(entry.parts, entry.opts, entry.radius > 0)
   paintTabLabel(frame, on)
   if entry.opts.dimIcon then dimIcon(frame, not on) end
   if entry.opts.flat then paintFlat(entry, frame, on) end
+  tabPaint.join(entry, frame, on)
 end
 
 -- Repaints a tab after the game changes its state.
@@ -3033,7 +3113,8 @@ end
 -- One of the game's tab buttons in the theme: its template art faded (its icon and text
 -- kept), an inset panel and the faint hover; the selected tab is raised. opts (each call may
 -- change them): dimIcon, to grey the icon of a tab that isn't selected; flat, for a tab with no
--- fill or border until selected, then a lit top edge (paintFlat). Safe to run again;
+-- fill or border until selected, then a lit top edge (paintFlat); joined, for a bottom label tab of a game window,
+-- whose selected look is the window's panel with an accent line at its foot (tabPaint.join). Safe to run again;
 -- follows the game's selection.
 function T.Tab(button, opts)
   local entry = painted[button]

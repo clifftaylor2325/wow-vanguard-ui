@@ -518,12 +518,20 @@ local TAB = { height = T.CONTROL_H + 4, pad = 12, gap = 2, dot = 4 }
 -- The tab each page showed last (its name), kept while the game runs, so a page opens again on it.
 local lastTab = {}
 
+-- How one tab of the strip looks (T.Tab's options). On a strip of one line the shown tab is open at its foot, so its
+-- card's top edge is the only line between them (false clears an open side). On a strip of several lines
+-- (view.wrapped) no tab is a box, as the shown one would float above the other lines; it is marked by an accent line.
+function O.TabLook(view, index)
+  local shown = view.tab == index
+  return { open = shown and not view.wrapped and { bottom = true } or false, bare = view.wrapped == true }
+end
+
 -- Shows one card of a page (its tab marked, the others plain) at the top of the view, scrolled to the top.
 local function showCard(view, index)
   view.tab = index
   for i, card in ipairs(view.cards) do
     card:SetShown(i == index)
-    if card.tab then T.SetChecked(card.tab, i == index) T.Tab(card.tab) T.Color(card.tab.text, i == index and "text" or "text2") end
+    if card.tab then T.SetChecked(card.tab, i == index) T.Tab(card.tab, O.TabLook(view, i)) T.Color(card.tab.text, i == index and "text" or "text2") end
   end
   lastTab[view.child.pageKey] = view.cards[index].tabName
   view:Fit(view.cards[index].height)
@@ -575,6 +583,7 @@ local function placeTabs(view)
     x = x + width + TAB.gap
   end
   view.strip:SetHeight(y + TAB.height)
+  view.wrapped = y > 0
 end
 
 -- Shows each tab's changed dot while a setting on its card differs from its default, in the current accent.
@@ -767,9 +776,11 @@ end
 
 -- Header, nav and footer ---------------------------------------------------------------------
 
--- A full-width raised bar, `height` tall, along the top or bottom edge.
+-- A full-width raised bar, `height` tall, along the top or bottom edge; its corners on the inner side (under the header,
+-- over the footer) are square, so a rounded look does not notch where it meets the window's straight sides.
 local function bar(f, edge, height)
-  local b = T.Panel(CreateFrame("Frame", nil, f), { raised = true })
+  local inner = edge == "TOP" and { BOTTOMLEFT = true, BOTTOMRIGHT = true } or { TOPLEFT = true, TOPRIGHT = true }
+  local b = T.Panel(CreateFrame("Frame", nil, f), { raised = true, square = inner })
   b:SetHeight(height)
   b:SetPoint(edge .. "LEFT")
   b:SetPoint(edge .. "RIGHT")
@@ -945,7 +956,7 @@ O.NavOrder = navOrder
 -- A thin divider across the nav at y.
 local function divider(nav, y)
   local d = W.Flat(nav, "ARTWORK", "divider")
-  d:SetHeight(1)
+  T.PixelHeight(d, nav)
   d:SetPoint("TOPLEFT", T.SPACE.col, -y)
   d:SetPoint("TOPRIGHT", -T.SPACE.col, -y)
 end
@@ -982,13 +993,23 @@ local function addNavItems(f)
   end
 end
 
+-- Pins the nav's shade one screen pixel in from the window's left edge, so the window's own edge (bronze in the Classic,
+-- Obsidian and Ash and ember looks) is not shaded down the whole nav.
+function O.PlaceShade(shade, nav)
+  shade:ClearAllPoints()
+  shade:SetPoint("TOPLEFT", nav, "TOPLEFT", T.Pixel(nav), 0)
+  shade:SetPoint("BOTTOMRIGHT", nav, "BOTTOMRIGHT")
+end
+
 -- The nav: a shaded strip down the left under the header.
 local function addNav(f)
   f.nav, f.navPanel = {}, CreateFrame("Frame", nil, f)
   f.navPanel:SetPoint("TOPLEFT", 0, -HEAD)
   f.navPanel:SetPoint("BOTTOMLEFT", 0, FOOT)
   f.navPanel:SetWidth(NAV_WIDTH)
-  W.Flat(f.navPanel, "BACKGROUND", "shade"):SetAllPoints()
+  local shade = W.Flat(f.navPanel, "BACKGROUND", "shade")
+  O.PlaceShade(shade, f.navPanel)
+  T.OnScale(function() O.PlaceShade(shade, f.navPanel) end)
   addNavItems(f)
 end
 
@@ -1528,10 +1549,13 @@ function O.Toggle()
 end
 
 -- Lays out again the tabs of every built page that has them (a font or Text size change makes their names wider or
--- narrower).
+-- narrower), and gives each its look again, as the strip may now wrap or no longer wrap.
 local function replaceTabs()
   for _, view in pairs(pages) do
     if view.cards[1] and view.cards[1].tab then placeTabs(view) end
+    for i, card in ipairs(view.cards) do
+      if card.tab then T.Tab(card.tab, O.TabLook(view, i)) end
+    end
   end
 end
 

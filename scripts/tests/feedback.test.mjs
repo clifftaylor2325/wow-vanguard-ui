@@ -199,6 +199,15 @@ it("a feature's block carries the area, a module's key or one of the site's gene
   ]);
 });
 
+it("H66-v-7 the summary box and the answer boxes under it end on one right edge, at the thumb's gutter", () => {
+  const addon = loggedIn();
+  open(addon);
+  const edges = addon.eval(`local view for _, c in ipairs({ ${BOX}.bug:GetChildren() }) do if c.edit == Vanguard_Feedback_did then view = c end end
+    return { ${BOX}.summary:GetLeft(), ${BOX}.summary:GetRight(), view:GetLeft(), view:GetRight() }`);
+  expect(edges[3], "one right edge").toBe(edges[1]);
+  expect(edges[2], "and one left edge").toBe(edges[0]);
+});
+
 it("Tab runs through the boxes of the kind showing, Shift-Tab back, round the ends", () => {
   const addon = loggedIn();
   open(addon);
@@ -257,8 +266,8 @@ it("the feedback form: a window title with its X and Escape at the dialog alpha,
   expect([addon.eval(`return ${BOX}.title:GetText()`), closeOf(addon, BOX), escapes(addon, BOX), alphaOf(addon, BOX)], "Send feedback, the X where every window has it, Escape, the dialog alpha")
     .toEqual(["Send feedback", [px(addon, 24), px(addon, 24), true], true, 0.98]);
   expect(insets(addon, `${BOX}.kindRow`, BOX).slice(0, 2), "the kind row T.SPACE.pad in, under the head").toEqual([16, 40]);
-  expect([insets(addon, `${BOX}.summary`, BOX).slice(0, 3), addon.eval(`return { ${BOX}.summary:GetWidth(), ${BOX}.summary:GetHeight() }`)], "the summary a caption (16) and a row and a gap further down, as wide as the form less two pads, an inline control tall")
-    .toEqual([[16, 92, 16], [528, 20]]);
+  expect([insets(addon, `${BOX}.summary`, BOX).slice(0, 3), addon.eval(`return { ${BOX}.summary:GetWidth(), ${BOX}.summary:GetHeight() }`)], "the summary a caption (16) and a row and a gap further down, as wide as the answer boxes (the form less two pads and the thumb's gutter, H66-v-7), an inline control tall")
+    .toEqual([[16, 92, 28], [516, 20]]);
   expect(insets(addon, `${BOX}.bug`, BOX).slice(0, 3), "the group under the summary, a gap (8) on, both pads in").toEqual([16, 120, 16]);
   const did = "Vanguard_Feedback.bug.did", happened = "Vanguard_Feedback.bug.happened", expected = "Vanguard_Feedback.bug.expected";
   expect(addon.eval(`return { __view(${did}):GetHeight(), __view(${expected}):GetHeight(), __view(${happened}):GetHeight(), ${did}:GetWidth() }`), "the text areas 70, 46 and 70 tall, their text a thumb's gutter (12) narrower than the form's field").toEqual([70, 46, 70, 516]);

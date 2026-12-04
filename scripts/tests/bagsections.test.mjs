@@ -355,7 +355,7 @@ const slotsRight = (addon) => addon.eval(`local f, m = ContainerFrameCombinedBag
   for _, b in ipairs(f.Items) do m = math.min(m, f:GetRight() - b:GetRight()) end return m`);
 
 it("the bag's slots, headers, search row and money line sit the padding inside the window, in bags of every size", () => {
-  const inside = { left: PAD, right: PAD, top: 36, bottom: PAD };
+  const inside = { left: PAD, right: PAD, top: 37, bottom: PAD };
   const small = loggedIn(BAG_ENV);
   small.eval("__openBag()");
   expect(insets(small), "a small bag: slots and money line 12 px in, Sort 12 px in from the right, the search row under the title").toEqual(inside);
@@ -367,6 +367,23 @@ it("the bag's slots, headers, search row and money line sit the padding inside t
   const wide = openFilled(...OWNER_BAG, "__cols = 12");
   expect([insets(wide), slotsRight(wide), wide.eval("return ContainerFrameCombinedBags:GetWidth()")], "a client with 12 columns: 12 slots a row, the window as wide as its grid and the padding").toEqual([inside, PAD, 12 * 37 + 11 * 5 + 2 * PAD]);
   expect(wide.eval("return BagItemSearchBox:GetWidth()"), "the search box starts the padding in and narrows so Sort fits beside it").toBe(523 - PAD - 52 - 6 - tools(wide) - PAD);
+  // H66-f-3: the game's search box is 18 tall (Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml BagItemSearchBox); Sort and the tools are T.CONTROL_H.
+  expect(wide.eval("return BagItemSearchBox:GetHeight()"), "the search box is as tall as Sort and the tools beside it").toBe(20);
+});
+
+// H66-f-2: Interface/AddOns/Blizzard_TokenUI BackpackTokenFrame has a Border of ContainerFrameCurrencyBorderTemplate (gold-edged art).
+const TRACKER = (parent) => `local t = CreateFrame("Frame", "BackpackTokenFrame", ${parent})
+  t.Border = CreateFrame("Frame", nil, t) t.Border.edge = t.Border:CreateTexture(nil, "ARTWORK")`;
+it("H66-f-2 the currency tracker's gold-edged box art is faded in the bag it sits in, and left alone in another frame", () => {
+  const own = loggedIn(BAG_ENV + TRACKER("ContainerFrameCombinedBags"));
+  own.eval("__openBag()");
+  expect(own.eval("return BackpackTokenFrame.Border.edge:GetAlpha()"), "faded, the line rests on the window's panel").toBe(0);
+  const other = loggedIn(BAG_ENV + TRACKER("UIParent"));
+  other.eval("__openBag()");
+  expect(other.eval("return BackpackTokenFrame.Border.edge:GetAlpha()"), "a tracker in another frame is not ours to fade").toBe(1);
+  const bare = loggedIn(BAG_ENV + "BackpackTokenFrame = CreateFrame('Frame', nil, ContainerFrameCombinedBags)");
+  bare.eval("__openBag()");
+  expect(bare.eval("return #ns.errors"), "a tracker with no Border raises nothing").toBe(0);
 });
 
 it("a clear gap above each section header, its band reaching down to its slots; sections side by side keep theirs", () => {
@@ -505,7 +522,7 @@ it("the combined bag's money line takes the theme font and its gold coin box bec
     m.Border = CreateFrame("Frame", nil, m) m.Border:CreateTexture():SetTexture("TEST-ONLY-ART")
     ContainerFrameCombinedBags:Hide() ContainerFrameCombinedBags:Show()`);
   expect(addon.eval(`local m = ContainerFrameCombinedBags.MoneyFrame
-    return { m.GoldButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.CopperButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.Border:GetRegions():GetAlpha(), select("#", m.Border:GetRegions()) > 1 }`), "figures in the theme font; the coin box's art faded and a panel of the theme's put in its place").toEqual([true, true, 0, true]);
+    return { m.GoldButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.CopperButton.Text:GetFont() ~= "TEST-ONLY-GAME", m.Border:GetRegions():GetAlpha(), select("#", m.Border:GetRegions()) > 1 }`), "figures in the theme font; the coin box's art faded and no panel of the theme's put in its place").toEqual([true, true, 0, false]);
 });
 
 it("bag categories: your own sections above the built-in ones, in list order, first in the list winning", () => {

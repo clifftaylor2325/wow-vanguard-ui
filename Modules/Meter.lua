@@ -370,13 +370,14 @@ local function rowText(row, place)
   return fs
 end
 
--- Row i: a theme bar in a thin border with its rank, name and per-second figure on it.
+-- Row i: a theme bar with its rank, name and per-second figure on it, on the panel with no border of its own (the
+-- rows stand a gap apart, so no bordered box sits a unit inside the panel's edge and a unit from the next).
 local function addRow(f, i)
   local row = T.StyleBar(CreateFrame("StatusBar", nil, f))
   row.index = i
   row:SetSize(MT.WIDTH - 2 * MT.GAP, MT.ROW)
   row:SetPoint("TOPLEFT", f, "TOPLEFT", MT.GAP, -(MT.HEAD + (i - 1) * (MT.ROW + MT.GAP)))
-  T.HudPanel(row, { inset = true })
+  T.HudPanel(row, { inset = true, noBorder = true })
   rowText(row, function(fs) fs:SetPoint("LEFT", row, "LEFT", 3, 0) fs:SetText(tostring(i)) end)
   row.name = rowText(row, function(fs) fs:SetPoint("LEFT", row, "LEFT", 18, 0) fs:SetPoint("RIGHT", row, "RIGHT", -52, 0) fs:SetJustifyH("LEFT") end)
   row.value = rowText(row, function(fs) fs:SetPoint("RIGHT", row, "RIGHT", -3, 0) end)
@@ -426,12 +427,14 @@ local function addEmpty(f)
   f.empty:SetText(MT.EMPTY.Dps)
 end
 
--- A small button in the panel's title row, MT.GAP left of `anchor` (the panel's right edge when nil). It is
+-- A small button in the panel's title row, T.SPACE.tight left of `anchor` (the panel's right edge, and down from its
+-- top by as much, when nil), an inline control tall (the head leaves it T.SPACE.tight above and below). It is
 -- MT.BUTTON_W wide, or wider when its label (a translation runs longer) needs the room.
 local function headerButton(f, text, anchor, onClick)
   local b = ns.WidenToLabel(W.Button(f, text, onClick, MT.BUTTON_W))
-  if anchor then b:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -MT.GAP, 0)
-  else b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -MT.GAP, -MT.GAP) end
+  b:SetHeight(T.CONTROL_H)
+  if anchor then b:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -T.SPACE.tight, 0)
+  else b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -T.SPACE.tight, -T.SPACE.tight) end
   return b
 end
 
@@ -442,7 +445,7 @@ local function addHeaderButtons(f)
   f.report = headerButton(f, L["Report"], f.reset, MT.ReportClick)
   f.titleBar:ClearAllPoints()
   f.titleBar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-  f.titleBar:SetPoint("TOPRIGHT", f.report, "TOPLEFT", -T.SPACE.gap, MT.GAP)
+  f.titleBar:SetPoint("TOPRIGHT", f.report, "TOPLEFT", -T.SPACE.gap, T.SPACE.tight)
 end
 
 -- Applies the panel's visibility setting: now, or when combat ends. Nothing to do while the panel is not built (the

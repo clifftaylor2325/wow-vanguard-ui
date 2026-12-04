@@ -197,10 +197,10 @@ local function addRows()
 end
 
 -- Reset (to the frame's default place, scale, opacity and size, unlinked) and Done (the popover is a form that
--- applies as you go, so it ends in Done, which closes it as its X does).
+-- applies as you go, so it ends in Done, which closes it as its X does). Done ends on the fields' right edge (T.SPACE.col).
 local function addButtons()
   popover.done = W.Primary(popover, L["Done"], function() ns.CloseMoverPopover() end)
-  popover.done:SetPoint("BOTTOMRIGHT", -T.SPACE.pad, T.SPACE.pad)
+  popover.done:SetPoint("BOTTOMRIGHT", -T.SPACE.col, T.SPACE.pad)
   popover.reset = W.Button(popover, L["Reset"], function() ns.ResetMovers(popover.key) answer(true) end)
   popover.reset:SetPoint("RIGHT", popover.done, "LEFT", -T.SPACE.gap, 0)
 end

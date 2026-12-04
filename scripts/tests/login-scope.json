@@ -98,6 +98,8 @@
       "bar 1 with secure snippets keeps the snippet paging",
       "bar backing: a flat panel under each bar's buttons on Classic look or when asked for, live with the setting and the theme",
       "bar backing: a stacked bar dragged away keeps a plate of its own, and no two plates overlap",
+      "bar backing: bars 4 and 5, a gap apart, split it: bar 5's plate stops half a gap out, bar 4's reaches half a gap and a pixel (H66-h-7)",
+      "bar backing: stacked bars that touch keep their own plates from overlapping: the upper stops at its bar, the lower reaches one pixel up (H66-h-7)",
       "bar backing: the touching bars of the bottom stack share one plinth under Shield, no plate over another",
       "bar backing: under the Calm HUD's Hide each bar carries its own plate; Dim and Calm off share the plinth",
       "counts show on a client without the deprecated GetActionCount (C_ActionBar.GetActionUseCount)",
@@ -129,7 +131,8 @@
     "scripts/tests/characterextras.test.mjs": [],
     "scripts/tests/chat-bubbles.test.mjs": [],
     "scripts/tests/chat.test.mjs": [
-      "H26-1-2 on a narrow screen chat keeps clear of the action bars switched off this session, still on screen until the reload"
+      "H26-1-2 on a narrow screen chat keeps clear of the action bars switched off this session, still on screen until the reload",
+      "a round minimap: masked to a disc, an outline on its rim, bands cut to the disc, buttons on the rim, no corner diamonds"
     ],
     "scripts/tests/chatfilter.test.mjs": [],
     "scripts/tests/chathistory.test.mjs": [],
@@ -228,6 +231,65 @@
     "scripts/tests/guideprobe.test.mjs": [],
     "scripts/tests/healing.test.mjs": [],
     "scripts/tests/home.test.mjs": [],
+    "scripts/tests/hudlayout.test.mjs": [
+      "H46-13-100 the keep's wall holds every frame on it and the bars, at the game's UI scale and with your frames scaled down",
+      "H46-13-101 the keep's frames move out with the bars' width, after the fight when the size changes in one, and the canvas it needs grows with them",
+      "H46-13-102 the keep under the swing timer: the gatehouse stops under its rows and carries no crest; the timer dragged away gives both back",
+      "H46-40-102 a spark mid-sweep is shaped again for the bar when the layout turns it, both ways",
+      "H46-B-G3-2 the keep is judged again when the bag and menu bar is built, widens or is moved: at 1365 wide your frame stands at its Centered spot and size with no wall, and dragged away the keep holds",
+      "H46-B-G3-2 the keep is judged again when the game lays its menu out after login, and not in a fight",
+      "H46-B-G3-4 a bar change that keeps the stack's width refits no HUD layout, from the first one in a session",
+      "H46-B-G3-7 the keep's spread follows the widest bar of the stack standing in its spot: bar 1 dragged away takes its width with it, a reset brings it back",
+      "H47-4-104 under Standards your target's cast bar icon stands clear of the target of target banner, and of the quest tracker's foot at 1280x720",
+      "H66-h-11 the keep: the gatehouse's left side stands the pad past your cast bar's spell icon, so the icon sits inside it",
+      "H66-h-12 the keep: the towers' feet stand a pixel above the wall's bottom edge",
+      "HUD layouts: a layout's spots win over the modules' defaults, a saved spot over both, a change forgets the saved spots of the layouts it leaves and enters, and the keep holds on wide canvases only",
+      "HUD layouts: picking one forgets where a placed frame stood and what it was anchored to, and keeps its scale, opacity and matched size",
+      "Standards dress: a big banner hangs from a brass crossbar with a finial and a tassel at each end, a shaded header band and two brass lines on the cloth, a stud and a diamond capping the hem's point, and a plate pointed at both ends round the level and name; a small banner has a short crossbar alone; none of it is masked",
+      "Standards dress: only the layout dresses a frame (a layout named but not yet laid out, as in a fight, leaves a new name's frame alone), it comes off when the frames lie across again, and the Hairline look leaves the plate off",
+      "Standards marks: your in-combat badge stands beside the plate's inner end at 22, the target's diamond over the crossbar's inner finial and its tag mark over the outer one; lying across under Centered the dress keeps them there",
+      "Standards names: a long name is cut at the plate's widest and a short one takes its own width again, a name the client hides takes its own width, and with levels off the name stands on the banner's middle",
+      "Standards under Hairline: a bare banner shows only the hairline's V at its hem, no plate wedges or border pieces; Rimmed brings the plate back",
+      "Standards: a health update after switching to the layout in a session leaves the level and the name on the plate (the across layout's level fit stays off a banner)",
+      "Standards: a spark mid-sweep moves along the new axis when the layout changes under it",
+      "Standards: on a client without the percent curve a banner shows the health text setting's form instead",
+      "Standards: switching to it hides the power number on the banners (as a login under it does), and lying across again shows it",
+      "Standards: the five-second spark rises up the power line from its foot, turned to lie across it, instead of creeping sideways",
+      "Standards: the focus target stands as a small banner beside the focus, clear of your banner, the focus and the pet; Centered gives it its own size back",
+      "Standards: the heal and shield bars, the status marks and the portrait stay off while a frame stands, and come back under Centered",
+      "Standards: while your banner's top reads hidden, the row riding it (the totems) still stands over the plate, by the band's known rise",
+      "Standards: your frame and your target's stand as 40 x 160 banners, health rising from the foot to a pointed hem, power a line down the outer side, the level and name centred on the plate's band and the percent in the header band; the small banners carry bars alone",
+      "setup and options: The keep and Standards are layout choices in setup (your role's spots first, then the layout), another Centered layout clears them, and the General page cycles them",
+      "the heraldic dress lying across: under Centered your frame and your target's wear the plate, the crossbar with its finials and tassels, a shaded band at the inner end round the health percent with a brass line at its edge, a brass line over the power bar and a diamond on the shield's point; the band follows the health text",
+      "the keep answers a frame you dragged per edge: bar 1 moved puts the wall's top on your frame, your cast bar moved hides the gatehouse, your frame, your target's, the focus, the target of target or the target's cast bar moved hides the wall; a reset brings each back",
+      "the keep rises with the bars as one block: on every canvas your frame and your target's stand inside the wall with the first two bars",
+      "the keep under Tabs: the focus, pet and target of target wear no tab (their name on the bar), your frame and your target's keep theirs; a canvas too narrow for the keep gives the small frames their tabs back",
+      "the keep's trim: a tower at each end of the wall rising over the parapet with its finial, merlons along the parapet between the towers and clear of the gatehouse, four studs spread along the foot; the merlons fill the middle while the gatehouse is gone, and a wall whose width the client hides keeps its towers alone",
+      "the keep: one wall on the background strata from the focus to your target's cast bar, the bars' top to the target of target's foot, the brass parapet along its top, the gatehouse round your cast bar open where it meets the wall; the deck and keystone step aside; it goes on a narrow canvas and under Centered"
+    ],
+    "scripts/tests/hudlook.test.mjs": [
+      "H45-13-3: the capped power line on a short bare frame is never negative, and sits on whole pixels",
+      "H46-13-3: under Tabs a cast bar rises only over a frame that wears its tab: the Versus deck's target drops it, and the bar comes down with it",
+      "H46-13-3: under Tabs the focus's cast bar keeps its Plain spot under The keep and Standards, whose focus wears no tab",
+      "H46-3-1: a look change in a fight moves the raid grid when it ends (its secure header hangs on the holder), and a saved spot still wins",
+      "H46-3-1: under the Tabs look the raid grid's spot for a party and a raid of ten rises 12 units, so the focus's lifted cast bar stays clear of its foot; a big raid keeps its spot",
+      "H46-4-1 Reset theme in a fight keeps the look in use until the fight ends, then lands it in one step",
+      "H46-A-G2: a HUD layout change places the raid grid and the Party pets column again, since the grid rises only while the focus wears its tab",
+      "Hairline: the unit frames lose their plates, the name reads over the lines, one brass line closes each frame at the bottom, the texts are outlined, the cast bar keeps its plate, and High contrast brings the plates back",
+      "Plain: the HUD look row under Look gives the flat frames back at once, texts in their old places, the shield cuts following the switch",
+      "Rimmed: every unit frame and tool rounds four pixels with a two-line rim, the border outside and brass inside; the plinth comes on; the deck's frames keep the deck's rim",
+      "Shield (the default): the player frame points left and the target right, each point half the frame deep, with no border up the pointed end and the bars cut to it",
+      "Shield: fills grow toward the character, the target's texts and marks mirror the player's, and a brass hairline runs in both rims, brighter in a fight",
+      "Tabs: square frames and tools, each name on a tab over the frame's outer corner joined to the body, the rows over a frame and the cast bars' spots risen by it, the deck dropping it",
+      "Tabs: the party and boss stacks spread by the tab's height so each tab stands in the gap, the party column's foot 12 units higher (clear of the focus's cast bar); a look change in a fight waits for it to end",
+      "a taller target frame (a role layout) deepens its point and moves its texts; a hidden height keeps the last depth",
+      "the keystone hides under an essential row wider than its spot, which Vanguard shrinks to fit",
+      "the keystone hides while the Cooldown Manager's essential row sits across it, and comes back when the row goes or moves",
+      "the keystone steps aside: for the deck, a moved frame, the Cooldown Manager's row across it, Plain under Auto, and Never; Always shows it under Plain",
+      "the keystone waits for the fight to end before it changes, and is left unmade with the unit frames off",
+      "the keystone: the crest on a rail between your frame and your target's, under them, taking no mouse, swords lit in a fight, no ring until its switch",
+      "the tools: under Shield the bar backing takes the shield cuts while the switch is on, the cast bars keep square ends (H66-h-1), and the backing's Auto comes on"
+    ],
     "scripts/tests/hudstyling.test.mjs": [
       "B6-6: the vehicle exit button keeps clear of action bar 1 at big button sizes, and keeps its spot at 38 and below",
       "H26-1-2 the swing timer keeps riding the action bars switched off this session, still on screen until the reload",
@@ -507,6 +569,10 @@
       "setup again: Keep and Keep change nothing; Run setup in the options; Start over owes setup after the reload",
       "the setup wizard sits above the unlock handles on the last step, so their labels never draw over it"
     ],
+    "scripts/tests/setupguide.test.mjs": [
+      "hunt H44-14-21: a frame dragged on Move things is named on All set, with no Undo setup while setup took no backup",
+      "hunt H44-14-21: frames moved after a screen preset keep Undo setup, and a layout applied by the run covers the move"
+    ],
     "scripts/tests/setuplayouts.test.mjs": [
       "Centered layout: compact raid grid, one-time migrations, a strip with nothing to show",
       "default sizes for a 1080p screen: 240 x 36 unit frames with 12 px names, 38 px buttons; a saved profile keeps its sizes",
@@ -548,10 +614,6 @@
     "scripts/tests/strips.test.mjs": [],
     "scripts/tests/talents.test.mjs": [],
     "scripts/tests/theme.test.mjs": [
-      "held aura icons (Forever): a theme or scale change in a fight leaves them alone without an error, and keeps them",
-      "held aura icons (Forever): they take the new look once, when aura information is plain again",
-      "held aura icons (Retail): a theme or scale change in a fight leaves them alone without an error, and keeps them",
-      "held aura icons (Retail): they take the new look once, when aura information is plain again",
       "shield corners: unit frames are shield frames, their health cut at the top and power at the bottom; cast bars stay square"
     ],
     "scripts/tests/themeparts.test.mjs": [],
@@ -568,6 +630,8 @@
       "H37-5-1: the deck wraps a shaman's totem row, and a row built after the deck moves the live panel",
       "H45-13-3: a short Hairline frame keeps its health line at least as tall as its power line; Plain and tall frames keep the setting",
       "H45-13-4: the target's health number stays clear of the tag mark in every look, at 36 and 24 units, power text on or off",
+      "H66-CR-1 the druid mana strip stays flush under a rounded outer corner",
+      "H66-h-17 the druid mana strip stays under the player frame's point: pulled in at its outer end by the corner, level again on Hairline",
       "Versus deck: one rounded panel behind the player and target, the crest at the seam, the target's bars mirrored",
       "a ?? (boss or far higher) level reads in the hardest difficulty color, not the easiest",
       "a combo point pip's fill stays one pixel inside after a UI scale change",
@@ -619,7 +683,9 @@
       "unit frames: after a ding the target's level colour is the one for your new level, without a retarget",
       "unit frames: with power text on, the target's tag mark sits clear of its health number on the top line"
     ],
-    "scripts/tests/unlock.test.mjs": [],
+    "scripts/tests/unlock.test.mjs": [
+      "unlock popover: anchored to another frame's side, offsets from it, matched sizes, and why a link is refused"
+    ],
     "scripts/tests/upgrades.test.mjs": [],
     "scripts/tests/vendor.test.mjs": [],
     "scripts/tests/visibility.test.mjs": [

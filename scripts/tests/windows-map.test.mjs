@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 // The switch off: the map group's windows stay the game's.
 const MAP_OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { map = false } } }" };
@@ -150,6 +150,7 @@ it("world map: the nav bar, its crumbs and the quest log toggle are dressed, and
     return { tex, (select(1, n.overlay:GetRegions())):GetAlpha(), (select(1, n.home:GetRegions())):GetAlpha(), (select(1, n.overflow:GetRegions())):GetAlpha(), #n.navList, flat }`);
   expect(nav(), "the strip, the overlay and the buttons' art are faded; the home button is flat").toEqual([0, 0, 0, 0, 1, 1]);
   expect(fills(addon, "WorldMapFrame.NavBar"), "the nav bar has an inset panel").toBe(1);
+  expect(borderOf(addon, "WorldMapFrame.NavBar"), "H66-d-1: a well, its edge the inset colour, not the black edge").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
   expect(addon.eval("local g = ns.FrameState('vgGlyph')[WorldMapFrame.NavBar.overflow] return g:GetText()"), "the overflow button gets a text glyph in place of its art").toBe("...");
   addon.eval("WorldMapFrame.NavBar:Refresh() WorldMapFrame.NavBar:Refresh()");
   expect(nav().slice(4), "two new crumbs, each a flat button as it is made").toEqual([3, 3]);
@@ -254,6 +255,8 @@ const QUEST_MAP_ENV = WINDOWS_ENV + `
   list.ScrollFrame.Background, list.ScrollFrame.Edge = list.ScrollFrame:CreateTexture(), list.ScrollFrame:CreateTexture()
   list.ScrollFrame.BorderFrame = CreateFrame("Frame", nil, list.ScrollFrame) list.ScrollFrame.BorderFrame:CreateTexture()
   local details = CreateFrame("Frame", nil, list) list.DetailsFrame = details
+  -- Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml: DetailsFrame TOPRIGHT of its parent at y = -1.
+  details:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -1)
   details.Bg, details.SealMaterialBG = details:CreateTexture(), details:CreateTexture()
   details.BorderFrame = CreateFrame("Frame", nil, details) details.BorderFrame:CreateTexture()
   details.BackFrame = CreateFrame("Frame", nil, details) details.BackFrame:CreateTexture()
@@ -272,6 +275,24 @@ const questPanel = (addon) => addon.eval(`local p, d = QuestMapFrame, QuestMapFr
   return { list = p.QuestsFrame.BorderFrame:GetRegions():GetAlpha(), scroll = p.QuestsFrame.ScrollFrame.Background:GetAlpha(), edge = p.QuestsFrame.ScrollFrame.Edge:GetAlpha(), ornate = p.QuestsFrame.ScrollFrame.BorderFrame:GetRegions():GetAlpha(),
     bg = d.Bg:GetAlpha(), seal = d.SealMaterialBG:GetAlpha(), border = a(d.BorderFrame), strip = a(d.BackFrame), rewards = a(d.RewardsFrameContainer.RewardsFrame),
     buttons = { a(d.AbandonButton), a(d.ShareButton), a(d.TrackButton), a(d.BackFrame.BackButton) }, painted = ns.Theme.PaintedCount() }`);
+
+it("H66-d-6 quest panel in the map: the details sit level with the list's top (one well edge in High contrast), moved once and out of combat", () => {
+  const addon = loggedIn(QUEST_MAP_ENV, { savedVariables: OWN_LOG_OFF });
+  // The details frame's first anchor: point, whether it hangs on the list, its relative point, x, y and the anchor count.
+  const top = () => addon.eval(`local d = QuestMapFrame.QuestsFrame.DetailsFrame local p, rel, relPoint, x, y = d:GetPoint(1)
+    return { p, rel == QuestMapFrame.QuestsFrame, relPoint, x, y, d:GetNumPoints() }`);
+  addon.eval("QuestMapFrame:Show()");
+  expect(top(), "the details' top is the list's").toEqual(["TOPRIGHT", true, "TOPRIGHT", 0, 0, 1]);
+  addon.eval("QuestMapFrame:Hide() QuestMapFrame:Show()");
+  expect(top(), "showing again moves nothing").toEqual(["TOPRIGHT", true, "TOPRIGHT", 0, 0, 1]);
+  // The game lays the details out as its XML does again (a fight is on): the move waits for the fight to end.
+  addon.eval(`local d = QuestMapFrame.QuestsFrame.DetailsFrame d:SetPoint("TOPRIGHT", QuestMapFrame.QuestsFrame, "TOPRIGHT", 0, -1)`);
+  setCombat(addon, true);
+  addon.eval("ns.GetModule('Windows').SkinQuestMap(QuestMapFrame)");
+  expect(top()[4], "in a fight the anchor stays").toBe(-1);
+  setCombat(addon, false);
+  expect(top()[4], "after it the details' top is the list's").toBe(0);
+});
 
 it("quest panel in the map: with Vanguard's quest log off, the list, the details and the pop-out window are in the theme", () => {
   const addon = loggedIn(QUEST_MAP_ENV, { savedVariables: OWN_LOG_OFF });
@@ -434,10 +455,10 @@ it("quest panel in the map: the search box, settings gear, count box, Rewards he
   expect(addon.eval("return { #ns.errors, ns.Theme.PaintedCount() > 0 }"), "and nothing failed").toEqual([0, true]);
 });
 
-it("quest panel in the map: the pop-out's text sits on an inset and its Show Map button keeps its glyph; sparse clients load cleanly", () => {
+it("H66-d-5 quest panel in the map: the pop-out's text sits in the window's own well, with no box of its own, and its Show Map button keeps its glyph; sparse clients load cleanly", () => {
   const addon = loggedIn(QUEST_TOOLS_ENV, { savedVariables: OWN_LOG_OFF });
   addon.eval("QuestLogPopupDetailFrame:Show()");
-  expect(fills(addon, "QuestLogPopupDetailFrame.ScrollFrame"), "an inset panel behind the quest text").toBe(1);
+  expect([fills(addon, "QuestLogPopupDetailFrame.ScrollFrame"), windowState(addon, "QuestLogPopupDetailFrame").inset], "no panel on the text's scroll frame; the window's Inset is the well").toEqual([0, true]);
   expect(addon.eval("local b = QuestLogPopupDetailFrame.ShowMapButton return { b.back:GetAlpha(), b.Texture:GetAlpha(), __looks(b.Text, 'label', 'text') }"), "the Show Map button: its art faded, its map glyph kept, its label light").toEqual([0, 1, true]);
   const bare = loggedIn(QUEST_MAP_ENV + `QuestLogPopupDetailFrame.ScrollFrame, QuestLogPopupDetailFrame.ShowMapButton = {}, {}
     local contents = CreateFrame("Frame", nil, QuestMapFrame.QuestsFrame.ScrollFrame) QuestMapFrame.QuestsFrame.ScrollFrame.Contents = contents
@@ -557,6 +578,27 @@ it("group finder: the window, its listing and browse pages and the group tooltip
   const painted = listing.painted;
   addon.eval("for _, n in ipairs({ 'LFGParentFrame', 'LFGListingFrame', 'LFGBrowseFrame', 'LFGBrowseSearchEntryTooltip' }) do _G[n]:Hide() _G[n]:Show() end");
   expect(windowState(addon, "LFGListingFrame").painted, "showing them again paints nothing new").toBe(painted);
+});
+
+it("H66-d-12 group finder: the window's panel reaches GW.PAD past it and the three side tabs sit on its edge (Forever)", () => {
+  const addon = loggedIn(FINDER_ENV);
+  // Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml: ListingTab TOPLEFT on the window's TOPRIGHT at y = -60, the others under it.
+  addon.eval(`__finder()
+    local keys, first = { "ListingTab", "BrowsingTab", "WhoListingTab" }
+    for i, key in ipairs(keys) do
+      local tab = CreateFrame("CheckButton", nil, LFGParentFrame) tab:SetSize(43, 55) tab:CreateTexture() LFGParentFrame[key] = tab
+      if first then tab:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -6) else tab:SetPoint("TOPLEFT", LFGParentFrame, "TOPRIGHT", 0, -60) first = tab end
+    end`);
+  addon.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle");
+  addon.eval("LFGParentFrame:Show()");
+  expect(addon.eval("return ns.Theme.Padding(LFGParentFrame) == ns.GetModule('Windows').PAD"), "the panel reaches 12 out").toBe(true);
+  // The first side tab's anchor: whether it hangs on the window, its relative point, whether x is the tab pad, and y.
+  const tabs = () => addon.eval(`local pad, out = ns.GetModule("Windows").TabPad(LFGParentFrame), {}
+    for _, key in ipairs({ "ListingTab" }) do local p, rel, relPoint, x, y = LFGParentFrame[key]:GetPoint(1) out[#out + 1] = { rel == LFGParentFrame, relPoint, math.abs(x - pad) < 0.001, y } end
+    return out`);
+  expect(tabs(), "the first tab hangs from the panel's padded edge, at the game's y").toEqual([[true, "TOPRIGHT", true, -60]]);
+  addon.eval("LFGParentFrame:Hide() LFGParentFrame:Show()");
+  expect(tabs(), "moved once").toEqual([[true, "TOPRIGHT", true, -60]]);
 });
 
 it("group finder: Send Message and Group Invite are grey only while the game disables them (no group picked), and in the text tier once one is", () => {
@@ -813,6 +855,9 @@ const LEGACY_ENV = WINDOWS_ENV + `
     tree.Node = CreateFrame("Button", nil, tree.LegacyTreeTraitPanel.ButtonsParent) tree.Node:CreateTexture()
     chal.VerticalDivider = CreateFrame("Frame", nil, chal) chal.VerticalDivider:CreateTexture()
     chal.CategoryList, chal.DetailPane = CreateFrame("Frame", nil, chal), CreateFrame("Frame", nil, chal)
+    -- Blizzard_LegacySystem/Blizzard_LegacyChallenges.xml: the list from 6,-80 down to the bottom, the pane from the bottom right corner only.
+    chal.CategoryList:SetPoint("TOPLEFT", chal, "TOPLEFT", 6, -80) chal.CategoryList:SetPoint("BOTTOMLEFT", chal, "BOTTOMLEFT", 0, 8)
+    chal.DetailPane:SetPoint("BOTTOMRIGHT", chal, "BOTTOMRIGHT", -24, 8)
     local box = CreateFrame("Frame", nil, chal.DetailPane) chal.DetailPane.ScrollBox = box
     box.rows = 0
     function box:GetDataProviderSize() return self.rows end
@@ -916,10 +961,16 @@ it("legacy system: the window in the theme, its page backgrounds faded and its p
   expect(addon.eval("local f = LegacySystemFrame return { f.TreePage.Background:GetAlpha(), f.ChallengesPage.Background:GetAlpha(), f.RewardTrackPage.Background:GetAlpha(), (f.TreePage.VerticalDivider:GetRegions()):GetAlpha(), (f.ChallengesPage.VerticalDivider:GetRegions()):GetAlpha() }"), "the three page backgrounds and both dividers are faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local f = LegacySystemFrame return { ns.Theme.DividerParts(f.TreePage.VerticalDivider) ~= nil, ns.Theme.DividerParts(f.ChallengesPage.VerticalDivider) ~= nil }"), "the tree's is one pixel of divider in its place, the challenges' (its panes have edges) is faded with none").toEqual([true, false]);
   expect([fills(addon, "LegacySystemFrame.ChallengesPage.CategoryList"), fills(addon, "LegacySystemFrame.ChallengesPage.DetailPane")], "the challenge panes are inset panels").toEqual([1, 1]);
+  // The challenge pane's anchors: how many, its top left (on the list, relative point, x, y) and its bottom right's x and y.
+  const anchors = () => addon.eval(`local pane, list, out = LegacySystemFrame.ChallengesPage.DetailPane, LegacySystemFrame.ChallengesPage.CategoryList, {}
+    for i = 1, pane:GetNumPoints() do local p, rel, relPoint, x, y = pane:GetPoint(i) out[p] = { rel == list, relPoint, x, y } end
+    return { pane:GetNumPoints(), out.TOPLEFT, out.BOTTOMRIGHT and out.BOTTOMRIGHT[3], out.BOTTOMRIGHT and out.BOTTOMRIGHT[4] }`);
+  expect(anchors(), "H66-d-7: the pane starts one tight gutter right of the list's top right, its bottom right the game's").toEqual([2, [true, "TOPRIGHT", 4, 0], -24, 8]);
   expect(addon.eval("local f = LegacySystemFrame return { (f.LegacyTreeTab:GetRegions()):GetAlpha(), (f.TabIndicators:GetRegions()):GetAlpha(), (f.TreePage.Node:GetRegions()):GetAlpha(), tostring(ns.FrameState('vgWindow')[f.TreePage.Node]) }"), "the tabs, their indicators and the tree's node buttons are left to the game").toEqual([1, 1, 1, "nil"]);
   expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreeTraitPanel"), "the tree's panel is not covered, so it does not hide the close button's corner").toBe(0);
   addon.eval("LegacySystemFrame:Hide() LegacySystemFrame:Show()");
   expect(windowState(addon, "LegacySystemFrame"), "showing it again paints nothing new").toMatchObject({ panel: true, painted: first.painted });
+  expect(anchors(), "and moves nothing").toEqual([2, [true, "TOPRIGHT", 4, 0], -24, 8]);
 });
 
 it("legacy system: the challenge detail pane prompts for a category while nothing is picked, and says when a category has none", () => {
@@ -961,7 +1012,7 @@ it("legacy system tree page: the cards are raised tiles keeping their icons and 
   addon.eval("LegacySystemFrame.TreePage.LegacyTreeSelectionPanel:RefreshTreeButtons()");
   expect([card(3), addon.eval("return #LegacySystemFrame.TreePage.LegacyTreeSelectionPanel.cards")], "a card the game makes when it rebuilds the picker is dressed at once").toEqual([[0, 0, 1, 1, 1, 0, false], 3]);
   expect(addon.eval("local s = LegacySystemFrame.TreePage.LegacyTreePointSummary return { s.Border:GetAlpha() }"), "the points badge's plate is faded").toEqual([0]);
-  expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreePointSummary"), "and the badge is an inset panel").toBe(1);
+  expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreePointSummary"), "H66-d-8: and the badge has no box of its own (the crest hangs across its left edge)").toBe(0);
   expect(addon.eval("local t = LegacySystemFrame.TreePage.LegacyTreeTraitPanel return { t.ApplyButton.art:GetAlpha(), t.ResetButton.Plate:GetAlpha(), t.ResetButton.Icon:GetAlpha(), t.UndoButton.Plate:GetAlpha(), t.UndoButton.Icon:GetAlpha(), t.SearchBox.art:GetAlpha(), t.SearchBox.searchIcon:GetAlpha() }"),
     "Apply, Reset and Undo lose their plates (the pictures stay), the search box loses its art and keeps its magnifier").toEqual([0, 0, 1, 0, 1, 0, 1]);
   expect(["ApplyButton", "ResetButton", "UndoButton"].map(k => fills(addon, `LegacySystemFrame.TreePage.LegacyTreeTraitPanel.${k}`)), "the three are flat buttons").toEqual([1, 1, 1]);
@@ -1152,6 +1203,8 @@ const CALENDAR_ENV = WINDOWS_ENV + SCROLL_HELPERS + `
   function __calendarDialogs()
     for _, name in ipairs({ "CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame" }) do
       local d = __window(name)
+      -- Blizzard_Calendar/Mainline/Blizzard_Calendar.xml: the four event dialogs hang TOPLEFT on CalendarFrame's TOPRIGHT at 0,-24.
+      if name:find("^CalendarView") or name == "CalendarCreateEventFrame" then d:SetPoint("TOPLEFT", CalendarFrame, "TOPRIGHT", 0, -24) end
       d.Border = CreateFrame("Frame", nil, d) d.Border:CreateTexture()
       d.Header = CreateFrame("Frame", nil, d)
       for _, key in ipairs({ "LeftBG", "RightBG", "CenterBG" }) do d.Header[key] = d.Header:CreateTexture() end
@@ -1235,6 +1288,13 @@ it("calendar: the window's art is faded but the weekday glow and last-day shadow
   expect([fills(addon, "CalendarFilterButton"), fills(addon, "CalendarClassTotalsButton"), fills(addon, "CalendarClassButton1")], "and are flat").toEqual([1, 1, 1]);
   expect(addon.eval("local gone, event = 0, 0 for i = 1, 42 do local b = _G['CalendarDayButton' .. i] if b.parchment:GetAlpha() == 0 then gone = gone + 1 end if b.event:GetAlpha() == 1 then event = event + 1 end end return { gone, event }"), "all 42 days lose the parchment and keep the event texture").toEqual([42, 42]);
   expect([fills(addon, "CalendarDayButton1"), fills(addon, "CalendarDayButton42")], "each day is an inset panel").toEqual([1, 1]);
+  // H66-d-9 (decide A): each day is a well one pixel inside its cell, so two neighbouring cells leave a gutter of 2 pixels, not a doubled edge.
+  expect(addon.eval(`local bg, edge for _, r in ipairs({ CalendarDayButton1:GetRegions() }) do
+      if r.__kind == "Texture" and r.__layer == "BACKGROUND" and r.__points.TOPLEFT then bg = r end
+    end
+    local tl, br, px = bg.__points.TOPLEFT, bg.__points.BOTTOMRIGHT, ns.Theme.Pixel(CalendarDayButton1)
+    return { tl.x > 0, tl.y < 0, br.x < 0, br.y > 0, math.abs(tl.x - px) < 0.001, ns.Theme.Padding(CalendarDayButton1) }`), "the fill lies one pixel inside the cell on every side").toEqual([true, true, true, true, true, -1]);
+  expect(borderOf(addon, "CalendarDayButton1"), "its edge is the inset colour").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarFrame:Hide() CalendarFrame:Show()");
   expect(addon.eval("return ns.Theme.PaintedCount()"), "showing it again paints nothing new").toBe(painted);
@@ -1257,10 +1317,32 @@ it("calendar: the seven dialogs are skinned, with their headers, buttons and tex
   expect(["CalendarCreateEventTitleEdit", "CalendarMassInviteMinLevelEdit"].map(n => calAlpha(addon, `(_G.${n}:GetRegions())`)), "the text boxes' template art is faded").toEqual([0, 0]);
   const boxes = ["CalendarViewEventDescriptionContainer", "CalendarViewEventInviteList", "CalendarCreateEventDescriptionContainer", "CalendarCreateEventInviteList"];
   expect(boxes.map(n => [fills(addon, n), calAlpha(addon, `${n}.NineSlice`)]), "the event dialogs' description and invite boxes are inset panels, their backdrop art faded").toEqual(boxes.map(() => [1, 0]));
+  // H66-d-13: the boxes you read are wells; the description you type into stays an edged field like the title box beside it.
+  const edgeOf = (n) => borderOf(addon, n);
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect([edgeOf("CalendarViewEventDescriptionContainer"), edgeOf("CalendarViewEventInviteList"), edgeOf("CalendarCreateEventInviteList"), edgeOf("CalendarCreateEventDescriptionContainer")],
+    "the read-only boxes draw the well edge, the one you type in the theme edge").toEqual([token("inset"), token("inset"), token("inset"), token("edge")]);
   expect(["CalendarViewEventDivider", "CalendarCreateEventDivider"].map(n => [calAlpha(addon, `_G.${n}`), addon.eval(`return ns.Theme.DividerParts(_G.${n}) ~= nil`)]), "and their dividers are one pixel of divider in place of the faded art").toEqual([[0, true], [0, true]]);
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarCreateEventFrame:Hide() CalendarCreateEventFrame:Show() CalendarViewHolidayFrame:Hide() CalendarViewHolidayFrame:Show()");
   expect([addon.eval("return ns.Theme.PaintedCount()"), calAlpha(addon, "CalendarViewHolidayFrame.Texture"), calAlpha(addon, "CalendarCreateEventIcon")], "a second show paints nothing new and keeps the pictures").toEqual([painted, 0, 1]);
+});
+
+it("H66-d-10/d-11 calendar: the window's panel reaches GW.PAD past it, and the four side dialogs open beside both panels", () => {
+  const addon = loggedIn(CALENDAR_ENV);
+  addon.eval("__calendar() __calendarDialogs() __calendarParts()");
+  addon.fire("ADDON_LOADED", "Blizzard_Calendar");
+  addon.eval("CalendarFrame:Show()");
+  const GAP = "ns.GetModule('Windows').PanelPad(CalendarFrame) + ns.GetModule('Windows').PAD + ns.Theme.SPACE.tight";
+  expect(addon.eval(`return { ns.Theme.Padding(CalendarFrame) == ns.GetModule('Windows').PAD, ${GAP} }`), "the panel reaches 12 out; dialogs clear 12 + 12 + 4").toEqual([true, 28]);
+  const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
+  for (const name of names) addon.eval(`${name}:Show()`);
+  // One dialog's first anchor: point, whether it hangs on the calendar, its relative point, x and y.
+  const anchor = (n) => addon.eval(`local p, rel, relPoint, x, y = ${n}:GetPoint(1) return { p, rel == CalendarFrame, relPoint, x, y }`);
+  expect(names.slice(0, 4).map(anchor), "H66-d-11: each of the four, still TOPLEFT on the calendar's TOPRIGHT at the game's y, 28 out").toEqual(Array(4).fill(["TOPLEFT", true, "TOPRIGHT", 28, -24]));
+  addon.eval("CalendarViewEventFrame:Hide() CalendarViewEventFrame:Show()");
+  expect(anchor("CalendarViewEventFrame"), "once: showing again moves nothing").toEqual(["TOPLEFT", true, "TOPRIGHT", 28, -24]);
+  expect(addon.eval("return CalendarMassInviteFrame:GetNumPoints() + CalendarEventPickerFrame:GetNumPoints()"), "the modals the game centres over the calendar are left").toBe(0);
 });
 
 it("calendar dialogs: the holiday and raid text areas are inset panels, the event dialogs' texts, dropdowns, check boxes and invite lists are in the theme, the pickers' rows follow the game's highlight", () => {
@@ -1272,6 +1354,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
   for (const name of names) addon.eval(`${name}:Show()`);
   expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => fills(addon, `${n}.ScrollingFont`)), "the holiday and raid text areas are inset panels").toEqual([1, 1]);
+  expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => borderOf(addon, `${n}.ScrollingFont`)), "H66-d-13: wells, not edged boxes").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
   expect(addon.eval("return { __looks(CalendarViewEventTitle, 'name', 'text'), __looks(CalendarViewEventCommunityName, 'small', 'text2'), __looks(CalendarViewEventTypeName, 'small', 'text2'), __looks(CalendarViewEventCreatorName, 'small', 'text2') }"),
     "the event's name is a name in the text colour, the community, type and creator lines small and grey").toEqual([true, true, true, true]);
   expect(addon.eval("return { __looks(CalendarCreateEventCommunityName, 'small', 'text2'), __looks(CalendarCreateEventTextureName, 'small', 'text2'), __looks(CalendarCreateEventCreatorName, 'small', 'text2') }"), "the create dialog's labels beside the icon are small and grey").toEqual([true, true, true]);
@@ -1293,6 +1376,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   addon.eval("CalendarViewEventInviteList.ScrollBox.items[2]:UnlockHighlight()");
   expect(invite("CalendarViewEventInviteList", 2)[4], "and not once the game lets it go").toBe(false);
   expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => fills(addon, `${n}.ScrollBox`)), "each picker's list sits on an inset panel").toEqual([1, 1]);
+  expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => borderOf(addon, `${n}.ScrollBox`)), "H66-d-13: a well, not an edged box").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
   addon.eval("__acquire(CalendarTexturePickerFrame.ScrollBox, __pickerRow(CalendarTexturePickerFrame.ScrollBox))");
   // A picker row (by dialog and position): a theme row, its bar faded, its picture kept, its title light, and whether its rail shows.
   const pick = (dialog, n) => addon.eval(`local r = ${dialog}.ScrollBox.items[${n}] return { ns.Theme.RowParts(r) ~= nil, r.Bar:GetAlpha(), r.Icon:GetAlpha(), __looks(r.Title, 'label', 'text'), ns.Theme.RowParts(r).rail:IsShown() }`);

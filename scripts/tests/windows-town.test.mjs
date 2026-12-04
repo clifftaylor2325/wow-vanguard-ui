@@ -122,7 +122,7 @@ const STABLE_ENV = `${TOWN_READERS}
       and slot.icon:GetAlpha() == 1 and slot.checked:GetAlpha() == 1,
     slots = select('#', PetStableStabledPet2:GetRegions()) > 6 and __quiet(PetStableStabledPet2) == 4,
     dividers = dividers, purchase = __button(f.purchaseButton),
-    money = __faded(PetStableMoneyFrame.Border) and __sunk(PetStableMoneyFrame.Border) and __themed(PetStableMoneyFrame.GoldButton.Text) and __themed(PetStableCostMoneyFrame.CopperButton.Text),
+    money = __faded(PetStableMoneyFrame.Border) and not __sunk(PetStableMoneyFrame.Border) and __themed(PetStableMoneyFrame.GoldButton.Text) and __themed(PetStableCostMoneyFrame.CopperButton.Text),
     painted = ns.Theme.PaintedCount(), errors = #ns.errors }
   end
 `;
@@ -139,9 +139,14 @@ it("R2.21 the pet stable: scene, experience bar, three slot tiles, rules, money 
   expect(first, "the experience bar's track faded, its fill kept, an inset behind it, its text in the theme font").toMatchObject({ bar: true });
   expect(first, "the gold texts in the text colour, the white loyalty line only in the theme font, the slot captions small").toMatchObject({ texts: true, captions: true });
   expect(first, "the slots lose their rims and keep icon, lock, generic picture, glow and checked mark; the purchase button is a theme button").toMatchObject({ slotArt: true, slots: true, purchase: true });
-  expect(first, "both rules are one pixel of divider; the money lines: the coin box an inset, the figures in the theme font").toMatchObject({ dividers: 2, money: true, errors: 0 });
+  expect(first, "both rules are one pixel of divider; the money lines: the coin box faded with no panel, the figures in the theme font").toMatchObject({ dividers: 2, money: true, errors: 0 });
   expect(addon.eval("return PetStableFrame.insideFrameBottom.__alpha"), "the sunk strip's art faded").toBe(0);
-  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot ~= nil, foot:GetFrameLevel() == PetStableFrame:GetFrameLevel(), foot.__points.TOPLEFT.rel == PetStableFrame.insideFrameBottom, foot.__points.BOTTOMRIGHT.rel == PetStableFrame.insideFrameBottom }"), "an inset panel laid corner to corner where it was, level with the window").toEqual([true, true, true, true]);
+  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot ~= nil, foot:GetFrameLevel() == PetStableFrame:GetFrameLevel(), foot.__points.TOPLEFT.rel == PetStableFrame.modelScene, foot.__points.TOPLEFT.relPoint, foot.__points.TOPLEFT.y, foot.__points.TOPRIGHT.rel == PetStableFrame.modelScene, foot.__points.BOTTOM.rel == PetStableFrame.insideFrameBottom }"), "a recess hung T.SPACE.tight under the model's, level with the window, its bottom on the strip").toEqual([true, true, true, "BOTTOMLEFT", -4, true, true]);
+  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return __sunk(foot)"), "painted as the well: the inset fill").toBe(true);
+  // Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml 120-133: the strip (insideFrameBottom) and the model scene (6,-72 / -6,150).
+  const bare = loggedIn(`${STABLE_ENV} PetStableFrame.modelScene = nil`);
+  bare.eval("PetStableFrame:Show()");
+  expect(bare.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot.__points.TOPLEFT.rel == PetStableFrame.insideFrameBottom, foot.__points.BOTTOMRIGHT.rel == PetStableFrame.insideFrameBottom, #ns.errors }"), "without a model the foot keeps the strip's rect").toEqual([true, true, 0]);
   addon.eval("PetStableFrame:Hide() PetStableFrame:Show()");
   expect(stableState(addon).painted, "a second show paints nothing more").toBe(first.painted);
 });
@@ -215,7 +220,9 @@ const TRAINER_ENV = `${TOWN_READERS}
     local f = __window("ClassTrainerFrame")
     f.BG = f:CreateTexture() f.BG:SetTexture("TEST-ONLY-ART2") f:CreateTexture("ClassTrainerFrameMoneyBg")
     f.bottomInset = CreateFrame("Frame", nil, f) f.bottomInset.NineSlice = CreateFrame("Frame", nil, f.bottomInset)
-    f.FilterDropdown = CreateFrame("Button", nil, f)
+    f.FilterDropdown = CreateFrame("Button", nil, f) f.FilterDropdown:SetSize(135, 18)
+    -- Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml 217 (WowStyle1FilterDropdownTemplate): its ResetButton, a 23 unit cross on the button's top-right corner.
+    f.FilterDropdown.ResetButton = CreateFrame("Button", nil, f.FilterDropdown) f.FilterDropdown.ResetButton:SetSize(23, 23) f.FilterDropdown.ResetButton:SetPoint("CENTER", f.FilterDropdown, "TOPRIGHT", -3, 0)
     CreateFrame("Button", "ClassTrainerTrainButton", f)
     f.money = __moneyLine(nil, f)
     f.trainingPoints = CreateFrame("Frame", nil, f) f.trainingPoints.text = __text(f.trainingPoints, "3")
@@ -239,6 +246,7 @@ it("S2.2 the trainer: window, bars, texts and rows in the theme; skill rows foll
   const f = "ClassTrainerFrame";
   expect(alphas(addon, `${f}.BG`, "ClassTrainerFrameMoneyBg", `${f}.bottomInset.NineSlice`), "backdrop, money plate and inset art faded").toEqual([0, 0, 0]);
   expect(dressed(addon, `${f}.bottomInset`, `${f}.FilterDropdown`, "ClassTrainerTrainButton"), "inset panel, filter and Train buttons themed").toEqual([true, true, true]);
+  expect(addon.eval(`local r = ${f}.FilterDropdown.ResetButton local _, rel, rp, x = r:GetPointByName("RIGHT") return { ns.Theme.ControlGlyph(r) ~= nil, rel == ${f}.FilterDropdown, rp, x, r:GetWidth() }`), "the filter's clear cross is the theme's cross inside the button's right end, sized to the button").toEqual([true, true, "RIGHT", -4, 10]);
   expect(addon.eval(`return { __themed(${f}.money.GoldButton.Text), __lit(${f}.trainingPoints.text, "small", "text"), __themed(ClassTrainerStatusBar.rankText), ${f}.ScrollBar.Track:GetRegions():GetAlpha() }`), "the money line, training points and rank text in the theme font, the scroll bar's track faded").toEqual([true, true, true, 0]);
   expect(addon.eval(`local bar = ClassTrainerStatusBar return { bar.__barTexture ~= nil, bar.__barColor[1] == ns.Theme.RGB("accent") }`), "the rank bar a flat track with the accent fill").toEqual([true, true]);
   expect(addon.eval(`local row = ${f}.ScrollBox.rows[1] return { row.plate:GetAlpha(), row.glow:GetAlpha(), row.selectedTex:GetAlpha(), row.icon:GetAlpha(), row.lock:GetAlpha(), row.disabledBG:GetAlpha() }`), "a row there already: plates and strip faded, icon, lock and shade kept").toEqual([0, 0, 0, 1, 1, 1]);
@@ -340,6 +348,9 @@ const DRESSUP_ENV = `${TOWN_READERS}${ARROWS_ENV}
   for _, n in ipairs({ "SideDressUpFrameTop", "SideDressUpFrameBackgroundTop", "SideDressUpFrameBackgroundBot" }) do d:CreateTexture(n) end
   d.ResetButton = CreateFrame("Button", nil, d)
   d.ModelScene = CreateFrame("Frame", nil, d) __art(d.ModelScene) d.ModelScene.ControlFrame = CreateFrame("Frame", nil, d.ModelScene)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml 88-91 and 111-113: the model at 5,-13 / -11,40; the close button CENTER on the window's TOPRIGHT at -15,-16.
+  d.ModelScene:SetPoint("TOPLEFT", d, "TOPLEFT", 5, -13) d.ModelScene:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -11, 40)
+  d.CloseButton:SetPoint("CENTER", d, "TOPRIGHT", -15, -16)
   for _, key in ipairs({ "zoomInButton", "rotateLeftButton" }) do
     local b = CreateFrame("Button", nil, d.ModelScene.ControlFrame) b.Icon = b:CreateTexture() d.ModelScene.ControlFrame[key] = b
   end
@@ -374,6 +385,9 @@ it("S2.3 side dress-up, stack split and coin pickup: plates faded, buttons theme
   expect(first.map((s) => s.panel), "a panel on each").toEqual([true, true, true]);
   expect([first[0].art, first[1].art, first[2].art], "the game's plates faded").toEqual([0, 0, 0]);
   const d = "SideDressUpFrame";
+  expect(addon.eval(`local m = SideDressUpFrame.ModelScene local _, _, _, x, y = m:GetPointByName("TOPLEFT") local _, _, _, bx, by = m:GetPointByName("BOTTOMRIGHT")
+    local c = SideDressUpFrame.CloseButton local _, rel, rp, cx, cy = c:GetPointByName("CENTER")
+    return { x, y, bx, by, rel == SideDressUpFrame, rp, math.abs(cx + ns.Theme.CONTROL.inset - ns.GetModule("Windows").PanelPad(SideDressUpFrame)) < 0.2, cy == cx }`), "the model's recess starts 26 down (5 across as the game set it, its bottom right untouched); the close cross sits in the standard corner on the panel").toEqual([5, -26, -11, 40, true, "TOPRIGHT", true, true]);
   expect(alphas(addon, `${d}.BGTopLeft`, `${d}.BGBottomLeft`, "SideDressUpFrameTop", "SideDressUpFrameBackgroundBot"), "the dress-up window's named art").toEqual([0, 0, 0, 0]);
   expect(flatButton(addon, `${d}.ResetButton`, `${d}.ModelScene.ControlFrame.zoomInButton`), "Reset and the model's buttons are theme buttons").toEqual([true, true]);
   expect(addon.eval(`local b = ${d}.ModelScene.ControlFrame.rotateLeftButton return b.Icon:GetAlpha()`), "a model button keeps its icon").toBe(1);
@@ -426,7 +440,7 @@ it("S2.4 separate bag windows: with Combined bags off the window and its items t
   addon.eval("ContainerFrame1:Show()");
   const first = windowState(addon, "ContainerFrame1");
   expect([first.art, first.panel, skinnedItems(addon, "ContainerFrame1")], "the window skinned and both item slots done").toEqual([0, true, 2]);
-  expect(addon.eval("local m = ContainerFrame1.MoneyFrame return { __themed(m.GoldButton.Text), __faded(m.Border), __sunk(m.Border) }"), "the backpack's money line in the theme font, its coin box a flat inset").toEqual([true, true, true]);
+  expect(addon.eval("local m = ContainerFrame1.MoneyFrame return { __themed(m.GoldButton.Text), __faded(m.Border), __sunk(m.Border) }"), "the backpack's money line in the theme font, its coin box faded with no panel").toEqual([true, true, false]);
   addon.eval("local b = CreateFrame('Button', nil, ContainerFrame1) b.icon = b:CreateTexture() b.IconBorder = b:CreateTexture() table.insert(ContainerFrame1.items, b) ContainerFrame1:UpdateItems()");
   expect(skinnedItems(addon, "ContainerFrame1"), "a slot the game adds is dressed when it fills the bag").toBe(3);
   addon.eval("ContainerFrame1:Hide() ContainerFrame1:Show() ContainerFrame2:Show()");
@@ -570,7 +584,7 @@ it("S2.6 macro, icon pickers, stopwatch, recipe inspection: skinned when their p
   expect(dressed(addon, "MacroEditButton", "MacroExitButton"), "the macro window's loose buttons themed").toEqual([true, true]);
   expect(addon.eval(`return { __lit(MacroFrame.heading, "heading", "text"), __themed(MacroFrame.other), __lit(MacroFrameSelectedMacroName, "heading", "text") }`), "the Create macros heading and the selected macro's name in the heading text and the text colour; the other captions left alone").toEqual([true, false, true]);
   expect(addon.eval(`return { __tiled(MacroFrame.SelectedMacroButton), __tiled(MacroFrame.MacroSelector.ScrollBox.rows[1]) }`), "the selected macro and the grid's tile: quiet slots, icon and selected mark kept").toEqual([true, true]);
-  expect(addon.eval(`local f = MacroFrame return { __faded(MacroFrameTextBackground), MacroFrameTextBackground.NineSlice:GetAlpha(), __sunk(MacroFrameTextBackground), MacroFrameText:GetFont() ~= "TEST-ONLY-GAME" }`), "the text field: backdrop faded under a flat inset, the text in the theme font").toEqual([true, 0, true, true]);
+  expect(addon.eval(`local f = MacroFrame return { __faded(MacroFrameTextBackground), MacroFrameTextBackground.NineSlice:GetAlpha(), __sunk(MacroFrameTextBackground), ns.Theme.PaintedCount() > 0, MacroFrameText:GetFont() ~= "TEST-ONLY-GAME" }`), "the text field: backdrop faded under a border-only field with no fill of its own, the text in the theme font").toEqual([true, 0, false, true, true]);
   expect(addon.eval(`return { MacroFrame.MacroSelector.ScrollBar.Track:GetRegions():GetAlpha(), MacroFrameScrollFrame.ScrollBar.Track:GetRegions():GetAlpha() }`), "both scroll bars dressed with the window").toEqual([0, 0]);
   for (const n of ["MacroPopupFrame", "GuildBankPopupFrame", "GearManagerPopupFrame"]) {
     expect(addon.eval(`local b = ${n}.BorderBox return { ${n}.BG:GetAlpha(), b.NineSlice:GetAlpha(), select('#', b.SelectedIconArea:GetRegions()) > 0, select('#', b.IconSelectorEditBox:GetRegions()) > 1, select('#', b.OkayButton:GetRegions()) > 0, select('#', b.CancelButton:GetRegions()) > 0 }`), `${n}: BG and border faded, icon area inset, name box and buttons themed`).toEqual([0, 0, true, true, true, true]);
@@ -578,6 +592,8 @@ it("S2.6 macro, icon pickers, stopwatch, recipe inspection: skinned when their p
   }
   expect(alphas(addon, "StopwatchTabFrame.art", "StopwatchPlayPauseButton.up", "StopwatchResetButton.off"), "the title tab's art faded, the play and reset pictures kept").toEqual([0, 1, 1]);
   expect(dressed(addon, "StopwatchCloseButton", "StopwatchPlayPauseButton", "StopwatchResetButton"), "its three buttons themed").toEqual([true, true, true]);
+  expect(addon.eval(`local p, r = StopwatchPlayPauseButton, StopwatchResetButton local _, rel, rp, x = p:GetPointByName("RIGHT")
+    return { p:GetWidth(), p:GetHeight(), r:GetWidth(), rel == r, rp, x, p:GetNumPoints() }`), "the play and reset tiles are the control tile's size, the play one a gap left of the reset one: side by side, not overlapping").toEqual([20, 20, 20, true, "LEFT", -4, 1]);
   expect(addon.eval("return StopwatchTitle:GetFont() ~= nil and StopwatchTitle.__textColor[1] == (ns.Theme.RGB('text'))"), "the title in the theme font and the text colour").toBe(true);
   const painted = windowState(addon, "StopwatchFrame").painted;
   addon.eval("for _, n in ipairs({ 'MacroFrame', 'MacroPopupFrame', 'StopwatchFrame' }) do _G[n]:Hide() _G[n]:Show() end");
@@ -708,7 +724,8 @@ const MERCHANT_ENV = `${TOWN_READERS}${ARROWS_ENV}
   __money("MerchantMoneyFrame", MerchantFrame)
   for _, n in ipairs({ "MerchantMoneyBg", "MerchantExtraCurrencyBg" }) do CreateFrame("Frame", n, MerchantFrame):CreateTexture() end
   for _, n in ipairs({ "MerchantMoneyInset", "MerchantExtraCurrencyInset" }) do CreateFrame("Frame", n, MerchantFrame).NineSlice = CreateFrame("Frame", nil, MerchantFrame) end
-  MerchantFrame.FilterDropdown = CreateFrame("Button", nil, MerchantFrame)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml 615 (WowStyle1DropdownTemplate) with its Arrow (Blizzard_Menu/Mainline/MenuTemplates.xml 15-19).
+  MerchantFrame.FilterDropdown = CreateFrame("Button", nil, MerchantFrame) MerchantFrame.FilterDropdown.Arrow = MerchantFrame.FilterDropdown:CreateTexture(nil, "OVERLAY")
   function MerchantFrame_UpdateMerchantInfo() end
 `;
 
@@ -728,6 +745,7 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   const row = [0, 0, true, true, true, true, 1, true];
   expect([merchantRow(addon, "MerchantItem1"), merchantRow(addon, "MerchantItem12"), merchantRow(addon, "MerchantBuyBackItem")], "first and last rows and the buyback slot: plates faded, slot in the bags' look, name and prices in the theme font, coin kept").toEqual([row, row, row]);
   expect(addon.eval("return { ns.Theme.HoverParts(MerchantRepairAllButton) ~= nil, ns.Theme.HoverParts(MerchantSellAllJunkButton) ~= nil, MerchantRepairAllButton.Icon:GetAlpha(), MerchantGuildBankRepairButton.Icon:GetAlpha(), ns.Theme.HoverParts(MerchantFrame.FilterDropdown) ~= nil }"), "the tiles and the filter button are theme buttons, the tiles keep their icon").toEqual([true, true, 1, 1, true]);
+  expect(addon.eval("return { MerchantFrame.FilterDropdown.Arrow.__alpha, ns.FrameState('vgDropArrow')[MerchantFrame.FilterDropdown] ~= nil }"), "the vendor's class filter keeps an arrow: the game's faded, the theme's made").toEqual([0, true]);
   expect([plateAlpha(addon, "MerchantRepairItemButton"), plateAlpha(addon, "MerchantSellAllJunkButton")], "the tiles' slot plates faded").toEqual([0, 0]);
   expect(alphas(addon, "MerchantPrevPageButton.up", "MerchantNextPageButton.off", "MerchantMoneyBg", "MerchantExtraCurrencyBg", "MerchantMoneyInset.NineSlice"), "the game's page arrow art faded under the theme arrows; the money plates and the insets' art faded").toEqual([0, 0, 0, 0, 0]);
   expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { __lit(fs, 'label', 'text'), __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's caption and the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([true, true, true]);

@@ -236,6 +236,7 @@ it("group board: the filter, the level switch, the note, more posts than rows, a
   addon.update(0);
   expect([rows(addon).length, status(addon)], "a row for every post, none cut off; a raid shows one level").toEqual([13, ["13 posts", ""]]);
   expect(addon.eval(`local v = Vanguard_GroupBoard.body return { v.child:GetHeight(), v:GetHeight(), v.thumb:IsShown() }`), "the content is taller than the view, so the thumb shows").toEqual([13 * 28, 10 * 28, true]);
+  expect(addon.eval(`local f, v = Vanguard_GroupBoard, Vanguard_GroupBoard.body return { f:GetRight() - v.thumb:GetRight(), ns.Theme.SPACE.pad }`), "H66-f-9: the thumb ends on the right pad line, not 4 units from the edge").toEqual([16, 16]);
   addon.eval("local v = Vanguard_GroupBoard.body v.__scripts.OnMouseWheel(v, -1)");
   expect(addon.eval("return Vanguard_GroupBoard.body:GetVerticalScroll()"), "the wheel scrolls toward the posts past the tenth").toBeGreaterThan(0);
   addon.eval("Vanguard_GroupBoard.body:ScrollTo(10000)");
@@ -385,7 +386,8 @@ it("group board: a window title with its count and X, a dialog's opacity, T.SPAC
   expect(closeOf(addon, "Vanguard_GroupBoard", "close"), "the X where every window has it").toEqual([px, px, true]);
   expect(alphaOf(addon, "Vanguard_GroupBoard"), "T.ALPHA.dialog (it was 0.97)").toBe(dialog);
   const [filter, body, hint] = ["filter", "body", "hint"].map((part) => insets(addon, `Vanguard_GroupBoard.${part}`, "Vanguard_GroupBoard"));
-  expect([filter[0], body[0], body[2], hint[0], hint[3]], "buttons, rows and hint all T.SPACE.pad in from the edges").toEqual([pad, pad, pad, pad, pad]);
+  const col = addon.eval("return ns.Theme.SPACE.col");
+  expect([filter[0], body[0], body[2], hint[0], hint[3]], "buttons, rows and hint T.SPACE.pad in from the edges; the rows' right side leaves the scroll thumb its column (H66-f-9)").toEqual([pad, pad, pad + col, pad, pad]);
   expect(escapes(addon, "Vanguard_GroupBoard"), "Escape is wired").toBe(true);
   pressEscape(addon);
   expect(addon.eval("return Vanguard_GroupBoard:IsShown()"), "and closes it").toBe(false);
@@ -401,7 +403,7 @@ it("group board: the rows are W.Rows T.ROW.height tall, the buttons T.BUTTON_H, 
   addon.eval("Vanguard_GroupBoard.rows[1]:SetSelected(true)");
   expect(rowLook(addon, "Vanguard_GroupBoard.rows[1]")[3], "W.Row's own selected look").toBe(true);
   const [row, panel, body] = ["rows[1]", "", "body"].map((part) => addon.frame(`Vanguard_GroupBoard${part && "."}${part}`).rect);
-  expect(panel.width - row.width, "a row runs the board's width less the padding on both sides").toBe(2 * pad);
+  expect(panel.width - row.width, "a row runs the board's width less the padding on both sides and the scroll thumb's column (H66-f-9)").toBe(2 * pad + addon.eval("return ns.Theme.SPACE.col"));
   expect(addon.eval("return Vanguard_GroupBoard.filter:GetHeight()"), "the filter button is T.BUTTON_H").toBe(buttonH);
   expect(addon.eval("return Vanguard_GroupBoard.mine:GetLeft() - Vanguard_GroupBoard.filter:GetRight()"), "T.SPACE.gap between the controls").toBe(gap);
   const [hint, note] = ["hint", "note"].map((part) => addon.frame(`Vanguard_GroupBoard.${part}`));

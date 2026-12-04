@@ -98,6 +98,9 @@ MS.GAME_COUNTS = { "Count", "FreeSlots" }
 -- The arrow retail's bag bar has between the backpack and the bags, that
 -- folds the bags away (Forever hides it): the room it takes is in the row.
 MS.FOLD = "BagBarExpandToggle"
+-- Which way the fold arrow points for each quarter turn the game gives its art (BagBarExpandToggleMixin:GetRotation:
+-- 0, pi/2, pi and 3 pi/2): the art points left at rest.
+MS.FOLD_TURNS = { [0] = "left", [1] = "down", [2] = "right", [3] = "up" }
 -- The key ring holds keys, not bag space, so its slot has no fill.
 MS.NO_FILL = { KeyRingButton = true }
 -- The bags counted in the backpack's free count (the backpack and bags 1 to 4).
@@ -782,6 +785,25 @@ function MS.SkinBag(b)
   sizeSlot(b)
 end
 
+-- Draws the fold arrow in the theme's arrow, pointing the way the game turned its (faded) art: the quarter turns of its
+-- normal texture's rotation, read as BagBarExpandToggleMixin:UpdateOrientation left them.
+local function turnFold(fold)
+  local art = type(fold.GetNormalTexture) == "function" and fold:GetNormalTexture() or nil
+  local rotation = type(art) == "table" and type(art.GetRotation) == "function" and ns.PlainNumber(art:GetRotation()) or 0
+  T.ArrowButton(fold, MS.FOLD_TURNS[math.floor(rotation / (math.pi / 2) + 0.5) % 4], { flat = true })
+end
+
+-- The fold arrow retail's bag bar has (the game's gold arrow beside the themed bags) in the theme, turned again each
+-- time the game turns it as the bar expands or folds.
+local function skinFold()
+  local fold = _G[MS.FOLD]
+  if type(fold) ~= "table" or not fold.CreateTexture then return end
+  turnFold(fold)
+  if type(fold.UpdateOrientation) == "function" and type(hooksecurefunc) == "function" then
+    hooksecurefunc(fold, "UpdateOrientation", ns.Guard("hook UpdateOrientation", turnFold))
+  end
+end
+
 -- Every bag and menu button this client has, on its slot; the bags' fill kept
 -- up as they change, and the slots re-sized when the text size or UI scale does.
 local function skinButtons()
@@ -790,6 +812,7 @@ local function skinButtons()
     local b = _G[name]
     if type(b) == "table" and b.CreateTexture then MS.SkinButton(b, T.Icon(icon, MS.GLYPH_PX)) end
   end
+  skinFold()
   MS.PaintBags()
   for _, e in ipairs(MS.BAG_EVENTS) do ns.On(e, MS.PaintBags) end
   ns.GetModule("Tooltips").AddItemLines(MS.BagLine)

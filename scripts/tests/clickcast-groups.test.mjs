@@ -105,6 +105,22 @@ it("Copy to asks before it replaces a list that has bindings, and not before it 
   expect([addon.eval("return Vanguard_Question:IsShown()"), savedKeys(addon, 2)], "an empty list is filled without a question").toEqual([false, ["BUTTON2", "BUTTON3"]]);
 });
 
+it("H66-f-R1 a binding's spell icon sits one screen pixel (T.PixelInset) inside its frame's border", () => {
+  const addon = priest("", {});
+  addon.eval('ns.Options.Show("clickcast")');
+  const gap = addon.eval(`local w for _, f in ipairs(__wfgStub.frames) do if f.iconFrame and f.empty then w = f.iconFrame break end end
+    local px = ns.Theme.Pixel(w) return { w.icon:GetLeft() - w:GetLeft() - px, w:GetTop() - w.icon:GetTop() - px, w:GetRight() - w.icon:GetRight() - px, w.icon:GetBottom() - w:GetBottom() - px }`);
+  for (const off of gap) expect(off, "one pixel in on every side").toBeCloseTo(0, 6);
+});
+
+it("H66-f-7 the buttons on the layout and share rows are as tall as the dropdowns beside them", () => {
+  const addon = priest("", {});
+  addon.eval('ns.Options.Show("clickcast")');
+  // The height of the button labelled text on the page.
+  const high = (text) => addon.eval(`local b = __find("${text}") return b and b:GetHeight()`);
+  expect(["Clear all", "More modifiers", "Export", "Import"].map(high), "T.CONTROL_H each").toEqual([20, 20, 20, 20]);
+});
+
 it("on WoW Forever the Clear all question, /vg binds and the Copy caption name the talent group, not the spec", () => {
   const addon = priest("__wfgWorld.specGroup = 1", { savedVariables: groupLists(1) });
   addon.eval('ns.Options.Show("clickcast")');

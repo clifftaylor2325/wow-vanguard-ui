@@ -34,12 +34,13 @@ GW.TAB_SYSTEMS = {
 -- group finder (Retail's group finder has bottom tabs only).
 GW.TAB_WINDOWS = ns.ClientData({
   forever = { "CharacterFrame", "CommunitiesFrame", "LegacySystemFrame", "InspectFrame", "LFGParentFrame" },
-  retail = { "CharacterFrame", "CommunitiesFrame", "InspectFrame" },
+  retail = { "CharacterFrame", "CommunitiesFrame", "InspectFrame", "QuestMapFrame" },
 })
 -- Where those windows keep their side tabs, as parentKeys on the window (the Camelot character pane
 -- keeps its own in a ModeTabs frame, which has a Tabs array too). LargeSideTabButtonTemplate and
 -- RightSideTabTemplate (the guild window's) tabs; the professions window's (an overview tab and one for each
--- profession), the cooldown settings' three, the inspect window's guild tab and the housing dashboard's three.
+-- profession), the cooldown settings' three, the inspect window's guild tab, the housing dashboard's three and, on
+-- Retail, the world map's quest panel's (Quests, Events, Map Legend).
 GW.SIDE_TABS = {
   "CharacterTab", "ReputationTab", "SkillsTab", "PvPTab", "CurrencyTab", "StatisticsTab",
   "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab",
@@ -47,6 +48,7 @@ GW.SIDE_TABS = {
   "ProfessionsOverviewTab", "Professions1Tab", "Professions2Tab", "Professions3Tab", "Professions4Tab",
   "Professions5Tab", "Professions6Tab", "Professions7Tab", "SpellsTab", "AurasTab", "GroupBuffsTab", "GuildTab",
   "HouseInfoTabButton", "CatalogTabButton", "CollectionTabButton",
+  "QuestsTab", "EventsTab", "MapLegendTab",
 }
 -- The frames a window keeps side tabs in besides itself, by parentKey: the character and inspect windows' ModeTabs and
 -- the collections window's TabContainer. Every tab in their Tabs array is a side tab; the container is also moved out
@@ -162,22 +164,36 @@ local function outside(point, relPoint, near, far, out, offset)
   return offset
 end
 
--- The offset that hangs a tab anchored by its middle row (CENTER, LEFT or RIGHT) under the window's bottom edge (the
--- merchant's tabs: CENTER on BOTTOMLEFT, 15 down) with its top edge `pad` units under that edge; nil for any other
+-- How much of a tab's height lies under its anchor point when it hangs under the window's bottom edge, by the row of
+-- the tab's point: the middle row (CENTER, LEFT, RIGHT) half, the bottom row all of it. The top row has no entry:
+-- a tab set by its top is already below the edge, and the edge mover below moves it.
+GW.HUNG_ROWS = { MIDDLE = 0.5, BOTTOM = 1 }
+
+-- The row of a tab's anchor point that hangs it under the window's bottom edge, or nil. A bottom row point counts only
+-- when it names the same column as the window's (BOTTOMLEFT on BOTTOMLEFT): a side tab set BOTTOMLEFT on BOTTOMRIGHT
+-- keeps its offset.
+local function hungRow(point, relPoint)
+  if point:find("TOP") then return nil end
+  if not point:find("BOTTOM") then return "MIDDLE" end
+  return point == relPoint and "BOTTOM" or nil
+end
+
+-- The offset that hangs a tab under the window's bottom edge (the merchant's tabs: CENTER on BOTTOMLEFT, 15 down; the
+-- mail window's: BOTTOMLEFT on BOTTOMLEFT, 30 down) with its top edge `pad` units under that edge; nil for any other
 -- anchor, or while the client hides the tab's height.
-local function hungByMiddle(tab, point, relPoint, y, pad)
-  if point:find("TOP") or point:find("BOTTOM") or not relPoint:find("BOTTOM") or y >= 0 then return nil end
-  local height = ns.PlainNumber(tab:GetHeight())
-  return height and -(pad + height / 2) or nil
+local function hungUnderBottom(tab, point, relPoint, y, pad)
+  local row = relPoint:find("BOTTOM") and y < 0 and hungRow(point, relPoint)
+  local height = row and ns.PlainNumber(tab:GetHeight())
+  return height and -(pad + height * GW.HUNG_ROWS[row]) or nil
 end
 
 -- One anchor of a tab (as GetPoint gives it) moved out when it is set against an outer edge of its window, or hangs
--- by its middle under the bottom edge, as the arguments SetPoint takes (read through ns.PlainPoint); nothing when the
+-- under the bottom edge, as the arguments SetPoint takes (read through ns.PlainPoint); nothing when the
 -- anchor is not on the window, or the client hides its offsets or its anchoring.
 local function movedOut(tab, window, pad, point, rel, relPoint, x, y)
   if not (x and y) or rel ~= window or type(point) ~= "string" or type(relPoint) ~= "string" then return end
   x = outside(point, relPoint, "RIGHT", "LEFT", -pad, outside(point, relPoint, "LEFT", "RIGHT", pad, x))
-  y = hungByMiddle(tab, point, relPoint, y, pad) or y
+  y = hungUnderBottom(tab, point, relPoint, y, pad) or y
   y = outside(point, relPoint, "BOTTOM", "TOP", pad, outside(point, relPoint, "TOP", "BOTTOM", -pad, y))
   return point, rel, relPoint, x, y
 end
@@ -265,9 +281,14 @@ local function watchLabels()
   end
 end
 
+-- Whether a tab is a bottom tab with a label (not a side tab or an icon tab).
+local function isLabelTab(button, side)
+  return side ~= true and button.tabIcon == nil and type(button.GetFontString) == "function"
+end
+
 -- Marks a bottom tab with a label (not a side tab or an icon tab) as one whose label stays in its middle, and puts it there.
 local function labelInMiddle(button, side)
-  if side == true or button.tabIcon ~= nil or type(button.GetFontString) ~= "function" then return end
+  if not isLabelTab(button, side) then return end
   vgLabelled[button] = true
   centreLabel(button)
 end
@@ -278,7 +299,7 @@ local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil })
+  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = isLabelTab(button, side) })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)
@@ -485,13 +506,6 @@ local function skinRow(row)
   skinFoldButton(row.ToggleCollapseButton)
 end
 
--- A stat box's plate (its Background) faded and a flat inset panel behind its title or number.
-local function flatBox(frame)
-  if type(frame) ~= "table" or type(frame.Background) ~= "table" then return end
-  frame.Background:SetAlpha(0)
-  T.Panel(frame, { inset = true, noSheen = true })
-end
-
 -- A stat category's header (it has a Title): its title plate faded and no box of its own, its title a section head
 -- (small grey capitals, as Vanguard's own windows head their sections), so the stats read as one list under headings.
 local function skinCategory(frame)
@@ -523,12 +537,12 @@ local function watchLists()
 end
 
 -- The stat categories the pane keeps as plain frames (the item level, attributes and enhancements boxes), and the
--- item level's plate.
+-- item level's plate faded with no box of its own (the number sits on the stats well under its section head).
 local function skinStatCategories()
   local pane = _G.CharacterStatsPane
   if type(pane) ~= "table" or not pane.GetChildren then return end
   for _, child in ipairs({ pane:GetChildren() }) do skinCategory(child) end
-  flatBox(pane.ItemLevelFrame)
+  if type(pane.ItemLevelFrame) == "table" then GW.FadeParts(pane.ItemLevelFrame, { "Background" }) end
 end
 
 -- The stat boxes themselves (player and pet): the bronze inside-frame edge, the class crest behind the list and the
@@ -719,12 +733,15 @@ end
 
 -- A side pane that floats as a dialog (Retail's reputation detail box and currency options: a DialogBorder frame, and
 -- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it. Camelot's
--- panes have no Border and keep the look they have.
+-- panes have no Border and keep the look they have. The box is moved out past the window panel's padding, as a side
+-- tab is, so its left edge meets the panel's edge instead of lying over it.
 local function dressDialogPane(pane)
   if type(pane.Border) ~= "table" then return end
   GW.FadeParts(pane, { "Border" })
   T.FadeRegions(pane)
   T.Panel(pane, { noSheen = true })
+  local _, anchorFrame = ns.PlainPoint(pane, 1)
+  if type(anchorFrame) == "table" and _G.CharacterFrame then GW.ClearPadding(pane, anchorFrame, GW.TabPad(_G.CharacterFrame)) end
 end
 
 -- One side pane in the theme, once: its heading, its rule faded, its rows as the game adds them (those it has now
@@ -753,16 +770,51 @@ local function skinFlyoutNav(nav)
   GW.SkinArrow(nav.NextButton, "right")
 end
 
--- The equipment flyout (the items you can swap into a slot): its art faded, flat panels behind the
--- item grid and the page bar, its page arrows flat, and its item buttons skinned as the bags' are.
+-- The room the game leaves round the flyout's items (EQUIPMENTFLYOUT_BORDERWIDTH): on the left and top, not the right.
+GW.FLYOUT_BORDER = 3
+
+local vgFlyoutBack = ns.FrameState("vgFlyoutBack")
+
+-- The grid's own backdrop frame, made once: a child of the grid set from its top left to its bottom right plus the
+-- border width, so the room round the items is the same on every side, just under the grid's own level so the items
+-- the game adds later draw above it.
+function GW.FlyoutBack(grid)
+  local back = vgFlyoutBack[grid]
+  if back then return back end
+  back = CreateFrame("Frame", nil, grid)
+  back:SetFrameLevel(math.max(grid:GetFrameLevel() - 1, 0))
+  back:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, 0)
+  back:SetPoint("BOTTOMRIGHT", grid, "BOTTOMRIGHT", GW.FLYOUT_BORDER, 0)
+  vgFlyoutBack[grid] = back
+  T.Panel(back, { shadow = true })
+  return back
+end
+
+-- The page bar hung T.SPACE.tight under the grid's backdrop with its left and right edges, once, out of combat (the
+-- item buttons beside it are click targets).
+function GW.HangFlyoutNav(nav, back)
+  if vgTabPadded[nav] then return end
+  vgTabPadded[nav] = true
+  ns.OutOfCombat(function()
+    nav:ClearAllPoints()
+    nav:SetPoint("TOPLEFT", back, "BOTTOMLEFT", 0, -T.SPACE.tight)
+    nav:SetPoint("TOPRIGHT", back, "BOTTOMRIGHT", 0, -T.SPACE.tight)
+  end)
+end
+
+-- The equipment flyout (the items you can swap into a slot): its art faded, a flat panel behind the item grid (even
+-- room round the items) and one under it on the page bar, its page arrows flat, and its item buttons skinned as
+-- the bags' are.
 local function skinFlyout()
   local flyout = _G.EquipmentFlyoutFrame
   if type(flyout) ~= "table" then return end
-  for _, key in ipairs({ "buttonFrame", "NavigationFrame" }) do
-    local part = flyout[key]
-    if type(part) == "table" then T.FadeRegions(part) T.Panel(part, { shadow = true }) end
+  local grid, nav = flyout.buttonFrame, flyout.NavigationFrame
+  if type(grid) == "table" then T.FadeRegions(grid) GW.FlyoutBack(grid) end
+  if type(nav) == "table" then
+    T.FadeRegions(nav) T.Panel(nav, { shadow = true })
+    if type(grid) == "table" then GW.HangFlyoutNav(nav, GW.FlyoutBack(grid)) end
   end
-  skinFlyoutNav(flyout.NavigationFrame)
+  skinFlyoutNav(nav)
   for _, button in ipairs(flyout.buttons or {}) do GW.SkinItem(button) end
 end
 
@@ -960,6 +1012,16 @@ local function skinSlots()
   fadeAmmoPlate(_G.CharacterAmmoSlot)
 end
 
+-- The model scene's right edge one pixel over the stats well's left edge (the two wells meet at the pane's seam), so
+-- the two edge lines are one line in High contrast and the same fill lies on the same fill in the other looks.
+function GW.JoinModelToStats(scene)
+  ns.OutOfCombat(function()
+    local pixel = T.Pixel(scene)
+    GW.SetOffset(scene, "TOPRIGHT", pixel)
+    GW.SetOffset(scene, "BOTTOMRIGHT", pixel)
+  end)
+end
+
 -- The model area's art: the strip above the model (its rock tile and edge) and the model scene's backdrop
 -- textures faded (the retail scene's dark overlay stays faded when the game sets its alpha for the race), with a flat
 -- inset panel behind the model, and its zoom and turn buttons themed. The model stays the game's.
@@ -972,6 +1034,7 @@ local function skinModelArea()
   T.FadeRegions(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
   T.Panel(scene, GW.WELL)
+  GW.JoinModelToStats(scene)
   GW.SkinModelControls(scene)
 end
 

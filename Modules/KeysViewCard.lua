@@ -213,9 +213,12 @@ local function pickTab(id)
   refreshCard()
 end
 
--- A tab: a list row with its caption that shows the selected look while it is the tab showing.
+-- A tab: a flat theme tab (T.Tab, as the options window's card tabs) with its caption, T.CONTROL_H tall like the
+-- layout dropdown beside it, raised onto the card while it is the tab showing (refreshTabs).
 local function newTab(parent, tab)
-  local row = W.Row(parent, SIZE.tabRow - T.SPACE.tight, { width = SIZE.tab })
+  local row = CreateFrame("Button", nil, parent)
+  row:SetSize(SIZE.tab, T.CONTROL_H)
+  T.Tab(row, { flat = true })
   row.label = T.Text(row:CreateFontString(nil, "OVERLAY"), "label")
   row.label:SetPoint("CENTER")
   row.label:SetText(tab.label)
@@ -224,9 +227,14 @@ local function newTab(parent, tab)
   return row
 end
 
--- Marks the tab showing, and the layout chosen.
+-- Marks the tab showing (its look and its caption's colour), and the layout chosen.
 local function refreshTabs(r)
-  for _, row in ipairs(r.tabs) do row:SetSelected(row.tabId == KV.tab) end
+  for _, row in ipairs(r.tabs) do
+    local showing = row.tabId == KV.tab
+    T.SetChecked(row, showing)
+    T.Tab(row)
+    T.Color(row.label, showing and "text" or "text2")
+  end
   r.layout:Refresh()
 end
 

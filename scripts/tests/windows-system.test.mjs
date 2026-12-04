@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { TITLE_LUA, WINDOWS_ENV, expectErrors, loggedIn, setCombat } from "./helpers.mjs";
+import { TITLE_LUA, WINDOWS_ENV, borderOf, expectErrors, loggedIn, setCombat } from "./helpers.mjs";
 
 // TEST-ONLY builders for the game's system windows: a frame with a piece of template art, parts
 // added by parentKey, and readers for what the skin did (art alpha, a painted panel, themed text).
@@ -93,6 +93,28 @@ it("the system group loads cleanly on a client without its windows", () => {
   const addon = loggedIn("");
   expect(addon.eval("return ns.GetModule('Windows').settings.system"), "its switch is on by default").toBe(true);
   expect(addon.eval("for _, e in ipairs(ns.errors) do if e.text:find('Windows') then return e.text end end return 'none'")).toBe("none");
+});
+
+it("H66-d-2 game options: the category list and the settings list are wells (the inset colour, no black edge, no sheen line), High contrast a divider", () => {
+  const addon = loggedIn(SETTINGS_ENV);
+  addon.eval("SettingsPanel:Show()");
+  // A theme token's colour now.
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect([borderOf(addon, "SettingsPanel.CategoryList"), borderOf(addon, "SettingsPanel.Container.SettingsList")], "both lists draw the well edge").toEqual([token("inset"), token("inset")]);
+  addon.slash("variant contrast");
+  expect(borderOf(addon, "SettingsPanel.CategoryList"), "High contrast: the divider").toEqual(token("divider"));
+});
+
+it("H66-d-4 game options: the search box's right edge sits on the settings list's (the game hangs it 4 units past)", () => {
+  const addon = loggedIn(SETTINGS_ENV);
+  // Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml: SearchBox BOTTOMRIGHT on Container TOPRIGHT, x = 4, y = 20.
+  addon.eval('SettingsPanel.SearchBox:SetPoint("BOTTOMRIGHT", SettingsPanel.Container, "TOPRIGHT", 4, 20) SettingsPanel:Show()');
+  // The search box's first anchor: point, whether it hangs on the Container, relative point, x, y and the anchor count.
+  const anchor = () => addon.eval(`local p, rel, relPoint, x, y = SettingsPanel.SearchBox:GetPoint(1)
+    return { p, rel == SettingsPanel.Container, relPoint, x, y, SettingsPanel.SearchBox:GetNumPoints() }`);
+  expect(anchor(), "x 0, the game's y kept, still one anchor").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 20, 1]);
+  addon.eval("SettingsPanel:Hide() SettingsPanel:Show()");
+  expect(anchor(), "a second show moves nothing").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 20, 1]);
 });
 
 it("game options: the window in the theme, its art faded, buttons, search box, tabs and lists dressed", () => {
@@ -195,6 +217,27 @@ const CHAT_ENV = BUTTON_FRAME_ENV + `
     CreateFrame("Button", n, f):CreateTexture()
   end
 `;
+
+// Blizzard_ChatFrame/Mainline/ChatConfigFrame.xml: the category list, and the settings area hung 1 unit right of it.
+const CHAT_JOINED_ENV = CHAT_ENV + `
+  local cat = CreateFrame("Frame", "ChatConfigCategoryFrame", ChatConfigFrame) __sub(cat, "NineSlice")
+  local area = CreateFrame("Frame", "ChatConfigBackgroundFrame", ChatConfigFrame) __sub(area, "NineSlice")
+  area:SetPoint("TOPLEFT", cat, "TOPRIGHT", 1, 0) area:SetPoint("BOTTOMRIGHT", ChatConfigFrame, "BOTTOMRIGHT", -12, 35)
+`;
+
+it("H66-d-3 chat settings: the category list and the settings area are wells sharing one edge, not two edges a unit apart", () => {
+  const addon = loggedIn(CHAT_JOINED_ENV);
+  addon.eval("ChatConfigFrame:Show()");
+  // The settings area's top left anchor: point, whether it hangs on the category list, relative point, whether x is one pixel in, y and the anchor count.
+  const anchor = () => addon.eval(`local area = ChatConfigBackgroundFrame
+    local p, rel, relPoint, x, y for i = 1, area:GetNumPoints() do local a, b, c, d, e = area:GetPoint(i) if a == "TOPLEFT" then p, rel, relPoint, x, y = a, b, c, d, e end end
+    return { p, rel == ChatConfigCategoryFrame, relPoint, x == -ns.Theme.Pixel(area), y, area:GetNumPoints() }`);
+  expect(anchor(), "the area's top left one pixel inside the list's top right, its bottom right kept").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 2]);
+  const inset = addon.eval('return { ns.Theme.RGB("inset") }');
+  expect([borderOf(addon, "ChatConfigCategoryFrame"), borderOf(addon, "ChatConfigBackgroundFrame")], "both are wells").toEqual([inset, inset]);
+  addon.eval("ChatConfigFrame:Hide() ChatConfigFrame:Show()");
+  expect(anchor(), "a second show moves nothing").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 2]);
+});
 
 it("chat settings: the outer window, its header plate, the boxes under it and the named buttons", () => {
   const addon = loggedIn(CHAT_ENV);
@@ -626,6 +669,7 @@ it("help window, report window and ticket status in the theme, the ticket icon k
       __looks(r.ScreenshotReportingFrame.ScreenshotDescription, "label", "text"), __looks(r.ScreenshotReportingFrame.ScreenshotEmptyText, "label", "text"),
       __panelled(r.Comment), __faded(r.Comment), __barred(r.Comment.ScrollBar) }`),
     "report: the reason dropdown (theme arrow), the four labels light, the comment box faded under an inset panel with its scroll bar themed").toEqual([true, 0, true, true, true, true, true, 0, true]);
+  expect(borderOf(addon, "ReportFrame.Comment"), "H66-d-2: the comment box is a text field (an edit box's edge), not a well").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
   // The state of the report window's minor-category button i: dressed as a row, its plate faded, the rail shown.
   const minor = (i) => addon.eval(`local b = ({ ReportFrame:GetChildren() })[1] local live = {}
     for _, c in ipairs({ ReportFrame:GetChildren() }) do if c.Normal then live[#live + 1] = c end end

@@ -51,10 +51,18 @@ GW.PVP_BURST = { "OrangeGlow", "OrangeSmoke" }
 -- Where the table's tab strip keeps the matchmaking line (the scoreboard's and the results' spellings).
 GW.PVP_MATCHMAKING = { "MatchmakingText", "matchmakingText" }
 
+-- WoW Forever's scoreboard and results put the table 8 units in from the window's left edge and flush against its right
+-- (Blizzard_PVPMatch/Camelot/PVPMatchScoreboard.xml 31-35, PVPMatchResults.xml 34-37); Retail's are even. The close cross is
+-- set on the title row's middle (the HeaderContainer's: 1 down, 20 tall) so it clears the table's top edge, 23 down.
+GW.CONTROL_DROP.PVPMatchScoreboard = ns.IsForever() and 11 or nil
+GW.CONTROL_DROP.PVPMatchResults = ns.IsForever() and 11 or nil
+
 -- The table's frame: its backdrop and inset border faded, a flat inset panel behind the rows (the rows, their
--- column headers and the team colour wash over them stay the game's), the edge lines of its tab strip faded.
+-- column headers and the team colour wash over them stay the game's), the edge lines of its tab strip faded. On WoW
+-- Forever its right edge comes in T.SPACE.gap, the left margin (an absolute offset, so a second skin does not move it again).
 local function skinTable(content)
   T.FadeRegions(content)
+  if ns.IsForever() then GW.SetOffset(content, "BOTTOMRIGHT", -T.SPACE.gap) end
   T.Panel(content, GW.WELL)
   local strip = partOf(content, GW.PVP_TAB_STRIP)
   if strip and strip.GetRegions then T.FadeRegions(strip) end

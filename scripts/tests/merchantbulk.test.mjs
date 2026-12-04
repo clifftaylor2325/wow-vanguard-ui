@@ -604,13 +604,24 @@ it("Stack, Max and the cost line sit on a panel under the quantity window, wide 
   addon.fire("MERCHANT_SHOW");
   addon.eval("StackSplitFrame:Show()");
   const place = addon.eval(`local e = ns.FrameState("vgSplitBulk")[StackSplitFrame] local d = e.drawer
-    return { d:GetParent() == StackSplitFrame, d:IsShown(), d:GetTop() == StackSplitFrame:GetBottom(), d:GetLeft() == StackSplitFrame:GetLeft(),
+    return { d:GetParent() == StackSplitFrame, d:IsShown(), d:GetTop() == StackSplitFrame:GetBottom() - ns.Theme.Padding(StackSplitFrame) + ns.Theme.Pixel(StackSplitFrame), d:GetLeft() == StackSplitFrame:GetLeft() - ns.Theme.Padding(StackSplitFrame),
       e.stack:GetParent() == d, e.max:GetParent() == d, e.stack:GetLeft() >= d:GetLeft(), e.max:GetRight() <= d:GetRight(), e.line:GetRight() <= d:GetRight(),
       e.line:GetBottom() >= d:GetBottom(), e.stack:GetTop() <= d:GetTop(), d:GetWidth() >= ns.GetModule("Merchant").DRAWER_W,
       e.line:GetTop() <= e.stack:GetBottom() - ns.Theme.SPACE.gap, e.line:GetTop() <= e.max:GetBottom() - ns.Theme.SPACE.gap }`);
-  expect(place, "the panel hangs from the window's bottom left; the buttons and the line are children of it, inside it, the line under both buttons (H47-9-101)").toEqual(Array(14).fill(true));
+  expect(place, "the panel hangs from the window panel's bottom left; the buttons and the line are children of it, inside it, the line under both buttons (H47-9-101)").toEqual(Array(14).fill(true));
   addon.eval("__owner('ContainerFrame1Item1', 1) StackSplitFrame:Hide() StackSplitFrame:Show()");
   expect(addon.eval(`return ns.FrameState("vgSplitBulk")[StackSplitFrame].drawer:IsShown()`), "an item in your bags: the panel goes too").toBe(false);
+});
+
+// H66-f-4: the game's quantity window is 172 wide (Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.xml); the skin's
+// panel reaches T.Padding out past it (Windows GW.Skin, pad 12).
+it("H66-f-4 the drawer is the window's panel continued: sides on the panel's sides, its top on the panel's bottom edge", () => {
+  const addon = loggedIn(BUY_ENV + "ns.Theme.Panel(StackSplitFrame, { pad = 12, alpha = 1 }) StackSplitFrame:SetWidth(172)");
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  const rect = addon.eval(`local w, d = StackSplitFrame, ns.FrameState("vgSplitBulk")[StackSplitFrame].drawer local px = ns.Theme.Pixel(w)
+    return { w:GetLeft() - d:GetLeft(), d:GetRight() - w:GetRight(), (w:GetBottom() - 12) - (d:GetTop() - px), d:GetWidth(), ns.Theme.Padding(w) }`);
+  expect(rect, "12 out on each side, the top one pixel over the window panel's bottom edge, the window and its padding wide").toEqual([12, 12, 0, 196, 12]);
 });
 
 it("the cost line is a status on the drawer's panel: small text2, not the outlined bar role (H27-9-1)", () => {

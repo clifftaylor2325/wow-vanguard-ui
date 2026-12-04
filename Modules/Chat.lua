@@ -912,13 +912,37 @@ local function isButton(button)
   return type(button) == "table" and type(button.CreateTexture) == "function" and type(button.GetRegions) == "function"
 end
 
--- A side button that keeps its own state icon: round art faded, the icon on
+-- The side buttons whose state icon already holds its tint (a button is hooked once, however often it is skinned).
+local stateTinted = ns.FrameState("ChatStateTint")
+
+-- A state icon grey and tinted to the theme's text colour, so the state shows by the icon's shape, not the game's gold.
+local function tintStateIcon(icon)
+  if type(icon) ~= "table" or type(icon.SetDesaturated) ~= "function" then return end
+  icon:SetDesaturated(true)
+  T.Tint(icon, "text")
+end
+
+-- Keeps a state icon tinted as the game swaps its art with the button's state (a new atlas or texture): the game's
+-- own call runs first, then the tint goes back on.
+local function holdStateTint(icon)
+  if type(hooksecurefunc) ~= "function" then return end
+  for _, setter in ipairs({ "SetAtlas", "SetTexture" }) do
+    if type(icon[setter]) == "function" then hooksecurefunc(icon, setter, ns.Guard("hook chat state icon", tintStateIcon)) end
+  end
+end
+
+-- A side button that keeps its own state icon, in the theme's text colour: round art faded, the icon on
 -- the resting tile. The game's alert flash is faded too; its animation drives
 -- the flash's alpha while it plays, so the flash still shows.
 local function iconButton(button)
   if not isButton(button) then return end
   T.FadeRegions(button, { [button.Icon or false] = true })
   T.ControlPlate(button)
+  tintStateIcon(button.Icon)
+  if button.Icon and not stateTinted[button] then
+    stateTinted[button] = true
+    holdStateTint(button.Icon)
+  end
 end
 
 -- Quick Join's counts over its glyph: badge text (the game's colour), drawn above the glyph.

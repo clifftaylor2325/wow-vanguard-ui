@@ -60,10 +60,11 @@ end
 -- Each painted window's surface texture (weak; kept off the frame, which may be one of the game's).
 local surfaceOf = setmetatable({}, { __mode = "k" })
 
--- Places the surface over the fill, `pad` units out past the frame and `r` units in from it, so a
--- rounded panel's corners (r 0 when square) stay the fill's own.
+-- Places the surface over the fill, `pad` units out past the frame and, on a rounded panel (`r` above 0), one screen
+-- pixel in from it all round: the border covers that pixel, and the rounded corner's art is drawn over the square
+-- corner pixel there, so the texture runs up to the border on every side with no plain band inside it.
 local function place(t, frame, pad, r)
-  local d = T.PixelRound(frame, pad) - r
+  local d = T.PixelRound(frame, pad) - math.min(r, T.Pixel(frame))
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", frame, "TOPLEFT", -d, d)
   t:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", d, -d)

@@ -104,9 +104,21 @@ local function dressSlotTile(button, keepOf)
   T.SlotStates(button)
 end
 
--- The window's foot (the slots, the purchase button, the money): the art strip the game sank it with replaced by an
--- inset panel on a frame of its own at the window's level (a level the client hides is not copied), so everything the
--- window holds draws over it.
+-- Where the foot sits: hung T.SPACE.tight under the model's recess with the same left and right edges (the strip the game
+-- sank it with starts 2 units left of the recess and 2 under it), its bottom on the strip's; with no model, the strip's rect.
+local function placeStableFoot(foot, strip, scene)
+  if type(scene) ~= "table" or not scene.GetPoint then
+    foot:SetPoint("TOPLEFT", strip, "TOPLEFT")
+    return foot:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT")
+  end
+  foot:SetPoint("TOPLEFT", scene, "BOTTOMLEFT", 0, -T.SPACE.tight)
+  foot:SetPoint("TOPRIGHT", scene, "BOTTOMRIGHT", 0, -T.SPACE.tight)
+  foot:SetPoint("BOTTOM", strip, "BOTTOM")
+end
+
+-- The window's foot (the slots, the purchase button, the money): the art strip the game sank it with replaced by a
+-- recess (a well, as the model's above it) on a frame of its own at the window's level (a level the client hides is not
+-- copied), so everything the window holds draws over it.
 local function styleStableFoot(frame)
   local strip = frame.insideFrameBottom
   if type(strip) ~= "table" or not strip.GetPoint or vgStableFoot[frame] then return end
@@ -114,9 +126,8 @@ local function styleStableFoot(frame)
   vgStableFoot[frame] = foot
   local level = ns.PlainNumber(frame:GetFrameLevel())
   if level then foot:SetFrameLevel(level) end
-  foot:SetPoint("TOPLEFT", strip, "TOPLEFT")
-  foot:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT")
-  T.Panel(foot, { inset = true, noSheen = true })
+  placeStableFoot(foot, strip, frame.modelScene)
+  T.Panel(foot, GW.WELL)
 end
 
 -- One of the stable's rules (a divider texture on a frame of its own) as one pixel of divider; a rule the client lacks is skipped.
@@ -242,6 +253,7 @@ local function styleTrainerParts(frame)
   GW.SkinText(GW.Part(frame, "trainingPoints.text"), "small", "text")
   styleTrainerBar(_G.ClassTrainerStatusBar)
   GW.EachKey(frame, { "FilterDropdown" }, GW.SkinButton)
+  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinFilterReset)
   if type(frame.ScrollBar) == "table" then T.ScrollBar(frame.ScrollBar) end
 end
 
@@ -274,14 +286,24 @@ local SPLIT_ART = { "SingleItemSplitBackground", "MultiItemSplitBackground", "Fr
 local COIN_ICONS = { "CoinPickupGoldIcon", "CoinPickupSilverIcon", "CoinPickupCopperIcon" }
 local COIN_BUTTONS = { "CoinPickupOkayButton", "CoinPickupCancelButton" }
 
+-- The close cross in the window's standard corner on the panel (the game sets it by its centre, which GW.PlaceControls
+-- leaves alone) and the model's recess lowered below the control row, so the cross no longer sits across the recess's
+-- top-right corner (cross x -25..-5, y -6..-26; recess corner -11, -13): the recess loses 13 units of height.
+local function clearSideDressUpCorner(frame)
+  local close = frame.CloseButton or _G.SideDressUpFrameCloseButton
+  if type(close) == "table" and close.SetPoint then T.PlaceClose(close, frame, nil, GW.PanelPad(frame)) end
+  GW.SetOffset(frame.ModelScene, "TOPLEFT", nil, -(T.CONTROL.inset + T.CONTROL.tile / 2 + T.SPACE.tight - GW.PAD))
+end
+
 -- The side dress-up window (beside the auction house and merchant): the window skin, the game's
--- plates faded, the model on an inset, the Reset and model buttons in the theme.
+-- plates faded, the model on an inset below the close cross, the Reset and model buttons in the theme.
 function GW.SkinSideDressUp(frame)
   GW.Skin(frame)
   GW.FadeParts(frame, DRESSUP_ART)
   GW.FadeNamed(DRESSUP_NAMED)
   GW.EachKey(frame, { "ResetButton" }, GW.SkinButton)
   GW.InsetPanel(frame.ModelScene)
+  clearSideDressUpCorner(frame)
   GW.SkinModelControls(frame.ModelScene)
 end
 
@@ -418,14 +440,6 @@ local function skinPageArrow(button, direction)
   regionFonts(button, "label", "text")
 end
 
--- An inset under the money or token line: its art faded and no panel of its own, so the line sits on the window's
--- panel (a dark box there read as a second box butted under the item list and poking out of it).
-local function fadeInset(part)
-  if type(part) ~= "table" or not part.GetRegions then return end
-  T.FadeRegions(part)
-  fadeWhole(part, { "NineSlice" })
-end
-
 -- The window's foot: the page arrows and page count, the money line in the theme font, the gold-edged plates
 -- and the insets under them faded.
 local function skinMerchantFooter()
@@ -433,7 +447,7 @@ local function skinMerchantFooter()
   GW.SkinText(_G.MerchantPageText, "label", "text")
   GW.SkinMoney(_G.MerchantMoneyFrame)
   GW.FadeNamed(MERCHANT_PLATES)
-  for _, name in ipairs(MERCHANT_INSETS) do fadeInset(_G[name]) end
+  for _, name in ipairs(MERCHANT_INSETS) do GW.FadeInset(_G[name]) end
 end
 
 -- The inside of the merchant window: every row of the page, the buyback slot, the tiles, the filter button and the
@@ -444,7 +458,7 @@ function GW.SkinMerchant()
   for i = 1, TOWN.MERCHANT_ITEMS do skinMerchantRow("MerchantItem" .. i) end
   skinMerchantRow("MerchantBuyBackItem")
   skinMerchantTiles()
-  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinButton)
+  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinDropdown)
   skinMerchantFooter()
 end
 
@@ -566,9 +580,15 @@ function GW.SkinIconPicker(frame)
   GW.WatchRows(GW.Part(frame, "IconSelector.ScrollBox"), dressSelectorTile)
 end
 
--- The macro window's text field: the backdrop of the box faded under a flat inset, the box's text in the theme font.
+-- The macro window's text field: the backdrop of the box faded and a border-only field in its place (it is an input
+-- on the window's well, so it needs an edge of its own, as the typed amounts have), the box's text in the theme font.
 local function styleMacroText()
-  GW.InsetPanel(_G.MacroFrameTextBackground)
+  local back = _G.MacroFrameTextBackground
+  if type(back) == "table" and back.GetRegions and back.CreateTexture then
+    T.FadeRegions(back)
+    GW.FadeFrame(GW.Part(back, "NineSlice"))
+    T.Panel(back, { inset = true, noBg = true, noSheen = true })
+  end
   GW.SkinText(_G.MacroFrameText, "chat", false)
 end
 
@@ -583,6 +603,18 @@ function GW.SkinMacro(frame)
   styleMacroText()
 end
 
+-- The play and reset tiles side by side, not one over the other (the game sets the play button 5 units into the reset
+-- button, for glyph art with margins): both the control tile's size, the play button T.SPACE.tight left of the reset.
+function GW.SpaceStopwatchButtons(play, reset)
+  if type(play) ~= "table" or type(reset) ~= "table" or not play.SetSize then return end
+  ns.OutOfCombat(function()
+    play:SetSize(T.CONTROL.tile, T.CONTROL.tile)
+    reset:SetSize(T.CONTROL.tile, T.CONTROL.tile)
+    play:ClearAllPoints()
+    play:SetPoint("RIGHT", reset, "LEFT", -T.SPACE.tight, 0)
+  end)
+end
+
 -- The stopwatch: its two background plates and the title tab's art faded under a flat panel, the close,
 -- play and reset buttons in the theme (play and reset keep their pictures), the title in the theme font and the
 -- text colour.
@@ -592,6 +624,7 @@ function GW.SkinStopwatch(frame)
   GW.DressClose(frame, _G.StopwatchCloseButton)
   GW.SkinGlyph(_G.StopwatchPlayPauseButton)
   GW.SkinGlyph(_G.StopwatchResetButton)
+  GW.SpaceStopwatchButtons(_G.StopwatchPlayPauseButton, _G.StopwatchResetButton)
   GW.TextNamed({ "StopwatchTitle" }, "small", "text")
 end
 

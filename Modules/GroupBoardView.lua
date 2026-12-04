@@ -27,7 +27,8 @@ local BODY_TOP = FILTER_TOP + T.BUTTON_H + T.SPACE.gap
 local NOTE_H, HINT_H = 24, 24
 
 -- The board's width and height (the rows are T.ROW.height tall), the rows shown at most and the seconds between age updates.
-GB.W, GB.ROW_H, GB.ROWS, GB.AGE_EVERY = SPAN + 2 * PAD, T.ROW.height, 10, 10
+-- The width leaves the list's scroll thumb its column (T.SPACE.col out of the view), so it ends on the right pad line.
+GB.W, GB.ROW_H, GB.ROWS, GB.AGE_EVERY = SPAN + 2 * PAD + T.SPACE.col, T.ROW.height, 10, 10
 -- Seconds between looks while the mouse is on a row: the board holds still, then redraws once it leaves.
 GB.HOLD = 0.5
 GB.H = BODY_TOP + GB.ROWS * GB.ROW_H + T.SPACE.tight + NOTE_H + T.SPACE.gap + HINT_H + PAD
