@@ -735,10 +735,11 @@ function GW.SkinLFGPage(page)
   dressOwnParts(page)
 end
 
--- The finder's window: a panel with a shadow, the close button in the theme, and the eye (its portrait)
--- without its static picture (the animations it plays while you are listed stay).
+-- The finder's window: a panel with a shadow reaching GW.PAD past it (room round the browse list, and the panel's edge
+-- the side tabs move out to, as every window's), the close button in the theme, and the eye (its portrait) without its
+-- static picture (the animations it plays while you are listed stay).
 function GW.SkinLFGParent(frame)
-  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque })
+  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque, pad = GW.PAD })
   GW.DressClose(frame, _G.LFGParentFrameCloseButton)
   if type(_G.LFGParentFramePortrait) == "table" then GW.FadeParts(_G.LFGParentFramePortrait, { "texture" }) end
 end

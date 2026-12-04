@@ -579,6 +579,26 @@ it("group finder: the window, its listing and browse pages and the group tooltip
   expect(windowState(addon, "LFGListingFrame").painted, "showing them again paints nothing new").toBe(painted);
 });
 
+it("H66-d-12 group finder: the window's panel reaches GW.PAD past it and the three side tabs sit on its edge (Forever)", () => {
+  const addon = loggedIn(FINDER_ENV);
+  // Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml: ListingTab TOPLEFT on the window's TOPRIGHT at y = -60, the others under it.
+  addon.eval(`__finder()
+    local keys, first = { "ListingTab", "BrowsingTab", "WhoListingTab" }
+    for i, key in ipairs(keys) do
+      local tab = CreateFrame("CheckButton", nil, LFGParentFrame) tab:SetSize(43, 55) tab:CreateTexture() LFGParentFrame[key] = tab
+      if first then tab:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -6) else tab:SetPoint("TOPLEFT", LFGParentFrame, "TOPRIGHT", 0, -60) first = tab end
+    end`);
+  addon.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle");
+  addon.eval("LFGParentFrame:Show()");
+  expect(addon.eval("return ns.Theme.Padding(LFGParentFrame) == ns.GetModule('Windows').PAD"), "the panel reaches 12 out").toBe(true);
+  const tabs = () => addon.eval(`local pad, out = ns.GetModule("Windows").TabPad(LFGParentFrame), {}
+    for _, key in ipairs({ "ListingTab" }) do local p, rel, relPoint, x, y = LFGParentFrame[key]:GetPoint(1) out[#out + 1] = { rel == LFGParentFrame, relPoint, math.abs(x - pad) < 0.001, y } end
+    return out`);
+  expect(tabs(), "the first tab hangs from the panel's padded edge, at the game's y").toEqual([[true, "TOPRIGHT", true, -60]]);
+  addon.eval("LFGParentFrame:Hide() LFGParentFrame:Show()");
+  expect(tabs(), "moved once").toEqual([[true, "TOPRIGHT", true, -60]]);
+});
+
 it("group finder: Send Message and Group Invite are grey only while the game disables them (no group picked), and in the text tier once one is", () => {
   const addon = loggedIn(FINDER_ENV);
   addon.eval(`__finder() local font = CreateFont("TEST_GameFontNormal") font:SetTextColor(1, 0.82, 0)
