@@ -638,6 +638,8 @@ it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, 
   expect(near(fades()), "still one pixel after a UI scale change").toEqual(Array(4).fill([1, 1]));
   addon.eval("ns.Theme.Refresh()");
   expect(near(fades()), "and after a look change").toEqual(Array(4).fill([1, 1]));
+  addon.slash("corners rounded");
+  expect(near(fades())[0][0], "with Corners rounded the box is rounded too (H66-v-13): the edges stand clear of its arcs").toBeGreaterThan(1);
 });
 
 it("H66-v-8 the copy dialog's only button sits at the bottom right; with a primary it goes back to its left", () => {

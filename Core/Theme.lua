@@ -1332,8 +1332,8 @@ local function paintRound(frame, entry, geo)
 end
 
 -- The painted kinds whose corners the corners setting rounds: panels (windows, HUD frames, tooltips)
--- and buttons. Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
-local ROUNDED_KINDS = { panel = true, button = true }
+-- and buttons and edit boxes (inset panels). Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
+local ROUNDED_KINDS = { panel = true, button = true, editbox = true }
 
 -- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck),
 -- "cut" for a shield frame (opts.shield) while the shield setting is on, else "rounded" with the corners

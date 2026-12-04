@@ -1373,6 +1373,16 @@ it("rounded corners: off by default; /vg corners rounded gives panels and button
   expect(addon.eval("return VanguardDB.profiles.Default.theme.corners"), "kept in the profile").toBe("square");
 });
 
+it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns beside it, and is square again with Square", () => {
+  const addon = loggedIn('__box = ns.Theme.EditBox(CreateFrame("EditBox", nil, UIParent)) __box:SetSize(120, 20)');
+  const looks = () => addon.eval('return { tostring(ns.Theme.CornerLook(__box, "TOPLEFT")), ns.Theme.CornerAt(__box, "BOTTOMRIGHT") }');
+  expect(looks(), "square by default").toEqual(["nil", 0]);
+  addon.slash("corners rounded");
+  expect(looks(), "rounded: a four-pixel arc on every corner").toEqual(["rounded", addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__box)")]);
+  addon.slash("corners square");
+  expect(looks()[0], "square again").toBe("nil");
+});
+
 // The masks on a texture: how many, and the first one's art, size, wrap and corner (TEST-ONLY reads).
 const masks = (addon, region) => addon.eval(`local t = ${region} local m = t.__masks and t.__masks[1]
   return { n = t.__masks and #t.__masks or 0, art = m and tostring(m.__texture):match("[^\\\\/]+$") or "none", w = m and m:GetWidth() or 0, wrap = m and m.__wrap or {} }`);

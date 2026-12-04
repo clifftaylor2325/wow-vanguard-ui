@@ -34,7 +34,7 @@ Panel texture (General → Look → Panel texture): Flat is the default. A textu
 
 ## Corners
 
-Corners (General → Look → Corners; `/vg corners`): Square is the default. Rounded gives every painted panel, HUD frame, tooltip and button a four-pixel rounded corner (the arc is one pixel wide, like the border; a button's hover and pressed fills, an accent button's fill and a chosen segment's fill follow it, so none pokes out past the arc) on any theme; status bars, slots and tabs stay square, and a rounded window skips the panel gradient. Saved in the profile.
+Corners (General → Look → Corners; `/vg corners`): Square is the default. Rounded gives every painted panel, HUD frame, tooltip, button and edit box (the search and number boxes) a four-pixel rounded corner (the arc is one pixel wide, like the border; a button's hover and pressed fills, an accent button's fill and a chosen segment's fill follow it, so none pokes out past the arc) on any theme; status bars, slots and tabs stay square, and a rounded window skips the panel gradient. Saved in the profile.
 
 ## HUD look
 
