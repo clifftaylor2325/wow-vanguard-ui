@@ -131,8 +131,10 @@ it("unlock popover: scale and opacity in percent", () => {
   expect(look(), "Reset puts the scale and opacity back").toEqual(["100", "100", 1, 1]);
 });
 
-// Opens a popover dropdown (by its field) and picks the item with this text, scrolling the menu as needed.
+// Opens a popover dropdown (by its field) and picks the item with this text: the menu scrolled to its top first (it
+// may open scrolled to the current pick), then down until the item shows.
 const pick = (addon, field, text) => addon.eval(`local d = Vanguard_MoverPopover.${field} d:GetScript("OnClick")(d)
+  for _ = 1, 40 do Vanguard_Menu:GetScript("OnMouseWheel")(Vanguard_Menu, 1) end
   for _ = 1, 40 do for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() and b.text:GetText() == "${text}" then b:GetScript("OnClick")(b) return true end end
   Vanguard_Menu:GetScript("OnMouseWheel")(Vanguard_Menu, -1) end`);
 
@@ -146,7 +148,10 @@ it("unlock popover: anchored to another frame's side, offsets from it, matched s
   const at = addon.frame("Vanguard_CastBar_player").rect;
   pick(addon, "target", "Minimap");
   expect(addon.eval("return { ns.MoverAnchor('cast_player') }").slice(0, 2), "anchored to the minimap, on its nearest side (below it)").toEqual(["minimap", "BOTTOM"]);
-  expect([addon.frame("Vanguard_CastBar_player").rect.left, addon.frame("Vanguard_CastBar_player").rect.bottom], "where it was").toEqual([at.left, at.bottom]);
+  // Within half a unit: an anchor's offsets are whole units, and the minimap holder's sides are a screen pixel out
+  // from the map (H66-h-16), so its middle need not fall on a whole unit.
+  const now = addon.frame("Vanguard_CastBar_player").rect;
+  expect(Math.abs(now.left - at.left) < 0.5 && Math.abs(now.bottom - at.bottom) < 0.5, `where it was (got ${now.left}, ${now.bottom})`).toBe(true);
   pick(addon, "side", "Bottom");
   expect(state(), "a side puts it flush under the minimap; the popover shows the side and its offsets").toEqual(["Player cast bar  ·  Below Minimap", false, true, "0", "0", ""]);
   addon.eval('local p = Vanguard_MoverPopover p.x:SetText("-40") p.x:GetScript("OnEnterPressed")(p.x)');
