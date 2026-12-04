@@ -580,9 +580,15 @@ function GW.SkinIconPicker(frame)
   GW.WatchRows(GW.Part(frame, "IconSelector.ScrollBox"), dressSelectorTile)
 end
 
--- The macro window's text field: the backdrop of the box faded under a flat inset, the box's text in the theme font.
+-- The macro window's text field: the backdrop of the box faded and a border-only field in its place (it is an input
+-- on the window's well, so it needs an edge of its own, as the typed amounts have), the box's text in the theme font.
 local function styleMacroText()
-  GW.InsetPanel(_G.MacroFrameTextBackground)
+  local back = _G.MacroFrameTextBackground
+  if type(back) == "table" and back.GetRegions and back.CreateTexture then
+    T.FadeRegions(back)
+    GW.FadeFrame(GW.Part(back, "NineSlice"))
+    T.Panel(back, { inset = true, noBg = true, noSheen = true })
+  end
   GW.SkinText(_G.MacroFrameText, "chat", false)
 end
 

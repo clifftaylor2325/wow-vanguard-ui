@@ -584,7 +584,7 @@ it("S2.6 macro, icon pickers, stopwatch, recipe inspection: skinned when their p
   expect(dressed(addon, "MacroEditButton", "MacroExitButton"), "the macro window's loose buttons themed").toEqual([true, true]);
   expect(addon.eval(`return { __lit(MacroFrame.heading, "heading", "text"), __themed(MacroFrame.other), __lit(MacroFrameSelectedMacroName, "heading", "text") }`), "the Create macros heading and the selected macro's name in the heading text and the text colour; the other captions left alone").toEqual([true, false, true]);
   expect(addon.eval(`return { __tiled(MacroFrame.SelectedMacroButton), __tiled(MacroFrame.MacroSelector.ScrollBox.rows[1]) }`), "the selected macro and the grid's tile: quiet slots, icon and selected mark kept").toEqual([true, true]);
-  expect(addon.eval(`local f = MacroFrame return { __faded(MacroFrameTextBackground), MacroFrameTextBackground.NineSlice:GetAlpha(), __sunk(MacroFrameTextBackground), MacroFrameText:GetFont() ~= "TEST-ONLY-GAME" }`), "the text field: backdrop faded under a flat inset, the text in the theme font").toEqual([true, 0, true, true]);
+  expect(addon.eval(`local f = MacroFrame return { __faded(MacroFrameTextBackground), MacroFrameTextBackground.NineSlice:GetAlpha(), __sunk(MacroFrameTextBackground), ns.Theme.PaintedCount() > 0, MacroFrameText:GetFont() ~= "TEST-ONLY-GAME" }`), "the text field: backdrop faded under a border-only field with no fill of its own, the text in the theme font").toEqual([true, 0, false, true, true]);
   expect(addon.eval(`return { MacroFrame.MacroSelector.ScrollBar.Track:GetRegions():GetAlpha(), MacroFrameScrollFrame.ScrollBar.Track:GetRegions():GetAlpha() }`), "both scroll bars dressed with the window").toEqual([0, 0]);
   for (const n of ["MacroPopupFrame", "GuildBankPopupFrame", "GearManagerPopupFrame"]) {
     expect(addon.eval(`local b = ${n}.BorderBox return { ${n}.BG:GetAlpha(), b.NineSlice:GetAlpha(), select('#', b.SelectedIconArea:GetRegions()) > 0, select('#', b.IconSelectorEditBox:GetRegions()) > 1, select('#', b.OkayButton:GetRegions()) > 0, select('#', b.CancelButton:GetRegions()) > 0 }`), `${n}: BG and border faded, icon area inset, name box and buttons themed`).toEqual([0, 0, true, true, true, true]);
@@ -592,6 +592,7 @@ it("S2.6 macro, icon pickers, stopwatch, recipe inspection: skinned when their p
   }
   expect(alphas(addon, "StopwatchTabFrame.art", "StopwatchPlayPauseButton.up", "StopwatchResetButton.off"), "the title tab's art faded, the play and reset pictures kept").toEqual([0, 1, 1]);
   expect(dressed(addon, "StopwatchCloseButton", "StopwatchPlayPauseButton", "StopwatchResetButton"), "its three buttons themed").toEqual([true, true, true]);
+    return { p:GetWidth(), p:GetHeight(), r:GetWidth(), rel == r, rp, x, p:GetNumPoints() }`), "the play and reset tiles are the control tile's size, the play one a gap left of the reset one: side by side, not overlapping").toEqual([20, 20, 20, true, "LEFT", -4, 1]);
   expect(addon.eval("return StopwatchTitle:GetFont() ~= nil and StopwatchTitle.__textColor[1] == (ns.Theme.RGB('text'))"), "the title in the theme font and the text colour").toBe(true);
   const painted = windowState(addon, "StopwatchFrame").painted;
   addon.eval("for _, n in ipairs({ 'MacroFrame', 'MacroPopupFrame', 'StopwatchFrame' }) do _G[n]:Hide() _G[n]:Show() end");
