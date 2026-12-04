@@ -1829,7 +1829,7 @@ it("panel texture (#647): flat by default; a pick draws its surface over floatin
   addon.eval('ns.Theme.Settings().panelTexture = "rock" ns.Theme.Refresh()');
   expect(surfaceOf(addon, "__win").slice(0, 2), "the game's rock, drawn faint").toEqual(["UI-Background-Rock", 0.25]);
   addon.slash("corners rounded");
-  expect(surfaceOf(addon, "__win")[2], "rounded: pulled in from the corners by the radius").toBe(addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__win)"));
+  expect(surfaceOf(addon, "__win")[2], "rounded: pulled in from the border by one screen pixel only, the corners' art covering the square corner pixel (H66-v-12)").toBe(addon.eval("return ns.Theme.Pixel(__win)"));
   addon.slash("variant contrast");
   expect(surfaceOf(addon, "__win"), "High contrast keeps windows flat").toBe(false);
   addon.slash("variant default");
