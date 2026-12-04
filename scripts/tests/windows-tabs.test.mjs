@@ -732,6 +732,24 @@ it("tabs and the window's padding: a tab the game hangs by its middle under the 
   expect(out, "the first tab keeps its place across and hangs pad + half its height down (moved once), the next follows it; a tab centred above the edge stays").toEqual([50, true, true, 0, 20, true]);
 });
 
+// The mail window's, the guild bank's and the auction house's first bottom tab hang by their own bottom corner:
+// Blizzard_MailFrame/MailFrame.xml 870-873 MailFrameTab1 BOTTOMLEFT on BOTTOMLEFT at 14,-30 (32 high), so the tab's top sat
+// 2 units inside the window and its body 18 units under the panel's edge (H66-b-1).
+it("tabs and the window's padding: a tab the game hangs by its bottom corner under the window moves out so its top meets the panel's edge; a side tab does not move down", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyCorner") TestOnlyCorner:SetSize(300, 200) TestOnlyCorner:SetPoint("CENTER")
+    local tab = __tab(TestOnlyCorner, "TestOnlyCornerTab1") tab:SetSize(80, 32) tab:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMLEFT", 14, -30)
+    local next = __tab(TestOnlyCorner, "TestOnlyCornerTab2") next:SetSize(80, 32) next:SetPoint("LEFT", tab, "RIGHT", 4, 0)
+    local side = __tab(TestOnlyCorner, "TestOnlyCornerSide") side:SetSize(32, 32) side:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMRIGHT", 0, -10)
+    local small = __tab(TestOnlyCorner, "TestOnlyCornerSmall") small:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMLEFT", 5, -2)
+    ns.GetModule("Windows").Add("windows", { "TestOnlyCorner" })`);
+  addon.eval("TestOnlyCorner:Show() TestOnlyCorner:Hide() TestOnlyCorner:Show()");
+  const out = addon.eval(`local pad = ns.GetModule("Windows").TabPad(TestOnlyCorner)
+    local a, b, c = TestOnlyCornerTab1.__points.BOTTOMLEFT, TestOnlyCornerTab2.__points.LEFT, TestOnlyCornerSide.__points.BOTTOMLEFT
+    return { a.x, math.abs(a.y + pad + 32) < 1e-9, b.rel == TestOnlyCornerTab1, b.y, c.y, ns.errors[1] == nil }`);
+  expect(out, "the first tab keeps its place across and hangs pad + its height down (moved once), the next follows it; a side tab set BOTTOMLEFT on BOTTOMRIGHT keeps its y").toEqual([14, true, true, 0, -10, true]);
+});
+
 // PanelTemplates_SelectTab drops a tab's label a few units and PanelTemplates_DeselectTab lifts it (TEST-ONLY shapes of
 // the game's: the selected label 3 down, the others 2 up), for the old raised art.
 it("tab labels: a dressed bottom tab's label sits in its middle whichever state the game puts it in; a tab Vanguard never dressed keeps the game's offset", () => {

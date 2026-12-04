@@ -162,22 +162,36 @@ local function outside(point, relPoint, near, far, out, offset)
   return offset
 end
 
--- The offset that hangs a tab anchored by its middle row (CENTER, LEFT or RIGHT) under the window's bottom edge (the
--- merchant's tabs: CENTER on BOTTOMLEFT, 15 down) with its top edge `pad` units under that edge; nil for any other
+-- How much of a tab's height lies under its anchor point when it hangs under the window's bottom edge, by the row of
+-- the tab's point: the middle row (CENTER, LEFT, RIGHT) half, the bottom row all of it. The top row has no entry:
+-- a tab set by its top is already below the edge, and the edge mover below moves it.
+GW.HUNG_ROWS = { MIDDLE = 0.5, BOTTOM = 1 }
+
+-- The row of a tab's anchor point that hangs it under the window's bottom edge, or nil. A bottom row point counts only
+-- when it names the same column as the window's (BOTTOMLEFT on BOTTOMLEFT): a side tab set BOTTOMLEFT on BOTTOMRIGHT
+-- keeps its offset.
+local function hungRow(point, relPoint)
+  if point:find("TOP") then return nil end
+  if not point:find("BOTTOM") then return "MIDDLE" end
+  return point == relPoint and "BOTTOM" or nil
+end
+
+-- The offset that hangs a tab under the window's bottom edge (the merchant's tabs: CENTER on BOTTOMLEFT, 15 down; the
+-- mail window's: BOTTOMLEFT on BOTTOMLEFT, 30 down) with its top edge `pad` units under that edge; nil for any other
 -- anchor, or while the client hides the tab's height.
-local function hungByMiddle(tab, point, relPoint, y, pad)
-  if point:find("TOP") or point:find("BOTTOM") or not relPoint:find("BOTTOM") or y >= 0 then return nil end
-  local height = ns.PlainNumber(tab:GetHeight())
-  return height and -(pad + height / 2) or nil
+local function hungUnderBottom(tab, point, relPoint, y, pad)
+  local row = relPoint:find("BOTTOM") and y < 0 and hungRow(point, relPoint)
+  local height = row and ns.PlainNumber(tab:GetHeight())
+  return height and -(pad + height * GW.HUNG_ROWS[row]) or nil
 end
 
 -- One anchor of a tab (as GetPoint gives it) moved out when it is set against an outer edge of its window, or hangs
--- by its middle under the bottom edge, as the arguments SetPoint takes (read through ns.PlainPoint); nothing when the
+-- under the bottom edge, as the arguments SetPoint takes (read through ns.PlainPoint); nothing when the
 -- anchor is not on the window, or the client hides its offsets or its anchoring.
 local function movedOut(tab, window, pad, point, rel, relPoint, x, y)
   if not (x and y) or rel ~= window or type(point) ~= "string" or type(relPoint) ~= "string" then return end
   x = outside(point, relPoint, "RIGHT", "LEFT", -pad, outside(point, relPoint, "LEFT", "RIGHT", pad, x))
-  y = hungByMiddle(tab, point, relPoint, y, pad) or y
+  y = hungUnderBottom(tab, point, relPoint, y, pad) or y
   y = outside(point, relPoint, "BOTTOM", "TOP", pad, outside(point, relPoint, "TOP", "BOTTOM", -pad, y))
   return point, rel, relPoint, x, y
 end
