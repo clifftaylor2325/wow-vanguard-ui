@@ -537,7 +537,7 @@ const TRACK_ENV = `
   function __besideBlock(button, block)
     local p, k = button.__points.TOPRIGHT, block:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local left, top = block:GetLeft(), block:GetTop()
-    return p.rel == UIParent and p.relPoint == "BOTTOMLEFT" and left ~= nil and math.abs(p.x - (left * k - 4)) < 0.01 and math.abs(p.y - top * k) < 0.01
+    return p.rel == UIParent and p.relPoint == "BOTTOMLEFT" and left ~= nil and math.abs(p.x - (left * k - 7)) < 0.01 and math.abs(p.y - top * k) < 0.01
   end
 `;
 // The tracker: shown, count, each shown block's title and lines, and the "+N more" line.
@@ -827,16 +827,16 @@ it("quest tracker: an item button sits at its block's spot on the screen, not an
   const addon = loggedIn(TRACK_ENV);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left, b.__bottom = 100, 500 ns.MoverChanged('questtracker')");
   expect(addon.eval("local p, b = Vanguard_QuestItem1.__points.TOPRIGHT, Vanguard_QuestTrackerFrame.blocks[1] return { p.rel == UIParent, p.relPoint, p.x, p.y == b:GetTop(), Vanguard_QuestItem1:IsShown() }"),
-    "a mover placement re-places it: left of the block by the tight gap, level with its top").toEqual([true, "BOTTOMLEFT", 96, true, true]);
+    "a mover placement re-places it: left of the block clear of its accent edge (1 + 2 + the tight gap, H66-f-10), level with its top").toEqual([true, "BOTTOMLEFT", 93, true, true]);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = 200 ns.MoverChanged('questbar')");
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "another mover leaves it be").toBe(96);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "another mover leaves it be").toBe(93);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = 300 ns.PlaceMover('questtracker')");
   addon.update(0);
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "the tracker's spot moved some other way (a linked frame): it follows a frame later").toBe(296);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "the tracker's spot moved some other way (a linked frame): it follows a frame later").toBe(293);
   addon.eval("Vanguard_QuestTrackerFrame.blocks[1].__left = 400");
   addon.fire("UI_SCALE_CHANGED");
   addon.update(0);
-  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "and after the screen's scale changes").toBe(396);
+  expect(addon.eval("return Vanguard_QuestItem1.__points.TOPRIGHT.x"), "and after the screen's scale changes").toBe(393);
   addon.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__left = nil b.__bottom = nil __left = b.GetLeft b.GetLeft = function(self) __misses = (__misses or 0) + 1 if __misses == 1 then return nil end return __left(self) end ns.GetModule('QuestTracker').PlaceItems()");
   expect(addon.eval("return Vanguard_QuestItem1:IsShown()"), "a block with no spot yet: the button stays hidden").toBe(false);
   addon.update(0);
