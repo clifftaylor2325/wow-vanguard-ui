@@ -26,6 +26,7 @@ local vgMenuSkinned = ns.FrameState("vgMenuSkinned")
 local vgMoneyBox = ns.FrameState("vgMoneyBox")
 local vgPlatePadded = ns.FrameState("vgPlatePadded")
 local vgBankGrid = ns.FrameState("vgBankGrid")
+local vgEvened = ns.FrameState("vgEvened")
 local vgChevron = ns.FrameState("vgChevron")
 local vgRowsWatched = ns.FrameState("vgRowsWatched")
 local vgRowsLater = ns.FrameState("vgRowsLater")
@@ -1814,11 +1815,23 @@ local function skinJournalCount(count)
   GW.SkinText(count.Label, "small", "text2")
 end
 
+-- The mount journal's equipment well (shown when mount equipment is unlocked) narrowed so its right edge stands
+-- T.SPACE.tight from the display well beside it, once: the game ends it 1 unit short of that well, a hairline of
+-- panel between two wells. Its labels keep their room (it is not narrowed to the list's width).
+local function evenEquipmentWell(page)
+  local well = page.BottomLeftInset
+  local width = type(well) == "table" and well.GetWidth and ns.PlainNumber(well:GetWidth())
+  if not width or vgEvened[well] then return end
+  vgEvened[well] = true
+  well:SetWidth(width - (T.SPACE.tight - 1))
+end
+
 -- One journal page: its wells and leather grid as insets, its count plates and collected-count bar, search box,
 -- dropdowns, action button and page arrows in the theme.
 local function skinJournal(page)
   if type(page) ~= "table" then return end
   GW.EachKey(page, GW.JOURNAL_INSETS, GW.InsetPanel)
+  evenEquipmentWell(page)
   GW.EachKey(page, GW.JOURNAL_COUNTS, skinJournalCount)
   GW.SkinAccentBar(page.progressBar)
   GW.EachKey(page, GW.JOURNAL_SEARCH, GW.SkinSearch)

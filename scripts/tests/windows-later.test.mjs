@@ -530,6 +530,8 @@ const JOURNAL_ENV = `${READERS_ENV}
   local function count(parent) local c = __well(nil, parent) c.Label, c.Count = __text(c, "Mounts"), __text(c, "12") return c end
   local mount = CreateFrame("Frame", "MountJournal", f)
   mount.LeftInset, mount.RightInset, mount.BottomLeftInset = __well(nil, mount), __well(nil, mount), __well(nil, mount)
+  -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml 343-348: BottomLeftInset is 279 wide, its right edge 1 unit short of RightInset.
+  mount.BottomLeftInset:SetSize(279, 391)
   mount.searchBox, mount.FilterDropdown, mount.MountButton, mount.MountCount = __mkbox(mount), __mkbutton(mount, "Arrow"), __mkbutton(mount), count(mount)
   local pet = CreateFrame("Frame", "PetJournal", f)
   pet.LeftInset, pet.RightInset, pet.searchBox = __well(nil, pet), __well(nil, pet), __mkbox(pet)
@@ -569,8 +571,10 @@ it("R2.18 the collections journals: wells and grids as insets, counts, bars, sea
   expect(first, "the four search boxes, five dropdowns with arrows, the Mount and Summon buttons, the paging arrows and count").toMatchObject({
     search: true, dropdowns: true, buttons: true, paging: true,
   });
+  expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "the equipment well ends T.SPACE.tight short of the display well (the game leaves 1)").toBe(276);
   addon.eval("CollectionsJournal:Hide() CollectionsJournal:Show()");
   expect(journalState(addon).painted, "a second show paints nothing new").toBe(first.painted);
+  expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "and is narrowed once however often the window shows").toBe(276);
 });
 it("R2.18 the collections journals: the tabs switch off leaves them the game's; absent or odd pages load cleanly", () => {
   const off = loggedIn(JOURNAL_ENV, { savedVariables: "VanguardDB.profiles = { Default = { Windows = { tabs = false } } }" });
