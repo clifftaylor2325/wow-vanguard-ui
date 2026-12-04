@@ -211,6 +211,10 @@ const PROF_ENV = `${READERS_ENV}
   list.FilterDropdown, list.SearchBox, list.NoResultsText, list.ScrollBox = __mkbutton(list, "Arrow"), __mkbox(list), __text(list, "None"), __list(list)
   __recipe, __category = __recipeRow(list.ScrollBox), __recipeRow(list.ScrollBox, true)
   page.SchematicForm = __form(page)
+  -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml 135-149 and .lua 280-294: maximised, the form hangs on the list's TOPRIGHT at 2; minimised, on the page at 4,-72.
+  function page:SetMaximized() self.SchematicForm:ClearAllPoints() self.SchematicForm:SetPoint("TOPLEFT", self.RecipeList, "TOPRIGHT", 2, 0) end
+  function page:SetMinimized() self.SchematicForm:ClearAllPoints() self.SchematicForm:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -72) end
+  page:SetMaximized()
   page.RankBar = CreateFrame("Frame", nil, page) page.RankBar.Fill, page.RankBar.Border, page.RankBar.Spark = __art(page.RankBar), __art(page.RankBar), __art(page.RankBar)
   page.CreateMultipleInputBox, page.MinimizedSearchBox, page.LinkButton = __mkbox(page), __mkbox(page), __mkbutton(page, "Icon")
   for _, key in ipairs(ns.GetModule("Windows").PROF_BUTTONS) do page[key] = __mkbutton(page) end
@@ -303,6 +307,18 @@ it("R2.15 the professions rank bar: a StatusBar gets the flat theme bar, a Fill-
   expect(addon.eval(`local W = ns.GetModule("Windows") local f = CreateFrame("Frame", nil, UIParent) f.Fill = __art(f) f.Spark = 1 W.SkinRankBar(f) return f.__clips == true`), "no Spark texture is fine").toBe(true);
 });
 
+it("H66-a-13 the professions window: the recipe form keeps an even gap from the list every time the page is maximised", () => {
+  const addon = loggedIn(PROF_ENV);
+  addon.fire("ADDON_LOADED", "Blizzard_Professions");
+  addon.eval("ProfessionsFrame:Show()");
+  const form = () => addon.eval("local _, rel, rp, x, y = ProfessionsFrame.CraftingPage.SchematicForm:GetPointByName('TOPLEFT') return { rel == ProfessionsFrame.CraftingPage.RecipeList, rp, x, y }");
+  expect(form(), "at skin time the form is T.SPACE.tight from the list, not the game's 2").toEqual([true, "TOPRIGHT", 4, 0]);
+  addon.eval("ProfessionsFrame.CraftingPage:SetMinimized()");
+  expect(addon.eval("local _, rel, _, x, y = ProfessionsFrame.CraftingPage.SchematicForm:GetPointByName('TOPLEFT') return { rel == ProfessionsFrame.CraftingPage, x, y }"), "minimised, with no list beside it, the game's anchor is left alone").toEqual([true, 4, -72]);
+  addon.eval("ProfessionsFrame:Hide() ProfessionsFrame:Show() ProfessionsFrame.CraftingPage:SetMaximized()");
+  expect(form(), "the game puts it back at 2 when the page is maximised: kept at the even gap").toEqual([true, "TOPRIGHT", 4, 0]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
 it("R2.15 the professions window: reagent slots the form fills in when it shows a recipe, and the selected recipe", () => {
   const addon = loggedIn(PROF_ENV);
   addon.fire("ADDON_LOADED", "Blizzard_Professions");

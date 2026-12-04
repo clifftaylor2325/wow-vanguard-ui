@@ -1660,12 +1660,24 @@ local function skinCraftingControls(page)
   GW.FadeArt(page.GearSlotDivider)
 end
 
--- The professions window's crafting page: the page's own texture faded, the recipe list, the recipe form and the
--- controls. The book page, the guild list, the output log and the side tabs are left as they are.
+-- The recipe form T.SPACE.tight right of the recipe list (the game leaves 2: a sliver of panel between two wells).
+-- Only while the page is maximised, the form hangs on the list; minimised it hangs on the page, with no list beside it.
+local function evenFormGutter(page)
+  local form = page.SchematicForm
+  if type(form) ~= "table" or not form.GetPointByName then return end
+  local _, rel = ns.PlainPoint(form, "TOPLEFT")
+  if rel ~= nil and rel == page.RecipeList then GW.SetOffset(form, "TOPLEFT", T.SPACE.tight) end
+end
+
+-- The professions window's crafting page: the page's own texture faded, the recipe list, the recipe form (kept an even
+-- gap from the list each time the game maximises the page) and the controls. The book page, the guild list, the
+-- output log and the side tabs are left as they are.
 GW.INSIDES.ProfessionsFrame = function(frame)
   local page = frame.CraftingPage
   if type(page) ~= "table" or not page.GetRegions then return end
   T.FadeRegions(page)
+  GW.HookAfter(page, "SetMaximized", evenFormGutter)
+  evenFormGutter(page)
   GW.SkinRecipeList(page.RecipeList)
   GW.SkinSchematicForm(page.SchematicForm)
   skinCraftingControls(page)
