@@ -81,7 +81,7 @@ end
 local function evenOrderGutter(view)
   local details = view.OrderDetails
   local width = type(details) == "table" and details.GetWidth and ns.PlainNumber(details:GetWidth())
-  if not width or vgEvened[details] then return end
+  if not width or width <= 0 or vgEvened[details] then return end
   vgEvened[details] = true
   GW.SetOffset(details, "TOPLEFT", T.SPACE.tight)
   details:SetWidth(width - (T.SPACE.tight - 2))

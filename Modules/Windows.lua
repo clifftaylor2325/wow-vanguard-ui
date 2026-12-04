@@ -1147,10 +1147,14 @@ local function skinTradeMoney()
   GW.ShowTexture(type(trade) == "table" and trade.WarningIcon or nil)
 end
 
--- The enchant wells set T.SPACE.tight under the item wells (the game leaves a 2 unit sliver of panel there).
+-- Where the trade window's item wells end, down from the window's top (TradeFrame.xml: TradePlayerItemsInset and
+-- TradeRecipientItemsInset end at y -352; the enchant wells start at -354, a 2 unit sliver under them).
+GW.TRADE_ITEMS_BOTTOM = -352
+
+-- The enchant wells set T.SPACE.tight under the item wells, not the game's 2 unit sliver of panel.
 function GW.EvenEnchantWells()
-  local itemsBottom = -352
-  eachNamed(GW.TRADE_ENCHANT_INSETS, function(well) GW.SetOffset(well, "TOPLEFT", nil, itemsBottom - T.SPACE.tight) end)
+  local top = GW.TRADE_ITEMS_BOTTOM - T.SPACE.tight
+  eachNamed(GW.TRADE_ENCHANT_INSETS, function(well) GW.SetOffset(well, "TOPLEFT", nil, top) end)
 end
 
 -- The trade window's inside: the four wells as inset panels, the window's own inset faded (it is only the strip
@@ -1905,10 +1909,11 @@ end
 -- The mount journal's equipment well (shown when mount equipment is unlocked) narrowed so its right edge stands
 -- T.SPACE.tight from the display well beside it, once: the game ends it 1 unit short of that well, a hairline of
 -- panel between two wells. Its labels keep their room (it is not narrowed to the list's width).
+-- A well the client has not sized yet (width 0) is left for a later pass.
 function GW.EvenEquipmentWell(page)
   local well = page.BottomLeftInset
   local width = type(well) == "table" and well.GetWidth and ns.PlainNumber(well:GetWidth())
-  if not width or vgEvened[well] then return end
+  if not width or width <= 0 or vgEvened[well] then return end
   vgEvened[well] = true
   well:SetWidth(width - (T.SPACE.tight - 1))
 end
