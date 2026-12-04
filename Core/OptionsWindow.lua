@@ -991,13 +991,23 @@ local function addNavItems(f)
   end
 end
 
+-- Pins the nav's shade one screen pixel in from the window's left edge, so the window's own edge (bronze in the Classic,
+-- Obsidian and Ash and ember looks) is not shaded down the whole nav.
+function O.PlaceShade(shade, nav)
+  shade:ClearAllPoints()
+  shade:SetPoint("TOPLEFT", nav, "TOPLEFT", T.Pixel(nav), 0)
+  shade:SetPoint("BOTTOMRIGHT", nav, "BOTTOMRIGHT")
+end
+
 -- The nav: a shaded strip down the left under the header.
 local function addNav(f)
   f.nav, f.navPanel = {}, CreateFrame("Frame", nil, f)
   f.navPanel:SetPoint("TOPLEFT", 0, -HEAD)
   f.navPanel:SetPoint("BOTTOMLEFT", 0, FOOT)
   f.navPanel:SetWidth(NAV_WIDTH)
-  W.Flat(f.navPanel, "BACKGROUND", "shade"):SetAllPoints()
+  local shade = W.Flat(f.navPanel, "BACKGROUND", "shade")
+  O.PlaceShade(shade, f.navPanel)
+  T.OnScale(function() O.PlaceShade(shade, f.navPanel) end)
   addNavItems(f)
 end
 

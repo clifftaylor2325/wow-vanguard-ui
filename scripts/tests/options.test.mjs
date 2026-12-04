@@ -3040,3 +3040,20 @@ it("options tabs: a Text size that wraps a one-line strip takes the box from its
   const narrow = stripTabsOf(addon, "profiles", 2).tabs[1];
   expect([narrow.box, narrow.mark], "one line again: a box, no mark").toEqual([1, 0]);
 });
+
+it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  // How far the nav's shade is in from its left edge (the window's), in screen pixels.
+  const shadeIn = () => addon.eval(`local nav = Vanguard_Options.navPanel
+    for _, r in ipairs({ nav:GetRegions() }) do
+      if r:GetDrawLayer() == "BACKGROUND" then
+        for i = 1, r:GetNumPoints() do local point, _, _, x = r:GetPoint(i) if point == "TOPLEFT" then return x / ns.Theme.Pixel(nav) end end
+      end
+    end`);
+  expect(shadeIn(), "one screen pixel, so the window's edge stays whole beside the nav").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(shadeIn(), "still one pixel after a UI scale change").toBeCloseTo(1, 3);
+});
