@@ -1180,6 +1180,8 @@ const CALENDAR_ENV = WINDOWS_ENV + SCROLL_HELPERS + `
   function __calendarDialogs()
     for _, name in ipairs({ "CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame" }) do
       local d = __window(name)
+      -- Blizzard_Calendar/Mainline/Blizzard_Calendar.xml: the four event dialogs hang TOPLEFT on CalendarFrame's TOPRIGHT at 0,-24.
+      if name:find("^CalendarView") or name == "CalendarCreateEventFrame" then d:SetPoint("TOPLEFT", CalendarFrame, "TOPRIGHT", 0, -24) end
       d.Border = CreateFrame("Frame", nil, d) d.Border:CreateTexture()
       d.Header = CreateFrame("Frame", nil, d)
       for _, key in ipairs({ "LeftBG", "RightBG", "CenterBG" }) do d.Header[key] = d.Header:CreateTexture() end
@@ -1301,6 +1303,22 @@ it("calendar: the seven dialogs are skinned, with their headers, buttons and tex
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarCreateEventFrame:Hide() CalendarCreateEventFrame:Show() CalendarViewHolidayFrame:Hide() CalendarViewHolidayFrame:Show()");
   expect([addon.eval("return ns.Theme.PaintedCount()"), calAlpha(addon, "CalendarViewHolidayFrame.Texture"), calAlpha(addon, "CalendarCreateEventIcon")], "a second show paints nothing new and keeps the pictures").toEqual([painted, 0, 1]);
+});
+
+it("H66-d-10/d-11 calendar: the window's panel reaches GW.PAD past it, and the four side dialogs open beside both panels", () => {
+  const addon = loggedIn(CALENDAR_ENV);
+  addon.eval("__calendar() __calendarDialogs() __calendarParts()");
+  addon.fire("ADDON_LOADED", "Blizzard_Calendar");
+  addon.eval("CalendarFrame:Show()");
+  const GAP = "ns.GetModule('Windows').PanelPad(CalendarFrame) + ns.GetModule('Windows').PAD + ns.Theme.SPACE.tight";
+  expect(addon.eval(`return { ns.Theme.Padding(CalendarFrame) == ns.GetModule('Windows').PAD, ${GAP} }`), "the panel reaches 12 out; dialogs clear 12 + 12 + 4").toEqual([true, 28]);
+  const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
+  for (const name of names) addon.eval(`${name}:Show()`);
+  const anchor = (n) => addon.eval(`local p, rel, relPoint, x, y = ${n}:GetPoint(1) return { p, rel == CalendarFrame, relPoint, x, y }`);
+  expect(names.slice(0, 4).map(anchor), "H66-d-11: each of the four, still TOPLEFT on the calendar's TOPRIGHT at the game's y, 28 out").toEqual(Array(4).fill(["TOPLEFT", true, "TOPRIGHT", 28, -24]));
+  addon.eval("CalendarViewEventFrame:Hide() CalendarViewEventFrame:Show()");
+  expect(anchor("CalendarViewEventFrame"), "once: showing again moves nothing").toEqual(["TOPLEFT", true, "TOPRIGHT", 28, -24]);
+  expect(addon.eval("return CalendarMassInviteFrame:GetNumPoints() + CalendarEventPickerFrame:GetNumPoints()"), "the modals the game centres over the calendar are left").toBe(0);
 });
 
 it("calendar dialogs: the holiday and raid text areas are inset panels, the event dialogs' texts, dropdowns, check boxes and invite lists are in the theme, the pickers' rows follow the game's highlight", () => {

@@ -1200,11 +1200,11 @@ local function skinToday(today)
 end
 
 -- The calendar window: every texture of its frame faded but the two it keeps (see GW.CALENDAR_KEEP), a panel with a
--- shadow, the close button with the filter button clear of it, the month buttons as theme arrows, today's cell as an accent outline,
+-- shadow reaching GW.PAD out past it (room round the day grid, which the game's thick frame art filled), the close button with the filter button clear of it, the month buttons as theme arrows, today's cell as an accent outline,
 -- the filter and class buttons, the weekday and year texts, and the day grid as inset panels.
 function GW.SkinCalendar(frame)
   T.FadeRegions(frame, namedSet(GW.CALENDAR_KEEP))
-  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque })
+  T.Panel(frame, { shadow = true, alpha = T.ALPHA.opaque, pad = GW.PAD })
   GW.DressClose(frame, _G.CalendarCloseButton)
   GW.BesideClose(_G.CalendarFilterButton or frame.FilterButton, _G.CalendarCloseButton)
   for _, name in ipairs(GW.CALENDAR_MONTH_BUTTONS) do skinMonthArrow(_G[name]) end
@@ -1306,6 +1306,18 @@ local function skinDialogControls(frame, name)
   if isFrame(frame.ScrollingFont) then T.Panel(frame.ScrollingFont, GW.WELL) end
 end
 
+-- The four dialogs the game hangs at the calendar's right edge (TOPLEFT on CalendarFrame's TOPRIGHT, never anchored again);
+-- the others (the mass invite and the two pickers) are modals over the calendar by the game's design.
+GW.CALENDAR_SIDE = { CalendarViewHolidayFrame = true, CalendarViewRaidFrame = true, CalendarViewEventFrame = true, CalendarCreateEventFrame = true }
+
+-- A side dialog moved out past both panels (the calendar's reach, its own GW.PAD and a tight gap), so its panel and
+-- shadow lie beside the calendar's, not over its last column. Once (GW.ClearPadding keeps its flag).
+local function seatDialog(frame, name)
+  local calendar = _G.CalendarFrame
+  if not GW.CALENDAR_SIDE[name] or type(calendar) ~= "table" then return end
+  GW.ClearPadding(frame, calendar, GW.PanelPad(calendar) + GW.PAD + T.SPACE.tight)
+end
+
 -- One of the calendar's dialogs: the window skin keeping its pictures, the header, the close button, and its text
 -- boxes, boxes, divider, dropdowns, check boxes, texts and lists.
 function GW.SkinCalendarDialog(frame)
@@ -1315,6 +1327,7 @@ function GW.SkinCalendarDialog(frame)
   GW.DressClose(frame, _G[GW.CALENDAR_CLOSE[name] or ""])
   skinDialogBoxes(name)
   skinDialogControls(frame, name)
+  seatDialog(frame, name)
   GW.FadeFrame(frame.Border)
   if name == "CalendarViewHolidayFrame" then GW.FadeFrame(frame.Texture) end
 end
