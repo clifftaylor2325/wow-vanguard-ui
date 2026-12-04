@@ -453,9 +453,9 @@ function GW.SkinQuestMap(panel)
   watchQuestHeaders(type(list) == "table" and list.ScrollFrame or QuestScrollFrame)
 end
 
--- The pop-out's text area on an inset, and its Show Map button keeping its map glyph with a light label.
+-- The pop-out's Show Map button keeping its map glyph with a light label. The quest text sits in the window's own Inset
+-- (the well GW.Skin paints), so its scroll frame has no box of its own.
 local function skinPopupParts(frame)
-  if isFrame(frame.ScrollFrame) then T.Panel(frame.ScrollFrame, { inset = true, noSheen = true }) end
   keepArt(frame.ShowMapButton, "Texture")
   GW.SkinText(GW.Part(frame, "ShowMapButton.Text"), "label", "text")
 end

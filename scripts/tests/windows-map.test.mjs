@@ -435,10 +435,10 @@ it("quest panel in the map: the search box, settings gear, count box, Rewards he
   expect(addon.eval("return { #ns.errors, ns.Theme.PaintedCount() > 0 }"), "and nothing failed").toEqual([0, true]);
 });
 
-it("quest panel in the map: the pop-out's text sits on an inset and its Show Map button keeps its glyph; sparse clients load cleanly", () => {
+it("H66-d-5 quest panel in the map: the pop-out's text sits in the window's own well, with no box of its own, and its Show Map button keeps its glyph; sparse clients load cleanly", () => {
   const addon = loggedIn(QUEST_TOOLS_ENV, { savedVariables: OWN_LOG_OFF });
   addon.eval("QuestLogPopupDetailFrame:Show()");
-  expect(fills(addon, "QuestLogPopupDetailFrame.ScrollFrame"), "an inset panel behind the quest text").toBe(1);
+  expect([fills(addon, "QuestLogPopupDetailFrame.ScrollFrame"), windowState(addon, "QuestLogPopupDetailFrame").inset], "no panel on the text's scroll frame; the window's Inset is the well").toEqual([0, true]);
   expect(addon.eval("local b = QuestLogPopupDetailFrame.ShowMapButton return { b.back:GetAlpha(), b.Texture:GetAlpha(), __looks(b.Text, 'label', 'text') }"), "the Show Map button: its art faded, its map glyph kept, its label light").toEqual([0, 1, true]);
   const bare = loggedIn(QUEST_MAP_ENV + `QuestLogPopupDetailFrame.ScrollFrame, QuestLogPopupDetailFrame.ShowMapButton = {}, {}
     local contents = CreateFrame("Frame", nil, QuestMapFrame.QuestsFrame.ScrollFrame) QuestMapFrame.QuestsFrame.ScrollFrame.Contents = contents
