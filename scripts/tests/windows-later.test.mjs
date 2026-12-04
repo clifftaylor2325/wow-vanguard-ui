@@ -545,7 +545,7 @@ const JOURNAL_ENV = `${READERS_ENV}
   -- TEST-ONLY reader of the journals (see journalState).
   function __journalState()
     local function well(w) return __faded(w) and w.NineSlice.__alpha == 0 and __sunk(w) end
-    local function plate(c) return well(c) and __lit(c.Label, "small", "text2") end
+    local function plate(c) return __faded(c) and c.NineSlice.__alpha == 0 and not __sunk(c) and __lit(c.Label, "small", "text2") end
     local function accent(b) local d, r, g, bl = { ns.Theme.RGB("accentDim") }, unpack(b.__barColor) return r == d[1] and g == d[2] and bl == d[3] end
     local function track(b) return b.border.__alpha == 0 and __sunk(b) and b:GetStatusBarTexture().__alpha ~= 0 and accent(b) end
     local function drop(d) return __button(d) and d.Arrow.__alpha == 0 end
@@ -574,6 +574,11 @@ it("R2.18 the collections journals: wells and grids as insets, counts, bars, sea
   expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "the equipment well ends T.SPACE.tight short of the display well (the game leaves 1)").toBe(276);
   addon.eval("CollectionsJournal:Hide() CollectionsJournal:Show()");
   expect(journalState(addon).painted, "a second show paints nothing new").toBe(first.painted);
+  // Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.xml 26: on Retail ProgressTracker is a StatusBar (ToyProgressTracker), not a count plate.
+  const retail = loggedIn(`${JOURNAL_ENV} ToyBox.ProgressTracker = bar(ToyBox)`);
+  retail.fire("ADDON_LOADED", "Blizzard_Collections");
+  retail.eval("CollectionsJournal:Show()");
+  expect(retail.eval("local b = ToyBox.ProgressTracker local d, r = { ns.Theme.RGB('accentDim') }, b.__barColor[1] return { b.border.__alpha, __sunk(b), r == d[1], b:GetStatusBarTexture().__alpha ~= 0, #ns.errors }"), "a status bar tracker is the flat accent bar with its fill kept, not bare numbers").toEqual([0, true, true, true, 0]);
   expect(addon.eval("return MountJournal.BottomLeftInset:GetWidth()"), "and is narrowed once however often the window shows").toBe(276);
 });
 it("R2.18 the collections journals: the tabs switch off leaves them the game's; absent or odd pages load cleanly", () => {

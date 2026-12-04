@@ -1807,11 +1807,13 @@ function GW.SkinAccentBar(bar)
   T.BarColor(bar, "accentDim")
 end
 
--- A count plate (CollectionsCountTemplate: a label and a figure on an inset frame) an inset, its gold label in small
--- grey text; anything that is not a frame is skipped.
+-- A count plate (CollectionsCountTemplate: a label and a figure on an inset frame) faded with no box of its own (the
+-- count reads as a line on the window's panel), its gold label in small grey text. Retail's toy box makes its
+-- collected count a status bar (CollectionsProgressBarTemplate): that is the accent bar, as the heirlooms'.
 local function skinJournalCount(count)
   if type(count) ~= "table" then return end
-  GW.InsetPanel(count)
+  if count.SetStatusBarTexture then return GW.SkinAccentBar(count) end
+  GW.FadeInset(count)
   GW.SkinText(count.Label, "small", "text2")
 end
 
