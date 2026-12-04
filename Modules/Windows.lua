@@ -1177,11 +1177,12 @@ local function skinLetter()
   end)
 end
 
--- The send page's money: the amount boxes, the radios, the well and its plate, the amount label and both money lines.
+-- The send page's money: the amount boxes, the radios, the inset and its plate faded (the lines sit on the window's
+-- panel, not in a box butted under the letter), the amount label and both money lines.
 local function skinSendMoney()
   GW.SkinMoneyInput(_G.SendMailMoney)
   eachNamed(GW.MAIL_RADIOS, GW.SkinRadio)
-  GW.InsetPanel(_G.SendMailMoneyInset)
+  GW.FadeInset(_G.SendMailMoneyInset)
   GW.FadeNamed({ "SendMailMoneyBg" })
   GW.TextNamed({ "SendMailMoneyText" }, "small", "text")
   GW.SkinMoney(_G.SendMailMoneyFrame)
