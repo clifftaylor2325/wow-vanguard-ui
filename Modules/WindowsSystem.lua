@@ -76,9 +76,9 @@ local function skinTab(tab)
   if type(hooksecurefunc) == "function" then hooksecurefunc(tab, "OnSelected", ns.Guard("hook OnSelected", tabSelected)) end
 end
 
--- An inset panel behind a list or canvas.
+-- A well behind a list or canvas (no edge of its own inside the window; the text fields are `edits`).
 local function inset(p)
-  T.Panel(p, { inset = true })
+  T.Panel(p, GW.WELL)
 end
 
 -- Shows a part again: art the window's fade took that is really content (a tutorial's pictures).
@@ -445,11 +445,20 @@ local function watchChatTabs(frame)
   GW.HookAfter(manager, "UpdateSelection", chatTabs)
 end
 
+-- The settings area's left side one pixel inside the category list's right side (the game leaves 1 unit between
+-- them), so the two wells share one edge. Set outright each time, so a second pass moves nothing.
+local function joinChatBoxes()
+  local category, area = _G.ChatConfigCategoryFrame, _G.ChatConfigBackgroundFrame
+  if type(category) ~= "table" or type(area) ~= "table" or not area.SetPoint then return end
+  area:SetPoint("TOPLEFT", category, "TOPRIGHT", -T.Pixel(area), 0)
+end
+
 -- The chat settings window: the window skin, its header plate faded with the title kept, each box (the category
--- list and settings area, and the boxes on its pages) an inset panel with section heads, and its radios, scroll
+-- list and settings area, and the boxes on its pages) a well with section heads, the two joined, and its radios, scroll
 -- bars, filter controls, tabs and check buttons, now and as the game makes boxes.
 function GW.SkinChatConfig(frame)
   GW.Skin(frame)
+  joinChatBoxes()
   dress(frame, { fade = { "Header" }, titles = { "Header.Text" } })
   chatNamed()
   eachChatBox(frame, 2, skinChatBox)
@@ -498,8 +507,8 @@ end
 -- The other Edit Mode dialogs: Border faded, the title in the theme font, their field labels light, their name box,
 -- character-specific check box and buttons themed, and the import box (its ring faded, an inset panel, its scroll bar).
 GW.SkinEditDialog = skinner({
-  art = { "Border" }, titles = { "Title" }, labels = { "EditBoxLabel", "NameEditBoxLabel" }, edits = { "LayoutNameEditBox" },
-  checks = { "CharacterSpecificLayoutCheckButton.Button" }, fade = { "ImportBox" }, insets = { "ImportBox" }, bars = { "ImportBox.ScrollBar" },
+  art = { "Border" }, titles = { "Title" }, labels = { "EditBoxLabel", "NameEditBoxLabel" }, edits = { "LayoutNameEditBox", "ImportBox" },
+  checks = { "CharacterSpecificLayoutCheckButton.Button" }, fade = { "ImportBox" }, bars = { "ImportBox.ScrollBar" },
   buttons = { "AcceptButton", "CancelButton", "SaveAndProceedButton", "ProceedButton" },
 })
 
@@ -704,7 +713,7 @@ GW.REPORT_LABELS = {
 -- comment box (its ring faded, an inset panel, its scroll bar), the Report and screenshot buttons.
 local reportFrame = skinner({
   art = { "Border" }, titles = { "TitleText" }, close = { "CloseButton" }, dropdowns = { "ReportingMajorCategoryDropdown" },
-  labels = GW.REPORT_LABELS, fade = { "Comment" }, insets = { "Comment" }, bars = { "Comment.ScrollBar" },
+  labels = GW.REPORT_LABELS, fade = { "Comment" }, edits = { "Comment" }, bars = { "Comment.ScrollBar" },
   buttons = { "ReportButton", "ScreenshotReportingFrame.TakeScreenshotButton" },
 })
 
@@ -754,7 +763,7 @@ function GW.SkinTicketStatus(frame)
 end
 
 -- The report-cheating dialog: the window skin, its comment box an inset panel, and its title (a named string).
-local reportCheating = withWindowSkin({ buttons = { "reportButton" }, fade = { "CommentFrame" }, insets = { "CommentFrame" } })
+local reportCheating = withWindowSkin({ buttons = { "reportButton" }, fade = { "CommentFrame" }, edits = { "CommentFrame" } })
 -- Skins the dialog, and its title in the title role.
 function GW.SkinReportCheating(frame)
   reportCheating(frame)
