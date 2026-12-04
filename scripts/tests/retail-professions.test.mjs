@@ -72,6 +72,27 @@ it("retail professions: the crafting orders page's tabs, lists, order view and m
   expect(view, "the order's info and details on insets, the recipe form, the money lines and the buttons").toEqual([true, true, true, true, true, true, true]);
 });
 
+it("retail professions: the order list's well stops 5 units short of the window's right edge, as the recipe list starts 5 in (H66-a-15)", () => {
+  const addon = professions();
+  addon.eval("ProfessionsFrame:Show()");
+  expect(addon.eval(`local l = ProfessionsFrame.OrdersPage.BrowseFrame.OrderList
+    local _, _, _, tx, ty = l:GetPointByName("TOPRIGHT") local _, _, _, bx, by = l:GetPointByName("BOTTOMRIGHT") return { tx, ty, bx, by }`), "both right anchors moved in by 5, their other offsets as the game set them").toEqual([-5, 0, -5, 0]);
+  addon.eval("ProfessionsFrame.OrdersPage.BrowseFrame.OrderList:ClearAllPoints() ns.RetailProfessions.SkinBrowse(ProfessionsFrame.OrdersPage.BrowseFrame)");
+  expect(addon.eval("return #ns.errors"), "a list the game laid out with no anchors yet is left alone").toBe(0);
+});
+
+it("retail professions: an order's details stand T.SPACE.tight from its info, once, keeping the page's right margin (H66-a-14)", () => {
+  const addon = professions();
+  addon.eval("ProfessionsFrame:Show()");
+  // Reads where the order details sit.
+  const read = () => addon.eval(`local d = ProfessionsFrame.OrdersPage.OrderView.OrderDetails local _, rel, rp, x, y = d:GetPointByName("TOPLEFT")
+    return { rel == ProfessionsFrame.OrdersPage.OrderView.OrderInfo, rp, x, y, d:GetWidth() }`);
+  expect(read(), "the gap is 4, not the game's 2, and the width gives up the 2 units the details moved").toEqual([true, "TOPRIGHT", 4, 0, 791]);
+  addon.eval("ProfessionsFrame:Hide() ProfessionsFrame:Show() ns.RetailProfessions.SkinOrderView(ProfessionsFrame.OrdersPage.OrderView)");
+  expect(read(), "skinned again, it is not narrowed again").toEqual([true, "TOPRIGHT", 4, 0, 791]);
+  expect(addon.eval("local v = ProfessionsFrame.OrdersPage.OrderView v.OrderDetails = nil ns.RetailProfessions.SkinOrderView(v) return #ns.errors"), "a view without details is skipped").toBe(0);
+});
+
 it("retail professions: the crafting orders recipe list is the crafting page's: its rows are theme rows following the game's selection, its no-results text themed", () => {
   const addon = professions();
   addon.eval("ProfessionsFrame:Show()");
@@ -117,8 +138,8 @@ it("retail professions: the profession book and the crafting orders window are g
     __gameArt(PrimaryProfession1.statusBar), __panel(SecondaryProfession3.statusBar), PrimaryProfession1.missingText.__textColor ~= nil, PrimaryProfession1.rank.__textColor == nil }`);
   expect(book, "the window and its pages faded, the skill bars flat, the ink texts light (the rank's white kept)").toEqual([0, 0, 0, 0, true, true, true]);
   const orders = addon.eval(`local f = ProfessionsCustomerOrdersFrame
-    return { __gameArt(f), __panel(f.MoneyFrameInset), __gameArt(f.MoneyFrameBorder), __themed(f.MoneyFrameBorder.MoneyFrame.CopperDisplay.Text) }`);
-  expect(orders, "the window skin, its money line on an inset, the gold edge faded, the figures themed").toEqual([0, true, 0, true]);
+    return { __gameArt(f), __panel(f.MoneyFrameInset), __gameArt(f.MoneyFrameInset), __gameArt(f.MoneyFrameBorder), __themed(f.MoneyFrameBorder.MoneyFrame.CopperDisplay.Text) }`);
+  expect(orders, "the window skin, its money line on the window's panel (inset and gold edge faded, no panel of its own), the figures themed").toEqual([0, false, 0, 0, true]);
   expect(addon.eval("local handle = ns.FrameState('vgMoveHandle') return { handle[ProfessionsBookFrame] ~= nil, handle[ProfessionsCustomerOrdersFrame] ~= nil }"), "both by their title bar").toEqual([true, true]);
 });
 

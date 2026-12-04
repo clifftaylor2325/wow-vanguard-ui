@@ -216,12 +216,24 @@ local function watchJournalCrumbs()
   end)
 end
 
+-- The Raid Finder's lower well lined up with the role well above it (the game's two insets differ by 1 unit on the
+-- left and 2 on the right, offsets its thick borders hid): the role well's own offsets, 3 and -6, y as the game set it.
+local function evenRaidFinder()
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "TOPLEFT", 3)
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "BOTTOMRIGHT", -6)
+end
+
+-- What a Retail window does after its parts are dressed, by name.
+GW.RETAIL_EXTRAS = { PVEFrame = evenRaidFinder }
+
 -- A Retail window: the window skin (panel, close button, title, art faded), then its own parts (Modules/RetailVault.lua
 -- and RetailLanding.lua register theirs with it too).
 ---@param frame table  a window named by a key of GW.RETAIL_PARTS
 function GW.SkinRetailWindow(frame)
   GW.Skin(frame)
   GW.DressRetailParts(frame:GetName())
+  local extra = GW.RETAIL_EXTRAS[frame:GetName()]
+  if extra then extra() end
   watchOpenCards()
   watchJournalCrumbs()
 end
@@ -274,6 +286,14 @@ local function dressStatLines()
   if type(pane) == "table" then GW.EachActive(pane.statsFramePool, dressStatLine) end
 end
 
+-- The stats well (InsetRight) overlapping the window's own well by one pixel instead of leaving the game's 1 unit strip
+-- of panel between them (a gap in every look, two lines 1 unit apart in High contrast): one recess, one line. Out of
+-- combat, as the pane holds the gear slots; the game moves only the window inset's bottom right, never this well.
+local function joinStatsWell()
+  local well = _G.CharacterFrameInsetRight
+  if type(well) == "table" and well.GetPointByName then ns.OutOfCombat(function() GW.SetOffset(well, "TOPLEFT", -T.Pixel(well)) end) end
+end
+
 -- What the character pane's inside is on both clients (Modules/WindowsTabs.lua).
 local sharedPane = GW.INSIDE.CharacterFrame
 
@@ -282,6 +302,7 @@ local sharedPane = GW.INSIDE.CharacterFrame
 GW.INSIDE.CharacterFrame = function()
   sharedPane()
   GW.DressRetailParts("CharacterFrame")
+  joinStatsWell()
   dressStatLines()
   GW.HookGlobalOnce("PaperDollFrame_UpdateStats", "retail stat lines", dressStatLines)
 end

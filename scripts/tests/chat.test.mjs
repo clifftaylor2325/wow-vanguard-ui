@@ -2190,7 +2190,7 @@ it("R2.4 shared skin helpers: a glyph keeps its picture, a dropdown its arrow, a
   expect(out, "pictures shown again after the theme faded the game's art; odd input skipped without an error; the magnifier a gap in from the left with the text after it").toEqual([1, 1, 0, 1, true, 0, 8, 8, 28, 28]);
   expect(addon.eval('return { type(ns.GetModule("Windows").DressChecks), ns.GetModule("Windows").CHECK_DEPTH }'), "the check-box helpers live with the shared ones").toEqual(["function", 5]);
 });
-// TEST-ONLY trade window (TradeFrame.xml): the frame and its buttons, six wells, seven item rows a side (each with a
+// TEST-ONLY trade window (TradeFrame.xml): the frame and its buttons, four wells and two money insets, seven item rows a side (each with a
 // slot plate, a name plate and an item button; the seventh is the enchant row with an icon of its own), your money
 // input line, the other player's money plate and figure, and the two column headings.
 const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
@@ -2198,6 +2198,9 @@ const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
   for _, name in ipairs({ "TradeFrameTradeButton", "TradeFrameCancelButton" }) do CreateFrame("Button", name, f) end
   TradeFrameTradeButton.WarningIcon = __art(TradeFrameTradeButton)
   for _, name in ipairs(ns.GetModule("Windows").TRADE_INSETS) do __well(name, f) end
+  for _, name in ipairs(ns.GetModule("Windows").TRADE_MONEY_INSETS) do __well(name, f) end
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml 375-379: the enchant wells start 2 units under the item wells (-352).
+  for _, name in ipairs(ns.GetModule("Windows").TRADE_ENCHANT_INSETS) do _G[name]:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -354) end
   for _, side in ipairs({ "TradePlayerItem", "TradeRecipientItem" }) do
     for i = 1, 7 do
       local row = CreateFrame("Frame", side .. i, f) row.SlotTexture = __art(row) row.Icon = __art(row)
@@ -2231,12 +2234,18 @@ const TRADE_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
       if select(1, box:GetRegions()).__alpha == 0 then boxes = boxes + 1 end
       if box.texture.__alpha == 1 then coins = coins + 1 end
     end
-    return { wells = wells, rows = rows, skinned = skinned, icons = icons, boxes = boxes, coins = coins, bg = TradeRecipientMoneyBg.__alpha,
+    local lines = 0
+    for _, name in ipairs(ns.GetModule("Windows").TRADE_MONEY_INSETS) do
+      local w = _G[name]
+      if __faded(w) and w.NineSlice.__alpha == 0 and not __sunk(w) then lines = lines + 1 end
+    end
+    local enchant = select(5, TradePlayerEnchantInset:GetPoint(1)) + select(5, TradeRecipientEnchantInset:GetPoint(1))
+    return { wells = wells, lines = lines, enchantTop = enchant, strip = TradeFrame.Inset.__alpha, rows = rows, skinned = skinned, icons = icons, boxes = boxes, coins = coins, bg = TradeRecipientMoneyBg.__alpha,
       figure = __themed(TradeRecipientMoneyFrame.GoldButton.Text), heads = __looks(TradeFramePlayerNameText, "label", "text") and __looks(TradeFrameRecipientNameText, "label", "text"),
       warning = TradeFrameTradeButton.WarningIcon.__alpha, painted = ns.Theme.PaintedCount() }
   end
 `;
-// The trade window's inside: how many of the six wells are faded and sunk, how many rows have their plates faded
+// The trade window's inside: how many of the four wells are faded and sunk, how many rows have their plates faded
 // and their item button skinned, whether the enchant icon stays, the money boxes and their coins, the recipient
 // plate, the headings, and the Trade button's warning icon.
 const tradeState = (addon) => addon.eval("return __tradeState()");
@@ -2244,7 +2253,7 @@ it("R2.8 the trade window: wells sunk, the fourteen rows' plates faded with item
   const addon = loggedIn(TRADE_ENV);
   addon.eval("TradeFrame:Show()");
   const first = tradeState(addon);
-  expect(first, "six wells, all rows done, no enchant icon faded, coins and the warning icon shown, plate faded, texts themed").toMatchObject({ wells: 6, rows: 14, skinned: 14, icons: 0, boxes: 3, coins: 3, bg: 0, figure: true, heads: true, warning: 1 });
+  expect(first, "four wells, the money insets faded with no panel, the window's own inset faded, the enchant wells T.SPACE.tight under the item wells, all rows done, no enchant icon faded, coins and the warning icon shown, plate faded, texts themed").toMatchObject({ wells: 4, lines: 2, enchantTop: -712, strip: 0, rows: 14, skinned: 14, icons: 0, boxes: 3, coins: 3, bg: 0, figure: true, heads: true, warning: 1 });
   expect(windowState(addon, "TradeFrame"), "and the window skin as ever").toMatchObject({ art: 0, panel: true, title: true });
   addon.eval("TradeFrame:Hide() TradeFrame:Show()");
   expect(tradeState(addon).painted, "a second show paints nothing new").toBe(first.painted);
@@ -2343,9 +2352,9 @@ const MAIL_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
     end
     return { parchment = InboxFrameBg.__alpha == 0, rows = rows, items = items, slots = slots, texts = texts, pagers = pagers, page = __themed(InboxCurrentPage),
       bars = bars, coin = SendMailErrorCoin.__alpha ~= 0, attached = attached, pictures = pictures, boxes = boxes,
-      letter = __faded(SendMailScrollFrame) and __sunk(SendMailScrollFrame) and SendStationeryBackgroundLeft.__alpha == 0, body = SendMailBodyEditBox.__textColor[1] > 0.5,
+      letter = __faded(SendMailScrollFrame) and not __sunk(SendMailScrollFrame) and SendStationeryBackgroundLeft.__alpha == 0, body = SendMailBodyEditBox.__textColor[1] > 0.5,
       radios = ns.Theme.PaintedCount() > 0 and __faded(SendMailCODButton) and __faded(SendMailSendMoneyButton), plate = SendMailMoneyBg.__alpha,
-      well = __faded(SendMailMoneyInset) and __sunk(SendMailMoneyInset), label = __themed(SendMailMoneyText), lines = __themed(SendMailMoneyFrame.GoldButton.Text) and __themed(SendMailCostMoneyFrame.CopperButton.Text),
+      well = __faded(SendMailMoneyInset) and not __sunk(SendMailMoneyInset), label = __themed(SendMailMoneyText), lines = __themed(SendMailMoneyFrame.GoldButton.Text) and __themed(SendMailCostMoneyFrame.CopperButton.Text),
       coins = (SendMailMoney.gold.texture.__alpha == 1 and 1 or 0) + (SendMailMoney.silver.texture.__alpha == 1 and 1 or 0) + (SendMailMoney.copper.texture.__alpha == 1 and 1 or 0), painted = ns.Theme.PaintedCount() }
   end
 `;
@@ -2607,6 +2616,8 @@ const INNER_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
   dress.CustomSetDropdown.SaveButton = CreateFrame("Button", nil, dress.CustomSetDropdown)
   dress.LinkButton, dress.ToggleCustomSetDetailsButton = CreateFrame("Button", nil, dress), CreateFrame("Button", nil, dress)
   dress.SetSelectionPanel, dress.CustomSetDetailsPanel = __well(nil, dress), __well(nil, dress)
+  -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml 392-402: the side panels hang on the window's TOPRIGHT, 7 and 9 units inside it.
+  dress.SetSelectionPanel:SetPoint("TOPLEFT", dress, "TOPRIGHT", -7, -30) dress.CustomSetDetailsPanel:SetPoint("TOPLEFT", dress, "TOPRIGHT", -9, -29)
   __window("ItemTextFrame")
   ItemTextScrollFrame, ItemTextCurrentPage = __well("ItemTextScrollFrame", ItemTextFrame), __text(ItemTextFrame)
   for _, name in ipairs({ "ItemTextPrevPageButton", "ItemTextNextPageButton" }) do local b = CreateFrame("Button", name, ItemTextFrame) __art(b) __text(b, name == "ItemTextPrevPageButton" and PREV or NEXT) end
@@ -2643,8 +2654,16 @@ it("R2.12 the dressing room: the model an inset, the outfit controls and side pa
   const addon = loggedIn(INNER_ENV);
   addon.eval("DressUpFrame:Show()");
   // The dressing room's parts as the skin leaves them.
+  addon.eval(`-- A side panel faded, painted as a flat panel (not the inset's fill), on the window's TOPRIGHT x units out and y down.
+    function __apart(p, x, y)
+      local _, rel, rp, px, py = p:GetPointByName("TOPLEFT")
+      local c, painted = { ns.Theme.PanelColor(false) }, false
+      for _, r in ipairs({ p:GetRegions() }) do local v = r.__vertexColor if v and v[1] == c[1] and v[2] == c[2] and v[3] == c[3] then painted = true end end
+      return __faded(p) and painted and not __sunk(p) and rel == DressUpFrame and rp == "TOPRIGHT" and px == x and py == y
+    end`);
+  // Reads the dress-up window parts.
   const read = () => addon.eval(`local f = DressUpFrame
-    return { model = __faded(f.ModelScene) and __sunk(f.ModelScene), panels = __sunk(f.SetSelectionPanel) and __faded(f.SetSelectionPanel) and __sunk(f.CustomSetDetailsPanel),
+    return { model = __faded(f.ModelScene) and not __sunk(f.ModelScene), panels = __apart(f.SetSelectionPanel, 16, -30) and __apart(f.CustomSetDetailsPanel, 16, -29),
       buttons = __tiled(DressUpFrameCancelButton) and __tiled(DressUpFrameResetButton) and __tiled(f.LinkButton) and __tiled(f.CustomSetDropdown.SaveButton), dropdown = f.CustomSetDropdown.Arrow.__alpha,
       toggle = __tiled(f.ToggleCustomSetDetailsButton), painted = ns.Theme.PaintedCount(), errors = #ns.errors }`);
   const first = read();
@@ -2659,7 +2678,7 @@ it("R2.12 books and letters: the page area an inset, flat page arrows, a flat re
   const addon = loggedIn(INNER_ENV);
   addon.eval("ItemTextFrame:Show()");
   // The book window's parts as the skin leaves them.
-  const read = () => addon.eval(`return { page = __sunk(ItemTextScrollFrame), arrows = ns.Theme.ArrowParts(ItemTextPrevPageButton) ~= nil and ns.Theme.ArrowParts(ItemTextNextPageButton) ~= nil,
+  const read = () => addon.eval(`return { page = __faded(ItemTextScrollFrame) and not __sunk(ItemTextScrollFrame), arrows = ns.Theme.ArrowParts(ItemTextPrevPageButton) ~= nil and ns.Theme.ArrowParts(ItemTextNextPageButton) ~= nil,
     captions = __themed(select(2, ItemTextPrevPageButton:GetRegions())) and __themed(select(2, ItemTextNextPageButton:GetRegions())), bar = __track(ItemTextStatusBar), count = __themed(ItemTextCurrentPage),
     painted = ns.Theme.PaintedCount(), errors = #ns.errors }`);
   const first = read();

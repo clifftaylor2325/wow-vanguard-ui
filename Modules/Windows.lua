@@ -25,6 +25,7 @@ local vgLootRows = ns.FrameState("vgLootRows")
 local vgMenuSkinned = ns.FrameState("vgMenuSkinned")
 local vgMoneyBox = ns.FrameState("vgMoneyBox")
 local vgPlatePadded = ns.FrameState("vgPlatePadded")
+local vgEvened = ns.FrameState("vgEvened")
 local vgChevron = ns.FrameState("vgChevron")
 local vgRowsWatched = ns.FrameState("vgRowsWatched")
 local vgRowsLater = ns.FrameState("vgRowsLater")
@@ -483,12 +484,12 @@ function GW.SkinMoney(frame)
 end
 
 -- A money line that sits in a gold coin box (ContainerMoneyFrameTemplate's Border: the stable's and the bags' foot):
--- the figures in the theme font and the box's art faded for a flat inset behind them; a frame without the box
--- gets the figures only.
+-- the figures in the theme font and the box's art faded with no panel of its own (the line sits on the window's
+-- panel, not in a dark strip under the slots); a frame without the box gets the figures only.
 function GW.SkinCoinBox(money)
   if type(money) ~= "table" then return end
   GW.SkinMoney(money)
-  GW.InsetPanel(money.Border)
+  GW.FadeInset(money.Border)
 end
 
 -- A money display's three denominations (MoneyDisplayFrameTemplate, Blizzard_MoneyFrame: a frame each, its figure in
@@ -565,6 +566,15 @@ function GW.CenterLabel(button)
   label:SetPoint("CENTER", button, "CENTER", 0, 0)
 end
 
+-- One anchor of a frame re-set at a new offset (a nil x or y keeps the one it has), its point and the frame it hangs
+-- on as the game set them. Absolute, so it is safe to run again; a frame with no such anchor is skipped.
+function GW.SetOffset(frame, point, x, y)
+  if type(frame) ~= "table" or not frame.GetPointByName then return end
+  local _, rel, relPoint, oldX, oldY = ns.PlainPoint(frame, point)
+  if relPoint == nil or oldX == nil or oldY == nil then return end
+  frame:SetPoint(point, rel, relPoint, x or oldX, y or oldY)
+end
+
 -- The money well hung under the pane above it: the same left and right edges, T.SPACE.tight clear of it, its bottom
 -- where it was (its height less the gap). A well whose height the client hides keeps its height and its place.
 local function hangUnder(well, above)
@@ -601,11 +611,36 @@ function GW.DropArrow(button, art)
   end
 end
 
--- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's.
+-- The keys a filter dropdown's clear cross is found under (WowStyle1FilterDropdownTemplate's ResetButton, the auction
+-- house filter button's ClearFiltersButton).
+GW.FILTER_RESETS = { "ResetButton", "ClearFiltersButton" }
+
+-- A filter dropdown's clear cross as the theme's cross, once, inside the button's right end (the game centres a 23 unit
+-- red cross on the button's top-right corner, half outside it, and only shows and hides it) sized to the button's
+-- height less T.SPACE.tight each side when that is plain. The filter's label is centred, so the right end is free.
+function GW.PlaceFilterReset(dropdown, reset)
+  if type(reset) ~= "table" or not reset.CreateTexture or vgEvened[reset] then return end
+  vgEvened[reset] = true
+  T.CloseButton(reset)
+  reset:ClearAllPoints()
+  reset:SetPoint("RIGHT", dropdown, "RIGHT", -T.SPACE.tight, 0)
+  local height = ns.PlainNumber(dropdown:GetHeight())
+  if height and height > 2 * T.SPACE.tight then reset:SetSize(height - 2 * T.SPACE.tight, height - 2 * T.SPACE.tight) end
+end
+
+-- A filter dropdown's clear cross (under any of GW.FILTER_RESETS) in the theme; a dropdown without one is skipped.
+function GW.SkinFilterReset(dropdown)
+  if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
+  for _, key in ipairs(GW.FILTER_RESETS) do GW.PlaceFilterReset(dropdown, dropdown[key]) end
+end
+
+-- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's, and its
+-- clear cross (a filter dropdown's) in the theme.
 function GW.SkinDropdown(dropdown)
   if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
   T.Button(dropdown)
   GW.DropArrow(dropdown, dropdown.Arrow)
+  GW.SkinFilterReset(dropdown)
 end
 
 -- A dropdown button's gold arrow box faded and a theme chevron (made once) in its place at the right edge.
@@ -748,6 +783,15 @@ function GW.InsetPanel(part)
   T.FadeRegions(part)
   GW.FadeFrame(GW.Part(part, "NineSlice"))
   T.Panel(part, GW.WELL)
+end
+
+-- An inset that only holds a money, count or cost line, or sits inside the window's own well: its art and
+-- nine-slice faded and no panel of its own, so the line sits on the window's panel (a dark box there read as a
+-- second box butted under the list, or an edge a few units inside the window's).
+function GW.FadeInset(part)
+  if type(part) ~= "table" or not part.GetRegions then return end
+  T.FadeRegions(part)
+  GW.FadeFrame(GW.Part(part, "NineSlice"))
 end
 
 -- An item button (a trade row's, a mail attachment's) in the bags' item look: a thin border in the item's
@@ -1071,11 +1115,15 @@ end
 
 -- The trade window ----------------------------------------------------------------------------
 
--- The six wells behind its item columns and money lines (InsetFrameTemplate frames that all carry the key LeftInset).
+-- The four wells behind its item and enchant rows, and the two insets under its money lines (InsetFrameTemplate
+-- frames that all carry the key LeftInset). The money insets are faded with no panel: the lines sit on the window's
+-- well, which already runs behind both columns.
 GW.TRADE_INSETS = {
   "TradeRecipientItemsInset", "TradeRecipientEnchantInset", "TradePlayerItemsInset", "TradePlayerEnchantInset",
-  "TradePlayerInputMoneyInset", "TradeRecipientMoneyInset",
 }
+GW.TRADE_MONEY_INSETS = { "TradePlayerInputMoneyInset", "TradeRecipientMoneyInset" }
+-- The enchant wells, which the game starts 2 units under the item wells above them.
+GW.TRADE_ENCHANT_INSETS = { "TradePlayerEnchantInset", "TradeRecipientEnchantInset" }
 -- The two column headings (the other player's name and yours), gold in the game.
 GW.TRADE_HEADS = { "TradeFrameRecipientNameText", "TradeFramePlayerNameText" }
 
@@ -1099,9 +1147,19 @@ local function skinTradeMoney()
   GW.ShowTexture(type(trade) == "table" and trade.WarningIcon or nil)
 end
 
--- The trade window's inside: the wells as inset panels, the fourteen item rows, the money lines and the headings.
-GW.INSIDES.TradeFrame = function()
+-- The enchant wells set T.SPACE.tight under the item wells (the game leaves a 2 unit sliver of panel there).
+function GW.EvenEnchantWells()
+  local itemsBottom = -352
+  eachNamed(GW.TRADE_ENCHANT_INSETS, function(well) GW.SetOffset(well, "TOPLEFT", nil, itemsBottom - T.SPACE.tight) end)
+end
+
+-- The trade window's inside: the four wells as inset panels, the window's own inset faded (it is only the strip
+-- behind them), the money insets faded, the fourteen item rows, the money lines and the headings.
+GW.INSIDES.TradeFrame = function(frame)
+  GW.FadeFrame(frame.Inset)
   eachNamed(GW.TRADE_INSETS, GW.InsetPanel)
+  eachNamed(GW.TRADE_MONEY_INSETS, GW.FadeInset)
+  GW.EvenEnchantWells()
   for i = 1, 7 do skinTradeRow("TradePlayerItem" .. i) skinTradeRow("TradeRecipientItem" .. i) end
   skinTradeMoney()
   GW.TextNamed(GW.TRADE_HEADS, "label", "text")
@@ -1148,10 +1206,11 @@ local function skinMailBars(page)
   end
 end
 
--- The send page's letter: the stationery faded and the scroll frame an inset panel, the body in light text
+-- The send page's letter: the stationery faded and the scroll frame's art faded (the window's inset is the recess,
+-- and a second edge a few units inside it read as a doubled line), the body in light text
 -- (the game draws it dark for the parchment), the To and Subject boxes as theme edit boxes with their labels.
 local function skinLetter()
-  GW.InsetPanel(_G.SendMailScrollFrame)
+  GW.FadeInset(_G.SendMailScrollFrame)
   GW.PaintNamed({ "SendMailBodyEditBox" }, "text")
   eachNamed(GW.MAIL_BOXES, function(box)
     GW.SkinEditBox(box)
@@ -1159,11 +1218,12 @@ local function skinLetter()
   end)
 end
 
--- The send page's money: the amount boxes, the radios, the well and its plate, the amount label and both money lines.
+-- The send page's money: the amount boxes, the radios, the inset and its plate faded (the lines sit on the window's
+-- panel, not in a box butted under the letter), the amount label and both money lines.
 local function skinSendMoney()
   GW.SkinMoneyInput(_G.SendMailMoney)
   eachNamed(GW.MAIL_RADIOS, GW.SkinRadio)
-  GW.InsetPanel(_G.SendMailMoneyInset)
+  GW.FadeInset(_G.SendMailMoneyInset)
   GW.FadeNamed({ "SendMailMoneyBg" })
   GW.TextNamed({ "SendMailMoneyText" }, "small", "text")
   GW.SkinMoney(_G.SendMailMoneyFrame)
@@ -1302,6 +1362,18 @@ end
 -- The two side panels of the outfit controls (a list of sets, and the details of a custom set).
 GW.DRESS_PANELS = { "SetSelectionPanel", "CustomSetDetailsPanel" }
 
+-- A side panel of the dressing room as a panel of its own beside the window (not a well across its edge): its art
+-- faded, a flat panel with a shadow, and its left edge GW.PAD + T.SPACE.tight right of the window's own edge, where
+-- the window's panel ends and the two stand one gap apart (the game overlaps the window by 7 to 9 units). A frame
+-- that is no frame is skipped.
+function GW.SkinSidePanel(panel)
+  if type(panel) ~= "table" or not panel.GetRegions or not panel.CreateTexture then return end
+  T.FadeRegions(panel)
+  GW.FadeFrame(GW.Part(panel, "NineSlice"))
+  T.Panel(panel, { shadow = true, alpha = 1 })
+  GW.SetOffset(panel, "TOPLEFT", GW.PAD + T.SPACE.tight)
+end
+
 -- The outfit controls on the dressing room's model: the outfit dropdown and its Save button, the Link button, the
 -- details toggle and the two side panels. Each is skipped when the client lacks it.
 local function dressControls(frame)
@@ -1309,13 +1381,13 @@ local function dressControls(frame)
   GW.SkinButton(type(frame.CustomSetDropdown) == "table" and frame.CustomSetDropdown.SaveButton or nil)
   GW.SkinButton(frame.LinkButton)
   GW.SkinPlate(frame.ToggleCustomSetDetailsButton)
-  for _, key in ipairs(GW.DRESS_PANELS) do GW.InsetPanel(frame[key]) end
+  for _, key in ipairs(GW.DRESS_PANELS) do GW.SkinSidePanel(frame[key]) end
 end
 
--- The dressing room's inside: the model's painted backdrop an inset, then its outfit controls (Cancel and Reset
+-- The dressing room's inside: the model's painted backdrop faded (the window's inset is the recess), then its outfit controls (Cancel and Reset
 -- are in GW.EXTRA_BUTTONS).
 GW.INSIDES.DressUpFrame = function(frame)
-  GW.InsetPanel(frame.ModelScene)
+  GW.FadeInset(frame.ModelScene)
   dressControls(frame)
 end
 
@@ -1348,10 +1420,11 @@ end
 
 -- Books and letters ---------------------------------------------------------------------------
 
--- A book or letter's inside: the page area an inset (its parchment is faded with the text, GW.LightItemText),
+-- A book or letter's inside: the page area faded with no edge of its own (the window's inset is the recess; its
+-- parchment is faded with the text, GW.LightItemText),
 -- the page arrows and the reading bar (its fill the dim accent), and the page count in small text.
 GW.INSIDES.ItemTextFrame = function()
-  GW.InsetPanel(_G.ItemTextScrollFrame)
+  GW.FadeInset(_G.ItemTextScrollFrame)
   GW.SkinPager(_G.ItemTextPrevPageButton, "left")
   GW.SkinPager(_G.ItemTextNextPageButton, "right")
   GW.SkinAccentBar(_G.ItemTextStatusBar)
@@ -1455,11 +1528,25 @@ local function watchBookPages(book)
   dress()
 end
 
+-- The book centred in the window as the talents are (the game hangs it by its bottom left corner, 0 from the window's
+-- left edge and 6 from its right, so its well sat flush left against the window's panel), once, out of combat (the
+-- book holds the spell buttons). The game only sets the book's width, never its anchor.
+function GW.CenterSpellBook(book)
+  if not book.GetPointByName or book:GetNumPoints() ~= 1 then return end
+  local _, window, _, _, y = ns.PlainPoint(book, "BOTTOMLEFT")
+  if window == nil or y == nil then return end
+  ns.OutOfCombat(function()
+    book:ClearAllPoints()
+    book:SetPoint("BOTTOM", window, "BOTTOM", 0, y)
+  end)
+end
+
 -- The spellbook: its parchment (top bar, pages, bookmark, corner) faded, the page area an inset, the search box,
 -- the settings dropdown (the theme's arrow), the page arrows with their count and the entries and section heads on the
--- pages in the theme.
+-- pages in the theme; the book centred in the window.
 local function skinSpellBook(book)
   if type(book) ~= "table" or not book.GetRegions then return end
+  GW.CenterSpellBook(book)
   watchBookPages(book)
   T.FadeRegions(book)
   GW.InsetPanel(book.PagedSpellsFrame)
@@ -1590,11 +1677,31 @@ function GW.SkinSchematicForm(form)
   GW.HookAfter(form, "Init", function() skinReagentSlots(form) end)
 end
 
+-- A category row's name as a section head (small grey capitals), again after each CheckHighlightTitle (the game
+-- sets its gold or its disabled colour when the row is set up and under the mouse).
+function GW.FollowCategoryName(row)
+  GW.SkinSection(row.ButtonText)
+end
+
+-- A category header of the recipe list (ProfessionsRecipeListCategoryTemplate, a ListHeaderVisualTemplate): a theme row
+-- with the hover wash, its bar art faded, its name a section head and its plus or minus in the text colour. A divider
+-- row has no CollapseButton and is left as the game draws it.
+function GW.SkinRecipeCategory(row)
+  local collapse = row.CollapseButton
+  if type(collapse) ~= "table" or not collapse.GetRegions then return end
+  T.Row(row, { fade = true })
+  T.FadeRegions(collapse, GW.KeepKeys(collapse, { "Icon" }))
+  if type(collapse.Icon) == "table" then T.Tint(collapse.Icon, "text") end
+  GW.FollowCategoryName(row)
+  GW.HookAfter(row, "CheckHighlightTitle", GW.FollowCategoryName)
+end
+
 -- A recipe row (ProfessionsRecipeListRecipeTemplate) as a selectable theme row: the game's selected and hover
--- overlays faded, the selected look following the game's SetSelected. Category and divider rows, which have no
--- SetSelected, stay as the game draws them.
+-- overlays faded, the selected look following the game's SetSelected. A category header (no SetSelected) has its
+-- own dress; a divider row stays as the game draws it.
 local function skinRecipeRow(row)
-  if type(row) ~= "table" or type(row.SetSelected) ~= "function" or not row.CreateTexture then return end
+  if type(row) ~= "table" or not row.CreateTexture then return end
+  if type(row.SetSelected) ~= "function" then return GW.SkinRecipeCategory(row) end
   T.Row(row, { fade = true })
   local overlay = row.SelectedOverlay
   T.SelectRow(row, type(overlay) == "table" and overlay.IsShown and ns.IsTrue(overlay:IsShown()) or false)
@@ -1625,12 +1732,24 @@ local function skinCraftingControls(page)
   GW.FadeArt(page.GearSlotDivider)
 end
 
--- The professions window's crafting page: the page's own texture faded, the recipe list, the recipe form and the
--- controls. The book page, the guild list, the output log and the side tabs are left as they are.
+-- The recipe form T.SPACE.tight right of the recipe list (the game leaves 2: a sliver of panel between two wells).
+-- Only while the page is maximised, the form hangs on the list; minimised it hangs on the page, with no list beside it.
+function GW.EvenFormGutter(page)
+  local form = page.SchematicForm
+  if type(form) ~= "table" or not form.GetPointByName then return end
+  local _, rel = ns.PlainPoint(form, "TOPLEFT")
+  if rel ~= nil and rel == page.RecipeList then GW.SetOffset(form, "TOPLEFT", T.SPACE.tight) end
+end
+
+-- The professions window's crafting page: the page's own texture faded, the recipe list, the recipe form (kept an even
+-- gap from the list each time the game maximises the page) and the controls. The book page, the guild list, the
+-- output log and the side tabs are left as they are.
 GW.INSIDES.ProfessionsFrame = function(frame)
   local page = frame.CraftingPage
   if type(page) ~= "table" or not page.GetRegions then return end
   T.FadeRegions(page)
+  GW.HookAfter(page, "SetMaximized", GW.EvenFormGutter)
+  GW.EvenFormGutter(page)
   GW.SkinRecipeList(page.RecipeList)
   GW.SkinSchematicForm(page.SchematicForm)
   skinCraftingControls(page)
@@ -1671,13 +1790,14 @@ GW.INSIDES.InspectFrame = function()
   GW.TextNamed({ "InspectLevelText" }, "heading", "text")
 end
 
--- The flight map's frame is a child (BorderFrame, a PortraitFrameTemplate over the whole map): its edge painted
--- without a fill (the map shows through; the window behind it has the shadow), its art, portrait and underlay
--- faded, its close button and title in the theme.
+-- The flight map's frame is a child (BorderFrame, a PortraitFrameTemplate over the whole map): its rim painted
+-- without a fill in the well edge (the map shows through, and the rim is the map's recess edge: a line only in High
+-- contrast, so the window keeps one hard edge, its panel's, 12 units out), its art, portrait and underlay faded, its
+-- close button and title in the theme.
 GW.INSIDES.FlightMapFrame = function(frame)
   local border = frame.BorderFrame
   if type(border) ~= "table" or not border.GetRegions then return end
-  T.Panel(border, { noBg = true })
+  T.Panel(border, { noBg = true, border = "wellEdge" })
   GW.Skin(border)
 end
 
@@ -1691,20 +1811,35 @@ GW.BANK_BUTTONS = { "DepositButton", "WithdrawButton" }
 -- The gold labels the bank keeps as globals: your withdrawal limit for money, and what a new tab costs.
 GW.BANK_LABELS = { "GuildBankMoneyLimitLabel", "GuildBankFrameTabCost" }
 
--- One column of slots: its slot-grid art faded for an inset, each item button in the bags' item look.
+-- One column of slots: its slot-grid art faded (the one recess behind the grid is made by GW.SkinBankGrid), each item
+-- button in the bags' item look.
 local function skinBankColumn(column)
   if type(column) ~= "table" then return end
-  GW.InsetPanel(column)
+  GW.FadeInset(column)
   for i = 1, GW.BANK_SLOTS do GW.SkinItem(column["Button" .. i]) end
 end
 
+-- One recess behind all seven columns, on a frame of Vanguard's own at the window's level (so the columns and their
+-- slots draw over it), once: the game's columns stand 3 units apart and each made its own box.
+function GW.SkinBankGrid(frame)
+  local first, last = frame.Column1, frame["Column" .. GW.BANK_COLUMNS]
+  if type(first) ~= "table" or type(last) ~= "table" or vgEvened[frame] then return end
+  local grid = CreateFrame("Frame", nil, frame)
+  vgEvened[frame] = grid
+  local level = ns.PlainNumber(frame:GetFrameLevel())
+  if level then grid:SetFrameLevel(level) end
+  grid:SetPoint("TOPLEFT", first, "TOPLEFT")
+  grid:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT")
+  T.Panel(grid, GW.WELL)
+end
+
 -- The three money lines (the bank's balance, your withdrawal allowance, the cost of a new tab) in the theme font,
--- the gold-edged plate behind them an inset.
+-- the gold-edged plate behind them faded with no box of its own (the lines sit on the window's panel).
 local function skinBankMoney(frame)
   GW.SkinMoney(frame.MoneyFrame)
   GW.SkinMoney(frame.WithdrawMoneyFrame)
   GW.SkinMoney(_G.GuildBankFrameTabCostMoneyFrame)
-  GW.InsetPanel(frame.MoneyFrameBG)
+  GW.FadeInset(frame.MoneyFrameBG)
 end
 
 -- The deposit, withdraw, purchase and save buttons, the item search box, and the tab info and log areas as insets
@@ -1731,6 +1866,7 @@ end
 -- dressed in Modules/WindowsTabs.lua, the portrait stays (GW.CONTENT_ART).
 GW.INSIDES.GuildBankFrame = function(frame)
   for i = 1, GW.BANK_COLUMNS do skinBankColumn(frame["Column" .. i]) end
+  GW.SkinBankGrid(frame)
   skinBankMoney(frame)
   skinBankControls(frame)
   skinBankTexts(frame)
@@ -1742,7 +1878,7 @@ end
 GW.JOURNAL_PAGES = { "MountJournal", "PetJournal", "ToyBox", "HeirloomsJournal" }
 -- The wells on a page (the mount and pet journals' list and display), the count plates (mounts, pets, toys) and the
 -- keys a search box, a dropdown and a push button are found under on a page.
-GW.JOURNAL_INSETS = { "LeftInset", "BottomLeftInset", "RightInset", "iconsFrame" }
+GW.JOURNAL_INSETS = { "LeftInset", "BottomLeftInset", "RightInset", "PetCardInset", "iconsFrame" }
 GW.JOURNAL_COUNTS = { "MountCount", "PetCount", "ProgressTracker" }
 GW.JOURNAL_SEARCH = { "searchBox", "SearchBox" }
 GW.JOURNAL_DROPDOWNS = { "FilterDropdown", "ClassDropdown" }
@@ -1756,12 +1892,33 @@ function GW.SkinAccentBar(bar)
   T.BarColor(bar, "accentDim")
 end
 
--- A count plate (CollectionsCountTemplate: a label and a figure on an inset frame) an inset, its gold label in small
--- grey text; anything that is not a frame is skipped.
+-- A count plate (CollectionsCountTemplate: a label and a figure on an inset frame) faded with no box of its own (the
+-- count reads as a line on the window's panel), its gold label in small grey text. Retail's toy box makes its
+-- collected count a status bar (CollectionsProgressBarTemplate): that is the accent bar, as the heirlooms'.
 local function skinJournalCount(count)
   if type(count) ~= "table" then return end
-  GW.InsetPanel(count)
+  if count.SetStatusBarTexture then return GW.SkinAccentBar(count) end
+  GW.FadeInset(count)
   GW.SkinText(count.Label, "small", "text2")
+end
+
+-- The mount journal's equipment well (shown when mount equipment is unlocked) narrowed so its right edge stands
+-- T.SPACE.tight from the display well beside it, once: the game ends it 1 unit short of that well, a hairline of
+-- panel between two wells. Its labels keep their room (it is not narrowed to the list's width).
+function GW.EvenEquipmentWell(page)
+  local well = page.BottomLeftInset
+  local width = type(well) == "table" and well.GetWidth and ns.PlainNumber(well:GetWidth())
+  if not width or vgEvened[well] then return end
+  vgEvened[well] = true
+  well:SetWidth(width - (T.SPACE.tight - 1))
+end
+
+-- The pet journal's battle slot area: its gold corner frame and title plate faded, the "Battle Pet Slots" heading
+-- a section head on the panel (the plate behind it is textures, the heading is a font string that stays).
+function GW.SkinPetLoadout(page)
+  if type(page.loadoutBorder) ~= "table" then return end
+  GW.FadeArt(page.loadoutBorder)
+  GW.SkinSection(_G.PetJournalLoadoutBorderSlotHeaderText)
 end
 
 -- One journal page: its wells and leather grid as insets, its count plates and collected-count bar, search box,
@@ -1769,6 +1926,8 @@ end
 local function skinJournal(page)
   if type(page) ~= "table" then return end
   GW.EachKey(page, GW.JOURNAL_INSETS, GW.InsetPanel)
+  GW.EvenEquipmentWell(page)
+  GW.SkinPetLoadout(page)
   GW.EachKey(page, GW.JOURNAL_COUNTS, skinJournalCount)
   GW.SkinAccentBar(page.progressBar)
   GW.EachKey(page, GW.JOURNAL_SEARCH, GW.SkinSearch)
@@ -2314,7 +2473,7 @@ local function skinCategories(list)
 end
 
 -- The search bar (AuctionHouseSearchBarTemplate): the search box with its magnifier, the Search button, the filter
--- dropdown (its red clear cross is a button of its own, left alone) and the favourites button, a square button that
+-- dropdown (its clear cross the theme's, inside the button's right end) and the favourites button, a square button that
 -- keeps its star.
 local function skinSearchBar(bar)
   if type(bar) ~= "table" then return end
@@ -2326,10 +2485,10 @@ local function skinSearchBar(bar)
   GW.SkinIconDropdown(bar.FavoritesSearchButton)
 end
 
--- The money line at the window's foot: the well behind it an inset, the gold-edged plate faded, the line centred in the well
--- and in the theme font.
+-- The money line at the window's foot: the inset behind it faded (the line sits on the window's panel), the
+-- gold-edged plate faded, the line centred under the list and in the theme font.
 local function skinMoneyBar(frame)
-  GW.InsetPanel(frame.MoneyFrameInset)
+  GW.FadeInset(frame.MoneyFrameInset)
   GW.FadeArt(frame.MoneyFrameBorder)
   GW.PadMoneyLine(frame.MoneyFrameBorder, frame.MoneyFrameInset, frame.CategoriesList)
   GW.SkinMoneyDisplay(GW.Part(frame, "MoneyFrameBorder.MoneyFrame"))
@@ -2426,10 +2585,21 @@ local function skinAuctionForms(frame)
   ns.Try("auction house buy dialog", skinBuyDialog, frame.BuyDialog)
 end
 
+-- The wells side by side one even gutter apart: the sell list T.SPACE.tight from the sell form (the game leaves 1),
+-- the Auctions tab's two lists and the Browse tab's result list level at their tops with their neighbour (the
+-- game puts them 1 unit lower), offsets the game's thick inset borders hid.
+function GW.EvenAuctionGutters(frame)
+  GW.SetOffset(frame.ItemSellList, "TOPLEFT", T.SPACE.tight)
+  GW.SetOffset(frame.ItemSellList, "BOTTOMLEFT", T.SPACE.tight)
+  GW.SetOffset(GW.Part(frame, "AuctionsFrame.AllAuctionsList"), "TOP", nil, 0)
+  GW.SetOffset(GW.Part(frame, "BrowseResultsFrame.ItemList"), "TOPLEFT", nil, 0)
+end
+
 -- The auction house window's insides (its main tabs are dressed with the tab row, GW.DressTabsOf).
 GW.INSIDES.AuctionHouseFrame = function(frame)
   skinAuctionBrowse(frame)
   skinAuctionForms(frame)
+  ns.Try("auction house gutters", GW.EvenAuctionGutters, frame)
 end
 
 -- Hooking -------------------------------------------------------------------------------------

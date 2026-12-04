@@ -122,7 +122,7 @@ const isText = (addon, expr) => isTok(addon, addon.eval(`return ${expr}.__textCo
 it("open mail: the letter's page is a sunk area, the subject, sender and invoice in the text colour, the sum line one pixel of divider, again after a redraw", () => {
   const addon = loggedIn(INVOICE_ENV);
   addon.eval("OpenMailFrame:Show()");
-  expect(addon.eval("return { __sunk(OpenMailFrame.ScrollFrame), __faded(OpenMailFrame.ScrollFrame) }"), "the page sunk, its art faded").toEqual([true, true]);
+  expect(addon.eval("return { __sunk(OpenMailFrame.ScrollFrame), __faded(OpenMailFrame.ScrollFrame) }"), "the page's art faded with no panel of its own: the window's inset is the recess").toEqual([false, true]);
   expect([isText(addon, "OpenMailSubject"), isText(addon, "OpenMailSender.Name"), isText(addon, "OpenMailInvoicePurchaser"), isText(addon, "OpenMailInvoiceMoneyDelay")],
     "gold and brown strings go to the text colour").toEqual([true, true, true, true]);
   expect(addon.eval(`return { __themed(OpenMailDepositMoneyFrame.GoldButton.Text), __themed(OpenMailTransactionAmountMoneyFrame.CopperButton.Text),
@@ -915,7 +915,7 @@ it("guild registrar and tabard: headings and labels light, the options rows keep
     return { ns.Theme.ArrowParts(l) ~= nil, ns.Theme.ArrowParts(r) ~= nil, l.Art.__alpha, r.Art.__alpha, rel == l, relPoint, x == ns.Theme.SPACE.tight, r:GetNumPoints() }`),
     "H66-c-6: the turn buttons are theme arrows (the game's round art faded), side by side with a gap, not 5 units over each other").toEqual([true, true, 0, 0, true, "TOPRIGHT", true, 1]);
   expect(addon.eval(`return { TabardFrameCustomizationBorder.__alpha, __sunk(TabardFrameCostFrame), __sunk(TabardFrameMoneyInset), __faded(TabardFrameMoneyBg), __faded(TabardFrameCostFrame) }`),
-    "the border art faded, the cost box and money inset sunk, the gold edge faded").toEqual([0, true, true, true, true]);
+    "the border art faded, the cost box and money inset faded with no box of their own, the gold edge faded").toEqual([0, false, false, true, true]);
   expect(addon.eval(`return { __themed(GuildRegistrarMoneyFrame.GoldButton.Text), __themed(TabardFrameCostMoneyFrame.GoldButton.Text), __themed(TabardFrameMoneyFrame.CopperButton.Text) }`), "the prices in the number font").toEqual([true, true, true]);
   addon.eval("GuildRegistrar_OnShow() TabardFrameNameText:SetTextColor(1, 0.8, 0)");
   expect([isText(addon, "AvailableServicesText"), windowErrors(addon), addon.eval("return #ns.errors")], "again after the game redraws").toEqual([true, "none", 0]);
@@ -1673,9 +1673,9 @@ it("channels window: buttons, insets, roster heading and rows, and the channel l
   addon.eval("ChannelFrame:Show()");
   expect(windowState(addon, "ChannelFrame")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
   expect(addon.eval(`local f = ChannelFrame local r = f.ChannelRoster.ScrollBox.rows[1]
-    return { f.NewButton.Art:GetAlpha(), f.SettingsButton.Art:GetAlpha(), __sunk(f.LeftInset), __sunk(f.RightInset), __lit(f.ChannelRoster.ChannelName), __lit(f.ChannelRoster.ChannelCount),
+    return { f.NewButton.Art:GetAlpha(), f.SettingsButton.Art:GetAlpha(), __sunk(f.LeftInset), __sunk(f.RightInset), __faded(f.LeftInset) and __faded(f.RightInset), __lit(f.ChannelRoster.ChannelName), __lit(f.ChannelRoster.ChannelCount),
       ns.Theme.RowParts(r) ~= nil, r.NormalTexture:GetAlpha(), r.HighlightTexture:GetAlpha(), r.Rank:GetAlpha() }`),
-  "New and Settings flat, both insets sunk, the roster's heading and count light, its rows hoverable with the rank icon kept").toEqual([0, 0, true, true, true, true, true, 0, 0, 1]);
+  "New and Settings flat, both insets faded with no panel (the window's inset is the recess), the roster's heading and count light, its rows hoverable with the rank icon kept").toEqual([0, 0, false, false, true, true, true, true, 0, 0, 1]);
   // Reads what a channel list row looks like.
   const row = (r) => addon.eval(`local r = ${r} return { ns.Theme.RowParts(r) ~= nil, r.NormalTexture:GetAlpha(), r.HighlightTexture:GetAlpha(), ns.Theme.RowParts(r).rail:IsShown(), (r.Collapsed and r.Collapsed:GetAlpha()) or -1 }`);
   expect([row("__h"), row("__c1"), row("__c2")], "a header (its fold sign kept), the selected channel (lit), another channel").toEqual([[true, 0, 0, false, 1], [true, 0, 0, true, -1], [true, 0, 0, false, -1]]);

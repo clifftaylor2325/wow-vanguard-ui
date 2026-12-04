@@ -458,6 +458,8 @@ it("character pane model area: the strip above the model and the model scene's b
     PaperDollFrame.CharacterModelScene = CreateFrame("Frame", nil, PaperDollFrame) -- the harness has no ModelScene type; the skin only reads regions
     __backdrop = __art(PaperDollFrame.CharacterModelScene)
     PaperDollFrame.CharacterModelScene.BackgroundOverlay = __art(PaperDollFrame.CharacterModelScene, "BORDER")
+    local scene = PaperDollFrame.CharacterModelScene
+    scene:SetPoint("TOPRIGHT", PaperDollFrame, "TOPRIGHT", 0, -20) scene:SetPoint("BOTTOMRIGHT", CharacterFrame, "BOTTOMRIGHT", 0, 4)
     local controls = CreateFrame("Frame", nil, PaperDollFrame.CharacterModelScene) PaperDollFrame.CharacterModelScene.ControlFrame = controls
     for _, key in ipairs({ "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }) do
       local b = CreateFrame("Button", nil, controls) b.Icon = b:CreateTexture(nil, "ARTWORK") controls[key] = b
@@ -465,6 +467,9 @@ it("character pane model area: the strip above the model and the model scene's b
   `);
   addon.eval("CharacterFrame:Show()");
   expect(addon.eval("return { __a(__strip), __a(__backdrop), __panel(PaperDollFrame.CharacterModelScene) }"), "strip and backdrop faded, a panel behind the model").toEqual([0, 0, true]);
+  expect(addon.eval(`local s = PaperDollFrame.CharacterModelScene local px = ns.Theme.Pixel(s)
+    local _, _, _, tx, ty = s:GetPointByName("TOPRIGHT") local _, _, _, bx, by = s:GetPointByName("BOTTOMRIGHT")
+    return { math.abs(tx - px) < 0.001, math.abs(bx - px) < 0.001, ty, by }`), "the scene's right edge one pixel over the stats well's, its y offsets as the game set them").toEqual([true, true, -20, 4]);
   expect(addon.eval("local o = PaperDollFrame.CharacterModelScene.BackgroundOverlay local before = __a(o) o:SetAlpha(0.7) return { before, __a(o) }"), "the overlay the game sets by race (SetPaperDollBackground) stays faded").toEqual([0, 0]);
   expect(addon.eval("local c = PaperDollFrame.CharacterModelScene.ControlFrame return { ns.Theme.HoverParts(c.zoomInButton) ~= nil, ns.Theme.HoverParts(c.resetButton) ~= nil, c.zoomInButton.Icon:GetAlpha() }"), "the model's zoom and turn buttons are theme buttons that keep their icon").toEqual([true, true, 1]);
   expect(addon.eval("return ns.errors[1] == nil"), "nothing reported").toBe(true);
@@ -493,19 +498,27 @@ it("equipment flyout: panels behind its grid and page bar, its buttons skinned l
     EquipmentFlyoutFrame.buttons = { CreateFrame("Button", nil, EquipmentFlyoutFrame.buttonFrame) }
     EquipmentFlyoutFrame.NavigationFrame.PrevButton = CreateFrame("Button", nil, EquipmentFlyoutFrame.NavigationFrame)
     EquipmentFlyoutFrame.NavigationFrame.NextButton = CreateFrame("Button", nil, EquipmentFlyoutFrame.NavigationFrame)
+    EquipmentFlyoutFrame.buttonFrame:SetSize(207, 43) EquipmentFlyoutFrame.buttonFrame:SetPoint("TOPLEFT", UIParent, "CENTER", 0, 0)
+    EquipmentFlyoutFrame.NavigationFrame:SetSize(214, 41) EquipmentFlyoutFrame.NavigationFrame:SetPoint("TOPLEFT", EquipmentFlyoutFrame.buttonFrame, "BOTTOMLEFT", -5, 0)
     EquipmentFlyoutFrame:Hide()
     EquipmentFlyout_UpdateItems = function() end
   `);
   addon.eval("EquipmentFlyoutFrame:Show()");
-  // The equipment flyout: its grid and page bar panelled, its first button skinned, its button count.
+  // The equipment flyout: its grid (on its own backdrop frame) and page bar panelled, its first button skinned, its button count.
   const flyout = () => addon.eval(`local f = EquipmentFlyoutFrame
-    return { __panel(f.buttonFrame), __panel(f.NavigationFrame), ns.FrameState('vgSkinned')[f.buttons[1]] == true, #f.buttons }`);
+    local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame]
+    return { back ~= nil and __panel(back), __panel(f.NavigationFrame), ns.FrameState('vgSkinned')[f.buttons[1]] == true, #f.buttons }`);
   expect(flyout(), "its grid and page bar panelled, its first button skinned").toEqual([true, true, true, 1]);
   expect(addon.eval("local n = EquipmentFlyoutFrame.NavigationFrame return { ns.Theme.ArrowParts(n.PrevButton) ~= nil, ns.Theme.ArrowParts(n.NextButton) ~= nil }"), "its page arrows theme arrow buttons").toEqual([true, true]);
   addon.eval(`table.insert(EquipmentFlyoutFrame.buttons, CreateFrame("Button", nil, EquipmentFlyoutFrame.buttonFrame))`);
   expect(addon.eval("return ns.FrameState('vgSkinned')[EquipmentFlyoutFrame.buttons[2]]"), "a button the game adds waits for the next fill").toBe(null);
   addon.eval("EquipmentFlyout_UpdateItems()");
   expect(addon.eval("return ns.FrameState('vgSkinned')[EquipmentFlyoutFrame.buttons[2]]"), "and is skinned when the game fills the flyout again").toBe(true);
+  const room = addon.eval(`local f = EquipmentFlyoutFrame local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame] local n = f.NavigationFrame
+    local _, _, _, bx = back:GetPointByName("BOTTOMRIGHT")
+    local _, nrel, nrp, _, ny = n:GetPointByName("TOPLEFT") local _, rrel, rrp, rx = n:GetPointByName("TOPRIGHT")
+    return { bx, nrel == back, nrp, ny, rrel == back, rrp, rx, n:GetNumPoints() }`);
+  expect(room, "the backdrop 3 past the grid's right (even room), the page bar hung 4 under it by both its edges, the game's anchor replaced").toEqual([3, true, "BOTTOMLEFT", -4, true, "BOTTOMRIGHT", 0, 2]);
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("EquipmentFlyoutFrame:Hide() EquipmentFlyoutFrame:Show() EquipmentFlyout_UpdateItems()");
   expect(addon.eval("return { ns.Theme.PaintedCount(), #ns.errors }"), "nothing is painted twice").toEqual([painted, 0]);
@@ -753,6 +766,24 @@ it("tabs and the window's padding: a tab the game hangs by its middle under the 
     local a, b, c = TestOnlyHungTab1.__points.CENTER, TestOnlyHungTab2.__points.LEFT, TestOnlyHungTab3.__points.CENTER
     return { a.x, math.abs(a.y + pad + 16) < 1e-9, b.rel == TestOnlyHungTab1, b.y, c.y, ns.errors[1] == nil }`);
   expect(out, "the first tab keeps its place across and hangs pad + half its height down (moved once), the next follows it; a tab centred above the edge stays").toEqual([50, true, true, 0, 20, true]);
+});
+
+// The mail window's, the guild bank's and the auction house's first bottom tab hang by their own bottom corner:
+// Blizzard_MailFrame/MailFrame.xml 870-873 MailFrameTab1 BOTTOMLEFT on BOTTOMLEFT at 14,-30 (32 high), so the tab's top sat
+// 2 units inside the window and its body 18 units under the panel's edge (H66-b-1).
+it("tabs and the window's padding: a tab the game hangs by its bottom corner under the window moves out so its top meets the panel's edge; a side tab does not move down", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyCorner") TestOnlyCorner:SetSize(300, 200) TestOnlyCorner:SetPoint("CENTER")
+    local tab = __tab(TestOnlyCorner, "TestOnlyCornerTab1") tab:SetSize(80, 32) tab:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMLEFT", 14, -30)
+    local next = __tab(TestOnlyCorner, "TestOnlyCornerTab2") next:SetSize(80, 32) next:SetPoint("LEFT", tab, "RIGHT", 4, 0)
+    local side = __tab(TestOnlyCorner, "TestOnlyCornerSide") side:SetSize(32, 32) side:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMRIGHT", 0, -10)
+    local small = __tab(TestOnlyCorner, "TestOnlyCornerSmall") small:SetPoint("BOTTOMLEFT", TestOnlyCorner, "BOTTOMLEFT", 5, -2)
+    ns.GetModule("Windows").Add("windows", { "TestOnlyCorner" })`);
+  addon.eval("TestOnlyCorner:Show() TestOnlyCorner:Hide() TestOnlyCorner:Show()");
+  const out = addon.eval(`local pad = ns.GetModule("Windows").TabPad(TestOnlyCorner)
+    local a, b, c = TestOnlyCornerTab1.__points.BOTTOMLEFT, TestOnlyCornerTab2.__points.LEFT, TestOnlyCornerSide.__points.BOTTOMLEFT
+    return { a.x, math.abs(a.y + pad + 32) < 1e-9, b.rel == TestOnlyCornerTab1, b.y, c.y, ns.errors[1] == nil }`);
+  expect(out, "the first tab keeps its place across and hangs pad + its height down (moved once), the next follows it; a side tab set BOTTOMLEFT on BOTTOMRIGHT keeps its y").toEqual([14, true, true, 0, -10, true]);
 });
 
 // PanelTemplates_SelectTab drops a tab's label a few units and PanelTemplates_DeselectTab lifts it (TEST-ONLY shapes of
@@ -1040,6 +1071,7 @@ it("side panes: each Refresh puts the reputation pane's gold check box labels ba
 it("side panes: Retail's dialog panes (the reputation detail box, the currency options popup) lose their border and parchment and sit on a panel; Camelot's keep theirs (H7-1-R1, H7-1-3)", () => {
   const addon = loggedIn(SIDE_PANE_ENV + `
     local rep, pop = ReputationFrame.ReputationDetailFrame, __sidePane(TokenFrame, "Popup")
+    rep:SetPoint("TOPLEFT", ReputationFrame, "TOPRIGHT", 0, -28) pop:SetPoint("TOPLEFT", TokenFrame, "TOPRIGHT", 3, -28)
     rep.Border, rep.parchment = __art(CreateFrame("Frame", nil, rep)), __art(rep, "ARTWORK")
     pop.Border = CreateFrame("Frame", nil, pop) __art(pop.Border)
     pop.InactiveCheckbox = CreateFrame("CheckButton", nil, pop) pop.InactiveCheckbox.Label = pop.InactiveCheckbox:CreateFontString()`);
@@ -1047,6 +1079,10 @@ it("side panes: Retail's dialog panes (the reputation detail box, the currency o
     return { __a(rep.parchment), __a(rep.Border), __panel(rep), __headed(pop.Title), __panel(pop) }`),
   "reputation box: parchment and border faded, a panel; the popup is dressed like a side pane and panelled").toEqual([0, 0, true, true, true]);
   expect(addon.eval("return { __panel(SkillsFrame.SkillDetailFrame), __panel(TokenFrame.DetailFrame) }"), "a pane with no Border is not panelled").toEqual([false, false]);
+  const edge = addon.eval(`local pad = ns.GetModule("Windows").TabPad(CharacterFrame)
+    local _, r, _, rx, ry = ReputationFrame.ReputationDetailFrame:GetPointByName("TOPLEFT") local _, p, _, px, py = TokenFrame.Popup:GetPointByName("TOPLEFT")
+    return { math.abs(rx - pad) < 0.001, math.abs(px - pad) < 0.001, ry, py, r == ReputationFrame, p == TokenFrame }`);
+  expect(edge, "both boxes moved out to the window panel's edge (x = the tab pad, whatever the game set), y and anchor frame kept").toEqual([true, true, -28, -28, true, true]);
 });
 
 it("side panes: a check box label the game paints gold turns light even when the pane's Refresh is never called (H7-1-4)", () => {
@@ -1181,7 +1217,7 @@ it("stat boxes: the bronze edge, class crest and rule are faded for an inset pan
   const box = (name) => addon.eval(`local b = ${name} return { __a(b.Border), __a(b.ClassBackground), __a(b.rule), __panel(b) }`);
   expect([box("CharacterStatsPaneScrollBox"), box("CharacterStatsPanePetScrollBox")], "both boxes: edge, crest and rule faded, a panel in their place").toEqual([[0, 0, 0, true], [0, 0, 0, true]]);
   expect(addon.eval("return { __a(__line.Background), __text(__line.Label), __a(__petLine.Background), __text(__petLine.Label), __text(__line.Value) }"), "a stat line: stripe faded, name in the text colour, value untouched").toEqual([0, true, 0, true, false]);
-  expect(addon.eval("local f = CharacterStatsPane.ItemLevelFrame return { __a(f.Background), __panel(f) }"), "the item level's plate faded with a panel behind the number").toEqual([0, true]);
+  expect(addon.eval("local f = CharacterStatsPane.ItemLevelFrame return { __a(f.Background), __panel(f) }"), "the item level's plate faded with no box of its own: the number sits on the stats well").toEqual([0, false]);
   const later = addon.eval("local r = CharacterStatsPaneScrollBox.ScrollBox:Acquire(CreateFrame('Frame')) return #ns.errors");
   expect(later, "a row the game acquires without parts is left alone").toBe(0);
 });
