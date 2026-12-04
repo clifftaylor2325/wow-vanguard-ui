@@ -1100,12 +1100,16 @@ GW.CALENDAR_EDITS = {
 }
 -- The pictures a dialog keeps: the icon on the create dialog (the border and the holiday dialog's backdrop art are faded).
 GW.CALENDAR_PICTURES = { "CalendarCreateEventIcon" }
--- The event dialogs' tooltip-style boxes (the description, the invite list), which the window skin leaves as the game
--- draws them, and their ornamental dividers.
+-- The event dialogs' tooltip-style boxes, which the window skin leaves as the game draws them: the read-only ones (the
+-- description you read, the invite lists) become wells; the one you type the description into stays an edged field,
+-- beside the title and invite boxes of its dialog (as a well it would show no field). And their ornamental dividers.
 GW.CALENDAR_BOXES = {
   CalendarViewEventFrame = { "CalendarViewEventDescriptionContainer", "CalendarViewEventInviteList" },
-  CalendarCreateEventFrame = { "CalendarCreateEventDescriptionContainer", "CalendarCreateEventInviteList" },
+  CalendarCreateEventFrame = { "CalendarCreateEventInviteList" },
 }
+GW.CALENDAR_FIELDS = { CalendarCreateEventFrame = { "CalendarCreateEventDescriptionContainer" } }
+-- How a dialog's text field is painted (an inset with the theme edge, as the edit boxes beside it).
+GW.CALENDAR_FIELD = { inset = true, noSheen = true }
 GW.CALENDAR_DIVIDERS = { CalendarViewEventFrame = "CalendarViewEventDivider", CalendarCreateEventFrame = "CalendarCreateEventDivider" }
 -- The dialogs' dropdowns (parentKeys, the game's arrows kept) and check boxes.
 GW.CALENDAR_DROPDOWNS = {
@@ -1226,12 +1230,13 @@ local function skinKeepingPictures(frame)
   for part, alpha in pairs(kept) do part:SetAlpha(alpha) end
 end
 
--- A tooltip-style box in a dialog (a description or an invite list): its game backdrop faded, an inset panel in the theme.
-local function dressBox(box)
+-- A tooltip-style box in a dialog (a description or an invite list): its game backdrop faded, a panel painted with `look`
+-- (GW.WELL for a list or text you read, GW.CALENDAR_FIELD for one you type in).
+local function dressBox(box, look)
   if not isFrame(box) then return end
   T.FadeRegions(box)
   GW.FadeFrame(GW.Part(box, "NineSlice"))
-  T.Panel(box, { inset = true, noSheen = true })
+  T.Panel(box, look)
 end
 
 -- A dialog's text boxes it has, its tooltip-style boxes and its divider as one pixel of `divider`
@@ -1240,7 +1245,8 @@ local function skinDialogBoxes(name)
   for _, edit in ipairs(GW.CALENDAR_EDITS[name] or {}) do
     if isFrame(_G[edit]) then T.EditBox(_G[edit]) end
   end
-  for _, box in ipairs(GW.CALENDAR_BOXES[name] or {}) do dressBox(_G[box]) end
+  for _, box in ipairs(GW.CALENDAR_BOXES[name] or {}) do dressBox(_G[box], GW.WELL) end
+  for _, box in ipairs(GW.CALENDAR_FIELDS[name] or {}) do dressBox(_G[box], GW.CALENDAR_FIELD) end
   local divider = _G[GW.CALENDAR_DIVIDERS[name] or ""]
   if type(divider) == "table" and divider.SetAlpha then T.Divider(divider) end
 end
@@ -1282,22 +1288,22 @@ local function skinPickerRow(row)
   followLock(row)
 end
 
--- A picker dialog's list: an inset panel under its rows, which are themed as the game makes them.
+-- A picker dialog's list: a well under its rows, which are themed as the game makes them.
 local function skinPicker(frame)
   if not isFrame(frame.ScrollBox) then return end
-  T.Panel(frame.ScrollBox, { inset = true, noSheen = true })
+  T.Panel(frame.ScrollBox, GW.WELL)
   GW.WatchRows(frame.ScrollBox, skinPickerRow)
 end
 
 -- A dialog's dropdowns (arrows kept), check boxes and texts, its invite list or picker list, and a text area
--- (the holiday and raid dialogs' ScrollingFont) as an inset panel.
+-- (the holiday and raid dialogs' ScrollingFont) as a well.
 local function skinDialogControls(frame, name)
   for _, key in ipairs(GW.CALENDAR_DROPDOWNS[name] or {}) do GW.SkinDropdown(frame[key]) end
   for _, check in ipairs(GW.CALENDAR_CHECKS[name] or {}) do GW.SkinCheck(_G[check]) end
   skinDialogTexts(name)
   skinInviteList(GW.CALENDAR_LISTS[name] or "")
   if GW.CALENDAR_PICKERS[name] then skinPicker(frame) end
-  if isFrame(frame.ScrollingFont) then T.Panel(frame.ScrollingFont, { inset = true, noSheen = true }) end
+  if isFrame(frame.ScrollingFont) then T.Panel(frame.ScrollingFont, GW.WELL) end
 end
 
 -- One of the calendar's dialogs: the window skin keeping its pictures, the header, the close button, and its text

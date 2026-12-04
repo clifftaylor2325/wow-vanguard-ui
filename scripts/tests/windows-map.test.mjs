@@ -1292,6 +1292,11 @@ it("calendar: the seven dialogs are skinned, with their headers, buttons and tex
   expect(["CalendarCreateEventTitleEdit", "CalendarMassInviteMinLevelEdit"].map(n => calAlpha(addon, `(_G.${n}:GetRegions())`)), "the text boxes' template art is faded").toEqual([0, 0]);
   const boxes = ["CalendarViewEventDescriptionContainer", "CalendarViewEventInviteList", "CalendarCreateEventDescriptionContainer", "CalendarCreateEventInviteList"];
   expect(boxes.map(n => [fills(addon, n), calAlpha(addon, `${n}.NineSlice`)]), "the event dialogs' description and invite boxes are inset panels, their backdrop art faded").toEqual(boxes.map(() => [1, 0]));
+  // H66-d-13: the boxes you read are wells; the description you type into stays an edged field like the title box beside it.
+  const edgeOf = (n) => borderOf(addon, n);
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect([edgeOf("CalendarViewEventDescriptionContainer"), edgeOf("CalendarViewEventInviteList"), edgeOf("CalendarCreateEventInviteList"), edgeOf("CalendarCreateEventDescriptionContainer")],
+    "the read-only boxes draw the well edge, the one you type in the theme edge").toEqual([token("inset"), token("inset"), token("inset"), token("edge")]);
   expect(["CalendarViewEventDivider", "CalendarCreateEventDivider"].map(n => [calAlpha(addon, `_G.${n}`), addon.eval(`return ns.Theme.DividerParts(_G.${n}) ~= nil`)]), "and their dividers are one pixel of divider in place of the faded art").toEqual([[0, true], [0, true]]);
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarCreateEventFrame:Hide() CalendarCreateEventFrame:Show() CalendarViewHolidayFrame:Hide() CalendarViewHolidayFrame:Show()");
@@ -1307,6 +1312,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
   for (const name of names) addon.eval(`${name}:Show()`);
   expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => fills(addon, `${n}.ScrollingFont`)), "the holiday and raid text areas are inset panels").toEqual([1, 1]);
+  expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => borderOf(addon, `${n}.ScrollingFont`)), "H66-d-13: wells, not edged boxes").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
   expect(addon.eval("return { __looks(CalendarViewEventTitle, 'name', 'text'), __looks(CalendarViewEventCommunityName, 'small', 'text2'), __looks(CalendarViewEventTypeName, 'small', 'text2'), __looks(CalendarViewEventCreatorName, 'small', 'text2') }"),
     "the event's name is a name in the text colour, the community, type and creator lines small and grey").toEqual([true, true, true, true]);
   expect(addon.eval("return { __looks(CalendarCreateEventCommunityName, 'small', 'text2'), __looks(CalendarCreateEventTextureName, 'small', 'text2'), __looks(CalendarCreateEventCreatorName, 'small', 'text2') }"), "the create dialog's labels beside the icon are small and grey").toEqual([true, true, true]);
@@ -1328,6 +1334,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   addon.eval("CalendarViewEventInviteList.ScrollBox.items[2]:UnlockHighlight()");
   expect(invite("CalendarViewEventInviteList", 2)[4], "and not once the game lets it go").toBe(false);
   expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => fills(addon, `${n}.ScrollBox`)), "each picker's list sits on an inset panel").toEqual([1, 1]);
+  expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => borderOf(addon, `${n}.ScrollBox`)), "H66-d-13: a well, not an edged box").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
   addon.eval("__acquire(CalendarTexturePickerFrame.ScrollBox, __pickerRow(CalendarTexturePickerFrame.ScrollBox))");
   // A picker row (by dialog and position): a theme row, its bar faded, its picture kept, its title light, and whether its rail shows.
   const pick = (dialog, n) => addon.eval(`local r = ${dialog}.ScrollBox.items[${n}] return { ns.Theme.RowParts(r) ~= nil, r.Bar:GetAlpha(), r.Icon:GetAlpha(), __looks(r.Title, 'label', 'text'), ns.Theme.RowParts(r).rail:IsShown() }`);
