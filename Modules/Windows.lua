@@ -25,6 +25,7 @@ local vgLootRows = ns.FrameState("vgLootRows")
 local vgMenuSkinned = ns.FrameState("vgMenuSkinned")
 local vgMoneyBox = ns.FrameState("vgMoneyBox")
 local vgPlatePadded = ns.FrameState("vgPlatePadded")
+local vgBankGrid = ns.FrameState("vgBankGrid")
 local vgChevron = ns.FrameState("vgChevron")
 local vgRowsWatched = ns.FrameState("vgRowsWatched")
 local vgRowsLater = ns.FrameState("vgRowsLater")
@@ -1724,11 +1725,26 @@ GW.BANK_BUTTONS = { "DepositButton", "WithdrawButton" }
 -- The gold labels the bank keeps as globals: your withdrawal limit for money, and what a new tab costs.
 GW.BANK_LABELS = { "GuildBankMoneyLimitLabel", "GuildBankFrameTabCost" }
 
--- One column of slots: its slot-grid art faded for an inset, each item button in the bags' item look.
+-- One column of slots: its slot-grid art faded (the one recess behind the grid is made by skinBankGrid), each item
+-- button in the bags' item look.
 local function skinBankColumn(column)
   if type(column) ~= "table" then return end
-  GW.InsetPanel(column)
+  GW.FadeInset(column)
   for i = 1, GW.BANK_SLOTS do GW.SkinItem(column["Button" .. i]) end
+end
+
+-- One recess behind all seven columns, on a frame of Vanguard's own at the window's level (so the columns and their
+-- slots draw over it), once: the game's columns stand 3 units apart and each made its own box.
+local function skinBankGrid(frame)
+  local first, last = frame.Column1, frame["Column" .. GW.BANK_COLUMNS]
+  if type(first) ~= "table" or type(last) ~= "table" or vgBankGrid[frame] then return end
+  local grid = CreateFrame("Frame", nil, frame)
+  vgBankGrid[frame] = grid
+  local level = ns.PlainNumber(frame:GetFrameLevel())
+  if level then grid:SetFrameLevel(level) end
+  grid:SetPoint("TOPLEFT", first, "TOPLEFT")
+  grid:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT")
+  T.Panel(grid, GW.WELL)
 end
 
 -- The three money lines (the bank's balance, your withdrawal allowance, the cost of a new tab) in the theme font,
@@ -1764,6 +1780,7 @@ end
 -- dressed in Modules/WindowsTabs.lua, the portrait stays (GW.CONTENT_ART).
 GW.INSIDES.GuildBankFrame = function(frame)
   for i = 1, GW.BANK_COLUMNS do skinBankColumn(frame["Column" .. i]) end
+  skinBankGrid(frame)
   skinBankMoney(frame)
   skinBankControls(frame)
   skinBankTexts(frame)

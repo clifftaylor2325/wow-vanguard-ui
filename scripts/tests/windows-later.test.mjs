@@ -475,10 +475,12 @@ const BANK_ENV = `${READERS_ENV}
     local items, columns = 0, 0
     for c = 1, 7 do
       local column = f["Column" .. c]
-      if __faded(column) and __sunk(column) then columns = columns + 1 end
+      if __faded(column) and not __sunk(column) then columns = columns + 1 end
       for i = 1, 14 do if column["Button" .. i].icon.__texCoord ~= nil then items = items + 1 end end
     end
-    return { columns = columns, items = items, plate = __faded(f.MoneyFrameBG) and not __sunk(f.MoneyFrameBG),
+    local grid = ns.FrameState("vgBankGrid")[f]
+    local function recess() local _, first = grid:GetPointByName("TOPLEFT") local _, last = grid:GetPointByName("BOTTOMRIGHT") return __sunk(grid) and first == f.Column1 and last == f.Column7 and grid:GetParent() == f and grid:GetFrameLevel() == f:GetFrameLevel() end
+    return { columns = columns, items = items, grid = grid ~= nil and recess(), plate = __faded(f.MoneyFrameBG) and not __sunk(f.MoneyFrameBG),
       money = __themed(f.MoneyFrame.GoldButton.Text) and __themed(f.WithdrawMoneyFrame.CopperButton.Text) and __themed(GuildBankFrameTabCostMoneyFrame.SilverButton.Text),
       buttons = __button(f.DepositButton) and __button(f.WithdrawButton) and __button(f.BuyInfo.PurchaseButton) and __button(f.Info.SaveButton),
       search = __box(GuildItemSearchBox), info = __sunk(f.Info.ScrollFrame), log = __sunk(f.Log.MessageFrame) and not __sunk(f.Log),
@@ -494,8 +496,8 @@ it("R2.17 the guild bank: columns faded and inset, ninety-eight slots in the ite
   addon.fire("ADDON_LOADED", "Blizzard_GuildBankUI");
   addon.eval("GuildBankFrame:Show()");
   const first = bankState(addon);
-  expect(first, "seven columns on insets, ninety-eight item buttons, the money plate faded with no box, three money lines, four buttons, the search box").toMatchObject({
-    columns: 7, items: 98, plate: true, money: true, buttons: true, search: true, errors: 0,
+  expect(first, "seven columns faded with one recess behind them, ninety-eight item buttons, the money plate faded with no box, three money lines, four buttons, the search box").toMatchObject({
+    columns: 7, items: 98, grid: true, plate: true, money: true, buttons: true, search: true, errors: 0,
   });
   expect(first, "the info area and the log's message frame insets, the tab title, the limit labels and the notice in their roles").toMatchObject({
     info: true, log: true, title: true, limit: true, notice: true, labels: true,
