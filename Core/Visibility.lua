@@ -227,9 +227,9 @@ local function onAttribute(frame, name, value)
 end
 
 -- Lets a frame feel the mouse (not its clicks), once. A frame that takes clicks already (the reputation
--- bar, a unit frame) is left as it is, so it keeps them.
+-- bar, a unit frame) is left as it is, so it keeps them, and so is one whose mouse the client holds secret.
 local function feelMouse(frame)
-  if frame.vgMotion or frame:IsMouseClickEnabled() then return end
+  if frame.vgMotion or ns.PlainMouse(frame) ~= false then return end
   frame.vgMotion = true
   frame:SetMouseMotionEnabled(true)
   frame:SetMouseClickEnabled(false)
@@ -326,10 +326,12 @@ local function hoverLeave(f)
   V.Refresh(frame)
 end
 
--- Gives a frame back the mouse it had (clicks, motion) where the client changed it. A protected frame is left in a
--- fight, where the client refuses the change; a secure button takes the mouse already, so nothing changes on it.
+-- Gives a frame back the mouse it had (clicks, motion) where the client changed it, or where it now holds the mouse
+-- secret. A protected frame is left in a fight, where the client refuses the change; a secure button takes the mouse
+-- already, so nothing changes on it.
 local function keepMouse(f, click, hover)
-  if f:IsMouseClickEnabled() == click and f:IsMouseMotionEnabled() == hover then return end
+  local nowClick, nowHover = ns.PlainMouse(f)
+  if nowClick == click and nowHover == hover then return end
   if ns.InCombat() and ns.IsTrue(f:IsProtected()) then return end
   f:SetMouseClickEnabled(click)
   f:SetMouseMotionEnabled(hover)
@@ -339,9 +341,11 @@ end
 -- addons (a forbidden one), and on a frame whose own handler it keeps (the aura buttons of its aura containers,
 -- which raise "cannot replace a forbidden script handler"). Hooking a mouse script makes the client take the mouse
 -- for the frame (motion and clicks), so the frame gets back what it had: a plain part inside a unit frame (the
--- health bar's text layer) would otherwise catch the clicks meant for the secure button under it.
+-- health bar's text layer) would otherwise catch the clicks meant for the secure button under it. A frame whose
+-- mouse the client holds secret is not hooked (false), as what it had could not be given back.
 local function hookMouse(f, script, fn)
-  local click, hover = f:IsMouseClickEnabled(), f:IsMouseMotionEnabled()
+  local click, hover = ns.PlainMouse(f)
+  if click == nil then return false end
   local ok = pcall(f.HookScript, f, script, ns.Guard("visibility hover", fn))
   if ok then keepMouse(f, click, hover) end
   return ok
