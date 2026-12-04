@@ -1263,6 +1263,13 @@ it("calendar: the window's art is faded but the weekday glow and last-day shadow
   expect([fills(addon, "CalendarFilterButton"), fills(addon, "CalendarClassTotalsButton"), fills(addon, "CalendarClassButton1")], "and are flat").toEqual([1, 1, 1]);
   expect(addon.eval("local gone, event = 0, 0 for i = 1, 42 do local b = _G['CalendarDayButton' .. i] if b.parchment:GetAlpha() == 0 then gone = gone + 1 end if b.event:GetAlpha() == 1 then event = event + 1 end end return { gone, event }"), "all 42 days lose the parchment and keep the event texture").toEqual([42, 42]);
   expect([fills(addon, "CalendarDayButton1"), fills(addon, "CalendarDayButton42")], "each day is an inset panel").toEqual([1, 1]);
+  // H66-d-9 (decide A): each day is a well one pixel inside its cell, so two neighbouring cells leave a gutter of 2 pixels, not a doubled edge.
+  expect(addon.eval(`local bg, edge for _, r in ipairs({ CalendarDayButton1:GetRegions() }) do
+      if r.__kind == "Texture" and r.__layer == "BACKGROUND" and r.__points.TOPLEFT then bg = r end
+    end
+    local tl, br, px = bg.__points.TOPLEFT, bg.__points.BOTTOMRIGHT, ns.Theme.Pixel(CalendarDayButton1)
+    return { tl.x > 0, tl.y < 0, br.x < 0, br.y > 0, math.abs(tl.x - px) < 0.001, ns.Theme.Padding(CalendarDayButton1) }`), "the fill lies one pixel inside the cell on every side").toEqual([true, true, true, true, true, -1]);
+  expect(borderOf(addon, "CalendarDayButton1"), "its edge is the inset colour").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarFrame:Hide() CalendarFrame:Show()");
   expect(addon.eval("return ns.Theme.PaintedCount()"), "showing it again paints nothing new").toBe(painted);

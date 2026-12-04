@@ -1129,14 +1129,19 @@ GW.CALENDAR_ROW_KEEP = { "ModIcon", "PartyIcon" }
 GW.CALENDAR_PICKERS = { CalendarEventPickerFrame = true, CalendarTexturePickerFrame = true }
 for name, list in pairs(GW.CALENDAR_BUTTONS) do GW.AddButtons(name, list) end
 
+-- A day cell's panel: a well one unit inside its cell. The game lays the 91 x 91 cells edge to edge (Blizzard_Calendar.lua
+-- CalendarFrame_InitDay), so cells with an edge each drew a 2-pixel line between days against the grid's 1-pixel outside;
+-- as wells one unit in they read as dark tiles with even 2-unit gutters (High contrast outlines each tile).
+GW.CELL = { inset = true, noSheen = true, border = "wellEdge", pad = -1 }
+
 -- One day of the grid: the parchment on its normal texture faded (the event icons, the date, the highlight and
--- the shadow stay), and an inset panel behind them.
+-- the shadow stay), and a well tile behind them.
 local function skinDay(button)
   if not isFrame(button) then return end
   local back = type(button.GetNormalTexture) == "function" and button:GetNormalTexture()
   if type(back) == "table" then back:SetAlpha(0) end
   GW.FadeFrame(_G[(button:GetName() or "") .. "OverlayFrame"])
-  T.Panel(button, { inset = true, noSheen = true })
+  T.Panel(button, GW.CELL)
 end
 
 -- The textures named in names that this client has, as a set.
