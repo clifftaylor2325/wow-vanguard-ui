@@ -116,6 +116,27 @@ local function dialog(name, w, h, title)
 end
 ns.Dialog = dialog
 
+-- Pins a text view's two soft edges one screen pixel inside the view's painted border (and clear of a rounded corner),
+-- so the box's four edges stay drawn while its text fades under them.
+local function insetFades(view)
+  local px = T.Pixel(view)
+  for side, fade in pairs({ TOP = view.fadeTop, BOTTOM = view.fadeBottom }) do
+    local y = side == "TOP" and -px or px
+    fade:ClearAllPoints()
+    fade:SetPoint(side .. "LEFT", view, side .. "LEFT", px + T.CornerAt(view, side .. "LEFT"), y)
+    fade:SetPoint(side .. "RIGHT", view, side .. "RIGHT", -px - T.CornerAt(view, side .. "RIGHT"), y)
+  end
+end
+
+-- The view's two soft edges in the inset colour, inside its border, and placed again after a scale or look change.
+local function softEdges(view)
+  T.Tint(view.fadeTop, "inset")
+  T.Tint(view.fadeBottom, "inset")
+  insetFades(view)
+  T.OnScale(function() insetFades(view) end)
+  T.OnChanged(function() insetFades(view) end)
+end
+
 -- A scroll view around a multi-line edit box, painted as one input: it follows the cursor, and re-reads the box's
 -- height (the client grows it with the text) as the cursor moves or the box is resized, so the thumb shows
 -- while the text overflows.
@@ -124,8 +145,7 @@ ns.Dialog = dialog
 ---@return table view  the ns.ScrollView, with view.edit
 local function textView(parent, edit)
   local view = T.EditBox(ns.ScrollView(parent, { child = edit }))
-  T.Tint(view.fadeTop, "inset")
-  T.Tint(view.fadeBottom, "inset")
+  softEdges(view)
   view:FollowCursor(edit)
   for _, script in ipairs({ "OnCursorChanged", "OnSizeChanged" }) do
     edit:HookScript(script, ns.Guard("size text view", function() view:ScrollTo(view:GetVerticalScroll() or 0) end))
