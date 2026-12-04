@@ -141,7 +141,12 @@ it("R2.21 the pet stable: scene, experience bar, three slot tiles, rules, money 
   expect(first, "the slots lose their rims and keep icon, lock, generic picture, glow and checked mark; the purchase button is a theme button").toMatchObject({ slotArt: true, slots: true, purchase: true });
   expect(first, "both rules are one pixel of divider; the money lines: the coin box faded with no panel, the figures in the theme font").toMatchObject({ dividers: 2, money: true, errors: 0 });
   expect(addon.eval("return PetStableFrame.insideFrameBottom.__alpha"), "the sunk strip's art faded").toBe(0);
-  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot ~= nil, foot:GetFrameLevel() == PetStableFrame:GetFrameLevel(), foot.__points.TOPLEFT.rel == PetStableFrame.insideFrameBottom, foot.__points.BOTTOMRIGHT.rel == PetStableFrame.insideFrameBottom }"), "an inset panel laid corner to corner where it was, level with the window").toEqual([true, true, true, true]);
+  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot ~= nil, foot:GetFrameLevel() == PetStableFrame:GetFrameLevel(), foot.__points.TOPLEFT.rel == PetStableFrame.modelScene, foot.__points.TOPLEFT.relPoint, foot.__points.TOPLEFT.y, foot.__points.TOPRIGHT.rel == PetStableFrame.modelScene, foot.__points.BOTTOM.rel == PetStableFrame.insideFrameBottom }"), "a recess hung T.SPACE.tight under the model's, level with the window, its bottom on the strip").toEqual([true, true, true, "BOTTOMLEFT", -4, true, true]);
+  expect(addon.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return __sunk(foot)"), "painted as the well: the inset fill").toBe(true);
+  // Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml 120-133: the strip (insideFrameBottom) and the model scene (6,-72 / -6,150).
+  const bare = loggedIn(`${STABLE_ENV} PetStableFrame.modelScene = nil`);
+  bare.eval("PetStableFrame:Show()");
+  expect(bare.eval("local foot = ns.FrameState('vgStableFoot')[PetStableFrame] return { foot.__points.TOPLEFT.rel == PetStableFrame.insideFrameBottom, foot.__points.BOTTOMRIGHT.rel == PetStableFrame.insideFrameBottom, #ns.errors }"), "without a model the foot keeps the strip's rect").toEqual([true, true, 0]);
   addon.eval("PetStableFrame:Hide() PetStableFrame:Show()");
   expect(stableState(addon).painted, "a second show paints nothing more").toBe(first.painted);
 });

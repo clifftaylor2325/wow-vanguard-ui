@@ -104,9 +104,21 @@ local function dressSlotTile(button, keepOf)
   T.SlotStates(button)
 end
 
--- The window's foot (the slots, the purchase button, the money): the art strip the game sank it with replaced by an
--- inset panel on a frame of its own at the window's level (a level the client hides is not copied), so everything the
--- window holds draws over it.
+-- Where the foot sits: hung T.SPACE.tight under the model's recess with the same left and right edges (the strip the game
+-- sank it with starts 2 units left of the recess and 2 under it), its bottom on the strip's; with no model, the strip's rect.
+local function placeStableFoot(foot, strip, scene)
+  if type(scene) ~= "table" or not scene.GetPoint then
+    foot:SetPoint("TOPLEFT", strip, "TOPLEFT")
+    return foot:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT")
+  end
+  foot:SetPoint("TOPLEFT", scene, "BOTTOMLEFT", 0, -T.SPACE.tight)
+  foot:SetPoint("TOPRIGHT", scene, "BOTTOMRIGHT", 0, -T.SPACE.tight)
+  foot:SetPoint("BOTTOM", strip, "BOTTOM")
+end
+
+-- The window's foot (the slots, the purchase button, the money): the art strip the game sank it with replaced by a
+-- recess (a well, as the model's above it) on a frame of its own at the window's level (a level the client hides is not
+-- copied), so everything the window holds draws over it.
 local function styleStableFoot(frame)
   local strip = frame.insideFrameBottom
   if type(strip) ~= "table" or not strip.GetPoint or vgStableFoot[frame] then return end
@@ -114,9 +126,8 @@ local function styleStableFoot(frame)
   vgStableFoot[frame] = foot
   local level = ns.PlainNumber(frame:GetFrameLevel())
   if level then foot:SetFrameLevel(level) end
-  foot:SetPoint("TOPLEFT", strip, "TOPLEFT")
-  foot:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT")
-  T.Panel(foot, { inset = true, noSheen = true })
+  placeStableFoot(foot, strip, frame.modelScene)
+  T.Panel(foot, GW.WELL)
 end
 
 -- One of the stable's rules (a divider texture on a frame of its own) as one pixel of divider; a rule the client lacks is skipped.
