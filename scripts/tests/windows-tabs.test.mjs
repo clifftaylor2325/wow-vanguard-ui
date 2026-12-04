@@ -475,19 +475,27 @@ it("equipment flyout: panels behind its grid and page bar, its buttons skinned l
     EquipmentFlyoutFrame.buttons = { CreateFrame("Button", nil, EquipmentFlyoutFrame.buttonFrame) }
     EquipmentFlyoutFrame.NavigationFrame.PrevButton = CreateFrame("Button", nil, EquipmentFlyoutFrame.NavigationFrame)
     EquipmentFlyoutFrame.NavigationFrame.NextButton = CreateFrame("Button", nil, EquipmentFlyoutFrame.NavigationFrame)
+    EquipmentFlyoutFrame.buttonFrame:SetSize(207, 43) EquipmentFlyoutFrame.buttonFrame:SetPoint("TOPLEFT", UIParent, "CENTER", 0, 0)
+    EquipmentFlyoutFrame.NavigationFrame:SetSize(214, 41) EquipmentFlyoutFrame.NavigationFrame:SetPoint("TOPLEFT", EquipmentFlyoutFrame.buttonFrame, "BOTTOMLEFT", -5, 0)
     EquipmentFlyoutFrame:Hide()
     EquipmentFlyout_UpdateItems = function() end
   `);
   addon.eval("EquipmentFlyoutFrame:Show()");
-  // The equipment flyout: its grid and page bar panelled, its first button skinned, its button count.
+  // The equipment flyout: its grid (on its own backdrop frame) and page bar panelled, its first button skinned, its button count.
   const flyout = () => addon.eval(`local f = EquipmentFlyoutFrame
-    return { __panel(f.buttonFrame), __panel(f.NavigationFrame), ns.FrameState('vgSkinned')[f.buttons[1]] == true, #f.buttons }`);
+    local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame]
+    return { back ~= nil and __panel(back), __panel(f.NavigationFrame), ns.FrameState('vgSkinned')[f.buttons[1]] == true, #f.buttons }`);
   expect(flyout(), "its grid and page bar panelled, its first button skinned").toEqual([true, true, true, 1]);
   expect(addon.eval("local n = EquipmentFlyoutFrame.NavigationFrame return { ns.Theme.ArrowParts(n.PrevButton) ~= nil, ns.Theme.ArrowParts(n.NextButton) ~= nil }"), "its page arrows theme arrow buttons").toEqual([true, true]);
   addon.eval(`table.insert(EquipmentFlyoutFrame.buttons, CreateFrame("Button", nil, EquipmentFlyoutFrame.buttonFrame))`);
   expect(addon.eval("return ns.FrameState('vgSkinned')[EquipmentFlyoutFrame.buttons[2]]"), "a button the game adds waits for the next fill").toBe(null);
   addon.eval("EquipmentFlyout_UpdateItems()");
   expect(addon.eval("return ns.FrameState('vgSkinned')[EquipmentFlyoutFrame.buttons[2]]"), "and is skinned when the game fills the flyout again").toBe(true);
+  const room = addon.eval(`local f = EquipmentFlyoutFrame local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame] local n = f.NavigationFrame
+    local _, _, _, bx = back:GetPointByName("BOTTOMRIGHT")
+    local _, nrel, nrp, _, ny = n:GetPointByName("TOPLEFT") local _, rrel, rrp, rx = n:GetPointByName("TOPRIGHT")
+    return { bx, nrel == back, nrp, ny, rrel == back, rrp, rx, n:GetNumPoints() }`);
+  expect(room, "the backdrop 3 past the grid's right (even room), the page bar hung 4 under it by both its edges, the game's anchor replaced").toEqual([3, true, "BOTTOMLEFT", -4, true, "BOTTOMRIGHT", 0, 2]);
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("EquipmentFlyoutFrame:Hide() EquipmentFlyoutFrame:Show() EquipmentFlyout_UpdateItems()");
   expect(addon.eval("return { ns.Theme.PaintedCount(), #ns.errors }"), "nothing is painted twice").toEqual([painted, 0]);

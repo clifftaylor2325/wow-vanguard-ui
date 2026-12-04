@@ -763,16 +763,51 @@ local function skinFlyoutNav(nav)
   GW.SkinArrow(nav.NextButton, "right")
 end
 
--- The equipment flyout (the items you can swap into a slot): its art faded, flat panels behind the
--- item grid and the page bar, its page arrows flat, and its item buttons skinned as the bags' are.
+-- The room the game leaves round the flyout's items (EQUIPMENTFLYOUT_BORDERWIDTH): on the left and top, not the right.
+GW.FLYOUT_BORDER = 3
+
+local vgFlyoutBack = ns.FrameState("vgFlyoutBack")
+
+-- The grid's own backdrop frame, made once: a child of the grid set from its top left to its bottom right plus the
+-- border width, so the room round the items is the same on every side, just under the grid's own level so the items
+-- the game adds later draw above it.
+function GW.FlyoutBack(grid)
+  local back = vgFlyoutBack[grid]
+  if back then return back end
+  back = CreateFrame("Frame", nil, grid)
+  back:SetFrameLevel(math.max(grid:GetFrameLevel() - 1, 0))
+  back:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, 0)
+  back:SetPoint("BOTTOMRIGHT", grid, "BOTTOMRIGHT", GW.FLYOUT_BORDER, 0)
+  vgFlyoutBack[grid] = back
+  T.Panel(back, { shadow = true })
+  return back
+end
+
+-- The page bar hung T.SPACE.tight under the grid's backdrop with its left and right edges, once, out of combat (the
+-- item buttons beside it are click targets).
+function GW.HangFlyoutNav(nav, back)
+  if vgTabPadded[nav] then return end
+  vgTabPadded[nav] = true
+  ns.OutOfCombat(function()
+    nav:ClearAllPoints()
+    nav:SetPoint("TOPLEFT", back, "BOTTOMLEFT", 0, -T.SPACE.tight)
+    nav:SetPoint("TOPRIGHT", back, "BOTTOMRIGHT", 0, -T.SPACE.tight)
+  end)
+end
+
+-- The equipment flyout (the items you can swap into a slot): its art faded, a flat panel behind the item grid (even
+-- room round the items) and one under it on the page bar, its page arrows flat, and its item buttons skinned as
+-- the bags' are.
 local function skinFlyout()
   local flyout = _G.EquipmentFlyoutFrame
   if type(flyout) ~= "table" then return end
-  for _, key in ipairs({ "buttonFrame", "NavigationFrame" }) do
-    local part = flyout[key]
-    if type(part) == "table" then T.FadeRegions(part) T.Panel(part, { shadow = true }) end
+  local grid, nav = flyout.buttonFrame, flyout.NavigationFrame
+  if type(grid) == "table" then T.FadeRegions(grid) GW.FlyoutBack(grid) end
+  if type(nav) == "table" then
+    T.FadeRegions(nav) T.Panel(nav, { shadow = true })
+    if type(grid) == "table" then GW.HangFlyoutNav(nav, GW.FlyoutBack(grid)) end
   end
-  skinFlyoutNav(flyout.NavigationFrame)
+  skinFlyoutNav(nav)
   for _, button in ipairs(flyout.buttons or {}) do GW.SkinItem(button) end
 end
 
