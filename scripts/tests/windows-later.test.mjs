@@ -3,7 +3,7 @@
 // the Blizzard XML (Camelot over Mainline) with the parts its skin reaches.
 
 import { expect, it } from "vitest";
-import { expectErrors, INSIDES_LUA, isTok, loggedIn, WINDOWS_ENV, windowState } from "./helpers.mjs";
+import { expectErrors, INSIDES_LUA, isTok, loggedIn, setCombat, WINDOWS_ENV, windowState } from "./helpers.mjs";
 
 // TEST-ONLY readers shared by the models below: __button(b) whether the theme painted a flat button on b, __arrow(b)
 // whether it is a theme arrow button, __plate(b) whether a control tile was put behind a button that has no art of
@@ -51,6 +51,8 @@ const READERS_ENV = `${WINDOWS_ENV}${INSIDES_LUA}
 const SPELLS_ENV = `${READERS_ENV}
   local f = __window("PlayerSpellsFrame")
   local book = CreateFrame("Frame", nil, f) f.SpellBookFrame = book
+  -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml 52-60: the book hangs by its BOTTOMLEFT at 0,4 (the talents by BOTTOM at 0,4).
+  book:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 4)
   for _, key in ipairs({ "TopBar", "BookBGLeft", "BookBGRight", "Bookmark" }) do book[key] = __art(book) end
   book.PagedSpellsFrame = __well(nil, book) book.PagedSpellsFrame.PagingControls = __mkpaging(book.PagedSpellsFrame)
   book.SearchBox, book.SettingsDropdown = __mkbox(book), __mkbutton(book, "Icon")
@@ -115,6 +117,19 @@ it("R2.14 the spellbook and the talents: parchment faded to an inset, controls a
   expect(windowState(addon, "PlayerSpellsFrame"), "and the window skin as ever").toMatchObject({ art: 0, panel: true, title: true });
   addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
   expect(spellsState(addon).painted, "a second show paints nothing new").toBe(first.painted);
+});
+it("H66-a-R3 the spellbook is centred in the window like the talents, once, out of combat", () => {
+  const addon = loggedIn(`${SPELLS_ENV} __wfgStub.inCombat = true`);
+  addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
+  addon.eval("PlayerSpellsFrame:Show()");
+  // The book's anchors: how many, whether the corner is still there, and the bottom anchor's frame, point and offsets ("none" without it).
+  const read = () => addon.eval(`local b = PlayerSpellsFrame.SpellBookFrame local p, rel, rp, x, y = b:GetPointByName("BOTTOM")
+    return { b:GetNumPoints(), b:GetPointByName("BOTTOMLEFT") ~= nil, p and (rel == PlayerSpellsFrame and rp .. " " .. x .. " " .. y) or "none" }`);
+  expect(read(), "in a fight the book waits where the game hung it").toEqual([1, true, "none"]);
+  setCombat(addon, false);
+  expect(read(), "after it the book hangs by its bottom, 4 up, with no corner anchor left").toEqual([1, false, "BOTTOM 0 4"]);
+  addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
+  expect([read(), addon.eval("return #ns.errors")], "a second show leaves it, and nothing errors").toEqual([[1, false, "BOTTOM 0 4"], 0]);
 });
 it("a spellbook entry's smudged plate stays faded when the game lights it under the mouse", () => {
   const addon = loggedIn(SPELLS_ENV);

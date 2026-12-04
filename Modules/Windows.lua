@@ -1528,11 +1528,25 @@ local function watchBookPages(book)
   dress()
 end
 
+-- The book centred in the window as the talents are (the game hangs it by its bottom left corner, 0 from the window's
+-- left edge and 6 from its right, so its well sat flush left against the window's panel), once, out of combat (the
+-- book holds the spell buttons). The game only sets the book's width, never its anchor.
+function GW.CenterSpellBook(book)
+  if not book.GetPointByName or book:GetNumPoints() ~= 1 then return end
+  local _, window, _, _, y = ns.PlainPoint(book, "BOTTOMLEFT")
+  if window == nil or y == nil then return end
+  ns.OutOfCombat(function()
+    book:ClearAllPoints()
+    book:SetPoint("BOTTOM", window, "BOTTOM", 0, y)
+  end)
+end
+
 -- The spellbook: its parchment (top bar, pages, bookmark, corner) faded, the page area an inset, the search box,
 -- the settings dropdown (the theme's arrow), the page arrows with their count and the entries and section heads on the
--- pages in the theme.
+-- pages in the theme; the book centred in the window.
 local function skinSpellBook(book)
   if type(book) ~= "table" or not book.GetRegions then return end
+  GW.CenterSpellBook(book)
   watchBookPages(book)
   T.FadeRegions(book)
   GW.InsetPanel(book.PagedSpellsFrame)
