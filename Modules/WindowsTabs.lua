@@ -265,9 +265,14 @@ local function watchLabels()
   end
 end
 
+-- Whether a tab is a bottom tab with a label (not a side tab or an icon tab).
+local function isLabelTab(button, side)
+  return side ~= true and button.tabIcon == nil and type(button.GetFontString) == "function"
+end
+
 -- Marks a bottom tab with a label (not a side tab or an icon tab) as one whose label stays in its middle, and puts it there.
 local function labelInMiddle(button, side)
-  if side == true or button.tabIcon ~= nil or type(button.GetFontString) ~= "function" then return end
+  if not isLabelTab(button, side) then return end
   vgLabelled[button] = true
   centreLabel(button)
 end
@@ -278,7 +283,7 @@ local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil })
+  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = isLabelTab(button, side) })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)

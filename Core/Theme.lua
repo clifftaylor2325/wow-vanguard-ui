@@ -2963,8 +2963,11 @@ local function paintTabLabel(frame, on)
   if type(label) == "table" and label.SetTextColor then T.Color(label, token) end
 end
 
+-- The parts of a tab's paint (a table, not locals: this file is close to Lua's limit on top-level locals).
+local tabPaint = {}
+
 -- Sets the alpha of a flat tab's box: its raised fill, rounded pieces and four edges.
-local function flatBoxAlpha(p, a)
+function tabPaint.boxAlpha(p, a)
   p.bg:SetAlpha(a)
   for _, key in ipairs({ "roundSides", "roundFill", "roundLine" }) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetAlpha(a) end
@@ -2974,7 +2977,7 @@ end
 
 -- A bare flat tab (opts.bare: a tab on a strip of several lines, which has no card under it to sit on) draws no box;
 -- the selected one is marked by an accent line one pixel tall along its foot, made on first use.
-local function paintFlatMark(p, frame, on)
+function tabPaint.mark(p, frame, on)
   if not (on or p.mark) then return end
   if not p.mark then
     p.mark = T.Tint(solid(frame, "BORDER", 2, "divider"), "accent")
@@ -2988,27 +2991,51 @@ end
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
 -- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
 -- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are. A
--- bare one (opts.bare) is marked by an accent line instead of a box (paintFlatMark).
+-- bare one (opts.bare) is marked by an accent line instead of a box (tabPaint.mark).
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
   local boxed = on and not entry.opts.bare
   p.lit = p.lit or solid(frame, "BORDER", 1, "border")
-  flatBoxAlpha(p, boxed and 1 or 0)
+  tabPaint.boxAlpha(p, boxed and 1 or 0)
   T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
   p.lit:SetShown(boxed)
-  paintFlatMark(p, frame, on and entry.opts.bare == true)
+  tabPaint.mark(p, frame, on and entry.opts.bare == true)
 end
 
--- Paints a tab for its state: the selected one raised and its icon in color; the others
+-- Sets the fill a tab takes for its state: the selected one raised, the others inset; a selected joined tab
+-- (opts.joined) takes the window's own panel colour and strength instead, so it reads as part of the window.
+function tabPaint.fill(entry, on)
+  local joined = on and entry.opts.joined == true
+  entry.opts.inset, entry.opts.raised = not on, on and not joined
+  entry.opts.alpha = joined and T.ALPHA.opaque or nil
+end
+
+-- A selected joined tab (opts.joined: a bottom label tab of a game window) wears an accent line two pixels tall just
+-- inside its foot, made on first use and hidden again once another tab is selected; placed on every paint, so it
+-- follows a scale change.
+function tabPaint.join(entry, frame, on)
+  local p, show = entry.parts, on and entry.opts.joined == true
+  if not (show or p.join) then return end
+  local px = T.Pixel(frame)
+  p.join = p.join or T.Tint(solid(frame, "BORDER", 2, "fill"), "accent")
+  p.join:ClearAllPoints()
+  p.join:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", px, px)
+  p.join:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
+  p.join:SetHeight(2 * px)
+  p.join:SetShown(show)
+end
+
+-- Paints a tab for its state: the selected one raised (or joined to its window) and its icon in color; the others
 -- inset, their icon greyed when opts.dimIcon asks; its label in the text colours.
 local function paintTab(entry, frame)
-  local on, p = tabSelected(frame), entry.parts
-  entry.opts.inset, entry.opts.raised = not on, on
-  paintBg(p, entry.opts, entry.radius > 0)
+  local on = tabSelected(frame)
+  tabPaint.fill(entry, on)
+  paintBg(entry.parts, entry.opts, entry.radius > 0)
   paintTabLabel(frame, on)
   if entry.opts.dimIcon then dimIcon(frame, not on) end
   if entry.opts.flat then paintFlat(entry, frame, on) end
+  tabPaint.join(entry, frame, on)
 end
 
 -- Repaints a tab after the game changes its state.
@@ -3054,7 +3081,8 @@ end
 -- One of the game's tab buttons in the theme: its template art faded (its icon and text
 -- kept), an inset panel and the faint hover; the selected tab is raised. opts (each call may
 -- change them): dimIcon, to grey the icon of a tab that isn't selected; flat, for a tab with no
--- fill or border until selected, then a lit top edge (paintFlat). Safe to run again;
+-- fill or border until selected, then a lit top edge (paintFlat); joined, for a bottom label tab of a game window,
+-- whose selected look is the window's panel with an accent line at its foot (tabPaint.join). Safe to run again;
 -- follows the game's selection.
 function T.Tab(button, opts)
   local entry = painted[button]
