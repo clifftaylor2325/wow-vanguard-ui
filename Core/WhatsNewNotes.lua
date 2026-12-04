@@ -10,6 +10,15 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.12", groups = {
+    { module = "Windows", label = "Windows", items = {
+      { text = "Game windows and Vanguard's own read as one window each, with the seams between their parts closed." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "Posting your last stack at the auction house no longer raises an icon error." },
+      { text = "The Calm HUD raises no error over a hidden mouse value." },
+    } },
+  } },
   { version = "0.9.11", groups = {
     { module = "UnitFrames", label = "Frames and HUD", items = {
       { text = "Under Centered and The keep your frame and your target's wear a heraldic dress, with the name on a centred plate." },
