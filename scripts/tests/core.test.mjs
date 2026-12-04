@@ -630,6 +630,7 @@ it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, 
       for i = 1, 2 do local _, _, _, x, y = v[key]:GetPoint(i) out[#out + 1] = { x / ns.Theme.Pixel(v), y / ns.Theme.Pixel(v) } end
     end
     return out`);
+  // The pairs' numbers as sizes, rounded to a hundredth.
   const near = (list) => list.map((p) => p.map((n) => Math.round(Math.abs(n) * 100) / 100));
   expect(near(fades()), "one pixel in from the sides and from the top or bottom edge").toEqual(Array(4).fill([1, 1]));
   addon.eval("UIParent:SetScale(0.6)");

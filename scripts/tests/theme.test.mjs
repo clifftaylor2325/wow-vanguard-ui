@@ -1375,6 +1375,7 @@ it("rounded corners: off by default; /vg corners rounded gives panels and button
 
 it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns beside it, and is square again with Square", () => {
   const addon = loggedIn('__box = ns.Theme.EditBox(CreateFrame("EditBox", nil, UIParent)) __box:SetSize(120, 20)');
+  // The box's top-left corner look and its bottom-right corner's size.
   const looks = () => addon.eval('return { tostring(ns.Theme.CornerLook(__box, "TOPLEFT")), ns.Theme.CornerAt(__box, "BOTTOMRIGHT") }');
   expect(looks(), "square by default").toEqual(["nil", 0]);
   addon.slash("corners rounded");

@@ -1714,6 +1714,7 @@ it("an edit box turns its border accentText while it has the typing and back to 
 it("H66-v-6 a text view's border turns accentText while its edit box has the typing, as a one-line input's does", () => {
   const addon = loggedIn();
   addon.eval(`__view = ns.TextView(UIParent, CreateFrame("EditBox", nil, UIParent)) __edit = __view.edit`);
+  // The text view's border as borderOf reads it.
   const border = () => borderOf(addon, "__view");
   expect(isTok(addon, border(), "edge"), "resting: the edge border").toBe(true);
   addon.eval("__edit.__scripts.OnEditFocusGained(__edit)");
@@ -3003,8 +3004,7 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
 
 // The options window's tab strips (H66-v-1, H66-v-2). `stripTabsOf` shows a page on a tab and lists each tab as
 // { box: its fill's alpha, edge: one-pixel lines shown along its foot, mark: those drawn (alpha above 0) }.
-const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})
-  local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+const STRIP_TABS_LUA = `local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
   local out = { wrapped = v.wrapped, tabs = {} }
   for i, card in ipairs(v.cards) do
     local t, px = card.tab, ns.Theme.Pixel(card.tab)
@@ -3017,7 +3017,9 @@ const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}
     end
     out.tabs[i] = row
   end
-  return out`);
+  return out`;
+// Shows `page` on tab `shown` and reads the strip (see above).
+const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
 
 it("options tabs: on a strip of one line the shown tab is open at its foot, so its card's top edge is the one line there", () => {
   const addon = loggedIn();
@@ -3104,6 +3106,7 @@ it("options General page sample: the unit frame's bars and the button's icon sit
     local px = ns.Theme.Pixel(r.unit)
     local function at(region, point) for i = 1, region:GetNumPoints() do local p, _, _, x, y = region:GetPoint(i) if p == point then return { x / px, y / px } end end end
     return { at(r.unit.health, "TOPLEFT"), at(r.unit.power, "BOTTOMLEFT"), at(r.button.icon, "TOPLEFT") }`);
+  // The pairs' numbers rounded to a hundredth.
   const near = (list) => list.map((p) => p.map((n) => Math.round(n * 100) / 100));
   expect(near(offsets()), "one pixel in from each border").toEqual([[1, -1], [1, 1], [1, -1]]);
   addon.eval("UIParent:SetScale(0.6)");
