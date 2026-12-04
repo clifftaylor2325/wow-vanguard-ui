@@ -503,10 +503,11 @@ end
 MM.RING_BAKE_FROM = 160
 
 -- The ring's file (under Media/Textures): the ornate band while window ornaments are on, at the bake the map's
--- drawn size needs, else the plain outline.
+-- drawn size needs (the map and a screen pixel each side, as squareSide draws it), else the plain outline.
 function MM.RingArt()
   if not T.OrnamentsOn() then return "RoundRing" end
-  return "RoundRingOrnate" .. ((MM.size + 2) * T.PixelsPerUnit() >= MM.RING_BAKE_FROM and 256 or 128)
+  local drawn = MM.size * T.PixelsPerUnit() + 2
+  return "RoundRingOrnate" .. (drawn >= MM.RING_BAKE_FROM and 256 or 128)
 end
 
 -- Paints the ring: its file, and its tint (the ornate band wears the ornament's accentDim, the outline the edge colour).

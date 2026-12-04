@@ -75,8 +75,9 @@ it("a round minimap: masked to a disc, an outline on its rim, bands cut to the d
   const round = addon.eval(`local M = ${M} return { GetMinimapShape(), Minimap.__maskTexture, #M.corners, #M.bands, M.top.__masks and #M.top.__masks, M.rules[1].__masks and #M.rules[1].__masks,
     M.zone.__width, Vanguard_MinimapZone.__points.TOPLEFT.x, M.top:IsShown(), M.rules[1]:IsShown(), Vanguard_Minimap:GetHeight(), M.overlay:GetHeight(),
     M.zone.__points.CENTER.rel == M.zoneButton, Vanguard_MinimapZone.__points.TOPLEFT.rel == Vanguard_Minimap, Minimap.__points.BOTTOM.y }`);
+  const px = addon.eval("return ns.Theme.Pixel(Vanguard_Minimap)");
   expect(round.slice(0, 6), "ROUND to other addons, the disc as the map's mask, no corner diamonds, the bands and rules masked to it, a zone name that fits the top chord").toEqual(["ROUND", expect.stringContaining("RoundDisc"), 0, 2, 1, 1]);
-  expect(round.slice(6), "the zone name runs the map's whole width on a strip above the disc (the holder a band taller, the map and overlay on its bottom square), with no top band or rule").toEqual([180, 0, false, false, 202, 182, true, true, 1]);
+  expect(round.slice(6), "the zone name runs the map's whole width on a strip above the disc (the holder a band taller, the map and overlay on its bottom square), with no top band or rule; H66-h-16: the map one screen pixel in from the holder's edges").toEqual([180, 0, false, false, 20 + 180 + 2 * px, 180 + 2 * px, true, true, px]);
   const rim = addon.eval("return { MinimapCluster.Tracking.__points.CENTER.x, MinimapCluster.Tracking.__points.CENTER.y, MinimapCluster.Tracking.__points.CENTER.rel == ns.GetModule('Minimap').overlay }");
   expect(rim[0] < -50 && rim[1] < -50 && rim[2], "the tracking button sits on the rim at the lower left, in the map's overlay").toBe(true);
   expect(Math.hypot(Math.abs(rim[0]) + 9, Math.abs(rim[1]) + 9) <= 88, "its outer corner stays inside the outline, so the whole button shows").toBe(true);
