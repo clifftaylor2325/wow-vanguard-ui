@@ -4,6 +4,24 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.12
+
+<!-- SMOKE steps 33.1020 to 33.1036 -->
+
+Smoother windows with the seams between their parts closed, and fixes for an icon error after posting your last stack at the auction house and a Calm HUD error.
+
+### Windows (0.9.12)
+
+- Game windows read as one window each: one edge per window, wells that meet on a single line, and money and cost lines on the window's panel instead of in boxes of their own, in the bags, the vendor, the character window, mail, trade, the guild bank, the auction house, the collections, the guild and friends windows, the map, the game's options, the calendar and more.
+- Bottom tabs the game hangs from a corner sit below the panel's edge, the vendor's class filter keeps a theme arrow, the macro window's text box is a field, the stopwatch's buttons sit side by side, and on Retail the world map's quest panel tabs are theme side tabs.
+- Vanguard's own windows, the cast bars, tooltip, meter, menu strip, chat buttons and minimap lose the same seams, and under High contrast each well keeps its grey line.
+
+### Fixes (0.9.12)
+
+- Auction house: posting the last stack of an item no longer raises an icon error, and the card keeps the item's icon.
+- The Calm HUD never compares a mouse value the game holds secret, so it raises no error.
+- The keep: the gatehouse follows your cast bar's spell icon and the towers sit on the wall. The druid mana strip stays under the player frame's point, the minimap stands a pixel inside its holder, and chat's voice and text-to-speech icons wear the theme's text colour.
+
 ## 0.9.11
 
 <!-- SMOKE steps 33.1017 to 33.1019 -->
