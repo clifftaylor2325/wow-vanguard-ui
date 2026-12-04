@@ -25,7 +25,6 @@ local vgLootRows = ns.FrameState("vgLootRows")
 local vgMenuSkinned = ns.FrameState("vgMenuSkinned")
 local vgMoneyBox = ns.FrameState("vgMoneyBox")
 local vgPlatePadded = ns.FrameState("vgPlatePadded")
-local vgBankGrid = ns.FrameState("vgBankGrid")
 local vgEvened = ns.FrameState("vgEvened")
 local vgChevron = ns.FrameState("vgChevron")
 local vgRowsWatched = ns.FrameState("vgRowsWatched")
@@ -1124,7 +1123,7 @@ local function skinTradeMoney()
 end
 
 -- The enchant wells set T.SPACE.tight under the item wells (the game leaves a 2 unit sliver of panel there).
-local function evenEnchantWells()
+function GW.EvenEnchantWells()
   local itemsBottom = -352
   eachNamed(GW.TRADE_ENCHANT_INSETS, function(well) GW.SetOffset(well, "TOPLEFT", nil, itemsBottom - T.SPACE.tight) end)
 end
@@ -1135,7 +1134,7 @@ GW.INSIDES.TradeFrame = function(frame)
   GW.FadeFrame(frame.Inset)
   eachNamed(GW.TRADE_INSETS, GW.InsetPanel)
   eachNamed(GW.TRADE_MONEY_INSETS, GW.FadeInset)
-  evenEnchantWells()
+  GW.EvenEnchantWells()
   for i = 1, 7 do skinTradeRow("TradePlayerItem" .. i) skinTradeRow("TradeRecipientItem" .. i) end
   skinTradeMoney()
   GW.TextNamed(GW.TRADE_HEADS, "label", "text")
@@ -1625,11 +1624,31 @@ function GW.SkinSchematicForm(form)
   GW.HookAfter(form, "Init", function() skinReagentSlots(form) end)
 end
 
+-- A category row's name as a section head (small grey capitals), again after each CheckHighlightTitle (the game
+-- sets its gold or its disabled colour when the row is set up and under the mouse).
+function GW.FollowCategoryName(row)
+  GW.SkinSection(row.ButtonText)
+end
+
+-- A category header of the recipe list (ProfessionsRecipeListCategoryTemplate, a ListHeaderVisualTemplate): a theme row
+-- with the hover wash, its bar art faded, its name a section head and its plus or minus in the text colour. A divider
+-- row has no CollapseButton and is left as the game draws it.
+function GW.SkinRecipeCategory(row)
+  local collapse = row.CollapseButton
+  if type(collapse) ~= "table" or not collapse.GetRegions then return end
+  T.Row(row, { fade = true })
+  T.FadeRegions(collapse, GW.KeepKeys(collapse, { "Icon" }))
+  if type(collapse.Icon) == "table" then T.Tint(collapse.Icon, "text") end
+  GW.FollowCategoryName(row)
+  GW.HookAfter(row, "CheckHighlightTitle", GW.FollowCategoryName)
+end
+
 -- A recipe row (ProfessionsRecipeListRecipeTemplate) as a selectable theme row: the game's selected and hover
--- overlays faded, the selected look following the game's SetSelected. Category and divider rows, which have no
--- SetSelected, stay as the game draws them.
+-- overlays faded, the selected look following the game's SetSelected. A category header (no SetSelected) has its
+-- own dress; a divider row stays as the game draws it.
 local function skinRecipeRow(row)
-  if type(row) ~= "table" or type(row.SetSelected) ~= "function" or not row.CreateTexture then return end
+  if type(row) ~= "table" or not row.CreateTexture then return end
+  if type(row.SetSelected) ~= "function" then return GW.SkinRecipeCategory(row) end
   T.Row(row, { fade = true })
   local overlay = row.SelectedOverlay
   T.SelectRow(row, type(overlay) == "table" and overlay.IsShown and ns.IsTrue(overlay:IsShown()) or false)
@@ -1662,7 +1681,7 @@ end
 
 -- The recipe form T.SPACE.tight right of the recipe list (the game leaves 2: a sliver of panel between two wells).
 -- Only while the page is maximised, the form hangs on the list; minimised it hangs on the page, with no list beside it.
-local function evenFormGutter(page)
+function GW.EvenFormGutter(page)
   local form = page.SchematicForm
   if type(form) ~= "table" or not form.GetPointByName then return end
   local _, rel = ns.PlainPoint(form, "TOPLEFT")
@@ -1676,8 +1695,8 @@ GW.INSIDES.ProfessionsFrame = function(frame)
   local page = frame.CraftingPage
   if type(page) ~= "table" or not page.GetRegions then return end
   T.FadeRegions(page)
-  GW.HookAfter(page, "SetMaximized", evenFormGutter)
-  evenFormGutter(page)
+  GW.HookAfter(page, "SetMaximized", GW.EvenFormGutter)
+  GW.EvenFormGutter(page)
   GW.SkinRecipeList(page.RecipeList)
   GW.SkinSchematicForm(page.SchematicForm)
   skinCraftingControls(page)
@@ -1738,7 +1757,7 @@ GW.BANK_BUTTONS = { "DepositButton", "WithdrawButton" }
 -- The gold labels the bank keeps as globals: your withdrawal limit for money, and what a new tab costs.
 GW.BANK_LABELS = { "GuildBankMoneyLimitLabel", "GuildBankFrameTabCost" }
 
--- One column of slots: its slot-grid art faded (the one recess behind the grid is made by skinBankGrid), each item
+-- One column of slots: its slot-grid art faded (the one recess behind the grid is made by GW.SkinBankGrid), each item
 -- button in the bags' item look.
 local function skinBankColumn(column)
   if type(column) ~= "table" then return end
@@ -1748,11 +1767,11 @@ end
 
 -- One recess behind all seven columns, on a frame of Vanguard's own at the window's level (so the columns and their
 -- slots draw over it), once: the game's columns stand 3 units apart and each made its own box.
-local function skinBankGrid(frame)
+function GW.SkinBankGrid(frame)
   local first, last = frame.Column1, frame["Column" .. GW.BANK_COLUMNS]
-  if type(first) ~= "table" or type(last) ~= "table" or vgBankGrid[frame] then return end
+  if type(first) ~= "table" or type(last) ~= "table" or vgEvened[frame] then return end
   local grid = CreateFrame("Frame", nil, frame)
-  vgBankGrid[frame] = grid
+  vgEvened[frame] = grid
   local level = ns.PlainNumber(frame:GetFrameLevel())
   if level then grid:SetFrameLevel(level) end
   grid:SetPoint("TOPLEFT", first, "TOPLEFT")
@@ -1793,7 +1812,7 @@ end
 -- dressed in Modules/WindowsTabs.lua, the portrait stays (GW.CONTENT_ART).
 GW.INSIDES.GuildBankFrame = function(frame)
   for i = 1, GW.BANK_COLUMNS do skinBankColumn(frame["Column" .. i]) end
-  skinBankGrid(frame)
+  GW.SkinBankGrid(frame)
   skinBankMoney(frame)
   skinBankControls(frame)
   skinBankTexts(frame)
@@ -1832,7 +1851,7 @@ end
 -- The mount journal's equipment well (shown when mount equipment is unlocked) narrowed so its right edge stands
 -- T.SPACE.tight from the display well beside it, once: the game ends it 1 unit short of that well, a hairline of
 -- panel between two wells. Its labels keep their room (it is not narrowed to the list's width).
-local function evenEquipmentWell(page)
+function GW.EvenEquipmentWell(page)
   local well = page.BottomLeftInset
   local width = type(well) == "table" and well.GetWidth and ns.PlainNumber(well:GetWidth())
   if not width or vgEvened[well] then return end
@@ -1842,7 +1861,7 @@ end
 
 -- The pet journal's battle slot area: its gold corner frame and title plate faded, the "Battle Pet Slots" heading
 -- a section head on the panel (the plate behind it is textures, the heading is a font string that stays).
-local function skinPetLoadout(page)
+function GW.SkinPetLoadout(page)
   if type(page.loadoutBorder) ~= "table" then return end
   GW.FadeArt(page.loadoutBorder)
   GW.SkinSection(_G.PetJournalLoadoutBorderSlotHeaderText)
@@ -1853,8 +1872,8 @@ end
 local function skinJournal(page)
   if type(page) ~= "table" then return end
   GW.EachKey(page, GW.JOURNAL_INSETS, GW.InsetPanel)
-  evenEquipmentWell(page)
-  skinPetLoadout(page)
+  GW.EvenEquipmentWell(page)
+  GW.SkinPetLoadout(page)
   GW.EachKey(page, GW.JOURNAL_COUNTS, skinJournalCount)
   GW.SkinAccentBar(page.progressBar)
   GW.EachKey(page, GW.JOURNAL_SEARCH, GW.SkinSearch)
@@ -2515,7 +2534,7 @@ end
 -- The wells side by side one even gutter apart: the sell list T.SPACE.tight from the sell form (the game leaves 1),
 -- the Auctions tab's two lists and the Browse tab's result list level at their tops with their neighbour (the
 -- game puts them 1 unit lower), offsets the game's thick inset borders hid.
-local function evenGutters(frame)
+function GW.EvenAuctionGutters(frame)
   GW.SetOffset(frame.ItemSellList, "TOPLEFT", T.SPACE.tight)
   GW.SetOffset(frame.ItemSellList, "BOTTOMLEFT", T.SPACE.tight)
   GW.SetOffset(GW.Part(frame, "AuctionsFrame.AllAuctionsList"), "TOP", nil, 0)
@@ -2526,7 +2545,7 @@ end
 GW.INSIDES.AuctionHouseFrame = function(frame)
   skinAuctionBrowse(frame)
   skinAuctionForms(frame)
-  ns.Try("auction house gutters", evenGutters, frame)
+  ns.Try("auction house gutters", GW.EvenAuctionGutters, frame)
 end
 
 -- Hooking -------------------------------------------------------------------------------------

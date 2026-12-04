@@ -198,6 +198,11 @@ const PROF_ENV = `${READERS_ENV}
     if not category then
       row.SelectedOverlay, row.HighlightOverlay = __art(row), __art(row) row.SelectedOverlay:Hide()
       function row:SetSelected(selected) self.SelectedOverlay:SetShown(selected) self.HighlightOverlay:SetShown(not selected) end
+    elseif category ~= "divider" then
+      -- Interface/AddOns/Blizzard_SharedXML/ListTemplates.xml 22-43 (ListHeaderVisualTemplate): the bar art, ButtonText and a CollapseButton with an Icon.
+      row.NormalArt, row.HighlightArt, row.ButtonText = __art(row), __art(row), __text(row, "Mining")
+      row.CollapseButton = CreateFrame("Button", nil, row) row.CollapseButton.Icon, row.CollapseButton.Back = __art(row.CollapseButton), __art(row.CollapseButton)
+      function row:CheckHighlightTitle() self.ButtonText:SetTextColor(1, 0.82, 0) end
     end
     return box:Acquire(row)
   end
@@ -209,7 +214,7 @@ const PROF_ENV = `${READERS_ENV}
   local list = __well(nil, page) page.RecipeList = list
   list.BackgroundNineSlice = CreateFrame("Frame", nil, list) list.BackgroundNineSlice:CreateTexture(nil, "BORDER")
   list.FilterDropdown, list.SearchBox, list.NoResultsText, list.ScrollBox = __mkbutton(list, "Arrow"), __mkbox(list), __text(list, "None"), __list(list)
-  __recipe, __category = __recipeRow(list.ScrollBox), __recipeRow(list.ScrollBox, true)
+  __recipe, __category, __divider = __recipeRow(list.ScrollBox), __recipeRow(list.ScrollBox, true), __recipeRow(list.ScrollBox, "divider")
   page.SchematicForm = __form(page)
   -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml 135-149 and .lua 280-294: maximised, the form hangs on the list's TOPRIGHT at 2; minimised, on the page at 4,-72.
   function page:SetMaximized() self.SchematicForm:ClearAllPoints() self.SchematicForm:SetPoint("TOPLEFT", self.RecipeList, "TOPRIGHT", 2, 0) end
@@ -243,7 +248,7 @@ const PROF_ENV = `${READERS_ENV}
       rank = __faded(page.RankBar, page.RankBar.Fill) and page.RankBar.Fill.__alpha ~= 0 and __sunk(page.RankBar) and page.RankBar.Spark.__alpha == 0 and page.RankBar.__clips == true, box = __faded(page.CreateMultipleInputBox),
       small = __box(page.MinimizedSearchBox), buttons = __button(page.ViewGuildCraftersButton) and __button(page.CreateButton) and __button(page.CreateAllButton),
       link = __button(page.LinkButton) and page.LinkButton.Icon.__alpha == 1, gear = gear, divider = __faded(page.GearSlotDivider),
-      recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) == nil,
+      recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) ~= nil and __faded(__category) and __lit(__category.ButtonText, "section", "text2") and __category.ButtonText:GetText() == "MINING" and __category.CollapseButton.Back.__alpha == 0 and __category.CollapseButton.Icon.__alpha ~= 0, divider = ns.Theme.RowParts(__divider) == nil,
       form = __formState(page.SchematicForm), painted = ns.Theme.PaintedCount(), errors = #ns.errors }
   end
 `;
@@ -260,7 +265,7 @@ it("R2.15 the professions window: list, form, rank bar, controls and gear slots 
   expect(first, "the quantity box, the minimized search box, three buttons, the link picture, eleven gear slots and the divider").toMatchObject({
     box: true, small: true, buttons: true, link: true, gear: 11, divider: true,
   });
-  expect(first, "a recipe row a theme row with its overlays faded; a category row left as the game draws it").toMatchObject({ recipe: true, category: true });
+  expect(first, "a recipe row a theme row with its overlays faded; a category header a theme row with a section head name and a text-coloured plus or minus; a divider row left as the game draws it").toMatchObject({ recipe: true, category: true, divider: true });
   expect(first.form, "the form: a sunk well, two check boxes with small labels, the level dropdown, three notes, the slot it held").toMatchObject({
     inset: true, checks: true, label: true, level: true, sub: true, source: true, bonus: true, slots: 1,
   });
@@ -328,6 +333,8 @@ it("R2.15 the professions window: reagent slots the form fills in when it shows 
   expect(addon.eval("return __formState(ProfessionsFrame.CraftingPage.SchematicForm).slots"), "the form is hooked once, a slot made later is skinned").toBe(4);
   expect(addon.eval("local form = ProfessionsFrame.CraftingPage.SchematicForm return { form.enchantSlot ~= nil, __formState(form).enchant }"), "an enchant recipe's item slot is in the item look too").toEqual([true, true]);
   expect(addon.eval("local form = __form(ProfessionsFrame) form.reagentSlots = nil form.enchantSlot = __slot(form) ns.GetModule('Windows').SkinSchematicForm(form) return form.enchantSlot.Button.icon.__texCoord ~= nil and __themed(form.enchantSlot.Name)"), "a form with no reagent slots still skins its enchant slot").toBe(true);
+  addon.eval("__category:CheckHighlightTitle()");
+  expect(addon.eval("return { __lit(__category.ButtonText, 'section', 'text2'), __category.ButtonText:GetText() }"), "a category header's name is a section head again after the game sets its gold under the mouse").toEqual([true, "MINING"]);
   // The first recipe row's selected fill and rail, as shown.
   const lit = () => addon.eval("return { ns.Theme.RowParts(__recipe).fill:IsShown(), ns.Theme.RowParts(__recipe).rail:IsShown() }");
   expect(lit(), "a row that is not selected shows no selected look").toEqual([false, false]);
@@ -494,7 +501,7 @@ const BANK_ENV = `${READERS_ENV}
       if __faded(column) and not __sunk(column) then columns = columns + 1 end
       for i = 1, 14 do if column["Button" .. i].icon.__texCoord ~= nil then items = items + 1 end end
     end
-    local grid = ns.FrameState("vgBankGrid")[f]
+    local grid = ns.FrameState("vgEvened")[f]
     local function recess() local _, first = grid:GetPointByName("TOPLEFT") local _, last = grid:GetPointByName("BOTTOMRIGHT") return __sunk(grid) and first == f.Column1 and last == f.Column7 and grid:GetParent() == f and grid:GetFrameLevel() == f:GetFrameLevel() end
     return { columns = columns, items = items, grid = grid ~= nil and recess(), plate = __faded(f.MoneyFrameBG) and not __sunk(f.MoneyFrameBG),
       money = __themed(f.MoneyFrame.GoldButton.Text) and __themed(f.WithdrawMoneyFrame.CopperButton.Text) and __themed(GuildBankFrameTabCostMoneyFrame.SilverButton.Text),
