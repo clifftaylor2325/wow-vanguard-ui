@@ -63,49 +63,49 @@ it("counts show on a client without the deprecated GetActionCount (C_ActionBar.G
 
 it("action bars stack with bar 1 on top", () => {
   const addon = loggedIn(STACK_ENV);
-  expect(JSON.stringify(stackY(addon)) === JSON.stringify([100, 62, 24, false, false, false, false, false]), `bar 3 at the bottom, bar 1 on top, no gap between the rows (got ${JSON.stringify(stackY(addon))})`).toBeTruthy();
+  expect(JSON.stringify(stackY(addon)) === JSON.stringify([104, 64, 24, false, false, false, false, false]), `bar 3 at the bottom, bar 1 on top, a Button spacing (2) between the rows (got ${JSON.stringify(stackY(addon))})`).toBeTruthy();
   const six = loggedIn(STACK_ENV, { savedVariables: "VanguardDB = { profiles = { Default = { ActionBars = { bars = { [6] = { enabled = true } } } } } }" });
   const y6 = stackY(six);
-  expect(y6[5] === 24 && y6[2] === 62 && y6[0] === 138, `turning on bar 6 puts it underneath; bar 1 stays on top (got ${JSON.stringify(y6)})`).toBeTruthy();
+  expect(y6[5] === 24 && y6[2] === 64 && y6[0] === 144, `turning on bar 6 puts it underneath; bar 1 stays on top (got ${JSON.stringify(y6)})`).toBeTruthy();
   const half = loggedIn(STACK_ENV, { savedVariables: "VanguardDB = { profiles = { Default = { positions = { bar2 = { scale = 0.5 } } } } }" });
-  expect([stackY(half).slice(0, 3), half.eval("return Vanguard_Bar2:GetScale()")], "a bar you scaled to half takes half a row of the stack: bar 1 comes down onto it").toEqual([[81, 62, 24], 0.5]);
+  expect([stackY(half).slice(0, 3), half.eval("return Vanguard_Bar2:GetScale()")], "a bar you scaled to half takes half a row of the stack: bar 1 comes down onto it").toEqual([[85, 64, 24], 0.5]);
 });
 
 it("action bar stack follows button size and rows", () => {
   const big = loggedIn(STACK_ENV, { savedVariables: "VanguardDB = { profiles = { Default = { ActionBars = { size = 44 } } } }" });
-  expect(JSON.stringify(stackY(big).slice(0, 3)) === JSON.stringify([112, 68, 24]), "bigger buttons stack without overlapping").toBeTruthy();
+  expect(JSON.stringify(stackY(big).slice(0, 3)) === JSON.stringify([116, 70, 24]), "bigger buttons stack without overlapping").toBeTruthy();
   const two = loggedIn(STACK_ENV, { savedVariables: "VanguardDB = { profiles = { Default = { ActionBars = { bars = { [3] = { perRow = 6 } } } } } }" });
-  expect(JSON.stringify(stackY(two).slice(0, 3)) === JSON.stringify([140, 102, 24]), "a two-row bar pushes the bars above it up by its height").toBeTruthy();
+  expect(JSON.stringify(stackY(two).slice(0, 3)) === JSON.stringify([144, 104, 24]), "a two-row bar pushes the bars above it up by its height").toBeTruthy();
 });
 
 it("a moved action bar keeps its spot until reset", () => {
   const moved = loggedIn(STACK_ENV, { savedVariables: 'VanguardDB = { profiles = { Default = { positions = { bar1 = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 40 } } } } }' });
   expect(stackY(moved)[0] === 40, "a position you saved wins").toBeTruthy();
   moved.slash("reset all");
-  expect(stackY(moved)[0] === 100, "/vg reset all puts bar 1 back on top").toBeTruthy();
+  expect(stackY(moved)[0] === 104, "/vg reset all puts bar 1 back on top").toBeTruthy();
 });
 
 it("the bottom stack follows per-bar size and rows, live", () => {
   const addon = loggedIn(STACK_ENV, { savedVariables: "VanguardDB = { profiles = { Default = { ActionBars = { bars = { [2] = { size = 48 } } } } } }" });
-  expect(JSON.stringify(stackY(addon).slice(0, 3)) === JSON.stringify([110, 62, 24]), `a bar's own button size sets its row height (got ${JSON.stringify(stackY(addon))})`).toBeTruthy();
+  expect(JSON.stringify(stackY(addon).slice(0, 3)) === JSON.stringify([114, 64, 24]), `a bar's own button size sets its row height (got ${JSON.stringify(stackY(addon))})`).toBeTruthy();
   // Bar n's frame: its bottom offset on screen.
   const frameY = (n) => addon.eval(`return Vanguard_Bar${n}.__points.BOTTOM.y`);
   addon.eval('local AB = ns.GetModule("ActionBars") AB.settings.bars[3].perRow = 6 AB.SettingChanged(3, "perRow")');
-  expect(JSON.stringify(stackY(addon).slice(0, 3)) === JSON.stringify([150, 102, 24]) && frameY(1) === 150 && frameY(2) === 102, "changing a bar's buttons per row re-stacks at once: bar 1 stays on top, nothing overlaps").toBeTruthy();
+  expect(JSON.stringify(stackY(addon).slice(0, 3)) === JSON.stringify([154, 104, 24]) && frameY(1) === 154 && frameY(2) === 104, "changing a bar's buttons per row re-stacks at once: bar 1 stays on top, nothing overlaps").toBeTruthy();
   setCombat(addon, true);
   addon.eval('local AB = ns.GetModule("ActionBars") AB.settings.bars[3].size = 48 AB.SettingChanged(3, "size")');
-  expect(frameY(1) === 150, "in combat the stack waits (secure frames don't move)").toBeTruthy();
+  expect(frameY(1) === 154, "in combat the stack waits (secure frames don't move)").toBeTruthy();
   setCombat(addon, false);
-  expect(frameY(2) === 122 && frameY(1) === 170, "and re-stacks when combat ends").toBeTruthy();
+  expect(frameY(2) === 124 && frameY(1) === 174, "and re-stacks when combat ends").toBeTruthy();
   addon.eval('ns.SetMoverPoint("bar1", "BOTTOM", "BOTTOM", 0, 300) ns.Unlock() local AB = ns.GetModule("ActionBars") AB.settings.bars[3].perRow = 12 AB.SettingChanged(3, "perRow") ns.SetMoverDefault("TEST-ONLY missing", { "CENTER", "CENTER", 0, 0 })');
-  expect(frameY(1) === 300 && frameY(2) === 72, "a bar you dragged keeps its spot; the others re-stack (with unlock mode on)").toBeTruthy();
+  expect(frameY(1) === 300 && frameY(2) === 74, "a bar you dragged keeps its spot; the others re-stack (with unlock mode on)").toBeTruthy();
   addon.eval("ns.Lock()");
   addon.eval('ns.SetMoverScale("bar3", 0.5)');
   addon.update(0.1);
-  expect([frameY(2), frameY(1)], "scaling bar 3 to half pulls bar 2 down onto it once the pixel sizes are rounded again; the dragged bar 1 stays").toEqual([48, 300]);
+  expect([frameY(2), frameY(1)], "scaling bar 3 to half pulls bar 2 down onto it once the pixel sizes are rounded again; the dragged bar 1 stays").toEqual([50, 300]);
 });
 
-it("the bars touch at a UI scale where a button rounds up to a whole pixel (the 1440p preset), and re-stack when the scale changes", () => {
+it("the bars stand a whole-pixel Button spacing apart at a UI scale where a button rounds up to a whole pixel (the 1440p preset), and re-stack when the scale changes", () => {
   const addon = loggedIn(ACTIONS_ENV + " __wfgStub.setScreen(2560, 1440) UIParent:SetScale(0.7)");
   // Bar n's bottom and top edges in UIParent's units (TEST-ONLY reads), and the seam between bar n and the bar under it.
   const edges = (n) => addon.eval(`local b = Vanguard_Bar${n} return { b:GetBottom(), b:GetTop() }`);
@@ -113,12 +113,12 @@ it("the bars touch at a UI scale where a button rounds up to a whole pixel (the 
   const pixel = 768 / 1440 / 0.7;
   expect(addon.eval("return UIParent:GetScale()"), "the preset's scale holds").toBe(0.7);
   expect(edges(3)[1] - edges(3)[0], "bar 3 is 50 whole pixels tall: 38 units rounds up at this scale").toBeCloseTo(50 * pixel, 9);
-  expect([seam(2), seam(1)], "bars 2 and 1 start exactly where the bar under each ends: no overlap, no gap").toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+  expect([seam(2), seam(1)], "bars 2 and 1 start a Button spacing (2 units, 3 whole pixels here) above the bar under each: no overlap").toEqual([expect.closeTo(3 * pixel, 9), expect.closeTo(3 * pixel, 9)]);
   addon.eval("UIParent:SetScale(1)");
   addon.fire("UI_SCALE_CHANGED");
   addon.update(0.1);
   expect(edges(3)[1] - edges(3)[0], "at scale 1 a bar is 71 pixels tall: 38 units rounds down").toBeCloseTo(71 * (768 / 1440), 9);
-  expect([seam(2), seam(1)], "the stack follows the bars' new heights").toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+  expect([seam(2), seam(1)], "the stack follows the bars' new heights, the gap now 4 whole pixels").toEqual([expect.closeTo(4 * (768 / 1440), 9), expect.closeTo(4 * (768 / 1440), 9)]);
 });
 
 it("action bar paging and events", () => {
@@ -1062,9 +1062,11 @@ it("bar backing: stacked bars that touch keep their own plates from overlapping:
   const addon = loggedIn(ACTIONS_ENV);
   setBarOption(addon, 2, "Visibility", '"mouseover"');
   const [one, two, three] = [1, 2, 3].map((n) => backingPads(addon, n));
-  expect([one.t, one.b], "bar 1: the pad above, none below (bar 2's plate starts there)").toEqual([4, 0]);
-  expect([two.t - two.px, two.b], "bar 2: one pixel up over bar 1's plate, none below").toEqual([0, 0]);
-  expect([three.t - three.px, three.b], "bar 3: one pixel up, the pad below").toEqual([0, -4]);
+  // The Button spacing (2 units) is 3 whole pixels here, so each plate takes 1.5 pixels of the gap.
+  const half = 1.5 * one.px;
+  expect([one.t, one.b], "bar 1: the pad above, half the gap below").toEqual([4, expect.closeTo(-half, 9)]);
+  expect([two.t - two.px, two.b], "bar 2: half the gap and a pixel up over bar 1's plate, half the gap below").toEqual([expect.closeTo(half, 9), expect.closeTo(-half, 9)]);
+  expect([three.t - three.px, three.b], "bar 3: half the gap and a pixel up, the pad below").toEqual([expect.closeTo(half, 9), -4]);
   expect([one.l, one.r, three.l, three.r], "the sides keep the pad").toEqual([-4, 4, -4, 4]);
 });
 
@@ -1277,13 +1279,13 @@ it("A3-2 bars: Button spacing lays every bar out again without a reload, after t
   const addon = loggedIn(STACK_ENV);
   // Bar 2 button 2's x offset, bar 2's width, and the stack's default y offsets of bars 1 to 3.
   const shape = () => [addon.eval("local _, _, _, x = Vanguard_Bar2Button2:GetPoint(1) return x"), addon.eval("return Vanguard_Bar2:GetWidth()"), stackY(addon).slice(0, 3)];
-  expect(shape(), "the default 2 px").toEqual([40, 12 * 40 - 2, [100, 62, 24]]);
+  expect(shape(), "the default 2 px").toEqual([40, 12 * 40 - 2, [104, 64, 24]]);
   setCombat(addon, true);
   setSharedOption(addon, "Button spacing", 6);
   setSharedOption(addon, "Button spacing", 8);
   expect([shape()[0], addon.eval("return ns.QueuedCount()")], "in combat the bars wait (secure frames), one entry however often the slider moves").toEqual([40, 1]);
   setCombat(addon, false);
-  expect(shape(), "then 8 px between the buttons, and the stack follows the bars' new heights").toEqual([46, 12 * 46 - 8, [100, 62, 24]]);
+  expect(shape(), "then 8 px between the buttons, and the stack follows: its bars 8 px apart too").toEqual([46, 12 * 46 - 8, [116, 70, 24]]);
   setSharedOption(addon, "Button spacing", 0);
   expect(shape()[0], "0: the buttons touch, at once out of combat").toBe(38);
 });
