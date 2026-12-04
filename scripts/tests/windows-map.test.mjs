@@ -989,7 +989,7 @@ it("legacy system tree page: the cards are raised tiles keeping their icons and 
   addon.eval("LegacySystemFrame.TreePage.LegacyTreeSelectionPanel:RefreshTreeButtons()");
   expect([card(3), addon.eval("return #LegacySystemFrame.TreePage.LegacyTreeSelectionPanel.cards")], "a card the game makes when it rebuilds the picker is dressed at once").toEqual([[0, 0, 1, 1, 1, 0, false], 3]);
   expect(addon.eval("local s = LegacySystemFrame.TreePage.LegacyTreePointSummary return { s.Border:GetAlpha() }"), "the points badge's plate is faded").toEqual([0]);
-  expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreePointSummary"), "and the badge is an inset panel").toBe(1);
+  expect(fills(addon, "LegacySystemFrame.TreePage.LegacyTreePointSummary"), "H66-d-8: and the badge has no box of its own (the crest hangs across its left edge)").toBe(0);
   expect(addon.eval("local t = LegacySystemFrame.TreePage.LegacyTreeTraitPanel return { t.ApplyButton.art:GetAlpha(), t.ResetButton.Plate:GetAlpha(), t.ResetButton.Icon:GetAlpha(), t.UndoButton.Plate:GetAlpha(), t.UndoButton.Icon:GetAlpha(), t.SearchBox.art:GetAlpha(), t.SearchBox.searchIcon:GetAlpha() }"),
     "Apply, Reset and Undo lose their plates (the pictures stay), the search box loses its art and keeps its magnifier").toEqual([0, 0, 1, 0, 1, 0, 1]);
   expect(["ApplyButton", "ResetButton", "UndoButton"].map(k => fills(addon, `LegacySystemFrame.TreePage.LegacyTreeTraitPanel.${k}`)), "the three are flat buttons").toEqual([1, 1, 1]);

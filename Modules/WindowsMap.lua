@@ -898,7 +898,9 @@ local function skinTraitPanel(panel)
   GW.SkinSearch(panel.SearchBox)
 end
 
--- The tree page: the picker's cards, the points badge as an inset (its plate faded) and the trait panel's controls.
+-- The tree page: the picker's cards, the points badge with its plate faded and no box (its crest and the points line sit on
+-- the window's panel; the game's 212 x 36 frame is wider than its text, and the 46 x 64 crest hangs across its left edge),
+-- and the trait panel's controls.
 local function skinTreePage(page)
   if not isFrame(page) then return end
   skinTreePicker(page.LegacyTreeSelectionPanel)
@@ -906,7 +908,6 @@ local function skinTreePage(page)
   local summary = page.LegacyTreePointSummary
   if not isFrame(summary) then return end
   GW.FadeParts(summary, { "Border" })
-  T.Panel(summary, { inset = true, noSheen = true })
   flattenCrests(summary)
 end
 
