@@ -1049,6 +1049,24 @@ it("R3.6 the auction house panels: one part that fails is named and the rest are
   expect(addon.eval("local p, rel, rp, x = AuctionHouseFrame.MoneyFrameBorder.MoneyFrame:GetPoint() return { p, rel == AuctionHouseFrame.MoneyFrameInset, x }"), "the money line is centred in the well, set in from its edge").toEqual(["RIGHT", true, -8]);
   expect(addon.eval("return __tabLabel.__textColor[1] ~= 1 and (__tabLabel.__textColor[1] == (ns.Theme.RGB('text')) or __tabLabel.__textColor[1] == (ns.Theme.RGB('text2')))"), "a tab's label is in the text colours, not gold").toBe(true);
 });
+it("H66-a-2 the auction house panels: side by side wells keep one even gutter and level tops", () => {
+  // Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml 135-137, Mainline/Blizzard_AuctionHouseAuctionsFrame.xml 136, Shared/Blizzard_AuctionHouseBrowseResultsFrame.xml 14-16.
+  const addon = loggedIn(`${AH_WINDOW}
+    local f = AuctionHouseFrame
+    f.ItemSellList:SetPoint("TOPLEFT", f.ItemSellFrame, "TOPRIGHT", 1, 0) f.ItemSellList:SetPoint("RIGHT", f, "RIGHT", -5, 0)
+    f.ItemSellList:SetPoint("BOTTOMLEFT", f.ItemSellFrame, "BOTTOMRIGHT", 1, 0)
+    local af = f.AuctionsFrame af.AllAuctionsList:SetPoint("TOP", af.SummaryList, "TOP", 0, -1)
+    f.BrowseResultsFrame.ItemList:SetPoint("TOPLEFT", f.BrowseResultsFrame, "TOPLEFT", 0, -1)`);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show()");
+  const point = (path, name) => addon.eval(`local _, rel, rp, x, y = ${path}:GetPointByName("${name}") return { rp, x, y }`);
+  expect(point("AuctionHouseFrame.ItemSellList", "TOPLEFT"), "the sell list starts T.SPACE.tight right of the form, top edge to top edge").toEqual(["TOPRIGHT", 4, 0]);
+  expect(point("AuctionHouseFrame.ItemSellList", "BOTTOMLEFT"), "and ends level with it").toEqual(["BOTTOMRIGHT", 4, 0]);
+  expect(point("AuctionHouseFrame.ItemSellList", "RIGHT"), "its right margin is the game's").toEqual(["RIGHT", -5, 0]);
+  expect(point("AuctionHouseFrame.AuctionsFrame.AllAuctionsList", "TOP"), "the auctions list is level with the summary list").toEqual(["TOP", 0, 0]);
+  expect(point("AuctionHouseFrame.BrowseResultsFrame.ItemList", "TOPLEFT"), "the browse results are level with the categories").toEqual(["TOPLEFT", 0, 0]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
 it("R3.5 the auction house panels: the money lines take the theme font back after the game sets its own", () => {
   const addon = loggedIn(AH_WINDOW);
   addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");

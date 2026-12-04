@@ -565,6 +565,15 @@ function GW.CenterLabel(button)
   label:SetPoint("CENTER", button, "CENTER", 0, 0)
 end
 
+-- One anchor of a frame re-set at a new offset (a nil x or y keeps the one it has), its point and the frame it hangs
+-- on as the game set them. Absolute, so it is safe to run again; a frame with no such anchor is skipped.
+function GW.SetOffset(frame, point, x, y)
+  if type(frame) ~= "table" or not frame.GetPointByName then return end
+  local _, rel, relPoint, oldX, oldY = ns.PlainPoint(frame, point)
+  if relPoint == nil or oldX == nil or oldY == nil then return end
+  frame:SetPoint(point, rel, relPoint, x or oldX, y or oldY)
+end
+
 -- The money well hung under the pane above it: the same left and right edges, T.SPACE.tight clear of it, its bottom
 -- where it was (its height less the gap). A well whose height the client hides keeps its height and its place.
 local function hangUnder(well, above)
@@ -2435,10 +2444,21 @@ local function skinAuctionForms(frame)
   ns.Try("auction house buy dialog", skinBuyDialog, frame.BuyDialog)
 end
 
+-- The wells side by side one even gutter apart: the sell list T.SPACE.tight from the sell form (the game leaves 1),
+-- the Auctions tab's two lists and the Browse tab's result list level at their tops with their neighbour (the
+-- game puts them 1 unit lower), offsets the game's thick inset borders hid.
+local function evenGutters(frame)
+  GW.SetOffset(frame.ItemSellList, "TOPLEFT", T.SPACE.tight)
+  GW.SetOffset(frame.ItemSellList, "BOTTOMLEFT", T.SPACE.tight)
+  GW.SetOffset(GW.Part(frame, "AuctionsFrame.AllAuctionsList"), "TOP", nil, 0)
+  GW.SetOffset(GW.Part(frame, "BrowseResultsFrame.ItemList"), "TOPLEFT", nil, 0)
+end
+
 -- The auction house window's insides (its main tabs are dressed with the tab row, GW.DressTabsOf).
 GW.INSIDES.AuctionHouseFrame = function(frame)
   skinAuctionBrowse(frame)
   skinAuctionForms(frame)
+  ns.Try("auction house gutters", evenGutters, frame)
 end
 
 -- Hooking -------------------------------------------------------------------------------------
