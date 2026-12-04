@@ -471,6 +471,9 @@ it("R2.16 the flight map: the border frame's art, underlay and edge faded, close
   expect(art(), "underlay, top border, bronze frame and portrait faded").toEqual([0, 0, 0, 0]);
   const border = windowState(addon, "FlightMapFrame.BorderFrame");
   expect(border, "the border has its title in the heading role and a panel without a fill").toMatchObject({ title: true });
+  // The rim is drawn in the well edge (the inset colour in the default looks), not the theme's edge: the window keeps its panel's one hard edge.
+  expect(addon.eval(`local function has(f, c) for _, r in ipairs({ f:GetRegions() }) do local v = r.__vertexColor if v and v[1] == c[1] and v[2] == c[2] and v[3] == c[3] then return true end end return false end
+    local host = __panelHost(FlightMapFrame.BorderFrame) return { has(host, { ns.Theme.RGB("wellEdge") }), has(host, { ns.Theme.RGB("edge") }) }`), "the map's rim is the well edge, no theme edge line").toEqual([true, false]);
   expect(addon.eval("local p = FlightMapFrame.BorderFrame.CloseButton.__points.CENTER return p.x"), "the close button is placed 24 in from the right edge like the other windows'").toBeCloseTo(-24, 0);
   addon.eval("FlightMapFrame:Hide() FlightMapFrame:Show()");
   expect(windowState(addon, "FlightMapFrame.BorderFrame").painted, "a second show paints nothing new").toBe(border.painted);

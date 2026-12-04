@@ -1776,13 +1776,14 @@ GW.INSIDES.InspectFrame = function()
   GW.TextNamed({ "InspectLevelText" }, "heading", "text")
 end
 
--- The flight map's frame is a child (BorderFrame, a PortraitFrameTemplate over the whole map): its edge painted
--- without a fill (the map shows through; the window behind it has the shadow), its art, portrait and underlay
--- faded, its close button and title in the theme.
+-- The flight map's frame is a child (BorderFrame, a PortraitFrameTemplate over the whole map): its rim painted
+-- without a fill in the well edge (the map shows through, and the rim is the map's recess edge: a line only in High
+-- contrast, so the window keeps one hard edge, its panel's, 12 units out), its art, portrait and underlay faded, its
+-- close button and title in the theme.
 GW.INSIDES.FlightMapFrame = function(frame)
   local border = frame.BorderFrame
   if type(border) ~= "table" or not border.GetRegions then return end
-  T.Panel(border, { noBg = true })
+  T.Panel(border, { noBg = true, border = "wellEdge" })
   GW.Skin(border)
 end
 
