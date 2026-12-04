@@ -185,7 +185,7 @@ local function placeTower(w, t, side)
   local m = LY.TRIM.tower
   t:ClearAllPoints()
   t:SetPoint("TOP" .. side, w, "TOP" .. side, 0, T.PixelRound(w, m.rise))
-  t:SetPoint("BOTTOM" .. side, w, "BOTTOM" .. side)
+  t:SetPoint("BOTTOM" .. side, w, "BOTTOM" .. side, 0, T.Pixel(w))
   t:SetWidth(T.PixelRound(w, m.width))
   layBlock(t, m.cap)
   UF.Banner.SizeDiamond(t, t.finial, LY.TRIM.finial)

@@ -343,6 +343,14 @@ it("the keep answers a frame you dragged per edge: bar 1 moved puts the wall's t
   }
 });
 
+// H66-h-12: each tower stops a pixel over the wall's foot, so the wall's bottom border runs unbroken to its corners.
+it("H66-h-12 the keep: the towers' feet stand a pixel above the wall's bottom edge", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("fort"));
+  const feet = addon.eval(`local w = Vanguard_Keep local px = ns.Theme.Pixel(w)
+    return { math.floor((w.trim.towers.LEFT:GetBottom() - w:GetBottom()) / px + 0.5), math.floor((w.trim.towers.RIGHT:GetBottom() - w:GetBottom()) / px + 0.5) }`);
+  expect(feet, "both towers' feet one pixel over the wall's foot").toEqual([1, 1]);
+});
+
 // H66-h-11: your cast bar's spell icon stands 3 units outside the bar's left end, so the gatehouse's left side follows
 // the icon (12 past it), not the bar.
 it("H66-h-11 the keep: the gatehouse's left side stands the pad past your cast bar's spell icon, so the icon sits inside it", () => {
