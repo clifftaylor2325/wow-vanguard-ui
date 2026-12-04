@@ -820,10 +820,12 @@ function AH.PaintUp(s)
   t:SetStatus(upStatus(s))
 end
 
--- The sell card's top: the item's icon and lines (the price line red under the vendor's).
+-- The sell card's top: the item's icon and lines (the price line red under the vendor's). The icon is
+-- read by the sale's item ID, not its bag slot: the slot empties as a stack goes up, and the game refuses
+-- an empty slot's location.
 local function paintItem(c, s)
   local values = s and sellValues(s) or {}
-  c.icon:SetTexture(s and C_Item.GetItemIcon(s.loc) or nil)
+  c.icon:SetTexture(s and C_Item.GetItemIconByID(s.id) or nil)
   for i, line in ipairs(c.lines) do line.value:SetText(values[i] or "") end
   paintPriceLine(c, s)
 end

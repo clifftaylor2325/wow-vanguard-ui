@@ -2289,11 +2289,21 @@ local function itemAtLocation(loc)
   local bag, slot = loc and loc.bagID, loc and loc.slotIndex
   return bag and (world.bags[bag] or {})[slot] or nil
 end
+-- The bag entry at a location, for C_Item's calls that read one: the client refuses a location with no item there
+-- (an emptied slot, a stack the auction house just took) with its usage error, which only DoesItemExist and IsValid
+-- answer without.
+local function itemThere(loc, usage)
+  local it = itemAtLocation(loc)
+  if not it then error("bad argument #1 to '?' (Usage: " .. usage .. ")", 3) end
+  return it
+end
 -- C_Item's location calls: whether an item is there, its ID, stack size and icon.
 function C_Item.DoesItemExist(loc) return itemAtLocation(loc) ~= nil end
-function C_Item.GetItemID(loc) local it = itemAtLocation(loc) return it and it.itemID end
-function C_Item.GetStackCount(loc) local it = itemAtLocation(loc) return it and (it.count or 1) or 0 end
-function C_Item.GetItemIcon(loc) local it = itemAtLocation(loc) return it and (world.items[it.itemID] or {}).icon end
+function C_Item.GetItemID(loc) return itemThere(loc, "local itemID = C_Item.GetItemID(itemLocation)").itemID end
+function C_Item.GetStackCount(loc) return itemThere(loc, "local stackCount = C_Item.GetStackCount(itemLocation)").count or 1 end
+function C_Item.GetItemIcon(loc) return (world.items[itemThere(loc, "local icon = C_Item.GetItemIcon(itemLocation)").itemID] or {}).icon end
+-- An item's icon by its ID, wherever the item is (nil for one the client doesn't know).
+function C_Item.GetItemIconByID(key) local _, item = itemOf(key) return item and item.icon end
 
 C_Cursor = {
   -- The item on the cursor when it was picked up from a bag slot (world.cursor = { type = "item", id, bag, slot }).

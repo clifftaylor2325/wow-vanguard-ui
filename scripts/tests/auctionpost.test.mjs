@@ -189,3 +189,13 @@ it("the game's own confirm box is closed when it answers a Vanguard post, and le
   addon.eval("__wfgStub.now = __wfgStub.now + 4");
   expect(warn() && (addon.advance(0.1), addon.eval(`return __wfgWorld.popups.AUCTION_HOUSE_POST_WARNING ~= nil`)), "the game's own Sell tab warning is not touched").toBe(true);
 });
+
+it("the sell card keeps its item's icon, with no error, once the item's last stack leaves the bags", () => {
+  const addon = atPosting();
+  bagClick(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  addon.eval("__wfgWorld.bags[0][2] = nil");
+  addon.fire("BAG_UPDATE_DELAYED");
+  addon.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT");
+  const icon = addon.eval(`return ${CARD}.icon:GetTexture()`);
+  expect([card(addon)[3], icon, errors(addon)], "the slot emptied: the card says so and still shows the blade").toEqual(["It isn't in your bags now: put it on the card again.", "TEST-ONLY-BLADE", []]);
+});
