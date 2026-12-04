@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 // The social group's switch turned off in the saved variables.
 const OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { social = false } } }" };
@@ -190,7 +190,7 @@ it("guild window: panes faded and panelled, portrait art faded, dropdown and max
   expect(addon.eval(`local f = CommunitiesFrame
     local function painted(x) for _, r in ipairs({ x:GetRegions() }) do if r.__alpha ~= 0 then return true end end return false end
     return { painted(f.CommunitiesList.InsetFrame), painted(f.MemberList.InsetFrame), painted(f.GuildBenefitsFrame), painted(f.StreamDropdown),
-      painted(f.MaximizeMinimizeFrame.MaximizeButton), painted(f.MaximizeMinimizeFrame.MinimizeButton) }`), "inset panels, a themed dropdown and flat max/min buttons").toEqual([true, true, true, true, true, true]);
+      painted(f.MaximizeMinimizeFrame.MaximizeButton), painted(f.MaximizeMinimizeFrame.MinimizeButton) }`), "no panel on the insets (the fill is the well), a themed dropdown and flat max/min buttons").toEqual([false, false, true, true, true, true]);
   expect(addon.eval(`local box = CommunitiesFrame.MaximizeMinimizeFrame
     local function glyph(b) for _, r in ipairs({ b:GetRegions() }) do if r.__layer == "OVERLAY" then return r.__texture:match("(%a+)$") end end end
     return { glyph(box.MaximizeButton), glyph(box.MinimizeButton) }`), "the max/min buttons draw the theme's Maximize and Minimize glyphs").toEqual(["Maximize", "Minimize"]);
@@ -198,22 +198,53 @@ it("guild window: panes faded and panelled, portrait art faded, dropdown and max
   expect(addon.eval("return { __modes, CommunitiesFrame.CommunitiesList.Art.__alpha }"), "a page switch is skinned again").toEqual([1, 0]);
 });
 
-it("guild window: the fill goes under the rows and the inset above them keeps only its border", () => {
-  const addon = loggedIn(GUILD_ENV);
-  addon.eval(`for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
-    local pane = CommunitiesFrame[key] pane:SetFrameLevel(5) pane.InsetFrame:SetFrameLevel(100)
-    pane.Rows = CreateFrame("Frame", nil, pane) pane.Rows:SetFrameLevel(6)
-  end CommunitiesFrame:Show()`);
-  expect(addon.eval(`local out, T = {}, ns.Theme
+// The guild window's panes with the game's levels: the window at 10, CommunitiesList at the same level (useParentLevel,
+// Blizzard_Communities/CommunitiesFrame.xml), the other panes one up, the rows two above their pane (a ScrollBox's
+// grandchildren) and the InsetFrame at 100 (CommunitiesMemberList.xml).
+const LEVELS = `CommunitiesFrame:SetFrameLevel(10)
+  for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
+    local pane = CommunitiesFrame[key] pane:SetFrameLevel(key == "CommunitiesList" and 10 or 11) pane.InsetFrame:SetFrameLevel(100)
+    pane.Rows = CreateFrame("Frame", nil, pane) pane.Rows:SetFrameLevel(pane:GetFrameLevel() + 2)
+  end
+`;
+
+it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never under the window's panel, and the inset above them draws nothing", () => {
+  const addon = loggedIn(GUILD_ENV + LEVELS);
+  addon.eval("CommunitiesFrame:Show()");
+  expect(addon.eval(`local out = {}
     for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
       local pane = CommunitiesFrame[key]
       local fill = ns.FrameState("vgInsetFill")[pane.InsetFrame]
       local function textures(f) local n = 0 for _, r in ipairs({ f:GetRegions() }) do if r.__alpha ~= 0 then n = n + 1 end end return n end
-      out[#out + 1] = { fill ~= nil and fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(fill) == 1, textures(pane.InsetFrame) == 4 }
+      out[#out + 1] = { fill:GetFrameLevel() > CommunitiesFrame:GetFrameLevel(), fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(pane.InsetFrame) }
     end
-    return out`), "the fill is below the rows (one texture), the inset has its four border lines and no fill").toEqual(Array(3).fill([true, true, true, true]));
+    return out`), "the fill above the window's level and below the rows, the inset with no visible texture").toEqual(Array(3).fill([true, true, true, 0]));
+  const edge = (key) => borderOf(addon, `ns.FrameState("vgInsetFill")[CommunitiesFrame.${key}.InsetFrame]`);
+  const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  expect(edge("MemberList"), "the well's edge is the inset colour, not the black edge").toEqual(token("inset"));
+  addon.slash("variant contrast");
+  expect(edge("MemberList"), "High contrast: the divider, drawn under the column headers").toEqual(token("divider"));
   addon.eval("CommunitiesFrame:Hide() CommunitiesFrame:Show() CommunitiesFrame:SetDisplayMode(2)");
   expect(addon.eval("return { select('#', CommunitiesFrame.MemberList:GetChildren()) }"), "again makes no second fill").toEqual([3]);
+});
+
+it("H66-c-2 guild window: the window's own Inset is faded when maximised and kept, with the chat's fill hidden, when minimised", () => {
+  const addon = loggedIn(GUILD_ENV + `COMMUNITIES_FRAME_DISPLAY_MODES = { CHAT = 1, MINIMIZED = 2 }
+    function CommunitiesFrame:GetDisplayMode() return __mode end __mode = 1
+` + LEVELS);
+  addon.eval("CommunitiesFrame:Show()");
+  const state = () => addon.eval(`return { CommunitiesFrame.Inset:GetAlpha(), ns.FrameState("vgInsetFill")[CommunitiesFrame.Chat.InsetFrame]:IsShown() }`);
+  expect(state(), "maximised: the panes are the wells").toEqual([0, true]);
+  addon.eval("__mode = 2 CommunitiesFrame:SetDisplayMode(2)");
+  expect(state(), "minimised: the window's Inset is the chat's well").toEqual([1, false]);
+  addon.eval("__mode = 1 CommunitiesFrame:SetDisplayMode(1)");
+  expect(state(), "maximised again").toEqual([0, true]);
+});
+
+it("H66-c-3 guild window: the chat's message box is drawn 20 tall, inside the chat's recess", () => {
+  const addon = loggedIn(GUILD_ENV + `CommunitiesFrame.ChatEditBox = CreateFrame("EditBox", nil, CommunitiesFrame) CommunitiesFrame.ChatEditBox:SetHeight(32)`);
+  addon.eval("CommunitiesFrame:Show()");
+  expect(addon.eval("return CommunitiesFrame.ChatEditBox:GetHeight()"), "the game's 32 cut to the table's height").toBe(addon.eval("return ns.GetModule('Windows').GUILD_CHAT_BOX_HEIGHT"));
 });
 
 it("guild window: a second show paints nothing more, the switch off leaves the game's, missing parts load cleanly", () => {

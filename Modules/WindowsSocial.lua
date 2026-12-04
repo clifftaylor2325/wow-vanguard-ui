@@ -148,20 +148,23 @@ local function fadeFrameArt(frame)
 end
 
 -- The fill behind a pane's content, for a pane whose InsetFrame is drawn above that content (the game puts the
--- guild window's insets at frame levels 100 and 200, over the rows, for their border): a frame of its own one
--- level below the pane, so under the rows and the column headers, filling the inset's rectangle. The inset
--- itself then keeps only its border.
+-- guild window's insets at frame levels 100 and 200, over the rows, for their border): a frame of its own at the
+-- pane's level, never under the window's own panel, filling the inset's rectangle as one well. It sits below the
+-- rows and the column headers (children of the pane, a level up), so the well's edge (drawn in High contrast only)
+-- never runs across them. The inset itself is left unpainted.
 local function insetFill(pane, inset)
   if not vgInsetFill[inset] then
+    local window = pane:GetParent()
+    local level = math.max(ns.PlainNumber(pane:GetFrameLevel()) or 1, (ns.PlainNumber(window:GetFrameLevel()) or 0) + 1)
     vgInsetFill[inset] = CreateFrame("Frame", nil, pane)
     vgInsetFill[inset]:SetAllPoints(inset)
-    vgInsetFill[inset]:SetFrameLevel(math.max(0, (ns.PlainNumber(pane:GetFrameLevel()) or 1) - 1))
+    vgInsetFill[inset]:SetFrameLevel(level)
   end
-  T.Panel(vgInsetFill[inset], { inset = true, noSheen = true, noBorder = true })
+  T.Panel(vgInsetFill[inset], GW.WELL)
 end
 
--- One pane in the theme: its art faded and an inset panel behind it (the fill under its content and the border on
--- its InsetFrame when it has one, else the whole panel on the pane itself).
+-- One pane in the theme: its art faded and a well behind it (the fill under its content when it has an InsetFrame,
+-- else the whole well on the pane itself).
 local function dressPane(pane)
   if type(pane) ~= "table" or not pane.GetRegions then return end
   fadeFrameArt(pane)
@@ -169,7 +172,6 @@ local function dressPane(pane)
   if not inset then return T.Panel(pane, GW.WELL) end
   fadeFrameArt(inset)
   insetFill(pane, inset)
-  T.Panel(inset, { inset = true, noBg = true })
 end
 
 -- Guild roster: the game lays out its columns from tables local to Blizzard_Communities (GUILD_COLUMN_INFO), so
@@ -538,16 +540,39 @@ local function dressGuildButton(button)
   GW.SkinButton(button)
 end
 
+-- How tall the chat's message box is drawn (the game's 32 hung 8 units across the chat well's bottom edge); with its
+-- 4 units below the chat it ends 4 units above that edge.
+GW.GUILD_CHAT_BOX_HEIGHT = 20
+
 -- The window's dropdowns, the chat box, the jump button over the chat and the bottom row of buttons; the calendar button
 -- keeps its icon on a tile.
 local function dressGuildControls(frame)
   GW.EachKey(frame, GW.GUILD_DROPDOWNS, GW.SkinDropdown)
   paintText(GW.Part(frame, "AddToChatButton.Label"), "text")
   GW.SkinEditBox(frame.ChatEditBox)
+  if type(frame.ChatEditBox) == "table" and frame.ChatEditBox.SetHeight then frame.ChatEditBox:SetHeight(GW.GUILD_CHAT_BOX_HEIGHT) end
   GW.SkinButton(_G.JumpToUnreadButton)
   GW.EachKey(frame, GW.GUILD_BUTTONS, dressGuildButton)
   GW.EachKey(frame.CommunitiesControlFrame, GW.GUILD_CONTROLS, GW.SkinButton)
   GW.SkinPlate(frame.CommunitiesCalendarButton)
+end
+
+-- Whether the guild window is minimised (only its chat shows); false when the client has no such modes.
+local function isMinimised(frame)
+  local modes = _G.COMMUNITIES_FRAME_DISPLAY_MODES
+  return type(modes) == "table" and type(frame.GetDisplayMode) == "function" and frame:GetDisplayMode() == modes.MINIMIZED
+end
+
+-- The window's own Inset (the game shows it in every mode but the finders) as the one well behind the panes: faded
+-- when maximised, where the panes are the wells; kept when minimised, where it is the chat's only well (the game hides
+-- the chat's own InsetFrame then, and its fill goes with it). Read the mode, not the InsetFrame: the game switches
+-- the mode before it hides the inset.
+local function dressGuildInset(frame)
+  local minimised = isMinimised(frame)
+  if type(frame.Inset) == "table" and frame.Inset.SetAlpha then frame.Inset:SetAlpha(minimised and 1 or 0) end
+  local chatInset = type(frame.Chat) == "table" and frame.Chat.InsetFrame
+  local fill = vgInsetFill[chatInset]
+  if fill then fill:SetShown(not minimised) end
 end
 
 -- The guild window: the window skin (its maximize and minimize buttons with it), the portrait art faded, each pane
@@ -557,6 +582,7 @@ function GW.SkinGuildWindow(frame)
   GW.Skin(frame)
   dressPortrait(frame)
   for _, key in ipairs(GW.GUILD_PANES) do dressPane(frame[key]) end
+  dressGuildInset(frame)
   dressGuildControls(frame)
   dressGuildPages(frame)
   GW.SkinCommunitiesDialogs(frame)
