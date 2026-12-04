@@ -280,15 +280,17 @@ end
 -- Places the panel right of the profession window, past its side tabs; when that runs past the screen's right
 -- edge and the room left of the window holds the panel, left of the window instead. Otherwise it stays at the
 -- right (the screen's clamp keeps it on the screen). Again each time it is painted: the window may have moved.
--- Returns the panel.
+-- Its top is level with the top of the window's own panel, which reaches T.Padding past the window, and on the
+-- left it stays clear of that panel's side. Returns the panel.
 function CR.Place(f)
   local left, right = windowEdges()
+  local pad = T.Padding(ProfessionsFrame)
   local atRight = right + CR.GAP + CR.WIDTH <= (UIParent:GetRight() or UIParent:GetWidth())
   f:ClearAllPoints()
   if atRight or left - T.SPACE.gap - CR.WIDTH < 0 then
-    f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", CR.GAP, 0)
+    f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", CR.GAP, pad)
   else
-    f:SetPoint("TOPRIGHT", ProfessionsFrame, "TOPLEFT", -T.SPACE.gap, 0)
+    f:SetPoint("TOPRIGHT", ProfessionsFrame, "TOPLEFT", -(T.SPACE.gap + pad), pad)
   end
   return f
 end

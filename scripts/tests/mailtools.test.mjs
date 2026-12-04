@@ -43,6 +43,14 @@ it("is off until switched on, and says so", () => {
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
 
+it("H66-f-R2 the panel's top is level with the top of the mail window's own panel, which reaches its padding past the window", () => {
+  const addon = mailer();
+  addon.world.openMailWindow();
+  addon.eval("ns.Theme.Panel(MailFrame, { pad = 12, alpha = 1 }) ns.GetModule('MailTools').Place(Vanguard_MailTools)");
+  const [p, w] = [addon.frame("Vanguard_MailTools").rect, addon.frame("MailFrame").rect];
+  expect([p.left - w.right, p.top - w.top], "20 right of the window (8 clear of its panel), 12 above its top: on the panel's top edge").toEqual([20, 12]);
+});
+
 it("searches and filters the inbox beside the mail window, and Take takes the money and the first item", () => {
   const addon = mailer();
   addon.world.openMailWindow();

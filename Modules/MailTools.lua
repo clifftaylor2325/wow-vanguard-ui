@@ -541,11 +541,13 @@ function MT.Wheel(delta)
 end
 
 -- Sits the panel right of the mail window's own panel (which reaches past the window), on its layer, as
--- its child: however the mailbox closes (X, Escape, walking away), the panel goes with it.
+-- its child: however the mailbox closes (X, Escape, walking away), the panel goes with it. Its top is level with
+-- the top of that panel.
 function MT.Place(f)
   f:SetParent(MailFrame)
   f:ClearAllPoints()
-  f:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", MT.GAP + (T.Padding(MailFrame) or 0), 0)
+  local pad = T.Padding(MailFrame) or 0
+  f:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", MT.GAP + pad, pad)
   f:SetFrameStrata(MailFrame:GetFrameStrata())
   f:SetFrameLevel(MailFrame:GetFrameLevel())
 end

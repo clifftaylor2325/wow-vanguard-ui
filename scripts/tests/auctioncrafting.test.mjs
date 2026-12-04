@@ -62,7 +62,8 @@ it("beside the profession window, a recipe's reagents, what they cost, what it s
   expect(panel(addon)[3], "a new price repaints it").toEqual([["Reagents", "50c"], ["Sells for", "5s 0c"], ["Profit", "4s 50c"]]);
   expect(lineIs(addon, 3, "good"), "a profit in green").toBe(true);
   const [p, w] = [addon.frame("Vanguard_CraftingPanel").rect, addon.frame("ProfessionsFrame").rect];
-  expect([p.left - w.right, p.top, p.width], "right of the window, past its side tabs, from its top").toEqual([52, w.top, 280]);
+  // H66-f-6: the window's panel reaches 12 past it (GW.Skin), so the panel's top is level with that panel's top.
+  expect([p.left - w.right, p.top, p.width], "right of the window, past its side tabs, from the top of its panel").toEqual([52, w.top + 12, 280]);
 });
 
 it("a recipe with more reagents than the panel's first rows shows a row for each, and the totals agree", () => {
@@ -194,7 +195,7 @@ it("the panel goes left of the profession window when the screen has no room at 
   expect(edges(1365).gapRight, "room at the right: past the side tabs, as always").toBe(52);
   expect(edges(1024).gapRight, "the narrowest canvas the right side still fits (1021)").toBe(52);
   const left = edges(1229, 450);
-  expect([left.gapLeft, left.right <= 450], "no room at the right, room at the left: against the window's left edge, a gap off it").toEqual([8, true]);
+  expect([left.gapLeft, left.right <= 450], "no room at the right, room at the left: clear of the window panel's left edge (12 out), a gap off it (H66-f-6)").toEqual([20, true]);
   expect(edges(1229, 450).gapRight, "and it is not also at the right").toBeLessThan(0);
   const none = edges(835);
   expect([none.gapRight, none.gapLeft < 0], "no room on either side (the window is at the screen's left edge): at the right, the screen's clamp keeps it on").toEqual([52, true]);
