@@ -104,6 +104,17 @@ it("H66-d-2 game options: the category list and the settings list are wells (the
   expect(borderOf(addon, "SettingsPanel.CategoryList"), "High contrast: the divider").toEqual(token("divider"));
 });
 
+it("H66-d-4 game options: the search box's right edge sits on the settings list's (the game hangs it 4 units past)", () => {
+  const addon = loggedIn(SETTINGS_ENV);
+  // Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml: SearchBox BOTTOMRIGHT on Container TOPRIGHT, x = 4, y = 20.
+  addon.eval('SettingsPanel.SearchBox:SetPoint("BOTTOMRIGHT", SettingsPanel.Container, "TOPRIGHT", 4, 20) SettingsPanel:Show()');
+  const anchor = () => addon.eval(`local p, rel, relPoint, x, y = SettingsPanel.SearchBox:GetPoint(1)
+    return { p, rel == SettingsPanel.Container, relPoint, x, y, SettingsPanel.SearchBox:GetNumPoints() }`);
+  expect(anchor(), "x 0, the game's y kept, still one anchor").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 20, 1]);
+  addon.eval("SettingsPanel:Hide() SettingsPanel:Show()");
+  expect(anchor(), "a second show moves nothing").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 20, 1]);
+});
+
 it("game options: the window in the theme, its art faded, buttons, search box, tabs and lists dressed", () => {
   const addon = loggedIn(SETTINGS_ENV);
   addon.eval("SettingsPanel:Show()");

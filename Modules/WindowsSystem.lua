@@ -288,10 +288,20 @@ local function watchSettings(frame)
   dividersIn(part(frame, "Container.SettingsList.Header"))
 end
 
+-- The search box's right side on the settings list's: the game hangs it 4 units past the list (the art it had built-in
+-- room for), which the flat boxes show as two right edges out of line. Set outright (its one anchor, the game's y kept),
+-- so every pass leaves it where it is.
+local function alignSearch(frame)
+  local box, list = frame.SearchBox, frame.Container
+  if type(box) ~= "table" or type(list) ~= "table" or not box.SetPoint then return end
+  box:SetPoint("BOTTOMRIGHT", list, "TOPRIGHT", 0, 20)
+end
+
 -- Skins the game's options window. (Blizzard_Settings_Shared has no named settings font objects on
 -- Forever, so no fonts are set; the pages in Container/SettingsCanvas stay the game's.)
 function GW.SkinSettings(frame)
   skinSettings(frame)
+  alignSearch(frame)
   watchSettings(frame)
 end
 
