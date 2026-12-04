@@ -207,12 +207,24 @@ function GW.DressRetailParts(key)
   end
 end
 
+-- The Raid Finder's lower well lined up with the role well above it (the game's two insets differ by 1 unit on the
+-- left and 2 on the right, offsets its thick borders hid): the role well's own offsets, 3 and -6, y as the game set it.
+local function evenRaidFinder()
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "TOPLEFT", 3)
+  GW.SetOffset(_G.RaidFinderFrameBottomInset, "BOTTOMRIGHT", -6)
+end
+
+-- What a Retail window does after its parts are dressed, by name.
+GW.RETAIL_EXTRAS = { PVEFrame = evenRaidFinder }
+
 -- A Retail window: the window skin (panel, close button, title, art faded), then its own parts (Modules/RetailVault.lua
 -- and RetailLanding.lua register theirs with it too).
 ---@param frame table  a window named by a key of GW.RETAIL_PARTS
 function GW.SkinRetailWindow(frame)
   GW.Skin(frame)
   GW.DressRetailParts(frame:GetName())
+  local extra = GW.RETAIL_EXTRAS[frame:GetName()]
+  if extra then extra() end
   watchOpenCards()
 end
 

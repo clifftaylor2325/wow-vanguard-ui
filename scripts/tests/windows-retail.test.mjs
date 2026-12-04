@@ -40,6 +40,14 @@ it("windows-retail: the group finder takes the window skin, and its pages' wells
   expect(state).toEqual({ role: 0, raidRole: 0, wells: true, card: true, buttons: true, dropdowns: true, plate: true, search: true, edit: true, label: true, titles: true });
 });
 
+it("windows-retail: the Raid Finder's two stacked wells share their left and right edges (H66-a-22)", () => {
+  // Live Blizzard_GroupFinder/Shared/RaidFinder.xml 57-68: RoleInset TOPLEFT 3,-26 BOTTOMRIGHT -6,-109 (on its TOPRIGHT); BottomInset TOPLEFT 2,-144, BOTTOMRIGHT -4,26.
+  const addon = retail(["PVEFrame"]);
+  addon.eval(`RaidFinderFrameBottomInset:SetPoint("TOPLEFT", PVEFrame, "TOPLEFT", 2, -144) RaidFinderFrameBottomInset:SetPoint("BOTTOMRIGHT", PVEFrame, "BOTTOMRIGHT", -4, 26)`);
+  addon.eval("PVEFrame:Show()");
+  expect(addon.eval(`local _, _, _, tx, ty = RaidFinderFrameBottomInset:GetPointByName("TOPLEFT") local _, _, _, bx, by = RaidFinderFrameBottomInset:GetPointByName("BOTTOMRIGHT") return { tx, ty, bx, by }`), "the lower well starts at 3 and ends at -6 like the role well, y as the game set it").toEqual([3, -144, -6, 26]);
+});
+
 it("windows-retail: the dungeon and raid finders' reward pages keep the game's parchment (their text is the game's dark quest text)", () => {
   const addon = retail(["PVEFrame"]);
   addon.eval("PVEFrame:Show()");
