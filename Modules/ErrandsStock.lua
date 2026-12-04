@@ -112,6 +112,7 @@ end
 -- A row's Remove button, at its right edge.
 local function removeButton(row)
   row.remove = ns.DialogButton(row, L["Remove"], SW.REMOVE_W)
+  row.remove:SetHeight(T.CONTROL_H)
   row.remove:SetPoint("RIGHT", -T.SPACE.tight, 0)
   row.remove:SetScript("OnClick", ns.Guard("click stock remove", function(self) SW.Remove(self:GetParent().id) end))
 end

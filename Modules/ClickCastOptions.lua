@@ -954,6 +954,7 @@ end
 -- Clear all, after the starter layout control, or at the row's start when there is none.
 local function clearButton(r)
   r.clear = W.Button(r, L["Clear all"], askClear)
+  r.clear:SetHeight(T.CONTROL_H)
   local lead = (r.presets:IsShown() and r.presets) or (r.layout:IsShown() and r.layout)
   if lead then r.clear:SetPoint("LEFT", lead, "RIGHT", T.SPACE.gap, 0)
   else r.clear:SetPoint("LEFT", T.SPACE.gap, 0) end
@@ -966,6 +967,7 @@ local function layoutBuilder(parent, _, width)
   layoutControl(r)
   clearButton(r)
   r.more = W.Button(r, moreShown() and L["Fewer modifiers"] or L["More modifiers"], toggleMore, 140)
+  r.more:SetHeight(T.CONTROL_H)
   r.more:SetPoint("RIGHT", -T.SPACE.gap, 0)
   -- The row re-reads through its dropdown (the buttons never change).
   r.Refresh = function(self) self.presets:Refresh() end
@@ -1140,13 +1142,20 @@ local function copyDropdown(r)
   r.copy.Refresh = refreshCopy
 end
 
+-- A button on the sharing row, as tall as the dropdown beside it.
+local function shareButton(r, label, onClick)
+  local button = W.Button(r, label, onClick)
+  button:SetHeight(T.CONTROL_H)
+  return button
+end
+
 -- The sharing row kind: Export, Import, and a copy-to-spec dropdown where there are specs.
 local function shareBuilder(parent, _, width)
   local r = CreateFrame("Frame", nil, parent)
   r:SetSize(width, 32)
-  r.export = W.Button(r, L["Export"], function() ns.ShowText(L["Click-casting bindings"], CC.Export()) end)
+  r.export = shareButton(r, L["Export"], function() ns.ShowText(L["Click-casting bindings"], CC.Export()) end)
   r.export:SetPoint("LEFT", T.SPACE.gap, 0)
-  r.import = W.Button(r, L["Import"], function() ns.AskText(L["Paste a click-casting string"], importText) end)
+  r.import = shareButton(r, L["Import"], function() ns.AskText(L["Paste a click-casting string"], importText) end)
   r.import:SetPoint("LEFT", r.export, "RIGHT", T.SPACE.gap, 0)
   copyDropdown(r)
   -- The row re-reads through its dropdown (the buttons never change).

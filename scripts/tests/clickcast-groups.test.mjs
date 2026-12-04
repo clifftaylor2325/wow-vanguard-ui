@@ -105,6 +105,13 @@ it("Copy to asks before it replaces a list that has bindings, and not before it 
   expect([addon.eval("return Vanguard_Question:IsShown()"), savedKeys(addon, 2)], "an empty list is filled without a question").toEqual([false, ["BUTTON2", "BUTTON3"]]);
 });
 
+it("H66-f-7 the buttons on the layout and share rows are as tall as the dropdowns beside them", () => {
+  const addon = priest("", {});
+  addon.eval('ns.Options.Show("clickcast")');
+  const high = (text) => addon.eval(`local b = __find("${text}") return b and b:GetHeight()`);
+  expect(["Clear all", "More modifiers", "Export", "Import"].map(high), "T.CONTROL_H each").toEqual([20, 20, 20, 20]);
+});
+
 it("on WoW Forever the Clear all question, /vg binds and the Copy caption name the talent group, not the spec", () => {
   const addon = priest("__wfgWorld.specGroup = 1", { savedVariables: groupLists(1) });
   addon.eval('ns.Options.Show("clickcast")');

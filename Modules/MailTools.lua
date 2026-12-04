@@ -598,6 +598,7 @@ local function buildSearch(f)
   f.search:SetScript("OnTextChanged", ns.Guard("mail search", function(self) MT.query, MT.offset = self:GetText() or "", 0 MT.Paint() end))
   f.filterButton = W.Button(f, MT.FILTER_NAMES[MT.filter], function() MT.CycleFilter() end, 90)
   f.filterButton:SetPoint("LEFT", f.search, "RIGHT", T.SPACE.gap, 0)
+  f.filterButton:SetHeight(T.CONTROL_H)
 end
 
 -- Take all and Return all above the preset buttons (both act on every match, those past the rows too).

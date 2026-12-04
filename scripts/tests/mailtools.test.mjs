@@ -353,7 +353,7 @@ it("the panel: a card heading with no X, opaque, T.SPACE.gap in from its edges, 
   expect([inset("rows[8]")[0], inset("rows[8]")[2], inset("search")[0], inset("presets[1]")[0], inset("presets[1]")[3]],
     "rows, the search box and the preset buttons all T.SPACE.gap in from the sides, the buttons from the bottom").toEqual([gap, gap, gap, gap, gap]);
   const heights = ["rows[1].take", "filterButton", "presets[1]", "search"].map((part) => addon.frame(`Vanguard_MailTools.${part}`).rect.height);
-  expect(heights, "Take, the filter and the preset buttons T.BUTTON_H; the search box T.CONTROL_H").toEqual([buttonH, buttonH, buttonH, controlH]);
+  expect(heights, "Take and the preset buttons T.BUTTON_H; the filter, on the search box's line, and the box T.CONTROL_H (H66-f-7)").toEqual([buttonH, controlH, buttonH, controlH]);
   expect(inset("rows[8]")[3], "the last row clears the preset buttons and the Take all row: a gap and a button, twice, and a gap").toBe(2 * (gap + buttonH) + gap);
 });
 

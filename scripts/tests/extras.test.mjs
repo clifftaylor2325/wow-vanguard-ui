@@ -433,6 +433,7 @@ it("keep stocked: an item dragged onto the slot is added with a stack, a row sho
   addon.eval("local VM = ns.GetModule('VendorMemory') VM.enabled, VM.Where, VM.Text = true, function(id) return id == 90012 and { { n = 'TEST-ONLY Thomas' } } or nil end, function(e) return e.n end");
   addon.eval("ns.GetModule('Errands').StockWindow.Refresh()");
   expect(stockWindow(addon).rows[1][1], "Vendor memory knows a merchant: sold by them").toBe("sold by TEST-ONLY Thomas");
+  expect(addon.eval("return { Vanguard_StockList.rows[1].remove:GetHeight(), Vanguard_StockList.rows[1].amount:GetHeight() }"), "H66-f-7: Remove is as tall as the amount box beside it").toEqual([20, 20]);
   addon.eval("local b = Vanguard_StockList.rows[1].remove b.__scripts.OnClick(b)");
   expect([stockWindow(addon).rows.map((r) => r[0]), addon.eval("return VanguardCharDB.stockList[90011]")], "Remove: the row and the list entry go").toEqual([["item 90012"], null]);
 });

@@ -254,6 +254,7 @@ end
 local function addControls(f)
   f.add = W.Button(f, L["Add reagents"], function() CR.AddReagents() end, 120)
   f.add:SetPoint("BOTTOMRIGHT", -CR.PAD, CR.PAD)
+  f.add:SetHeight(T.CONTROL_H)
   f.crafts = W.Input(f, 44)
   f.crafts:SetPoint("RIGHT", f.add, "LEFT", -T.SPACE.gap, 0)
   f.crafts:SetText("1")
