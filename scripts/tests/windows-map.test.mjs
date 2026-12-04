@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, windowState } from "./helpers.mjs";
+import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 // The switch off: the map group's windows stay the game's.
 const MAP_OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { map = false } } }" };
@@ -255,6 +255,8 @@ const QUEST_MAP_ENV = WINDOWS_ENV + `
   list.ScrollFrame.Background, list.ScrollFrame.Edge = list.ScrollFrame:CreateTexture(), list.ScrollFrame:CreateTexture()
   list.ScrollFrame.BorderFrame = CreateFrame("Frame", nil, list.ScrollFrame) list.ScrollFrame.BorderFrame:CreateTexture()
   local details = CreateFrame("Frame", nil, list) list.DetailsFrame = details
+  -- Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml: DetailsFrame TOPRIGHT of its parent at y = -1.
+  details:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -1)
   details.Bg, details.SealMaterialBG = details:CreateTexture(), details:CreateTexture()
   details.BorderFrame = CreateFrame("Frame", nil, details) details.BorderFrame:CreateTexture()
   details.BackFrame = CreateFrame("Frame", nil, details) details.BackFrame:CreateTexture()
@@ -273,6 +275,23 @@ const questPanel = (addon) => addon.eval(`local p, d = QuestMapFrame, QuestMapFr
   return { list = p.QuestsFrame.BorderFrame:GetRegions():GetAlpha(), scroll = p.QuestsFrame.ScrollFrame.Background:GetAlpha(), edge = p.QuestsFrame.ScrollFrame.Edge:GetAlpha(), ornate = p.QuestsFrame.ScrollFrame.BorderFrame:GetRegions():GetAlpha(),
     bg = d.Bg:GetAlpha(), seal = d.SealMaterialBG:GetAlpha(), border = a(d.BorderFrame), strip = a(d.BackFrame), rewards = a(d.RewardsFrameContainer.RewardsFrame),
     buttons = { a(d.AbandonButton), a(d.ShareButton), a(d.TrackButton), a(d.BackFrame.BackButton) }, painted = ns.Theme.PaintedCount() }`);
+
+it("H66-d-6 quest panel in the map: the details sit level with the list's top (one well edge in High contrast), moved once and out of combat", () => {
+  const addon = loggedIn(QUEST_MAP_ENV, { savedVariables: OWN_LOG_OFF });
+  const top = () => addon.eval(`local d = QuestMapFrame.QuestsFrame.DetailsFrame local p, rel, relPoint, x, y = d:GetPoint(1)
+    return { p, rel == QuestMapFrame.QuestsFrame, relPoint, x, y, d:GetNumPoints() }`);
+  addon.eval("QuestMapFrame:Show()");
+  expect(top(), "the details' top is the list's").toEqual(["TOPRIGHT", true, "TOPRIGHT", 0, 0, 1]);
+  addon.eval("QuestMapFrame:Hide() QuestMapFrame:Show()");
+  expect(top(), "showing again moves nothing").toEqual(["TOPRIGHT", true, "TOPRIGHT", 0, 0, 1]);
+  // The game lays the details out as its XML does again (a fight is on): the move waits for the fight to end.
+  addon.eval(`local d = QuestMapFrame.QuestsFrame.DetailsFrame d:SetPoint("TOPRIGHT", QuestMapFrame.QuestsFrame, "TOPRIGHT", 0, -1)`);
+  setCombat(addon, true);
+  addon.eval("ns.GetModule('Windows').SkinQuestMap(QuestMapFrame)");
+  expect(top()[4], "in a fight the anchor stays").toBe(-1);
+  setCombat(addon, false);
+  expect(top()[4], "after it the details' top is the list's").toBe(0);
+});
 
 it("quest panel in the map: with Vanguard's quest log off, the list, the details and the pop-out window are in the theme", () => {
   const addon = loggedIn(QUEST_MAP_ENV, { savedVariables: OWN_LOG_OFF });

@@ -361,9 +361,21 @@ local function watchQuestRewards()
   GW.HookGlobalOnce("QuestInfo_Display", "hook QuestInfo_Display rewards", GW.SkinQuestRewards)
 end
 
--- One quest's details: the art faded (the rewards' tile too), an inset panel, the buttons flat, the Rewards heading light.
+-- The details' top on the list's top: the game hangs it 1 unit lower (DetailsFrame TOPRIGHT y = -1, QuestMapFrame.xml), so
+-- its well's edge sat inside the list's, two lines in High contrast; level with the list its well covers that edge and
+-- its own is the one line. Once, out of combat; an anchor that is not one plain point is left alone.
+local function seatDetails(details)
+  if ns.PlainNumber(details:GetNumPoints()) ~= 1 then return end
+  local point, rel, relPoint, x, y = ns.PlainPoint(details, 1)
+  if not (point and x and y) or y == 0 then return end
+  ns.OutOfCombat(function() details:SetPoint(point, rel, relPoint, x, 0) end, details)
+end
+
+-- One quest's details: the art faded (the rewards' tile too), an inset panel, the buttons flat, the Rewards heading light,
+-- seated level with the list.
 local function skinQuestDetails(details)
   if not isFrame(details) then return end
+  seatDetails(details)
   GW.FadeParts(details, GW.QUEST_DETAIL_ART)
   if type(details.RewardsFrameContainer) == "table" then GW.FadeParts(details.RewardsFrameContainer, { "RewardsFrame" }) end
   T.Panel(details, GW.WELL)
