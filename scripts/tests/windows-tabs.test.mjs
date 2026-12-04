@@ -2,6 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
+import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
 
 // TEST-ONLY tab buttons shaped like the game's tab templates, and a reader for a tab's state:
@@ -276,6 +277,27 @@ it("side tabs: the guild window's, whether or not another group registered it, u
   expect(loggedIn(registered).eval("return __sideState(CommunitiesFrame.ChatTab).art"), "registered by the social group, still dressed").toBe(0);
   const off = loggedIn(registered, { savedVariables: "VanguardDB.profiles = { Default = { Windows = { social = false } } }" });
   expect(off.eval("return __sideState(CommunitiesFrame.ChatTab).art"), "with that group off the window and its tabs are the game's").toBe(-1);
+});
+
+it("H66-d-R1 side tabs: the world map's quest panel's three tabs are dressed on Retail, the first one pixel in from the map's edge, once", () => {
+  // Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml QuestLogTabButtonTemplate (a LargeSideTabButtonTemplate); QuestMapFrame.lua:484 anchors
+  // QuestsTab TOPLEFT on the panel's TOPRIGHT (3,-28 on Retail), QuestMapFrame.lua:248 the others under it.
+  const env = WINDOWS_ENV + SIDE_ENV + `
+    function QuestLogQuests_Update() end
+    local panel = CreateFrame("Frame", "QuestMapFrame", UIParent) panel:Hide()
+    panel.QuestsFrame = CreateFrame("Frame", nil, panel)
+    panel.QuestsTab = __side(panel, "QuestsTab") panel.EventsTab = __side(panel, "EventsTab") panel.MapLegendTab = __side(panel, "MapLegendTab")
+    panel.QuestsTab:SetPoint("TOPLEFT", panel, "TOPRIGHT", 3, -28)
+    panel.EventsTab:SetPoint("TOP", panel.QuestsTab, "BOTTOM", 0, -3) panel.MapLegendTab:SetPoint("TOP", panel.EventsTab, "BOTTOM", 0, -3)`;
+  const addon = loggedIn(env, { client: RETAIL_CLIENT });
+  addon.eval("QuestMapFrame:Show()");
+  expect(addon.eval("return { __sideState(QuestMapFrame.QuestsTab).art, __sideState(QuestMapFrame.EventsTab).art, __sideState(QuestMapFrame.MapLegendTab).art }"), "all three are theme side tabs").toEqual([0, 0, 0]);
+  const first = () => addon.eval(`local t = QuestMapFrame.QuestsTab local p, rel, relPoint, x, y = t:GetPoint(1)
+    return { p, rel == QuestMapFrame, relPoint, math.abs(x - (3 - ns.Theme.Pixel(t))) < 0.001, y, t:GetNumPoints() }`);
+  expect(first(), "the first tab's game anchor, one pixel in, its y kept").toEqual(["TOPLEFT", true, "TOPRIGHT", true, -28, 1]);
+  addon.eval("QuestMapFrame:Hide() QuestMapFrame:Show()");
+  expect(first(), "once").toEqual(["TOPLEFT", true, "TOPRIGHT", true, -28, 1]);
+  expect(addon.eval("return ns.errors[1] == nil"), "no errors").toBe(true);
 });
 
 it("side tabs: Legacy, inspect and group finder windows are dressed when their part of the game loads", () => {

@@ -15,6 +15,7 @@ local vgEmptyNote = ns.FrameState("vgEmptyNote")
 local vgEmptyWatched = ns.FrameState("vgEmptyWatched")
 local vgHeaderGlyph = ns.FrameState("vgHeaderGlyph")
 local vgHeadersWatched = ns.FrameState("vgHeadersWatched")
+local vgQuestTab = ns.FrameState("vgQuestTab")
 
 local T = ns.Theme
 local GW = ns.GetModule("Windows")
@@ -456,9 +457,23 @@ local function watchQuestHeaders(scroll)
   hooksecurefunc("QuestLogQuests_Update", ns.Guard("hook QuestLogQuests_Update", function() GW.SkinQuestHeaders(contents) end))
 end
 
--- The quest panel in the world map (the tabs and scroll bars are other streams'): the list and the details of one
--- quest. Dressed whether or not Vanguard's quest log is on, as its Map button opens the game's details here.
+-- The panel's first side tab one pixel in from the map's right edge, once (Retail; the tabs group dresses the three tabs):
+-- the game sets it TOPLEFT on the panel's TOPRIGHT at x = 3 (QuestMapFrame.lua:484, once, as the panel loads), the map's own
+-- edge, so the tab's first pixel lay against the map's last. The other two hang from it. Out of combat.
+local function seatQuestTab(panel)
+  local tab = panel.QuestsTab
+  if not isFrame(tab) or vgQuestTab[tab] or ns.PlainNumber(tab:GetNumPoints()) ~= 1 then return end
+  local point, rel, relPoint, x, y = ns.PlainPoint(tab, 1)
+  if not (point and x and y) then return end
+  vgQuestTab[tab] = true
+  ns.OutOfCombat(function() tab:SetPoint(point, rel, relPoint, x - T.Pixel(tab), y) end, tab)
+end
+
+-- The quest panel in the world map (the scroll bars are another stream's, the side tabs the tabs group's, but for
+-- seatQuestTab): the list and the details of one quest. Dressed whether or not Vanguard's quest log is on, as its Map
+-- button opens the game's details here.
 function GW.SkinQuestMap(panel)
+  seatQuestTab(panel)
   local list = panel.QuestsFrame
   skinQuestList(list)
   skinQuestDetails(panel.DetailsFrame or (type(list) == "table" and list.DetailsFrame))
