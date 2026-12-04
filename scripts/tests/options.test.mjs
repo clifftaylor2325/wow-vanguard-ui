@@ -3017,3 +3017,26 @@ it("options tabs: on a strip of one line the shown tab is open at its foot, so i
   const first = stripTabsOf(addon, "profiles", 1);
   expect([first.tabs[0].edge, first.tabs[1].edge], "showing the first tab opens its foot and gives the second its edge back").toEqual([0, 1]);
 });
+
+it("options tabs: on a strip of several lines no tab is a box and the shown one is marked by an accent line", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  const first = stripTabsOf(addon, "modules", 1);
+  expect(first.wrapped, "the Modules page's tabs wrap to several lines").toBe(true);
+  expect(first.tabs.map((t) => t.box).filter((a) => a > 0), "no tab draws a box").toEqual([]);
+  expect([first.tabs[0].mark, first.tabs[1].mark], "the shown tab has its mark").toEqual([1, 0]);
+  const second = stripTabsOf(addon, "modules", 2);
+  expect([second.tabs[0].mark, second.tabs[1].mark], "the mark moves with the selection").toEqual([0, 1]);
+});
+
+it("options tabs: a Text size that wraps a one-line strip takes the box from its shown tab", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  expect(stripTabsOf(addon, "profiles", 2).tabs[1].box, "one line: the shown tab is a box").toBe(1);
+  addon.eval("__fullWidth = ns.Theme.FullWidth ns.Theme.FullWidth = function() return 200 end ns.Theme.Refresh()");
+  const wide = stripTabsOf(addon, "profiles", 2);
+  expect([wide.wrapped, wide.tabs[1].box, wide.tabs[1].mark], "wrapped: no box, marked by the line").toEqual([true, 0, 1]);
+  addon.eval("ns.Theme.FullWidth = __fullWidth ns.Theme.Refresh()");
+  const narrow = stripTabsOf(addon, "profiles", 2).tabs[1];
+  expect([narrow.box, narrow.mark], "one line again: a box, no mark").toEqual([1, 0]);
+});

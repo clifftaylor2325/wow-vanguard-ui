@@ -519,10 +519,11 @@ local TAB = { height = T.CONTROL_H + 4, pad = 12, gap = 2, dot = 4 }
 local lastTab = {}
 
 -- How one tab of the strip looks (T.Tab's options). On a strip of one line the shown tab is open at its foot, so its
--- card's top edge is the only line between them (false clears an open side).
+-- card's top edge is the only line between them (false clears an open side). On a strip of several lines
+-- (view.wrapped) no tab is a box, as the shown one would float above the other lines; it is marked by an accent line.
 function O.TabLook(view, index)
   local shown = view.tab == index
-  return { open = shown and not view.wrapped and { bottom = true } or false }
+  return { open = shown and not view.wrapped and { bottom = true } or false, bare = view.wrapped == true }
 end
 
 -- Shows one card of a page (its tab marked, the others plain) at the top of the view, scrolled to the top.

@@ -2963,20 +2963,41 @@ local function paintTabLabel(frame, on)
   if type(label) == "table" and label.SetTextColor then T.Color(label, token) end
 end
 
--- A flat tab (opts.flat, the chat tab bar): no fill or border until it is selected, then its raised
--- fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full strength),
--- so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
--- The lit line is made on the first flat paint (a tab that is never flat has none).
-local function paintFlat(entry, frame, on)
-  local p, a = entry.parts, on and 1 or 0
-  p.lit = p.lit or solid(frame, "BORDER", 1, "border")
+-- Sets the alpha of a flat tab's box: its raised fill, rounded pieces and four edges.
+local function flatBoxAlpha(p, a)
   p.bg:SetAlpha(a)
   for _, key in ipairs({ "roundSides", "roundFill", "roundLine" }) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetAlpha(a) end
   end
   for _, t in pairs(p.edges) do t:SetAlpha(a) end
+end
+
+-- A bare flat tab (opts.bare: a tab on a strip of several lines, which has no card under it to sit on) draws no box;
+-- the selected one is marked by an accent line one pixel tall along its foot, made on first use.
+local function paintFlatMark(p, frame, on)
+  if not (on or p.mark) then return end
+  if not p.mark then
+    p.mark = T.Tint(solid(frame, "BORDER", 2, "divider"), "accent")
+    p.mark:SetPoint("BOTTOMLEFT")
+    p.mark:SetPoint("BOTTOMRIGHT")
+    T.PixelHeight(p.mark, frame)
+  end
+  p.mark:SetShown(on)
+end
+
+-- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
+-- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
+-- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are. A
+-- bare one (opts.bare) is marked by an accent line instead of a box (paintFlatMark).
+-- The lit line is made on the first flat paint (a tab that is never flat has none).
+local function paintFlat(entry, frame, on)
+  local p = entry.parts
+  local boxed = on and not entry.opts.bare
+  p.lit = p.lit or solid(frame, "BORDER", 1, "border")
+  flatBoxAlpha(p, boxed and 1 or 0)
   T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
-  p.lit:SetShown(on)
+  p.lit:SetShown(boxed)
+  paintFlatMark(p, frame, on and entry.opts.bare == true)
 end
 
 -- Paints a tab for its state: the selected one raised and its icon in color; the others
