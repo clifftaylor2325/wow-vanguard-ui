@@ -30,7 +30,7 @@ const BANK_ENV = `
   BankPanel.MoneyFrame = CreateFrame("Frame", nil, BankPanel)
   BankPanel.MoneyFrame.WithdrawButton = CreateFrame("Button", nil, BankPanel.MoneyFrame)
   BankPanel.MoneyFrame.DepositButton = CreateFrame("Button", nil, BankPanel.MoneyFrame)
-  BankPanel.MoneyFrame.Border = CreateFrame("Frame", nil, BankPanel.MoneyFrame)
+  BankPanel.MoneyFrame.Border = CreateFrame("Frame", nil, BankPanel.MoneyFrame) tex(BankPanel.MoneyFrame.Border, "Gold"):SetTexture("TEST-ONLY-ART")
   BankPanel.MoneyFrame.MoneyDisplay = CreateFrame("Frame", nil, BankPanel.MoneyFrame)
   BankPanel.AutoDepositFrame = CreateFrame("Frame", nil, BankPanel)
   BankPanel.AutoDepositFrame.DepositButton = CreateFrame("Button", nil, BankPanel.AutoDepositFrame)
@@ -61,6 +61,8 @@ it("retail bank: the Bank and Warband tabs, the side tabs and the warband's rows
   const parts = ["BankPanel.PurchaseTab", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton", "BankPanel.MoneyFrame.Border",
     "BankPanel.MoneyFrame.MoneyDisplay", "BankPanel.AutoDepositFrame.DepositButton", "BankPanel.AutoDepositFrame.IncludeReagentsCheckbox"];
   expect(parts.map((p) => dressed(addon, p)), "the buying tab, both rows' buttons, the money box and the check box").toEqual(parts.map(() => true));
+  // Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.xml 186-205: Border is a ThinGoldEdgeTemplate 178 x 19 behind the gold figures.
+  expect(addon.eval("local b = BankPanel.MoneyFrame.Border return { b.Gold.__alpha, select('#', b:GetRegions()) }"), "the warband gold's plate is faded with no box of its own: the gold sits on the bank's panel").toEqual([0, 1]);
   addon.eval("BankPanel:RefreshBankTabs() __sideTabs[2] = __sideTabs[3] BankPanel:RefreshBankTabs()");
   expect(dressed(addon, "__sideTabs[3]"), "a tab the game makes again is dressed after it").toBe(true);
   addon.eval("BankFrame:Hide() BankFrame:Show()");
