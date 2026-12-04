@@ -215,7 +215,9 @@ const TRAINER_ENV = `${TOWN_READERS}
     local f = __window("ClassTrainerFrame")
     f.BG = f:CreateTexture() f.BG:SetTexture("TEST-ONLY-ART2") f:CreateTexture("ClassTrainerFrameMoneyBg")
     f.bottomInset = CreateFrame("Frame", nil, f) f.bottomInset.NineSlice = CreateFrame("Frame", nil, f.bottomInset)
-    f.FilterDropdown = CreateFrame("Button", nil, f)
+    f.FilterDropdown = CreateFrame("Button", nil, f) f.FilterDropdown:SetSize(135, 18)
+    -- Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml 217 (WowStyle1FilterDropdownTemplate): its ResetButton, a 23 unit cross on the button's top-right corner.
+    f.FilterDropdown.ResetButton = CreateFrame("Button", nil, f.FilterDropdown) f.FilterDropdown.ResetButton:SetSize(23, 23) f.FilterDropdown.ResetButton:SetPoint("CENTER", f.FilterDropdown, "TOPRIGHT", -3, 0)
     CreateFrame("Button", "ClassTrainerTrainButton", f)
     f.money = __moneyLine(nil, f)
     f.trainingPoints = CreateFrame("Frame", nil, f) f.trainingPoints.text = __text(f.trainingPoints, "3")
@@ -239,6 +241,7 @@ it("S2.2 the trainer: window, bars, texts and rows in the theme; skill rows foll
   const f = "ClassTrainerFrame";
   expect(alphas(addon, `${f}.BG`, "ClassTrainerFrameMoneyBg", `${f}.bottomInset.NineSlice`), "backdrop, money plate and inset art faded").toEqual([0, 0, 0]);
   expect(dressed(addon, `${f}.bottomInset`, `${f}.FilterDropdown`, "ClassTrainerTrainButton"), "inset panel, filter and Train buttons themed").toEqual([true, true, true]);
+  expect(addon.eval(`local r = ${f}.FilterDropdown.ResetButton local _, rel, rp, x = r:GetPointByName("RIGHT") return { ns.Theme.ControlGlyph(r) ~= nil, rel == ${f}.FilterDropdown, rp, x, r:GetWidth() }`), "the filter's clear cross is the theme's cross inside the button's right end, sized to the button").toEqual([true, true, "RIGHT", -4, 10]);
   expect(addon.eval(`return { __themed(${f}.money.GoldButton.Text), __lit(${f}.trainingPoints.text, "small", "text"), __themed(ClassTrainerStatusBar.rankText), ${f}.ScrollBar.Track:GetRegions():GetAlpha() }`), "the money line, training points and rank text in the theme font, the scroll bar's track faded").toEqual([true, true, true, 0]);
   expect(addon.eval(`local bar = ClassTrainerStatusBar return { bar.__barTexture ~= nil, bar.__barColor[1] == ns.Theme.RGB("accent") }`), "the rank bar a flat track with the accent fill").toEqual([true, true]);
   expect(addon.eval(`local row = ${f}.ScrollBox.rows[1] return { row.plate:GetAlpha(), row.glow:GetAlpha(), row.selectedTex:GetAlpha(), row.icon:GetAlpha(), row.lock:GetAlpha(), row.disabledBG:GetAlpha() }`), "a row there already: plates and strip faded, icon, lock and shade kept").toEqual([0, 0, 0, 1, 1, 1]);

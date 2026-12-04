@@ -611,11 +611,36 @@ function GW.DropArrow(button, art)
   end
 end
 
--- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's.
+-- The keys a filter dropdown's clear cross is found under (WowStyle1FilterDropdownTemplate's ResetButton, the auction
+-- house filter button's ClearFiltersButton).
+GW.FILTER_RESETS = { "ResetButton", "ClearFiltersButton" }
+
+-- A filter dropdown's clear cross as the theme's cross, once, inside the button's right end (the game centres a 23 unit
+-- red cross on the button's top-right corner, half outside it, and only shows and hides it) sized to the button's
+-- height less T.SPACE.tight each side when that is plain. The filter's label is centred, so the right end is free.
+function GW.PlaceFilterReset(dropdown, reset)
+  if type(reset) ~= "table" or not reset.CreateTexture or vgEvened[reset] then return end
+  vgEvened[reset] = true
+  T.CloseButton(reset)
+  reset:ClearAllPoints()
+  reset:SetPoint("RIGHT", dropdown, "RIGHT", -T.SPACE.tight, 0)
+  local height = ns.PlainNumber(dropdown:GetHeight())
+  if height and height > 2 * T.SPACE.tight then reset:SetSize(height - 2 * T.SPACE.tight, height - 2 * T.SPACE.tight) end
+end
+
+-- A filter dropdown's clear cross (under any of GW.FILTER_RESETS) in the theme; a dropdown without one is skipped.
+function GW.SkinFilterReset(dropdown)
+  if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
+  for _, key in ipairs(GW.FILTER_RESETS) do GW.PlaceFilterReset(dropdown, dropdown[key]) end
+end
+
+-- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's, and its
+-- clear cross (a filter dropdown's) in the theme.
 function GW.SkinDropdown(dropdown)
   if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
   T.Button(dropdown)
   GW.DropArrow(dropdown, dropdown.Arrow)
+  GW.SkinFilterReset(dropdown)
 end
 
 -- A dropdown button's gold arrow box faded and a theme chevron (made once) in its place at the right edge.
@@ -2419,7 +2444,7 @@ local function skinCategories(list)
 end
 
 -- The search bar (AuctionHouseSearchBarTemplate): the search box with its magnifier, the Search button, the filter
--- dropdown (its red clear cross is a button of its own, left alone) and the favourites button, a square button that
+-- dropdown (its clear cross the theme's, inside the button's right end) and the favourites button, a square button that
 -- keeps its star.
 local function skinSearchBar(bar)
   if type(bar) ~= "table" then return end

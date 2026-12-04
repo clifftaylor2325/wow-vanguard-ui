@@ -242,6 +242,7 @@ local function styleTrainerParts(frame)
   GW.SkinText(GW.Part(frame, "trainingPoints.text"), "small", "text")
   styleTrainerBar(_G.ClassTrainerStatusBar)
   GW.EachKey(frame, { "FilterDropdown" }, GW.SkinButton)
+  GW.EachKey(frame, { "FilterDropdown" }, GW.SkinFilterReset)
   if type(frame.ScrollBar) == "table" then T.ScrollBar(frame.ScrollBar) end
 end
 

@@ -312,6 +312,21 @@ it("R2.15 the professions rank bar: a StatusBar gets the flat theme bar, a Fill-
   expect(addon.eval(`local W = ns.GetModule("Windows") local f = CreateFrame("Frame", nil, UIParent) f.Fill = __art(f) f.Spark = 1 W.SkinRankBar(f) return f.__clips == true`), "no Spark texture is fine").toBe(true);
 });
 
+it("H66-a-17 a filter dropdown's clear cross is the theme's cross inside the button's right end, once", () => {
+  // Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml 66 and Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml 867: a 23 unit ResetButton centred on the dropdown's top-right corner; Blizzard_AuctionHouseSearchBar.xml 19-31: ClearFiltersButton the same.
+  const addon = loggedIn(`${READERS_ENV}
+    function __filter(key)
+      local d = __mkbutton(UIParent, "Arrow") d:SetSize(135, 18)
+      local r = __mkbutton(d, "Normal") r:SetSize(23, 23) r:SetPoint("CENTER", d, "TOPRIGHT", -3, 0) d[key] = r
+      return d
+    end
+    __a, __b, __c = __filter("ResetButton"), __filter("ClearFiltersButton"), __mkbutton(UIParent, "Arrow")
+    local W = ns.GetModule("Windows") W.SkinDropdown(__a) W.SkinDropdown(__b) W.SkinDropdown(__c) W.SkinDropdown(__a) W.SkinFilterReset(nil) W.PlaceFilterReset(__c, {}) __c:SetHeight(4) W.PlaceFilterReset(__c, CreateFrame("Button", nil, __c))`);
+  const cross = (name, key) => addon.eval(`local r = ${name}.${key} local _, rel, rp, x = r:GetPointByName("RIGHT") return { ns.Theme.ControlGlyph(r) ~= nil, rel == ${name}, rp, x, r:GetWidth(), r:GetNumPoints() }`);
+  expect(cross("__a", "ResetButton"), "the cross is a theme control, inside the button's right end, 10 units (18 less 4 each side), anchored once").toEqual([true, true, "RIGHT", -4, 10, 1]);
+  expect(cross("__b", "ClearFiltersButton"), "the auction house filter's ClearFiltersButton the same").toEqual([true, true, "RIGHT", -4, 10, 1]);
+  expect(addon.eval("return { #ns.errors, __c.ResetButton == nil }"), "a dropdown without a cross, a nil one and a button too short for a cross are skipped without an error").toEqual([0, true]);
+});
 it("H66-a-13 the professions window: the recipe form keeps an even gap from the list every time the page is maximised", () => {
   const addon = loggedIn(PROF_ENV);
   addon.fire("ADDON_LOADED", "Blizzard_Professions");
