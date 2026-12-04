@@ -61,9 +61,9 @@ local BARS = {
   { slot = 169, bind = "MULTIACTIONBAR7BUTTON", stack = true },
 }
 
--- The bottom stack starts this far up (over the data bars). The bars stand the Button spacing apart (AB.StackGap), so a
--- column between rows of bars is as wide as the gap between buttons in a row.
-local STACK_BASE = 24
+-- The bottom stack starts this far up (over the data bars); the bars touch (BAR_GAP is 0, kept as the one
+-- place to space the stack again).
+local STACK_BASE, BAR_GAP = 24, 0
 
 -- The page the game gives a special bar state, from the C_ActionBar getter `getter`; `fallback` (the
 -- client's ActionBarType value) when the client has no such getter or it answers nothing plain.
@@ -862,14 +862,6 @@ local function rightPoint(n, settings)
   return { "RIGHT", "RIGHT", -(2 * AB.RIGHT_GAP + barWidth(settings, bar4, 4)), 0 }
 end
 
--- How far apart the stacked bars stand (UIParent's units): the Button spacing, the gap between buttons in a row, in
--- whole screen pixels so the bars' edges stay on the pixel grid.
----@param settings table the ActionBars settings
----@return number
-function AB.StackGap(settings)
-  return T.PixelRound(UIParent, settings.spacing or 0)
-end
-
 -- Default point for stacked bar n: every enabled stacked bar with a higher
 -- number sits below it, so bar 1 is always the top row. The stack is part of the
 -- block under your frames (Core/Layout.lua, HudLift).
@@ -878,7 +870,7 @@ function AB.StackPoint(n, settings)
   for k = #BARS, n + 1, -1 do
     local barSettings = settings.bars[k]
     if BARS[k].stack and barSettings and barSettings.enabled then
-      y = y + barHeight(settings, barSettings, k) + AB.StackGap(settings)
+      y = y + barHeight(settings, barSettings, k) + BAR_GAP
     end
   end
   return { "BOTTOM", "BOTTOM", 0, y, underFrames = true }
@@ -889,8 +881,7 @@ end
 ---@param settings table the ActionBars settings
 ---@return number
 function AB.StackTop(settings)
-  local y = AB.StackPoint(0, settings)[4]
-  return y > STACK_BASE and y - AB.StackGap(settings) or y
+  return AB.StackPoint(0, settings)[4] - BAR_GAP
 end
 
 -- The coordinate that changes when a bar's default point does: a bottom bar's y, a right-edge bar's x.

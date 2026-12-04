@@ -349,7 +349,7 @@ local function atHome(n)
   return n ~= nil and AB.bars[n] ~= nil and not ns.MoverSaved("bar" .. n)
 end
 
--- Whether stacked bars a and b stand together: both at their spots in the stack (a Button spacing apart, AB.StackGap).
+-- Whether stacked bars a and b touch: both stand at their spots in the stack (BAR_GAP is 0 there).
 local function stackTouches(a, b)
   return atHome(a) and atHome(b) and AB.InStack(a) and AB.InStack(b)
 end
@@ -361,15 +361,15 @@ local function sideBySide()
 end
 
 -- How far (units) the backing of bar n, which runs down to bar `last`, reaches past the bars on each side: AB.BACKING_PAD
--- all round, except where another bar's plate meets it. Stacked bars (unequal in width, or each its own plate) keep their
--- plates from overlapping: each plate takes half the gap between the bars (none when they touch), the lower plate one
--- screen pixel more, so their two edges are one line. Bars 4 and 5 split their gap, the right one's plate over the
+-- all round, except where another bar's plate meets it. Touching stacked bars (unequal in width, or each its own plate)
+-- keep their plates from overlapping: the upper plate stops at its bar's bottom and the lower plate's top one screen
+-- pixel above its own, so their two edges are one line. Bars 4 and 5 split their gap, the right one's plate over the
 -- left one's by a pixel.
 local function backingPads(n, last)
   local pad, px = AB.BACKING_PAD, T.Pixel(AB.bars[n])
-  local pads, half = { top = pad, bottom = pad, left = pad, right = pad }, math.min(pad, AB.StackGap(AB.settings) / 2)
-  if stackTouches(last, barBelow(last)) then pads.bottom = half end
-  if stackTouches(n, barAbove(n)) then pads.top = half + px end
+  local pads = { top = pad, bottom = pad, left = pad, right = pad }
+  if stackTouches(last, barBelow(last)) then pads.bottom = 0 end
+  if stackTouches(n, barAbove(n)) then pads.top = px end
   if n == 5 and sideBySide() then pads.right = AB.RIGHT_GAP / 2 end
   if n == 4 and sideBySide() then pads.left = AB.RIGHT_GAP / 2 + px end
   return pads
