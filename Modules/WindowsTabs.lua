@@ -726,12 +726,15 @@ end
 
 -- A side pane that floats as a dialog (Retail's reputation detail box and currency options: a DialogBorder frame, and
 -- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it. Camelot's
--- panes have no Border and keep the look they have.
+-- panes have no Border and keep the look they have. The box is moved out past the window panel's padding, as a side
+-- tab is, so its left edge meets the panel's edge instead of lying over it.
 local function dressDialogPane(pane)
   if type(pane.Border) ~= "table" then return end
   GW.FadeParts(pane, { "Border" })
   T.FadeRegions(pane)
   T.Panel(pane, { noSheen = true })
+  local _, anchorFrame = ns.PlainPoint(pane, 1)
+  if type(anchorFrame) == "table" and _G.CharacterFrame then GW.ClearPadding(pane, anchorFrame, GW.TabPad(_G.CharacterFrame)) end
 end
 
 -- One side pane in the theme, once: its heading, its rule faded, its rows as the game adds them (those it has now

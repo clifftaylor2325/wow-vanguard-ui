@@ -1040,6 +1040,7 @@ it("side panes: each Refresh puts the reputation pane's gold check box labels ba
 it("side panes: Retail's dialog panes (the reputation detail box, the currency options popup) lose their border and parchment and sit on a panel; Camelot's keep theirs (H7-1-R1, H7-1-3)", () => {
   const addon = loggedIn(SIDE_PANE_ENV + `
     local rep, pop = ReputationFrame.ReputationDetailFrame, __sidePane(TokenFrame, "Popup")
+    rep:SetPoint("TOPLEFT", ReputationFrame, "TOPRIGHT", 0, -28) pop:SetPoint("TOPLEFT", TokenFrame, "TOPRIGHT", 3, -28)
     rep.Border, rep.parchment = __art(CreateFrame("Frame", nil, rep)), __art(rep, "ARTWORK")
     pop.Border = CreateFrame("Frame", nil, pop) __art(pop.Border)
     pop.InactiveCheckbox = CreateFrame("CheckButton", nil, pop) pop.InactiveCheckbox.Label = pop.InactiveCheckbox:CreateFontString()`);
@@ -1047,6 +1048,10 @@ it("side panes: Retail's dialog panes (the reputation detail box, the currency o
     return { __a(rep.parchment), __a(rep.Border), __panel(rep), __headed(pop.Title), __panel(pop) }`),
   "reputation box: parchment and border faded, a panel; the popup is dressed like a side pane and panelled").toEqual([0, 0, true, true, true]);
   expect(addon.eval("return { __panel(SkillsFrame.SkillDetailFrame), __panel(TokenFrame.DetailFrame) }"), "a pane with no Border is not panelled").toEqual([false, false]);
+  const edge = addon.eval(`local pad = ns.GetModule("Windows").TabPad(CharacterFrame)
+    local _, r, _, rx, ry = ReputationFrame.ReputationDetailFrame:GetPointByName("TOPLEFT") local _, p, _, px, py = TokenFrame.Popup:GetPointByName("TOPLEFT")
+    return { math.abs(rx - pad) < 0.001, math.abs(px - pad) < 0.001, ry, py, r == ReputationFrame, p == TokenFrame }`);
+  expect(edge, "both boxes moved out to the window panel's edge (x = the tab pad, whatever the game set), y and anchor frame kept").toEqual([true, true, -28, -28, true, true]);
 });
 
 it("side panes: a check box label the game paints gold turns light even when the pane's Refresh is never called (H7-1-4)", () => {
