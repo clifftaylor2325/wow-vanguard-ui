@@ -1212,14 +1212,14 @@ local function dressCard(card)
   watchCardNames(card)
 end
 
--- The reward card above the recruit list: its backdrop faded (the watermark kept) under a panel, its claim button flat, its gold counts light.
+-- The reward card above the recruit list: its backdrop faded (the watermark kept) under a well, its claim button flat, its gold counts light.
 GW.REWARD_TEXTS = { "MonthCount.Text", "NextRewardName.Text" }
 
 -- The recruit tab's reward card (RewardClaiming).
 local function dressRewardClaiming(card)
   if not isFrame(card) then return end
   T.FadeRegions(card, GW.KeepKeys(card, { "Watermark" }))
-  T.Panel(card, { noSheen = true })
+  T.Panel(card, GW.WELL)
   GW.SkinButton(card.ClaimOrViewRewardButton)
   for _, path in ipairs(GW.REWARD_TEXTS) do paintText(GW.Part(card, path), "text") end
 end
@@ -1243,7 +1243,7 @@ end
 local function dressSocialRaidGroup(group)
   if not isFrame(group) then return end
   T.FadeRegions(group)
-  T.Panel(group, { inset = true, noSheen = true })
+  T.Panel(group, GW.WELL)
 end
 
 -- One raid member card (a secure unit button): a flat button, the game's drag look kept to show while it is dragged.
@@ -1521,7 +1521,7 @@ local function dressRaidGroup(i)
   local label = _G["RaidGroup" .. i .. "Label"]
   fadeFrameArt(label)
   paintText(type(label) == "table" and type(label.GetFontString) == "function" and label:GetFontString(), "text")
-  T.Panel(group, { inset = true, noSheen = true })
+  T.Panel(group, GW.WELL)
 end
 
 -- How many class count buttons run along the raid tab's edge (RaidClassButton1-16).

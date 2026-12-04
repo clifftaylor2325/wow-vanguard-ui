@@ -1869,6 +1869,19 @@ it("social window: the reward card, the raid tab's check box, description and gr
   expect([windowErrors(addon), addon.eval("return #ns.errors")], "no errors").toEqual(["none", 0]);
 });
 
+it("H66-c-8/c-9 social window: the reward card and every raid group are wells with no black edge, on both raid tabs", () => {
+  const token = (addon, name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
+  const social = loggedIn(SOCIAL_CARDS_ENV);
+  social.eval("SocialUIFrame:Show()");
+  expect(borderOf(social, "SocialUIFrame.RecruitAFriendFrame.RewardClaiming"), "the reward card's edge is the inset colour").toEqual(token(social, "inset"));
+  expect(borderOf(social, "SocialUIFrame.RaidFrame.groups[1]"), "the social raid group's edge is the inset colour").toEqual(token(social, "inset"));
+  const raid = loggedIn(RAID_ENV);
+  raid.eval("RaidFrame:Show()");
+  expect(borderOf(raid, "RaidGroup8"), "the old raid tab's group edge is the inset colour").toEqual(token(raid, "inset"));
+  raid.slash("variant contrast");
+  expect(borderOf(raid, "RaidGroup8"), "High contrast: the divider").toEqual(token(raid, "divider"));
+});
+
 it("social window lists: with the group off they stay the game's; lists and side windows with parts missing or odd load cleanly", () => {
   const off = loggedIn(SOCIAL_CARDS_ENV, OFF);
   off.eval("SocialUIFrame:Show()");
