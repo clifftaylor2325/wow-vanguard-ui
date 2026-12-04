@@ -1176,7 +1176,7 @@ it("stat boxes: the bronze edge, class crest and rule are faded for an inset pan
   const box = (name) => addon.eval(`local b = ${name} return { __a(b.Border), __a(b.ClassBackground), __a(b.rule), __panel(b) }`);
   expect([box("CharacterStatsPaneScrollBox"), box("CharacterStatsPanePetScrollBox")], "both boxes: edge, crest and rule faded, a panel in their place").toEqual([[0, 0, 0, true], [0, 0, 0, true]]);
   expect(addon.eval("return { __a(__line.Background), __text(__line.Label), __a(__petLine.Background), __text(__petLine.Label), __text(__line.Value) }"), "a stat line: stripe faded, name in the text colour, value untouched").toEqual([0, true, 0, true, false]);
-  expect(addon.eval("local f = CharacterStatsPane.ItemLevelFrame return { __a(f.Background), __panel(f) }"), "the item level's plate faded with a panel behind the number").toEqual([0, true]);
+  expect(addon.eval("local f = CharacterStatsPane.ItemLevelFrame return { __a(f.Background), __panel(f) }"), "the item level's plate faded with no box of its own: the number sits on the stats well").toEqual([0, false]);
   const later = addon.eval("local r = CharacterStatsPaneScrollBox.ScrollBox:Acquire(CreateFrame('Frame')) return #ns.errors");
   expect(later, "a row the game acquires without parts is left alone").toBe(0);
 });

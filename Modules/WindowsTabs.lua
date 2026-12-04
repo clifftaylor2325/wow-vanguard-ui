@@ -499,13 +499,6 @@ local function skinRow(row)
   skinFoldButton(row.ToggleCollapseButton)
 end
 
--- A stat box's plate (its Background) faded and a flat inset panel behind its title or number.
-local function flatBox(frame)
-  if type(frame) ~= "table" or type(frame.Background) ~= "table" then return end
-  frame.Background:SetAlpha(0)
-  T.Panel(frame, { inset = true, noSheen = true })
-end
-
 -- A stat category's header (it has a Title): its title plate faded and no box of its own, its title a section head
 -- (small grey capitals, as Vanguard's own windows head their sections), so the stats read as one list under headings.
 local function skinCategory(frame)
@@ -537,12 +530,12 @@ local function watchLists()
 end
 
 -- The stat categories the pane keeps as plain frames (the item level, attributes and enhancements boxes), and the
--- item level's plate.
+-- item level's plate faded with no box of its own (the number sits on the stats well under its section head).
 local function skinStatCategories()
   local pane = _G.CharacterStatsPane
   if type(pane) ~= "table" or not pane.GetChildren then return end
   for _, child in ipairs({ pane:GetChildren() }) do skinCategory(child) end
-  flatBox(pane.ItemLevelFrame)
+  if type(pane.ItemLevelFrame) == "table" then GW.FadeParts(pane.ItemLevelFrame, { "Background" }) end
 end
 
 -- The stat boxes themselves (player and pet): the bronze inside-frame edge, the class crest behind the list and the
