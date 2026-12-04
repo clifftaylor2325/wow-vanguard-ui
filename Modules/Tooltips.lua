@@ -83,11 +83,30 @@ local function skin(tt)
   skinCompareHeader(tt)
 end
 
--- The unit health bar under the default tooltip: flat texture.
+-- Hangs the unit health bar flush under its tooltip (the game hangs it 2 units in from each side and a unit below): as
+-- wide as the tooltip, kept clear of its rounded bottom corners, its top one screen pixel over the tooltip's bottom
+-- edge so the two share one line. Not protected, so safe in a fight.
+local function placeHealthBar(bar)
+  local tooltip = bar:GetParent()
+  if type(tooltip) ~= "table" or not tooltip.GetObjectType then return end
+  local px = T.Pixel(bar)
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPLEFT", tooltip, "BOTTOMLEFT", T.CornerAt(tooltip, "BOTTOMLEFT"), px)
+  bar:SetPoint("TOPRIGHT", tooltip, "BOTTOMRIGHT", -T.CornerAt(tooltip, "BOTTOMRIGHT"), px)
+end
+
+-- The unit health bar under the default tooltip: flat texture, an inset panel at the tooltip's strength, placed flush
+-- (once, and again after a scale or look change; never per tooltip).
 local function skinHealthBar()
   local bar = _G.GameTooltipStatusBar
   if type(bar) ~= "table" or not bar.SetStatusBarTexture then return end
   T.StyleBar(bar)
+  if vgSkinned[bar] then return end
+  vgSkinned[bar] = true
+  T.Panel(bar, { inset = true, alpha = T.ALPHA.overlay })
+  placeHealthBar(bar)
+  T.OnScale(function() placeHealthBar(bar) end)
+  T.OnChanged(function() placeHealthBar(bar) end)
 end
 
 -- The theme font, scaled by Text size, on the client's tooltip fonts (those it has), kept

@@ -208,6 +208,15 @@ it("guided setup: a run again starts every row on what is set, so Next through t
   setupClick(addon, "next");
   expect(applied(addon).slice(0, 7), "leaving applies them").toEqual([true, false, true, true, true, true, true]);
 });
+it("H66-v-10 guided setup: the question, every switch caption and Use recommended start on one left edge, the switches end on the Next button's", () => {
+  const addon = loggedIn("", { firstRun: true });
+  nexts(addon, 1);
+  const edges = addon.eval(`local p = Vanguard_Setup.pages.comfort local r = p.rows[1]
+    return { p.question:GetLeft(), p.use:GetLeft(), r.label:GetLeft(), r:GetRight() - 8, Vanguard_Setup.next:GetRight(), r:GetLeft(), p.rows[2]:GetLeft() }`);
+  expect([edges[2], edges[1]], "the caption (8 in from its row, which stands 8 out) starts where the question and Use recommended do").toEqual([edges[0], edges[0]]);
+  expect(Math.abs(edges[3] - edges[4]) < 1, "the switch (8 in from the row's right) ends on the Next button's edge, within the pixel rounding of the page").toBe(true);
+  expect(edges[6], "the next row stands in the same column").toBe(edges[5]);
+});
 it("guided setup on Retail: the WoW Forever rows (spell ranks, key setup) aren't built, and the rest stand", () => {
   const addon = loggedIn("", { firstRun: true, client: RETAIL_CLIENT });
   nexts(addon, 5);

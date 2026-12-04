@@ -118,7 +118,8 @@ it("the keep: one wall on the background strata from the focus to your target's 
   expect(addon.eval("return { Vanguard_Keep:IsShown(), Vanguard_Keep.__strata, Vanguard_Keep.gate:IsShown() }"), "the wall and gatehouse show").toEqual([true, "BACKGROUND", true]);
   expect([pin(addon, "Vanguard_Keep", "LEFT"), pin(addon, "Vanguard_Keep", "RIGHT"), pin(addon, "Vanguard_Keep", "TOP"), pin(addon, "Vanguard_Keep", "BOTTOM")], "the wall reaches 12 past the outermost and lowest frames it holds: the focus's left, the target's cast bar's right, the first bar's top and the target of target's bottom").toEqual(["Vanguard_focus LEFT -12 0", "Vanguard_CastBar_target RIGHT 12 0", "Vanguard_Bar1 TOP 0 12", "Vanguard_targettarget BOTTOM 0 -12"]);
   const px = addon.eval("return math.floor(ns.Theme.Pixel(Vanguard_Keep) * 100 + 0.5) / 100");
-  expect([pin(addon, "Vanguard_Keep.gate", "LEFT"), pin(addon, "Vanguard_Keep.gate", "RIGHT"), pin(addon, "Vanguard_Keep.gate", "TOP"), pin(addon, "Vanguard_Keep.gate", "BOTTOM")], "the gatehouse reaches 12 past your cast bar's sides and top, its foot a pixel down over the wall's top border").toEqual(["Vanguard_CastBar_player LEFT -12 0", "Vanguard_CastBar_player RIGHT 12 0", "Vanguard_CastBar_player TOP 0 12", `Vanguard_Keep TOP 0 ${-px}`]);
+  expect([pin(addon, "Vanguard_Keep.gate", "RIGHT"), pin(addon, "Vanguard_Keep.gate", "TOP"), pin(addon, "Vanguard_Keep.gate", "BOTTOM")], "the gatehouse reaches 12 past your cast bar's right side and top (its left follows the icon), its foot two pixels down over the wall's top border and parapet hairline").toEqual(["Vanguard_CastBar_player RIGHT 12 0", "Vanguard_CastBar_player TOP 0 12", `Vanguard_Keep TOP 0 ${-2 * px}`]);
+  expect(addon.eval("local g, T = Vanguard_Keep.gate, ns.Theme return { tostring(T.CornerLook(g, 'BOTTOMLEFT')), tostring(T.CornerLook(g, 'BOTTOMRIGHT')) }"), "the gatehouse's open foot meets the wall with square corners").toEqual(["nil", "nil"]);
   expect([thin(addon, "Vanguard_Keep"), bottoms(addon, "Vanguard_Keep"), thin(addon, "Vanguard_Keep.gate"), bottoms(addon, "Vanguard_Keep.gate")], "the wall draws four edges and one hairline (the parapet along the top); the gatehouse three edges and its parapet, nothing along its open foot").toEqual([5, 1, 4, 0]);
   expect(addon.eval("local g = Vanguard_Keep.gate return { g.crest ~= nil and g.crest:IsShown(), g.crest.__points.CENTER.relPoint }"), "the crest on the gatehouse's peak").toEqual([true, "TOP"]);
   expect([size(addon, "Vanguard_player"), size(addon, "Vanguard_target"), size(addon, "Vanguard_focus"), size(addon, "Vanguard_pet"), size(addon, "Vanguard_targettarget")], "the wall holds 200 x 40 frames for you and your target over 96 x 24 ones").toEqual([[200, 40], [200, 40], [96, 24], [96, 24], [96, 24]]);
@@ -139,7 +140,7 @@ it("the keep: one wall on the background strata from the focus to your target's 
 // tall canvas the wall still stands behind them, as it does at the game's own UI scale.
 // The keep's trim as drawn (TEST-ONLY reads), in whole screen pixels: each tower's rise over the wall's top, width,
 // reach past the wall's end and finial on its top's middle; the merlons shown, whether every one stands between the
-// towers and off the gatehouse with its foot a pixel down over the wall's top; the studs' x along the wall, and
+// towers and off the gatehouse with its foot two pixels down over the wall's top; the studs' x along the wall, and
 // whether the foot shows.
 const TRIM_LUA = `local w = Vanguard_Keep local t, px = w.trim, ns.Theme.Pixel(w)
   local function n(x) return math.floor(x / px + 0.5) end
@@ -340,6 +341,23 @@ it("the keep answers a frame you dragged per edge: bar 1 moved puts the wall's t
     addon.eval(`ns.ResetMovers("${key}")`);
     expect(keep(), `${key} reset: the keep is back`).toEqual([true, "Vanguard_Bar1 TOP 0 12", true]);
   }
+});
+
+// H66-h-12: each tower stops a pixel over the wall's foot, so the wall's bottom border runs unbroken to its corners.
+it("H66-h-12 the keep: the towers' feet stand a pixel above the wall's bottom edge", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("fort"));
+  const feet = addon.eval(`local w = Vanguard_Keep local px = ns.Theme.Pixel(w)
+    return { math.floor((w.trim.towers.LEFT:GetBottom() - w:GetBottom()) / px + 0.5), math.floor((w.trim.towers.RIGHT:GetBottom() - w:GetBottom()) / px + 0.5) }`);
+  expect(feet, "both towers' feet one pixel over the wall's foot").toEqual([1, 1]);
+});
+
+// H66-h-11: your cast bar's spell icon stands 3 units outside the bar's left end, so the gatehouse's left side follows
+// the icon (12 past it), not the bar.
+it("H66-h-11 the keep: the gatehouse's left side stands the pad past your cast bar's spell icon, so the icon sits inside it", () => {
+  const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("fort"));
+  const edges = addon.eval(`local g, icon = Vanguard_Keep.gate, ns.MoverFrame("cast_player").icon
+    return { g.__points.LEFT.rel == icon, math.floor(icon:GetLeft() - g:GetLeft() + 0.5) }`);
+  expect(edges, "the gate's left is pinned to the icon, 12 units out from it").toEqual([true, 12]);
 });
 
 // H46-13-102: on WoW Forever the swing timer's rows stand SW.ABOVE_CAST (11) over your cast bar, inside the 12 the

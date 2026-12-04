@@ -7,7 +7,7 @@ import { expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
 
 // TEST-ONLY tab buttons shaped like the game's tab templates, and a reader for a tab's state:
 // art = the alpha of its Left texture (-1 while the game's own), raised = whether it is the
-// selected tab's raised fill (the last BACKGROUND texture T.Tab tints), icon = whether its icon was left alone.
+// selected tab's raised (or joined) fill (the last BACKGROUND texture T.Tab tints), icon = whether its icon was left alone.
 const TABS_ENV = `
   function __tab(parent, name, keys, kind)
     local b = CreateFrame(kind or "Button", name, parent)
@@ -25,7 +25,9 @@ const TABS_ENV = `
     if not bg then return false end
     local c = bg.__vertexColor
     local r, g, bl = ns.Theme.RGB("raised")
-    return c[1] == r and c[2] == g and c[3] == bl
+    local pr, pg, pb = ns.Theme.PanelColor(false)
+    -- A selected label tab is joined to its window: the window's panel colour, not the raised one (H66-v-3).
+    return (c[1] == r and c[2] == g and c[3] == bl) or (c[1] == pr and c[2] == pg and c[3] == pb)
   end
   function __tabState(b)
     return { art = b.Left and b.Left.__alpha or -1, icon = b.Icon.__alpha == nil, raised = __raised(b) }
@@ -805,6 +807,32 @@ it("tab labels: a dressed bottom tab's label sits in its middle whichever state 
   expect(y("TestOnlyLabelsTab1"), "dressed: the game's lift taken off").toBe(0);
   addon.eval("PanelTemplates_SelectTab(TestOnlyLabelsTab1) PanelTemplates_DeselectTab(TestOnlyLabelsTab2) PanelTemplates_SelectTab(__stray)");
   expect([y("TestOnlyLabelsTab1"), y("TestOnlyLabelsTab2"), y("__stray")], "selected and not: both in the middle; another button keeps the game's drop").toEqual([0, 0, -3]);
+  expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
+});
+
+it("H66-v-3 tab look: the selected bottom label tab is the window's panel with an accent line at its foot; side, icon and unlabelled tabs stay raised", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyJoined") TestOnlyJoined:SetSize(300, 200) TestOnlyJoined:SetPoint("CENTER")
+    for i = 1, 3 do
+      local tab = __tab(TestOnlyJoined, "TestOnlyJoinedTab" .. i) tab:SetSize(80, 32) tab:SetPoint("TOPLEFT", TestOnlyJoined, "BOTTOMLEFT", i * 90, 2)
+      if i < 3 then tab:SetFontString(tab:CreateFontString(nil, "OVERLAY")) end
+    end
+    TestOnlyJoined.Tabs = { TestOnlyJoinedTab1, TestOnlyJoinedTab2, TestOnlyJoinedTab3 }
+    ns.GetModule("Windows").Add("windows", { "TestOnlyJoined" })`);
+  addon.eval("TestOnlyJoined:Show() TestOnlyJoinedTab1:Disable()");
+  // A tab's fill (rgb and alpha of its BACKGROUND texture) and its accent line (its height in pixels, or false).
+  const look = (tab) => addon.eval(`local t = ${tab} local out = { bg = false, line = false }
+    for _, r in ipairs({ t:GetRegions() }) do
+      if r.__layer == "BACKGROUND" and r.__vertexColor then out.bg = { r.__vertexColor[1], r.__vertexColor[2], r.__vertexColor[3], r.__vertexColor[4] } end
+      if r.__layer == "BORDER" and r:IsShown() and math.abs(r:GetHeight() / ns.Theme.Pixel(t) - 2) < 0.05 then out.line = r:GetHeight() / ns.Theme.Pixel(t) end
+    end
+    return out`);
+  const panel = addon.eval("local r, g, b = ns.Theme.PanelColor(false) return { r, g, b, ns.Theme.ALPHA.opaque }");
+  expect(look("TestOnlyJoinedTab1"), "the selected label tab is filled as the window's panel, opaque, with a two-pixel line").toEqual({ bg: panel, line: 2 });
+  expect(look("TestOnlyJoinedTab2").line, "the other label tab has no line").toBe(false);
+  expect(look("TestOnlyJoinedTab3"), "a tab with no label is not joined").toMatchObject({ line: false });
+  addon.eval("TestOnlyJoinedTab1:Enable() TestOnlyJoinedTab2:Disable()");
+  expect([look("TestOnlyJoinedTab1").line, look("TestOnlyJoinedTab2").line], "the line follows the selection").toEqual([false, 2]);
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
 });
 

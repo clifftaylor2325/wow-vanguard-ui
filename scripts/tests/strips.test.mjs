@@ -1318,6 +1318,25 @@ const RETAIL_BAGS_ENV = `
     prev = b
   end
 `;
+// TEST-ONLY retail fold arrow art as BagBarExpandToggleMixin leaves it
+// (Interface/AddOns/Blizzard_MainMenuBarBagButtons/Shared/MainMenuBarBagButtons.lua): the normal texture turned by UpdateOrientation.
+const FOLD_ART_ENV = `
+  __turn = 0
+  local fold = BagBarExpandToggle
+  fold:SetNormalTexture("TEST-ONLY-bag-arrow")
+  function fold:UpdateOrientation() self:GetNormalTexture():SetRotation(__turn) end
+`;
+it("H66-h-5 bag bar on retail: the fold arrow is the theme's arrow, its game art faded, turned as the game turns it", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + RETAIL_BAGS_ENV + FOLD_ART_ENV);
+  // The arrow glyph's texture coordinates (left, right, top, bottom) and the game art's alpha.
+  const arrow = () => addon.eval(`local a = ns.Theme.ArrowParts(BagBarExpandToggle) return { a.glyph.__texCoord, BagBarExpandToggle:GetNormalTexture():GetAlpha() }`);
+  expect(arrow(), "pointing left at rest (the art's own way), the game's gold arrow invisible").toEqual([[1, 0, 0, 1], 0]);
+  addon.eval("__turn = math.pi BagBarExpandToggle:UpdateOrientation()");
+  expect(arrow()[0], "the game turned it half a turn: the arrow points right").toEqual([0, 1, 0, 1]);
+  addon.eval("__turn = 3 * math.pi / 2 BagBarExpandToggle:UpdateOrientation()");
+  expect(arrow()[0], "three quarters: up").toEqual([0, 1, 1, 0]);
+  expect(addon.eval("return #ns.errors"), "nothing failed").toBe(0);
+});
 it("bag and menu bar on retail: every bag a bag's square, one slot pitch, the backpack's icon and one free count", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + RETAIL_BAGS_ENV);
   const sizes = addon.eval(`local out = {} for _, n in ipairs({ "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterReagentBag0Slot" }) do out[#out + 1] = _G[n]:GetWidth() .. "x" .. _G[n]:GetHeight() end return out`);
@@ -1415,4 +1434,17 @@ it("H49-R2 the menu strip divider and the minimap rules stay one pixel tall afte
     return { ns.GetModule("MenuStrip").divider:GetHeight() - T.Pixel(Vanguard_MenuStrip), MM.rules[1]:GetHeight() - T.Pixel(MM.overlay) }`);
   expect(r[0]).toBeCloseTo(0, 5);
   expect(r[1]).toBeCloseTo(0, 5);
+});
+// H66-h-16: the minimap stands a screen pixel in from its holder's edges, not a unit, and follows a scale change.
+it("H66-h-16 the minimap sits a whole screen pixel inside its holder, at the new scale too", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV);
+  // How far the map stands over the holder's bottom, and how much wider the holder is than the map, in screen pixels.
+  const inset = () => addon.eval(`local px = ns.Theme.Pixel(Vanguard_Minimap)
+    return { (Minimap:GetBottom() - Vanguard_Minimap:GetBottom()) / px, (Vanguard_Minimap:GetWidth() - Minimap:GetWidth()) / px }`);
+  const first = inset();
+  expect(first.map((n) => Math.round(n * 100) / 100), "one pixel from the bottom, one on each side").toEqual([1, 2]);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(inset().map((n) => Math.round(n * 100) / 100), "still one pixel at another scale").toEqual([1, 2]);
 });
