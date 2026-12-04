@@ -1318,6 +1318,25 @@ const RETAIL_BAGS_ENV = `
     prev = b
   end
 `;
+// TEST-ONLY retail fold arrow art as BagBarExpandToggleMixin leaves it
+// (Interface/AddOns/Blizzard_MainMenuBarBagButtons/Shared/MainMenuBarBagButtons.lua): the normal texture turned by UpdateOrientation.
+const FOLD_ART_ENV = `
+  __turn = 0
+  local fold = BagBarExpandToggle
+  fold:SetNormalTexture("TEST-ONLY-bag-arrow")
+  function fold:UpdateOrientation() self:GetNormalTexture():SetRotation(__turn) end
+`;
+it("H66-h-5 bag bar on retail: the fold arrow is the theme's arrow, its game art faded, turned as the game turns it", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + RETAIL_BAGS_ENV + FOLD_ART_ENV);
+  // The arrow glyph's texture coordinates (left, right, top, bottom) and the game art's alpha.
+  const arrow = () => addon.eval(`local a = ns.Theme.ArrowParts(BagBarExpandToggle) return { a.glyph.__texCoord, BagBarExpandToggle:GetNormalTexture():GetAlpha() }`);
+  expect(arrow(), "pointing left at rest (the art's own way), the game's gold arrow invisible").toEqual([[1, 0, 0, 1], 0]);
+  addon.eval("__turn = math.pi BagBarExpandToggle:UpdateOrientation()");
+  expect(arrow()[0], "the game turned it half a turn: the arrow points right").toEqual([0, 1, 0, 1]);
+  addon.eval("__turn = 3 * math.pi / 2 BagBarExpandToggle:UpdateOrientation()");
+  expect(arrow()[0], "three quarters: up").toEqual([0, 1, 1, 0]);
+  expect(addon.eval("return #ns.errors"), "nothing failed").toBe(0);
+});
 it("bag and menu bar on retail: every bag a bag's square, one slot pitch, the backpack's icon and one free count", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + RETAIL_BAGS_ENV);
   const sizes = addon.eval(`local out = {} for _, n in ipairs({ "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterReagentBag0Slot" }) do out[#out + 1] = _G[n]:GetWidth() .. "x" .. _G[n]:GetHeight() end return out`);
