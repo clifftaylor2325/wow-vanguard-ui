@@ -72,6 +72,17 @@ it("retail professions: the crafting orders page's tabs, lists, order view and m
   expect(view, "the order's info and details on insets, the recipe form, the money lines and the buttons").toEqual([true, true, true, true, true, true, true]);
 });
 
+it("retail professions: an order's details stand T.SPACE.tight from its info, once, keeping the page's right margin (H66-a-14)", () => {
+  const addon = professions();
+  addon.eval("ProfessionsFrame:Show()");
+  const read = () => addon.eval(`local d = ProfessionsFrame.OrdersPage.OrderView.OrderDetails local _, rel, rp, x, y = d:GetPointByName("TOPLEFT")
+    return { rel == ProfessionsFrame.OrdersPage.OrderView.OrderInfo, rp, x, y, d:GetWidth() }`);
+  expect(read(), "the gap is 4, not the game's 2, and the width gives up the 2 units the details moved").toEqual([true, "TOPRIGHT", 4, 0, 791]);
+  addon.eval("ProfessionsFrame:Hide() ProfessionsFrame:Show() ns.RetailProfessions.SkinOrderView(ProfessionsFrame.OrdersPage.OrderView)");
+  expect(read(), "skinned again, it is not narrowed again").toEqual([true, "TOPRIGHT", 4, 0, 791]);
+  expect(addon.eval("local v = ProfessionsFrame.OrdersPage.OrderView v.OrderDetails = nil ns.RetailProfessions.SkinOrderView(v) return #ns.errors"), "a view without details is skipped").toBe(0);
+});
+
 it("retail professions: the crafting orders recipe list is the crafting page's: its rows are theme rows following the game's selection, its no-results text themed", () => {
   const addon = professions();
   addon.eval("ProfessionsFrame:Show()");

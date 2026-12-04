@@ -21,6 +21,9 @@ local GW = ns.GetModule("Windows")
 local RP = {}
 ns.RetailProfessions = RP
 
+-- Frames whose offsets Vanguard has already moved (a move that narrows a frame runs once).
+local vgEvened = ns.FrameState("vgRetailProfEvened")
+
 -- The specialisation page ---------------------------------------------------------------------------
 
 -- The page's art between its parts (the dividers and the footer strip), its push buttons, and the detail view's.
@@ -69,6 +72,17 @@ function RP.SkinBrowse(browse)
   GW.FadeArt(browse.OrdersRemainingDisplay)
 end
 
+-- The order details T.SPACE.tight right of the order info, once (the game leaves 2: a sliver of panel between two
+-- wells), narrowed by what it moved so its right margin stays the page's 5.
+local function evenOrderGutter(view)
+  local details = view.OrderDetails
+  local width = type(details) == "table" and details.GetWidth and ns.PlainNumber(details:GetWidth())
+  if not width or vgEvened[details] then return end
+  vgEvened[details] = true
+  GW.SetOffset(details, "TOPLEFT", T.SPACE.tight)
+  details:SetWidth(width - (T.SPACE.tight - 2))
+end
+
 -- An order's view: its info side (an inset, push buttons, money lines), its details (an inset with the recipe form
 -- in the crafting page's look; the minimum-quality icon keeps its picture, which the inset fade would hide and the
 -- game never shows again) and its own push buttons.
@@ -78,6 +92,7 @@ function RP.SkinOrderView(view)
   GW.EachKey(info, RP.INFO_BUTTONS, GW.SkinButton)
   GW.EachKey(info, RP.INFO_MONEY, GW.SkinMoneyDisplay)
   GW.InsetPanel(view.OrderDetails)
+  evenOrderGutter(view)
   GW.ShowTexture(GW.Part(view, "OrderDetails.MinimumQualityIcon"))
   GW.SkinSchematicForm(GW.Part(view, "OrderDetails.SchematicForm"))
   GW.EachKey(view, RP.VIEW_BUTTONS, GW.SkinButton)
