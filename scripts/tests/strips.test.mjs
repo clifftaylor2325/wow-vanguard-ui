@@ -1435,3 +1435,16 @@ it("H49-R2 the menu strip divider and the minimap rules stay one pixel tall afte
   expect(r[0]).toBeCloseTo(0, 5);
   expect(r[1]).toBeCloseTo(0, 5);
 });
+// H66-h-16: the minimap stands a screen pixel in from its holder's edges, not a unit, and follows a scale change.
+it("H66-h-16 the minimap sits a whole screen pixel inside its holder, at the new scale too", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV);
+  // How far the map stands over the holder's bottom, and how much wider the holder is than the map, in screen pixels.
+  const inset = () => addon.eval(`local px = ns.Theme.Pixel(Vanguard_Minimap)
+    return { (Minimap:GetBottom() - Vanguard_Minimap:GetBottom()) / px, (Vanguard_Minimap:GetWidth() - Minimap:GetWidth()) / px }`);
+  const first = inset();
+  expect(first.map((n) => Math.round(n * 100) / 100), "one pixel from the bottom, one on each side").toEqual([1, 2]);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(inset().map((n) => Math.round(n * 100) / 100), "still one pixel at another scale").toEqual([1, 2]);
+});
