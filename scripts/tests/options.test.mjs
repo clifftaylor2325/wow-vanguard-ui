@@ -2988,3 +2988,32 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
   addon.slash("snap on");
   expect(addon.eval("return __refreshes > 0"), "the same count sees the refresh once it is shown").toBe(true);
 });
+
+// The options window's tab strips (H66-v-1, H66-v-2). `stripTabsOf` shows a page on a tab and lists each tab as
+// { box: its fill's alpha, edge: one-pixel lines shown along its foot, mark: those drawn (alpha above 0) }.
+const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})
+  local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+  local out = { wrapped = v.wrapped, tabs = {} }
+  for i, card in ipairs(v.cards) do
+    local t, px = card.tab, ns.Theme.Pixel(card.tab)
+    local row = { box = 0, edge = 0, mark = 0 }
+    for _, r in ipairs({ t:GetRegions() }) do
+      local _, b, _, h = r:GetRect()
+      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 then
+        if math.abs(b - t:GetBottom()) < 0.01 then row.edge = row.edge + 1 row.mark = row.mark + (r:GetAlpha() > 0 and 1 or 0)  end
+      elseif r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" then row.box = r:GetAlpha() end
+    end
+    out.tabs[i] = row
+  end
+  return out`);
+
+it("options tabs: on a strip of one line the shown tab is open at its foot, so its card's top edge is the one line there", () => {
+  const addon = loggedIn();
+  addon.slash("");
+  const second = stripTabsOf(addon, "profiles", 2);
+  expect(second.wrapped, "the Profiles page's tabs fit on one line").toBe(false);
+  expect(second.tabs[1], "the shown tab is a raised box with no foot edge").toEqual({ box: 1, edge: 0, mark: 0 });
+  expect(second.tabs[0], "another tab keeps its foot edge, unseen while it has no box").toEqual({ box: 0, edge: 1, mark: 0 });
+  const first = stripTabsOf(addon, "profiles", 1);
+  expect([first.tabs[0].edge, first.tabs[1].edge], "showing the first tab opens its foot and gives the second its edge back").toEqual([0, 1]);
+});
