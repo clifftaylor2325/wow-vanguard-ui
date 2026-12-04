@@ -172,13 +172,13 @@ it("a taller target frame (a role layout) deepens its point and moves its texts;
   expect(addon.eval("return ns.Theme.CornerLook(ns.Theme.HudPanel(CreateFrame('Frame', nil, UIParent), { role = 'unit' }), 'TOPLEFT')"), "a unit frame with no height yet is square").toBe(null);
 });
 
-it("the tools: under Shield the cast bars and the bar backing take the shield cuts while the switch is on, and the backing's Auto comes on", () => {
+it("the tools: under Shield the bar backing takes the shield cuts while the switch is on, the cast bars keep square ends (H66-h-1), and the backing's Auto comes on", () => {
   const addon = loggedIn(UNITS_ENV + CLICK_LUA, NO_RAID);
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "the player's cast bar is cut, the bars want their plinth").toEqual([4, true]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "the player's cast bar is not cut (its fill moves and is square), the bars want their plinth").toEqual([0, true]);
   addon.eval("ns.Theme.Settings().shield = false ns.Theme.Refresh()");
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), shape(addon, "player").corners[0]], "the switch off squares the tools, the frames keep their points").toEqual([0, `${shape(addon, "player").half} point`]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), shape(addon, "player").corners[0]], "the switch off: the frames keep their points").toEqual([0, `${shape(addon, "player").half} point`]);
   addon.eval('ns.Theme.Settings().shield = true ns.Theme.Settings().hudLook = "plain" ns.Theme.Refresh()');
-  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "Plain: the cast bar is square again and Auto means no plinth").toEqual([0, false]);
+  expect([pieces(addon, "Vanguard_CastBar_player", "CornerCutLine"), addon.eval("return ns.GetModule('ActionBars').WantsBacking()")], "Plain: the cast bar is square and Auto means no plinth").toEqual([0, false]);
   addon.eval("ns.GetModule('ActionBars').settings.backing = 'on'");
   expect(addon.eval("return ns.GetModule('ActionBars').WantsBacking()"), "On is on under any look").toBe(true);
 });

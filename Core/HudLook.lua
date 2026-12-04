@@ -89,9 +89,10 @@ local function pointGeometry(frame, entry)
 end
 
 -- A tool's cuts under the Shield look: the shield-corner cuts (T.CORNER_CUT) on all four corners while the switch is
--- on, else nil (plain corners).
-local function cutGeometry(frame)
-  if not T.Settings().shield then return nil end
+-- on, else nil (plain corners). A gauge (opts.gauge: a cast bar, whose fill moves and runs square past an angled end)
+-- keeps its plain corners.
+local function cutGeometry(frame, entry)
+  if not T.Settings().shield or entry.opts.gauge then return nil end
   return T.UniformCorners(T.CORNER_CUT * T.Pixel(frame), "cut")
 end
 
