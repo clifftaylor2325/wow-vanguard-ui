@@ -202,7 +202,7 @@ it("H29-19-1 every shared part fits 255 bytes with /raid in front in French and 
       for (let i = 0; i < 16; i++) say(addon, `loot add Raider${String(i).padStart(2, "0")}abcd ${"I".repeat(n)}`);
       const longest = addon.eval("local m = 0 for _, p in ipairs(ns.GetModule('OfficerLoot').Chunks()) do m = math.max(m, #('/raid ' .. p)) end return m");
       expect(longest, `${locale}: item name of ${n} letters`).toBeLessThanOrEqual(255);
-      addon.eval("ns.GetModule('OfficerLoot').Clear()");
+      addon.eval("local OL = ns.GetModule('OfficerLoot') OL.Forget({ unpack(OL.Store()) })");
     }
   }
 });

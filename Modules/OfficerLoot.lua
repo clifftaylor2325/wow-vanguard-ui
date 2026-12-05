@@ -104,15 +104,6 @@ function OL.Remove(player, itemText)
   return gone
 end
 
--- Forgets every reserve; returns how many there were.
-function OL.Clear()
-  local list = OL.Store()
-  local n = #list
-  for i = n, 1, -1 do list[i] = nil end
-  OL.Changed()
-  return n
-end
-
 -- The names that reserved the item (a link or a name), in the order they were added.
 function OL.Holders(itemText)
   local item, out = OL.Item(itemText), {}
