@@ -226,6 +226,7 @@ local RANK_TEXT = L["{key}: {spell} (Rank {rank}), in place of Rank {old}"]
 local KEPT_TEXT = {
   kept = L["{key}: unchanged, its button holds something key setup leaves alone (a macro, an item or a mount)"],
   full = L["{key}: unchanged, bar 3 has no free button to move a spell to"], barOff = L["{key}: unchanged, bar {bar} is off"],
+  pastCount = L["{key}: unchanged, bar {bar} shows fewer buttons"],
   used = L["{key}: unchanged, another key already uses that button"], keys = L["{key}: unchanged, its button already has two keys"],
 }
 
