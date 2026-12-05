@@ -177,7 +177,8 @@ function ns.ForkProfile(name)
   local new, live = ns.ForkName(name), ns.Profile()
   VanguardDB.profiles[ns.ProfileName()] = ownCopy(live)
   VanguardDB.profiles[new] = live
-  VanguardCharDB.profile, VanguardCharDB.editModeProfile = new, new
+  VanguardCharDB.profile = new
+  if VanguardCharDB.editModeProfile ~= "" then VanguardCharDB.editModeProfile = new end
   return new
 end
 
@@ -731,6 +732,17 @@ end
 local layoutsSeen, switching, layoutSpec = false, false, nil
 -- The layout name the profile in use held when this code last wrote or loaded it, so a later change is a string's or a copy's.
 local knownLayout
+-- The Edit Mode layout in use when a string or a copy brought another one in (onLayoutBrought), nil when none waits.
+local inUseAtBring
+
+-- Whether a layout a string or a copy brought waits for the next reload: Edit Mode still runs the layout it ran then.
+-- Once the player picks another layout in Edit Mode, that pick wins: the profile is marked loaded again and saves it.
+local function broughtStillWaits()
+  if VanguardCharDB.editModeProfile ~= "" then return false end
+  if ns.EditModeLayout() == inUseAtBring then return true end
+  VanguardCharDB.editModeProfile = ns.ProfileName()
+  return false
+end
 
 -- Remembers the layout in use in the active profile (not while a switch to the profile's own waits for combat to end,
 -- and not while another spec than the session's first is on: Edit Mode keeps one layout per spec, and the profile
@@ -739,7 +751,7 @@ local knownLayout
 local function rememberLayout()
   if switching then return end
   layoutSpec = layoutSpec or ns.SpecKey()
-  if ns.SpecKey() ~= layoutSpec or VanguardCharDB.editModeProfile == "" then return end
+  if ns.SpecKey() ~= layoutSpec or broughtStillWaits() then return end
   editModeSettings().layout = ns.EditModeLayout()
   knownLayout = editModeSettings().layout
 end
@@ -794,7 +806,9 @@ local function onLayoutBrought()
   local name = editModeSettings().layout
   if not layoutsSeen or type(name) ~= "string" or name == knownLayout then return end
   knownLayout = name
-  if name ~= ns.EditModeLayout() then VanguardCharDB.editModeProfile = "" end
+  if name == ns.EditModeLayout() then return end
+  inUseAtBring = ns.EditModeLayout()
+  VanguardCharDB.editModeProfile = ""
 end
 ns.OnProfileChanged(onLayoutBrought)
 

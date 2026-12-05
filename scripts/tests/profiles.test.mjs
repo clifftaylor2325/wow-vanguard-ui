@@ -821,6 +821,17 @@ it("H67-s-3: Copy here brings its layout the same way, and a layout picked in Ed
   same.eval("EditModeManagerFrame:UpdateLayoutInfo()");
   expect(layouts(same)[1], "Reset profile remembers the layout in use").toBe("Classic");
 });
+it("H67-CR-4: a layout picked in Edit Mode after Copy here brought another one wins: it is saved and nothing switches at the reload", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.CopyProfile('Raid') C_EditMode.SetActiveLayout(2)");
+  expect(layouts(addon), "the pick is saved and the profile counts as loaded again, so the reload switches nothing").toEqual(["Classic", "Classic", "Default"]);
+});
+it("H67-CR-1: giving the character its own profile after Copy here brought a layout keeps the switch for the reload", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.CopyProfile('Raid') ns.ForkProfile('Default')");
+  expect(layouts(addon)[2], "the fork leaves the profile marked as not loaded").toBe("");
+  expect(layouts(relogWithEditMode(addon)).slice(0, 2), "the reload switches to the copied layout").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid"]);
+});
 it("H61-1 an imported profile's Edit Mode layout name prints literally when this account lacks it", () => {
   const addon = createAddon({ savedVariables: `VanguardDB = { version = 1, setupDone = true, profiles = { Default = {}, Raid = { editMode = { layout = "|cffff0000FAKE|r |Hurl:evil|h[click]|h" } } } }\nVanguardCharDB = { profile = "Raid", editModeProfile = "Default" }` });
   addon.eval(EDIT_MODE_ENV);
