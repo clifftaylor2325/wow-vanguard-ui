@@ -32,10 +32,11 @@ end
 -- The keep's measures, in units: how far the wall reaches past the frames it holds (pad), the brass parapet's token,
 -- half the bar stack's width the spots were drawn round (bars: 12 buttons of 38, 2 apart), how far the wall's ends
 -- reach from the centre at that width (reach: the target's cast bar's right end, 488, and the pad), the least canvas
--- the keep holds on whatever the corners hold, the mover in the bottom right corner the wall's end must clear, and
+-- the keep holds on whatever the corners hold, the mover in the bottom right corner the wall's end must clear, how far
+-- up from the screen's foot the wall's top stands at its lowest (a bar above it stands clear of the wall), and
 -- the chat's spot over the wall's left end where its own would run into the wall.
 ns.KEEP = {
-  pad = 12, parapet = "accentDim", bars = 239, reach = 500, least = 1100, corner = "menustrip",
+  pad = 12, parapet = "accentDim", bars = 239, reach = 500, least = 1100, corner = "menustrip", top = 140,
   chat = { "BOTTOM", "BOTTOM", -392, 150 },
 }
 
@@ -97,14 +98,26 @@ local SIZES = {
   },
 }
 
+-- True when the bag and menu bar reaches into the wall's band: its bottom edge under the wall's top and its right edge
+-- past the wall's right end, wherever it stands (a bar dragged up the screen or off to the left stands clear; an edge
+-- the client hides counts as clear).
+local function reachesWall(strip, scale, width)
+  local bottom = ns.PlainNumber(strip:GetBottom()) or math.huge
+  local right = ns.PlainNumber(strip:GetRight()) or -math.huge
+  local wallEnd = width / 2 + ns.KEEP.reach + ns.KeepSpread()
+  return bottom * scale < ns.KEEP.top and right * scale > wallEnd
+end
+
 -- The room the bag and menu bar takes in the bottom right corner, measured on a canvas `width` wide: from its left edge
--- to the screen's right (0 while it isn't built, or stands where you dragged it, or the client hides its edge).
+-- to the screen's right, where it stands (0 while it isn't built, or it stands clear of the wall, or the client hides
+-- its edge).
 local function cornerRoom(width)
   local strip = ns.MoverFrame(ns.KEEP.corner)
-  if not strip or ns.MoverSaved(ns.KEEP.corner) then return 0 end
+  if not strip then return 0 end
   local scale = ns.PlainNumber(strip:GetScale()) or 1
-  local left = (ns.PlainNumber(strip:GetLeft()) or math.huge) * scale
-  return math.max(0, width - left)
+  local left = ns.PlainNumber(strip:GetLeft())
+  if not left or not reachesWall(strip, scale, width) then return 0 end
+  return math.max(0, width - left * scale)
 end
 
 -- The bag and menu bar in the corner changed (it widened or narrowed as the game laid its menu or bags out, or it
