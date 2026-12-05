@@ -757,7 +757,7 @@ it("the Edit Mode layout: one this account lacks, combat, and a client without E
   const fight = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }');
   setCombat(fight, true);
   fight.eval("EditModeManagerFrame:UpdateLayoutInfo() EditModeManagerFrame:UpdateLayoutInfo()");
-  expect(layouts(fight), "in combat the switch waits, and the layout in use isn't remembered over the profile's").toEqual(["Modern", "TEST-ONLY Raid", "Raid"]);
+  expect(layouts(fight), "in combat the switch waits, and the layout in use isn't remembered over the profile's, and the profile isn't marked as loaded yet").toEqual(["Modern", "TEST-ONLY Raid", "Default"]);
   setCombat(fight, false);
   expect(layouts(fight), "it switches when combat ends").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid", "Raid"]);
   const none = loggedIn("EditModeManagerFrame = CreateFrame('Frame', 'EditModeManagerFrame', UIParent)");
@@ -766,6 +766,20 @@ it("the Edit Mode layout: one this account lacks, combat, and a client without E
   expect(layouts(noSwitch), "without the client's switch, the layout in use stays and is remembered").toEqual(["Modern", "Modern", "Raid"]);
   const unhooked = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }', "hooksecurefunc = nil __loaded = true");
   expect(layouts(unhooked), "without hooks nothing is followed").toEqual(["Modern", "TEST-ONLY Raid", "Default"]);
+});
+it("H67-s-1: a second reload in the fight still finds the profile's Edit Mode layout to switch to", () => {
+  const first = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }');
+  setCombat(first, true);
+  first.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  first.fire("PLAYER_LOGOUT");
+  const sv = first.savedVariables();
+  const second = createAddon({ savedVariables: `VanguardDB = ${luaValue(sv.account)}\nVanguardCharDB = ${luaValue(sv.char)}\n` });
+  second.eval(EDIT_MODE_ENV);
+  second.login();
+  setCombat(second, true);
+  second.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  setCombat(second, false);
+  expect(layouts(second), "the fight ended: Raid keeps its layout and Edit Mode switches to it").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid", "Raid"]);
 });
 it("H61-1 an imported profile's Edit Mode layout name prints literally when this account lacks it", () => {
   const addon = createAddon({ savedVariables: `VanguardDB = { version = 1, setupDone = true, profiles = { Default = {}, Raid = { editMode = { layout = "|cffff0000FAKE|r |Hurl:evil|h[click]|h" } } } }\nVanguardCharDB = { profile = "Raid", editModeProfile = "Default" }` });

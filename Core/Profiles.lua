@@ -741,12 +741,19 @@ local function rememberLayout()
   editModeSettings().layout = ns.EditModeLayout()
 end
 
+-- Records that Edit Mode has dealt with the layout of the profile in use. Written only once that is so (a switch
+-- queued for the end of a fight has run), so a reload in the fight still finds the profile's layout to load.
+local function stampLayoutProfile()
+  VanguardCharDB.editModeProfile = ns.ProfileName()
+end
+
 -- Switches Edit Mode to the layout at index, out of combat, and says so.
 local function switchLayout(index, name)
   switching = true
   ns.OutOfCombat(function()
     switching = false
     C_EditMode.SetActiveLayout(index)
+    stampLayoutProfile()
     ns.Chat(ns.Format(L["Edit Mode layout {layout}, from profile {profile}."], { layout = name, profile = ns.ProfileName() }))
   end)
 end
@@ -756,11 +763,10 @@ local function canSwitch()
   return type(C_EditMode) == "table" and type(C_EditMode.SetActiveLayout) == "function"
 end
 
--- The profile's layout, when this character has just loaded the profile (it ran another one
+-- The profile's layout (only read: the stamp is written by stampLayoutProfile), when this character has just loaded the profile (it ran another one
 -- last time), the profile names a layout other than the one in use and the client can switch; else nil.
 local function layoutToLoad()
   local last = VanguardCharDB.editModeProfile
-  VanguardCharDB.editModeProfile = ns.ProfileName()
   local name = editModeSettings().layout
   if last == nil or last == ns.ProfileName() or type(name) ~= "string" or name == ns.EditModeLayout() then return nil end
   return canSwitch() and name or nil
@@ -772,6 +778,7 @@ local function loadProfileLayout()
   local name = layoutToLoad()
   local index = name and layoutIndex(editModeManager(), name)
   if index then return switchLayout(index, name) end
+  stampLayoutProfile()
   if name then return ns.Chat(ns.Format(L["Profile {profile} uses Edit Mode layout {layout}, which this account doesn't have."], { profile = ns.ProfileName(), layout = ns.Literal(name) })) end
   rememberLayout()
 end
