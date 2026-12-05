@@ -1325,6 +1325,7 @@ L["No recent waypoint {number}."] = "Нет недавней путевой то
 L["No recent waypoints yet."] = "Недавних путевых точек пока нет."
 L["No recent waypoints yet. Ctrl-click the world map or use /way to make one."] = "Недавних путевых точек пока нет. Щелкните с Ctrl по карте мира или используйте /way."
 L["No report to show: the meter has no plain figures yet."] = "Отчета нет: в измерителе пока нет обычных чисел."
+L["No reserves to clear."] = "Нет резервов для очистки."
 L["No reserves to share."] = "Нет резервов, чтобы поделиться."
 L["No reserves yet. /vg loot add <player> <item>"] = "Резервов пока нет. /vg loot add <player> <item>"
 L["No roll"] = "Не бросал"

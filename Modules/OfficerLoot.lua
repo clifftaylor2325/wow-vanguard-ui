@@ -232,7 +232,7 @@ function OL.Forget(asked)
   for i = #list, 1, -1 do
     if wanted[list[i]] then table.remove(list, i) gone = gone + 1 end
   end
-  OL.Changed()
+  if gone > 0 then OL.Changed() end
   return gone
 end
 
@@ -244,8 +244,9 @@ end
 -- /vg loot clear and Clear every reserve: asks first (a "danger" question: it can't be undone), then forgets the
 -- reserves it counted (one added while the question is open stays).
 function OL.AskClear()
-  if #OL.Store() == 0 then return ns.Chat(L["No reserves yet. /vg loot add <player> <item>"]) end
-  local asked = { unpack(OL.Store()) }
+  if #OL.Store() == 0 then return ns.Chat(L["No reserves to clear."]) end
+  local asked = {}
+  for i, e in ipairs(OL.Store()) do asked[i] = e end
   local question = ns.Format(L["Forget all {count} reserve(s) on this character? This can't be undone."], { count = #asked })
   ns.Ask(question, L["Clear"], OL.ClearAsked(asked), nil, "danger")
 end

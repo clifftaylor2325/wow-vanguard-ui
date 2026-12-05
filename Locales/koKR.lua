@@ -1325,6 +1325,7 @@ L["No recent waypoint {number}."] = "최근 경유지 {number}이(가) 없습니
 L["No recent waypoints yet."] = "아직 최근 경유지가 없습니다."
 L["No recent waypoints yet. Ctrl-click the world map or use /way to make one."] = "아직 최근 경유지가 없습니다. 세계 지도를 Ctrl-클릭하거나 /way로 만드세요."
 L["No report to show: the meter has no plain figures yet."] = "보여줄 보고서가 없습니다: 미터기에 아직 일반 수치가 없습니다."
+L["No reserves to clear."] = "지울 예약이 없습니다."
 L["No reserves to share."] = "공유할 예약이 없습니다."
 L["No reserves yet. /vg loot add <player> <item>"] = "아직 예약이 없습니다. /vg loot add <player> <item>"
 L["No roll"] = "굴림 안 함"

@@ -189,7 +189,7 @@ it("H67-r-2 (decide, option 1): Clear forgets only the reserves the question cou
 
 it("H67-r-R1: Clear with no reserves says there are none and asks nothing", () => {
   const addon = loggedIn("", ON);
-  expect(say(addon, "loot clear")).toMatch(/No reserves yet/);
+  expect(say(addon, "loot clear")).toMatch(/No reserves to clear/);
   expect(addon.eval("return Vanguard_Question ~= nil and Vanguard_Question:IsShown() or false"), "no danger question about 0 reserves").toBe(false);
 });
 
