@@ -729,6 +729,13 @@ local function editModeSettings()
   return ns.Settings("editMode")
 end
 
+-- The Edit Mode layout name the profile in use holds, read without making or filling its editMode table (a profile
+-- change must not add one to a profile that has none).
+local function profileLayout()
+  local saved = ns.Profile().editMode
+  return type(saved) == "table" and saved.layout or nil
+end
+
 local layoutsSeen, switching, layoutSpec = false, false, nil
 -- The layout name the profile in use held when this code last wrote or loaded it, so a later change is a string's or a copy's.
 local knownLayout
@@ -791,7 +798,7 @@ end
 -- is reported and stays remembered), else remembers the layout in use.
 local function loadProfileLayout()
   local name = layoutToLoad()
-  knownLayout = editModeSettings().layout
+  knownLayout = profileLayout()
   local index = name and layoutIndex(editModeManager(), name)
   if index then return switchLayout(index, name) end
   stampLayoutProfile()
@@ -803,7 +810,7 @@ end
 -- loaded, so the next reload switches Edit Mode to it (or says the account lacks it) and no update saves the layout
 -- in use over it meanwhile.
 local function onLayoutBrought()
-  local name = editModeSettings().layout
+  local name = profileLayout()
   if not layoutsSeen or type(name) ~= "string" or name == knownLayout then return end
   knownLayout = name
   if name == ns.EditModeLayout() then return end
