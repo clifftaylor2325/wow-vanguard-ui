@@ -729,6 +729,8 @@ local function editModeSettings()
 end
 
 local layoutsSeen, switching, layoutSpec = false, false, nil
+-- The layout name the profile in use held when this code last wrote or loaded it, so a later change is a string's or a copy's.
+local knownLayout
 
 -- Remembers the layout in use in the active profile (not while a switch to the profile's own waits for combat to end,
 -- and not while another spec than the session's first is on: Edit Mode keeps one layout per spec, and the profile
@@ -737,8 +739,9 @@ local layoutsSeen, switching, layoutSpec = false, false, nil
 local function rememberLayout()
   if switching then return end
   layoutSpec = layoutSpec or ns.SpecKey()
-  if ns.SpecKey() ~= layoutSpec then return end
+  if ns.SpecKey() ~= layoutSpec or VanguardCharDB.editModeProfile == "" then return end
   editModeSettings().layout = ns.EditModeLayout()
+  knownLayout = editModeSettings().layout
 end
 
 -- Records that Edit Mode has dealt with the layout of the profile in use. Written only once that is so (a switch
@@ -776,12 +779,24 @@ end
 -- is reported and stays remembered), else remembers the layout in use.
 local function loadProfileLayout()
   local name = layoutToLoad()
+  knownLayout = editModeSettings().layout
   local index = name and layoutIndex(editModeManager(), name)
   if index then return switchLayout(index, name) end
   stampLayoutProfile()
   if name then return ns.Chat(ns.Format(L["Profile {profile} uses Edit Mode layout {layout}, which this account doesn't have."], { profile = ns.ProfileName(), layout = ns.Literal(name) })) end
   rememberLayout()
 end
+
+-- A Layout string or Copy here brought another Edit Mode layout into the profile in use: marks the profile as not
+-- loaded, so the next reload switches Edit Mode to it (or says the account lacks it) and no update saves the layout
+-- in use over it meanwhile.
+local function onLayoutBrought()
+  local name = editModeSettings().layout
+  if not layoutsSeen or type(name) ~= "string" or name == knownLayout then return end
+  knownLayout = name
+  if name ~= ns.EditModeLayout() then VanguardCharDB.editModeProfile = "" end
+end
+ns.OnProfileChanged(onLayoutBrought)
 
 -- The first time this session Edit Mode has its layouts: apply the profile's layout; afterwards remember the
 -- layout in use.
