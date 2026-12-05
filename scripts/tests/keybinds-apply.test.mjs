@@ -657,7 +657,7 @@ it("a waiting button the client hides keeps waiting for the next load screen", (
 
 it("Plan: a button a bar doesn't show is never written: bar 3 with 4 buttons has no spare slot, bar 2 with 6 no 12th", () => {
   const addon = rogue("VanguardDB.profiles = { Default = { ActionBars = { bars = { [2] = { buttons = 6 }, [3] = { buttons = 4 } } } } }");
-  expect(plan(addon, `{ { key = "2", spell = 1776, slot = 2 }, { key = "F", spell = 1766, slot = 72 } }`)).toEqual(["2 unchanged full 2 -", "F unchanged barOff 72 -"]);
+  expect(plan(addon, `{ { key = "2", spell = 1776, slot = 2 }, { key = "F", spell = 1766, slot = 72 } }`)).toEqual(["2 unchanged full 2 -", "F unchanged pastCount 72 -"]);
 });
 
 it("Plan: one preset gives a command no third key across stance pages", () => {

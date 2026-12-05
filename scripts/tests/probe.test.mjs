@@ -41,7 +41,7 @@ it("/vg probe: one run opens a report with a section per question and reads each
   expect(lineOf(text, "C_Secrets.ShouldUnitComparisonBeSecret"), "a predicate that errors says so and the run goes on").toMatch(/present, error .*TEST-ONLY predicate failure/);
   expect(lineOf(text, "C_Secrets.ShouldSpellAuraBeSecret"), "a predicate the client lacks is missing").toMatch(/missing/);
   expect(lineOf(text, "type Chat"), "a restriction type prints its state").toMatch(/present, number 2/);
-  expect(lineOf(text, "C_Navigation.GetNextWaypointForMap(").length, "the waypoint read is asked with a map and the player's spot").toBeGreaterThan(0);
+  expect(lineOf(text, "C_Navigation.GetNextWaypointForMap(").length, "the waypoint read is asked with the map").toBeGreaterThan(0);
   expect(lineOf(text, "UnitDetailedThreatSituation(player,target)"), "threat reads with a target").toMatch(/present, boolean true, number 3/);
   expect(lineOf(text, "C_LFGList.Search"), "a looked-for name is never called").toMatch(/present \(not called\)/);
   expect(lineOf(text, "C_LootHistory.GetPlayerInfo"), "an undocumented read this client lacks").toMatch(/missing/);
@@ -98,7 +98,7 @@ it("/vg probe: secure paging, the player's position and the widget methods repor
   addon.slash("probe");
   const text = reportText(addon);
   expect(lineOf(text, "state driver"), "the paging value is read back").toMatch(/state-page number 1/);
-  expect(lineOf(text, "C_Navigation.GetNextWaypointForMap("), "asked with the map and the spot").toMatch(/GetNextWaypointForMap\(\d+,0\.25,0\.75\)/);
+  expect(lineOf(text, "C_Navigation.GetNextWaypointForMap("), "asked with the map alone").toMatch(/GetNextWaypointForMap\(\d+\)/);
   expect(lineOf(text, "FontString:SetTextToFit"), "a widget method this client lacks").toMatch(/missing/);
   expect(lineOf(text, "SetTextToFit read:"), "and no read of it").toMatch(/method missing/);
 });
@@ -479,4 +479,14 @@ it("H46-34-104 /vg probe: a fight armed after an earlier session's report stays 
   addon.slash("probe");
   addon.slash("probe last");
   expect(reportText(addon), "this session's fight is carried into its next report").toMatch(/== Fight, start/);
+});
+
+// Interface/AddOns/Blizzard_APIDocumentationGenerated/InGameNavigationDocumentation.lua (both clients): GetNextWaypointForMap takes uiMapID only.
+it("H67-d-1 /vg probe asks the navigation waypoint with the map alone, also when the player's position is hidden", () => {
+  const addon = loggedIn(PROBE_ENV);
+  addon.eval("__navArgs = -1 C_Navigation.GetNextWaypointForMap = function(...) __navArgs = select('#', ...) return 0.5, 0.5 end");
+  addon.eval("C_Map.GetPlayerMapPosition = function() return { GetXY = function() return __wfgWorld.secret(0.4), __wfgWorld.secret(0.6) end } end");
+  addon.slash("probe");
+  expect(lineOf(reportText(addon), "C_Navigation.GetNextWaypointForMap("), "asked, with the map only").toMatch(/GetNextWaypointForMap\(\d+\)/);
+  expect(addon.eval("return __navArgs"), "one argument").toBe(1);
 });

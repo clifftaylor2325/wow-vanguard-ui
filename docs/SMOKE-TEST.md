@@ -8245,6 +8245,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the stopwatch's play and reset are two tiles with a gap; the macro text field has a thin border; the scoreboard has even side margins with the close cross clear of the table; buttons beside a box or dropdown are as tall as it; Your keys' None, Shift, Ctrl and Alt are flat tabs level with the dropdown; icons and the quest portrait have no dark ring; the tracker's item button clears the quest's accent line; scroll lines end on the window's padding line; Buy list is level with the card's close button.
 - If it fails, paste: a screenshot of what looks wrong and `/vg errors`
 
+### 33.1037 A reload in a fight keeps the profile's Edit Mode layout (WoW Forever and Retail)
+
+- Do: give a second profile its own Edit Mode layout (switch to it under `/vg` → Profiles, pick a layout in Edit Mode), switch back to your usual profile and `/reload`. Then pick the second profile again, start a fight (a training dummy), `/reload` twice while still in the fight, and leave the fight. [Client: Forever and Retail.]
+- Expect: when the fight ends, Edit Mode switches to the second profile's layout and chat says "Edit Mode layout …, from profile …".
+- If it fails, paste: `/dump VanguardCharDB.editModeProfile`, `/dump C_EditMode.GetLayouts().activeLayout` and `/vg errors`
+
+### 33.1038 A Layout string's or Copy here's Edit Mode layout is used at the next reload (WoW Forever and Retail)
+
+- Do: on a profile on one Edit Mode layout, use Copy here from a profile that names another layout this account has (or import a Layout string that names one), then `/reload`. Then do it once more, but before reloading pick a third layout in Edit Mode yourself, and `/reload`. [Client: Forever and Retail.]
+- Expect: the first reload switches Edit Mode to the brought layout; the second keeps the layout you picked yourself.
+- If it fails, paste: `/dump VanguardCharDB.editModeProfile` before each reload and `/vg errors`
+
+### 33.1039 The keep with the bag and menu bar nudged inside the corner (WoW Forever and Retail)
+
+- Do: on a screen just too narrow for The keep (it shows Centered), unlock, drag the bag and menu bar a little to the left without leaving the bottom right corner, and Save and lock. Then drag it up the right side well above the wall and Save and lock. [Client: Forever and Retail.]
+- Expect: nudged in the corner, the frames stay in their Centered spots with no wall; moved up the side, the keep can hold again if the screen is wide enough for it without the bar.
+- If it fails, paste: a screenshot, your screen size and UI scale, `/dump Vanguard_Keep and Vanguard_Keep:IsShown()` and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

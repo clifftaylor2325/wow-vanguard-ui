@@ -759,3 +759,22 @@ it("H50-62 situations: a module switched on inside a raid takes the raid's setti
   raid(addon, false);
   expect(addon.eval("return ns.Settings('DataBars').visibility"), "out of the raid: its own value again").not.toBe("hidden");
 });
+// H67-l-2: an override that turns a link round (base: B anchored to A; override: A anchored to B, B on the screen) keeps
+// A's link whichever frame the table walk reaches first; the walk's order is not fixed, so both orders are tried.
+it("H67-l-2: a situation that turns a link round keeps the turned link, in either order of the pair", () => {
+  const addon = loggedIn();
+  // Applies the turned-link override for the pair and reads the links while it is on and after the base comes back.
+  const turned = (a, b) => addon.eval(`
+    local SI = ns.GetModule("Situations")
+    ns.ResetMovers("all")
+    ns.SetMoverAnchor("${b}", "${a}", "RIGHT", 10, 0)
+    SI.ApplyOverride({ positions = {
+      ["${a}"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = 0, rel = { to = "${b}", side = "LEFT", x = -10, y = 0 } },
+      ["${b}"] = { point = "CENTER", relPoint = "CENTER", x = 300, y = 100 },
+    }, settings = {} })
+    local linked = { tostring(ns.MoverAnchor("${a}")), tostring(ns.MoverAnchor("${b}")) }
+    SI.RestoreBase()
+    return { linked[1], linked[2], tostring(ns.MoverAnchor("${b}")) }`);
+  expect(turned("infostrip", "xpbar"), "A anchored to B, B on the screen, then the base's link back").toEqual(["xpbar", "nil", "infostrip"]);
+  expect(turned("xpbar", "infostrip"), "the other way round").toEqual(["infostrip", "nil", "xpbar"]);
+});

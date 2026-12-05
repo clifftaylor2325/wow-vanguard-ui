@@ -304,16 +304,33 @@ end
 
 -- Applying -------------------------------------------------------------------------------------
 
--- Puts a mover at a spot with the movers' own setters: its default first, then the spot's point
--- (where an anchored frame lands while the frame it's anchored to isn't there), links, scale and opacity.
-local function placeSpot(key, spot)
-  if not ns.MoverFrame(key) or type(spot) ~= "table" then return end
+-- True when a spot is a table for a mover that is there.
+local function placeable(key, spot)
+  return ns.MoverFrame(key) and type(spot) == "table"
+end
+
+-- First half of putting a mover at a spot: its default, then the spot's point (where an anchored frame lands while the
+-- frame it's anchored to isn't there).
+local function placePoint(key, spot)
+  if not placeable(key, spot) then return end
   ns.ResetMovers(key)
   if spot.point then ns.SetMoverPoint(key, spot.point, spot.relPoint, spot.x or 0, spot.y or 0) end
+end
+
+-- Second half: the spot's links, scale and opacity. Run once every frame of the set has its point (write), so a link is
+-- judged against the links the set leaves, not the ones it is about to replace.
+local function placeLinks(key, spot)
+  if not placeable(key, spot) then return end
   ns.RestoreMoverLinks(key, spot)
   if spot.scale then ns.SetMoverScale(key, spot.scale) end
   if spot.alpha then ns.SetMoverAlpha(key, spot.alpha) end
   ns.RememberUnlockSpot(key)
+end
+
+-- Puts one mover at a spot with the movers' own setters: its point, then its links, scale and opacity.
+local function placeSpot(key, spot)
+  placePoint(key, spot)
+  placeLinks(key, spot)
 end
 
 -- Writes a module's allowlisted values (any other key is refused), then runs its apply functions once.
@@ -326,9 +343,10 @@ local function writeModule(module, values)
   for _, fn in ipairs(SI.LIVE[module].apply) do def[fn]() end
 end
 
--- Writes a set of values (an override, or the base) and applies it: spots, then settings.
+-- Writes a set of values (an override, or the base) and applies it: every spot's point, then every spot's links, then settings.
 local function write(values)
-  for key, spot in pairs(tbl(values.positions)) do placeSpot(key, spot) end
+  for key, spot in pairs(tbl(values.positions)) do placePoint(key, spot) end
+  for key, spot in pairs(tbl(values.positions)) do placeLinks(key, spot) end
   for module, settings in pairs(tbl(values.settings)) do writeModule(module, settings) end
 end
 

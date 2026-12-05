@@ -262,6 +262,15 @@ it("step 3: a bar that is off and a rogue without roles", () => {
   expect(addon.eval("return Vanguard_KeysWizard.steps.preview.page:IsShown()"), "the stealth page shows once Stealth is known").toBe(true);
 });
 
+it("step 3 (H67-k-1): a button past the bar's button count says the bar shows fewer buttons, not that it is off", () => {
+  const addon = warrior("", { savedVariables: "VanguardDB.profiles.Default = { modules = {}, ActionBars = { bars = { [1] = { enabled = true, buttons = 3 } } } }" });
+  open(addon);
+  addon.eval('__click("Show me") __click("Next")');
+  const lines = ready(addon);
+  expect(lines.some((l) => /bar 1 is off/.test(l)), "bar 1 is on").toBe(false);
+  expect(lines).toContain("4 in Battle Stance: unchanged, bar 1 shows fewer buttons");
+});
+
 it("why it changes nothing: a bar addon, Vanguard's bars off, a gamepad; and retail offers nothing", () => {
   const bartender = warrior("__wfgStub.world.loaded.Bartender4 = true");
   open(bartender);

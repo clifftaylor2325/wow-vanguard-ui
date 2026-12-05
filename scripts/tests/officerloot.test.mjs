@@ -174,6 +174,25 @@ it("many reserves on one item are cut between names, so every shared part fits t
   expect(parts.join(" ").match(/Raider\d\dabcd/g).length, "every name once").toBe(24);
 });
 
+it("H67-r-2 (decide, option 1): Clear forgets only the reserves the question counted; one added meanwhile stays", () => {
+  const addon = loggedIn("", ON);
+  say(addon, "loot add Thrall Boots");
+  say(addon, "loot add Jaina Cloak");
+  say(addon, "loot clear");
+  expect(question(addon)[1]).toBe("Forget all 2 reserve(s) on this character? This can't be undone.");
+  say(addon, "loot add Rexxar Helm");
+  addon.click("Vanguard_Question.confirm");
+  expect(chatHas(addon, /Forgot 2 reserve\(s\)\./), "says how many went").toBe(true);
+  expect(say(addon, "loot list"), "the later reserve stays").toMatch(/Helm: Rexxar/);
+  expect(addon.eval("return #VanguardCharDB.lootReserves")).toBe(1);
+});
+
+it("H67-r-R1: Clear with no reserves says there are none and asks nothing", () => {
+  const addon = loggedIn("", ON);
+  expect(say(addon, "loot clear")).toMatch(/No reserves to clear/);
+  expect(addon.eval("return Vanguard_Question ~= nil and Vanguard_Question:IsShown() or false"), "no danger question about 0 reserves").toBe(false);
+});
+
 it("H29-19-1 every shared part fits 255 bytes with /raid in front in French and Russian, whose Soft reserves head is longer", () => {
   for (const locale of ["enUS", "frFR", "ruRU"]) {
     const addon = createAddon({ client: `__wfgWorld.locale = "${locale}"`, savedVariables: ON.savedVariables });
@@ -183,7 +202,7 @@ it("H29-19-1 every shared part fits 255 bytes with /raid in front in French and 
       for (let i = 0; i < 16; i++) say(addon, `loot add Raider${String(i).padStart(2, "0")}abcd ${"I".repeat(n)}`);
       const longest = addon.eval("local m = 0 for _, p in ipairs(ns.GetModule('OfficerLoot').Chunks()) do m = math.max(m, #('/raid ' .. p)) end return m");
       expect(longest, `${locale}: item name of ${n} letters`).toBeLessThanOrEqual(255);
-      addon.eval("ns.GetModule('OfficerLoot').Clear()");
+      addon.eval("local OL = ns.GetModule('OfficerLoot') OL.Forget({ unpack(OL.Store()) })");
     }
   }
 });

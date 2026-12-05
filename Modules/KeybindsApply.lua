@@ -97,14 +97,31 @@ function KA.CommandFor(slot)
   return r and r.command .. ((slot - r.first) % 12 + 1)
 end
 
--- Whether Vanguard draws a slot's button now: its action bars are on, the profile has the slot's bar (1, 2 or 3)
--- switched on, and the bar shows that many buttons (a hidden button gets no key).
-local function buttonOn(slot)
+-- The profile's settings of the bar a slot sits on (a table), or nil when the slot is outside bars 1 to 3 or Vanguard's
+-- action bars are off.
+local function barOf(slot)
   local AB, r = ns.GetModule("ActionBars"), rangeOf(slot)
   local bars = r and AB and AB.settings and AB.settings.bars
   local bar = type(bars) == "table" and bars[r.bar]
-  if type(bar) ~= "table" or bar.enabled ~= true then return false end
-  return (slot - r.first) % 12 + 1 <= (tonumber(bar.buttons) or 12)
+  return type(bar) == "table" and bar or nil
+end
+
+-- Whether the slot's bar is switched on.
+local function barSwitchedOn(slot)
+  local bar = barOf(slot)
+  return bar ~= nil and bar.enabled == true
+end
+
+-- Whether the slot's button is within the bar's button count (a hidden button gets no key).
+local function withinCount(slot)
+  local bar = barOf(slot)
+  return bar ~= nil and (slot - rangeOf(slot).first) % 12 + 1 <= (tonumber(bar.buttons) or 12)
+end
+
+-- Whether Vanguard draws a slot's button now: its action bars are on, the profile has the slot's bar (1, 2 or 3)
+-- switched on, and the bar shows that many buttons (a hidden button gets no key).
+local function buttonOn(slot)
+  return barSwitchedOn(slot) and withinCount(slot)
 end
 
 -- What a slot holds, as { kind, id } with the id plain (nil when hidden); nil for an empty slot. A hidden kind
@@ -186,7 +203,8 @@ end
 local function slotShown(plan, row)
   local r = rangeOf(row.slot)
   if not r then return "unchanged", "outside" end
-  if not buttonOn(row.slot) then return "unchanged", "barOff" end
+  if not barSwitchedOn(row.slot) then return "unchanged", "barOff" end
+  if not withinCount(row.slot) then return "unchanged", "pastCount" end
   if plan.skip[row.slot] then return "unchanged", "owned" end
 end
 

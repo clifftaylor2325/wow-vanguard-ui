@@ -578,6 +578,14 @@ it("on WoW Forever the open Profiles page follows Stop spec switching and /vg sp
   addon.slash("spec Heal");
   expect([shownLabels(addon, "Heal  (after reload)"), shownLabels(addon, "This character uses Default until you reload, then Heal.")], "and /vg spec brings them back").toEqual([1, 1]);
 });
+it("H67-s-2: a swap to talents with no profile marks the picked profile as the one that loads next on the open Profiles page", () => {
+  const addon = foreverCharacter(2);
+  addon.eval("ns.UseProfile('Default')");
+  addon.eval('ns.Options.Show("profiles")');
+  expect(shownLabels(addon, "Heal  (in use)"), "talents' own profile overrides the pick").toBe(1);
+  swapGroup(addon, 1);
+  expect([shownLabels(addon, "Default  (after reload)"), shownLabels(addon, "Heal  (in use until reload)")], "the page now marks the profile the reload loads").toEqual([1, 1]);
+});
 it("on WoW Forever the Profiles page's 'Use this profile for this spec' button offers the reload like /vg spec", () => {
   const addon = foreverCharacter(1, "{}");
   addon.eval("ns.UseProfile('Heal') if Vanguard_Reload then Vanguard_Reload:Hide() end");
@@ -757,7 +765,7 @@ it("the Edit Mode layout: one this account lacks, combat, and a client without E
   const fight = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }');
   setCombat(fight, true);
   fight.eval("EditModeManagerFrame:UpdateLayoutInfo() EditModeManagerFrame:UpdateLayoutInfo()");
-  expect(layouts(fight), "in combat the switch waits, and the layout in use isn't remembered over the profile's").toEqual(["Modern", "TEST-ONLY Raid", "Raid"]);
+  expect(layouts(fight), "in combat the switch waits, and the layout in use isn't remembered over the profile's, and the profile isn't marked as loaded yet").toEqual(["Modern", "TEST-ONLY Raid", "Default"]);
   setCombat(fight, false);
   expect(layouts(fight), "it switches when combat ends").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid", "Raid"]);
   const none = loggedIn("EditModeManagerFrame = CreateFrame('Frame', 'EditModeManagerFrame', UIParent)");
@@ -766,6 +774,63 @@ it("the Edit Mode layout: one this account lacks, combat, and a client without E
   expect(layouts(noSwitch), "without the client's switch, the layout in use stays and is remembered").toEqual(["Modern", "Modern", "Raid"]);
   const unhooked = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }', "hooksecurefunc = nil __loaded = true");
   expect(layouts(unhooked), "without hooks nothing is followed").toEqual(["Modern", "TEST-ONLY Raid", "Default"]);
+});
+it("H67-s-1: a second reload in the fight still finds the profile's Edit Mode layout to switch to", () => {
+  const first = editModeLogin('VanguardCharDB = { profile = "Raid", editModeProfile = "Default" }');
+  setCombat(first, true);
+  first.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  first.fire("PLAYER_LOGOUT");
+  const sv = first.savedVariables();
+  const second = createAddon({ savedVariables: `VanguardDB = ${luaValue(sv.account)}\nVanguardCharDB = ${luaValue(sv.char)}\n` });
+  second.eval(EDIT_MODE_ENV);
+  second.login();
+  setCombat(second, true);
+  second.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  setCombat(second, false);
+  expect(layouts(second), "the fight ended: Raid keeps its layout and Edit Mode switches to it").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid", "Raid"]);
+});
+// Logs the character out and in again on the saved variables it left, with Edit Mode, and loads its layouts.
+function relogWithEditMode(addon) {
+  addon.fire("PLAYER_LOGOUT");
+  const sv = addon.savedVariables();
+  const next = createAddon({ savedVariables: `VanguardDB = ${luaValue(sv.account)}\nVanguardCharDB = ${luaValue(sv.char)}\n` });
+  next.eval(EDIT_MODE_ENV);
+  next.login();
+  next.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  return next;
+}
+// H67-s-3 (a decide, picked: switch): a Layout string or Copy here that brings another Edit Mode layout into the profile in use
+// is switched to at the next reload, and no Edit Mode update saves the layout in use over it first.
+it("H67-s-3: a Layout string's Edit Mode layout is switched to at the next reload", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  const text = addon.eval('return ns.Serialize.Encode("parts", ns.StampPayload({ parts = { "layout" }, editMode = { layout = "TEST-ONLY Raid" }, positions = {} }))');
+  addon.eval(`return ns.ImportProfile(${JSON.stringify(text)})`);
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  expect(layouts(addon)[1], "an Edit Mode update before the reload keeps the string's layout in the profile").toBe("TEST-ONLY Raid");
+  expect(layouts(relogWithEditMode(addon)).slice(0, 2), "the reload switches Edit Mode to it").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid"]);
+});
+it("H67-s-3: Copy here brings its layout the same way, and a layout picked in Edit Mode meanwhile is still remembered", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.CopyProfile('Raid')");
+  expect(layouts(relogWithEditMode(addon)).slice(0, 2), "the reload switches to the copied layout").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid"]);
+  const same = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  same.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.ProfileChanged() C_EditMode.SetActiveLayout(2)");
+  expect(layouts(same).slice(0, 2), "a profile change that brings no layout leaves remembering as it was").toEqual(["Classic", "Classic"]);
+  same.eval("ns.ResetProfile()");
+  same.eval("EditModeManagerFrame:UpdateLayoutInfo()");
+  expect(layouts(same)[1], "Reset profile remembers the layout in use").toBe("Classic");
+});
+it("H67-CR-4: a layout picked in Edit Mode after Copy here brought another one wins: it is saved and nothing switches at the reload", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.CopyProfile('Raid') C_EditMode.SetActiveLayout(2)");
+  expect(layouts(addon), "the pick is saved and the profile counts as loaded again, so the reload switches nothing").toEqual(["Classic", "Classic", "Default"]);
+});
+it("H67-CR-1: giving the character its own profile after Copy here brought a layout keeps the switch for the reload", () => {
+  const addon = editModeLogin('VanguardCharDB = { profile = "Default", editModeProfile = "Default" }');
+  addon.eval("EditModeManagerFrame:UpdateLayoutInfo() ns.CopyProfile('Raid') ns.ForkProfile('Default')");
+  expect(layouts(addon)[2], "the fork leaves the profile marked as not loaded").toBe("");
+  expect(layouts(relogWithEditMode(addon)).slice(0, 2), "the reload switches to the copied layout").toEqual(["TEST-ONLY Raid", "TEST-ONLY Raid"]);
 });
 it("H61-1 an imported profile's Edit Mode layout name prints literally when this account lacks it", () => {
   const addon = createAddon({ savedVariables: `VanguardDB = { version = 1, setupDone = true, profiles = { Default = {}, Raid = { editMode = { layout = "|cffff0000FAKE|r |Hurl:evil|h[click]|h" } } } }\nVanguardCharDB = { profile = "Raid", editModeProfile = "Default" }` });

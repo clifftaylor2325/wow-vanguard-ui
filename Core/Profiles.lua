@@ -177,7 +177,8 @@ function ns.ForkProfile(name)
   local new, live = ns.ForkName(name), ns.Profile()
   VanguardDB.profiles[ns.ProfileName()] = ownCopy(live)
   VanguardDB.profiles[new] = live
-  VanguardCharDB.profile, VanguardCharDB.editModeProfile = new, new
+  VanguardCharDB.profile = new
+  if VanguardCharDB.editModeProfile ~= "" then VanguardCharDB.editModeProfile = new end
   return new
 end
 
@@ -681,7 +682,7 @@ end
 -- On a spec change mid-session, switch to the spec's profile: at once when nothing waits for a reload (chat says so),
 -- else staged, with the reload that applies it offered (naming what differs, ns.SwitchWaitText, when that alone waits).
 local function onSpecChanged()
-  if not followSpec(false) then return withdrawSpecOffer() end
+  if not followSpec(false) then ns.ProfileStagedChanged() return withdrawSpecOffer() end
   local profile = ns.SelectedProfileName()
   local why = ns.Format(L["Your specialization uses profile {profile}."], { profile = profile })
   if not ns.PendingProfileName() then withdrawSpecOffer() return ns.Chat(why) end
@@ -728,7 +729,27 @@ local function editModeSettings()
   return ns.Settings("editMode")
 end
 
+-- The Edit Mode layout name the profile in use holds, read without making or filling its editMode table (a profile
+-- change must not add one to a profile that has none).
+local function profileLayout()
+  local saved = ns.Profile().editMode
+  return type(saved) == "table" and saved.layout or nil
+end
+
 local layoutsSeen, switching, layoutSpec = false, false, nil
+-- The layout name the profile in use held when this code last wrote or loaded it, so a later change is a string's or a copy's.
+local knownLayout
+-- The Edit Mode layout in use when a string or a copy brought another one in (onLayoutBrought), nil when none waits.
+local inUseAtBring
+
+-- Whether a layout a string or a copy brought waits for the next reload: Edit Mode still runs the layout it ran then.
+-- Once the player picks another layout in Edit Mode, that pick wins: the profile is marked loaded again and saves it.
+local function broughtStillWaits()
+  if VanguardCharDB.editModeProfile ~= "" then return false end
+  if ns.EditModeLayout() == inUseAtBring then return true end
+  VanguardCharDB.editModeProfile = ns.ProfileName()
+  return false
+end
 
 -- Remembers the layout in use in the active profile (not while a switch to the profile's own waits for combat to end,
 -- and not while another spec than the session's first is on: Edit Mode keeps one layout per spec, and the profile
@@ -737,8 +758,15 @@ local layoutsSeen, switching, layoutSpec = false, false, nil
 local function rememberLayout()
   if switching then return end
   layoutSpec = layoutSpec or ns.SpecKey()
-  if ns.SpecKey() ~= layoutSpec then return end
+  if ns.SpecKey() ~= layoutSpec or broughtStillWaits() then return end
   editModeSettings().layout = ns.EditModeLayout()
+  knownLayout = editModeSettings().layout
+end
+
+-- Records that Edit Mode has dealt with the layout of the profile in use. Written only once that is so (a switch
+-- queued for the end of a fight has run), so a reload in the fight still finds the profile's layout to load.
+local function stampLayoutProfile()
+  VanguardCharDB.editModeProfile = ns.ProfileName()
 end
 
 -- Switches Edit Mode to the layout at index, out of combat, and says so.
@@ -747,6 +775,7 @@ local function switchLayout(index, name)
   ns.OutOfCombat(function()
     switching = false
     C_EditMode.SetActiveLayout(index)
+    stampLayoutProfile()
     ns.Chat(ns.Format(L["Edit Mode layout {layout}, from profile {profile}."], { layout = name, profile = ns.ProfileName() }))
   end)
 end
@@ -756,11 +785,10 @@ local function canSwitch()
   return type(C_EditMode) == "table" and type(C_EditMode.SetActiveLayout) == "function"
 end
 
--- The profile's layout, when this character has just loaded the profile (it ran another one
+-- The profile's layout (only read: the stamp is written by stampLayoutProfile), when this character has just loaded the profile (it ran another one
 -- last time), the profile names a layout other than the one in use and the client can switch; else nil.
 local function layoutToLoad()
   local last = VanguardCharDB.editModeProfile
-  VanguardCharDB.editModeProfile = ns.ProfileName()
   local name = editModeSettings().layout
   if last == nil or last == ns.ProfileName() or type(name) ~= "string" or name == ns.EditModeLayout() then return nil end
   return canSwitch() and name or nil
@@ -770,11 +798,26 @@ end
 -- is reported and stays remembered), else remembers the layout in use.
 local function loadProfileLayout()
   local name = layoutToLoad()
+  knownLayout = profileLayout()
   local index = name and layoutIndex(editModeManager(), name)
   if index then return switchLayout(index, name) end
+  stampLayoutProfile()
   if name then return ns.Chat(ns.Format(L["Profile {profile} uses Edit Mode layout {layout}, which this account doesn't have."], { profile = ns.ProfileName(), layout = ns.Literal(name) })) end
   rememberLayout()
 end
+
+-- A Layout string or Copy here brought another Edit Mode layout into the profile in use: marks the profile as not
+-- loaded, so the next reload switches Edit Mode to it (or says the account lacks it) and no update saves the layout
+-- in use over it meanwhile.
+local function onLayoutBrought()
+  local name = profileLayout()
+  if not layoutsSeen or type(name) ~= "string" or name == knownLayout then return end
+  knownLayout = name
+  if name == ns.EditModeLayout() then return end
+  inUseAtBring = ns.EditModeLayout()
+  VanguardCharDB.editModeProfile = ""
+end
+ns.OnProfileChanged(onLayoutBrought)
 
 -- The first time this session Edit Mode has its layouts: apply the profile's layout; afterwards remember the
 -- layout in use.
