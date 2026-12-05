@@ -244,6 +244,16 @@ const JUDGED_LUA = `local q, want = Vanguard_player.__points.BOTTOM, { ns.MoverP
   local w = ns.LayoutSize("uf_player") or ns.GetModule("UnitFrames").FrameSize("player")
   return { ns.LayoutHolds(), Vanguard_Keep ~= nil and Vanguard_Keep:IsShown(), q ~= nil and math.floor(q.x + 0.5) == math.floor(want[3] + 0.5), math.floor(Vanguard_player:GetWidth() + 0.5) == math.floor(w + 0.5) }`;
 
+it("H67-l-1: the bag and menu bar dragged a little inside the bottom right corner still counts, and one dragged clear of the wall does not", () => {
+  const addon = loggedIn("__wfgStub.setScreen(1365, 768) " + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + MENU_LUA, onLayout("fort"));
+  addon.advance(1);
+  addon.eval("ns.SetMoverPoint('menustrip', 'BOTTOMRIGHT', 'BOTTOMRIGHT', -30, 20)");
+  addon.advance(1);
+  expect(addon.eval("return ns.KeepNeed(1365)"), "dragged 14 units left in the corner, it is measured where it stands").toBeGreaterThan(1100);
+  expect(addon.eval("return ns.LayoutHolds()"), "so the keep still does not hold on a screen too narrow for it").toBe(false);
+  addon.eval("ns.SetMoverPoint('menustrip', 'BOTTOMRIGHT', 'BOTTOMRIGHT', -30, 400)");
+  expect(addon.eval("return ns.KeepNeed(1365)"), "dragged up the side above the wall, it takes no room").toBe(1100);
+});
 it("H46-B-G3-2 the keep is judged again when the bag and menu bar is built, widens or is moved: at 1365 wide your frame stands at its Centered spot and size with no wall, and dragged away the keep holds", () => {
   const addon = loggedIn("__wfgStub.setScreen(1365, 768) " + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + MENU_LUA, onLayout("fort"));
   addon.advance(1);
