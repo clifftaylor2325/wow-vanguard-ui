@@ -234,15 +234,28 @@ function OL.CmdFocus(arg)
   ns.Chat(OL.focus and ns.Format(L["Rolls are flagged for {item}."], { item = (OL.Item(arg) or {}).name }) or L["Rolls follow the item the loot history says is rolling."])
 end
 
--- Forgets every reserve and says how many (the answer Yes to OL.AskClear).
-function OL.CmdClear()
-  ns.Chat(ns.Format(L["Forgot {count} reserve(s)."], { count = OL.Clear() }))
+-- Forgets the reserves in `asked` that are still in the store (a reserve added since stays); returns how many went.
+function OL.Forget(asked)
+  local list, wanted, gone = OL.Store(), {}, 0
+  for _, e in ipairs(asked) do wanted[e] = true end
+  for i = #list, 1, -1 do
+    if wanted[list[i]] then table.remove(list, i) gone = gone + 1 end
+  end
+  OL.Changed()
+  return gone
 end
 
--- /vg loot clear and Clear every reserve: asks first (a "danger" question: it can't be undone), then forgets them.
+-- The answer Yes to OL.AskClear: forgets the reserves the question counted and says how many went.
+function OL.ClearAsked(asked)
+  return function() ns.Chat(ns.Format(L["Forgot {count} reserve(s)."], { count = OL.Forget(asked) })) end
+end
+
+-- /vg loot clear and Clear every reserve: asks first (a "danger" question: it can't be undone), then forgets the
+-- reserves it counted (one added while the question is open stays).
 function OL.AskClear()
-  local question = ns.Format(L["Forget all {count} reserve(s) on this character? This can't be undone."], { count = #OL.Store() })
-  ns.Ask(question, L["Clear"], OL.CmdClear, nil, "danger")
+  local asked = { unpack(OL.Store()) }
+  local question = ns.Format(L["Forget all {count} reserve(s) on this character? This can't be undone."], { count = #asked })
+  ns.Ask(question, L["Clear"], OL.ClearAsked(asked), nil, "danger")
 end
 
 -- /vg loot with nothing, or with something it doesn't know: how to use it.
