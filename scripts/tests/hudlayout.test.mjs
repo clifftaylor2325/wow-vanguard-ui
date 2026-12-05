@@ -254,6 +254,13 @@ it("H67-l-1: the bag and menu bar dragged a little inside the bottom right corne
   addon.eval("ns.SetMoverPoint('menustrip', 'BOTTOMRIGHT', 'BOTTOMRIGHT', -30, 400)");
   expect(addon.eval("return ns.KeepNeed(1365)"), "dragged up the side above the wall, it takes no room").toBe(1100);
 });
+it("H67-CR-2: on a tall canvas the wall rises with the keep's frames, so a bag and menu bar dragged up the corner under the risen wall's top still counts", () => {
+  const addon = loggedIn("__wfgStub.setScreen(1365, 1100) " + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + MENU_LUA, onLayout("fort"));
+  addon.advance(1);
+  addon.eval("ns.SetMoverPoint('menustrip', 'BOTTOMRIGHT', 'BOTTOMRIGHT', -30, 150)");
+  addon.advance(1);
+  expect(addon.eval("return ns.KeepNeed(1365)"), "150 up: above the wall's top at its lowest (140), under the risen one").toBeGreaterThan(1100);
+});
 it("H46-B-G3-2 the keep is judged again when the bag and menu bar is built, widens or is moved: at 1365 wide your frame stands at its Centered spot and size with no wall, and dragged away the keep holds", () => {
   const addon = loggedIn("__wfgStub.setScreen(1365, 768) " + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + MENU_LUA, onLayout("fort"));
   addon.advance(1);

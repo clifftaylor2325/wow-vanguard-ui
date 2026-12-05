@@ -98,6 +98,13 @@ local SIZES = {
   },
 }
 
+-- The wall's top on this canvas: ns.KEEP.top, risen as the keep's frames rise on a tall canvas (they are marked
+-- underFrames: Core/Layout.lua HudLift). A hidden canvas height counts as the drawn one.
+local function wallTop()
+  local height = ns.PlainNumber(UIParent:GetHeight())
+  return ns.KEEP.top + ns.Layout.HudLift({ "BOTTOM", "BOTTOM", underFrames = true }, height)
+end
+
 -- True when the bag and menu bar reaches into the wall's band: its bottom edge under the wall's top and its right edge
 -- past the wall's right end, wherever it stands (a bar dragged up the screen or off to the left stands clear; an edge
 -- the client hides counts as clear).
@@ -105,7 +112,7 @@ local function reachesWall(strip, scale, width)
   local bottom = ns.PlainNumber(strip:GetBottom()) or math.huge
   local right = ns.PlainNumber(strip:GetRight()) or -math.huge
   local wallEnd = width / 2 + ns.KEEP.reach + ns.KeepSpread()
-  return bottom * scale < ns.KEEP.top and right * scale > wallEnd
+  return bottom * scale < wallTop() and right * scale > wallEnd
 end
 
 -- The room the bag and menu bar takes in the bottom right corner, measured on a canvas `width` wide: from its left edge
