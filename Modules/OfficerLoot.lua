@@ -253,6 +253,7 @@ end
 -- /vg loot clear and Clear every reserve: asks first (a "danger" question: it can't be undone), then forgets the
 -- reserves it counted (one added while the question is open stays).
 function OL.AskClear()
+  if #OL.Store() == 0 then return ns.Chat(L["No reserves yet. /vg loot add <player> <item>"]) end
   local asked = { unpack(OL.Store()) }
   local question = ns.Format(L["Forget all {count} reserve(s) on this character? This can't be undone."], { count = #asked })
   ns.Ask(question, L["Clear"], OL.ClearAsked(asked), nil, "danger")

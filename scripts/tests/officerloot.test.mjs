@@ -187,6 +187,12 @@ it("H67-r-2 (decide, option 1): Clear forgets only the reserves the question cou
   expect(addon.eval("return #VanguardCharDB.lootReserves")).toBe(1);
 });
 
+it("H67-r-R1: Clear with no reserves says there are none and asks nothing", () => {
+  const addon = loggedIn("", ON);
+  expect(say(addon, "loot clear")).toMatch(/No reserves yet/);
+  expect(addon.eval("return Vanguard_Question ~= nil and Vanguard_Question:IsShown() or false"), "no danger question about 0 reserves").toBe(false);
+});
+
 it("H29-19-1 every shared part fits 255 bytes with /raid in front in French and Russian, whose Soft reserves head is longer", () => {
   for (const locale of ["enUS", "frFR", "ruRU"]) {
     const addon = createAddon({ client: `__wfgWorld.locale = "${locale}"`, savedVariables: ON.savedVariables });
