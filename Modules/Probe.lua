@@ -645,22 +645,14 @@ local function restrictionLines()
   return out
 end
 
--- The player's position on a map as x, y when the client gives plain numbers.
-local function playerXY(map)
-  local get = ns.GuideData.Find("C_Map.GetPlayerMapPosition")
-  local pos = get and map and get(map, "player")
-  if type(pos) ~= "table" or type(pos.GetXY) ~= "function" then return nil end
-  local x, y = pos:GetXY()
-  return ns.PlainNumber(x), ns.PlainNumber(y)
-end
-
--- C_Navigation: the reads with nothing set, then the waypoint toward the player's own spot on this map.
+-- C_Navigation: the reads with nothing set, then the waypoint toward the map the player is on. The call takes only
+-- the map id (Interface/AddOns/Blizzard_APIDocumentationGenerated/InGameNavigationDocumentation.lua, GetNextWaypointForMap
+-- Arguments { uiMapID }, both clients), so a hidden position doesn't stop it.
 local function navigationLines()
   local out = sectionRows("navigation")
   local best = ns.GuideData.Find("C_Map.GetBestMapForUnit")
   local map = best and ns.PlainNumber(best("player"))
-  local x, y = playerXY(map)
-  out[#out + 1] = x and P.Row("C_Navigation.GetNextWaypointForMap", map, x, y) or "C_Navigation.GetNextWaypointForMap: not called (no plain map or position)"
+  out[#out + 1] = map and P.Row("C_Navigation.GetNextWaypointForMap", map) or "C_Navigation.GetNextWaypointForMap: not called (no plain map)"
   return out
 end
 
