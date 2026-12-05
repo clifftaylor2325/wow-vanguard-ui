@@ -578,6 +578,14 @@ it("on WoW Forever the open Profiles page follows Stop spec switching and /vg sp
   addon.slash("spec Heal");
   expect([shownLabels(addon, "Heal  (after reload)"), shownLabels(addon, "This character uses Default until you reload, then Heal.")], "and /vg spec brings them back").toEqual([1, 1]);
 });
+it("H67-s-2: a swap to talents with no profile marks the picked profile as the one that loads next on the open Profiles page", () => {
+  const addon = foreverCharacter(2);
+  addon.eval("ns.UseProfile('Default')");
+  addon.eval('ns.Options.Show("profiles")');
+  expect(shownLabels(addon, "Heal  (in use)"), "talents' own profile overrides the pick").toBe(1);
+  swapGroup(addon, 1);
+  expect([shownLabels(addon, "Default  (after reload)"), shownLabels(addon, "Heal  (in use until reload)")], "the page now marks the profile the reload loads").toEqual([1, 1]);
+});
 it("on WoW Forever the Profiles page's 'Use this profile for this spec' button offers the reload like /vg spec", () => {
   const addon = foreverCharacter(1, "{}");
   addon.eval("ns.UseProfile('Heal') if Vanguard_Reload then Vanguard_Reload:Hide() end");

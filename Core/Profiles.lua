@@ -681,7 +681,7 @@ end
 -- On a spec change mid-session, switch to the spec's profile: at once when nothing waits for a reload (chat says so),
 -- else staged, with the reload that applies it offered (naming what differs, ns.SwitchWaitText, when that alone waits).
 local function onSpecChanged()
-  if not followSpec(false) then return withdrawSpecOffer() end
+  if not followSpec(false) then ns.ProfileStagedChanged() return withdrawSpecOffer() end
   local profile = ns.SelectedProfileName()
   local why = ns.Format(L["Your specialization uses profile {profile}."], { profile = profile })
   if not ns.PendingProfileName() then withdrawSpecOffer() return ns.Chat(why) end
