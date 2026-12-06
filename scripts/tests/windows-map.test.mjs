@@ -96,6 +96,19 @@ it("world map: the border in the theme without a fill over the canvas, the overs
   expect(windowState(addon, "TestOnlyMapBorder"), "showing it again paints nothing new").toMatchObject({ panel: true, painted: first.painted });
 });
 
+// Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml (both clients): BorderFrame setAllPoints on the map; the
+// canvas (ScrollContainer) BOTTOMLEFT x=0 y=2, RIGHT on the map's right edge: a square picture edge to edge.
+it("H71-w-R2 world map: the border's edge and the fill behind the canvas stay square, as the map's own picture is", () => {
+  const addon = loggedIn(WORLD_MAP_ENV);
+  addon.eval("WorldMapFrame:Show()");
+  const out = addon.eval(`local T, out = ns.Theme, {}
+    for _, f in ipairs({ WorldMapFrame.BorderFrame, WorldMapFrame }) do
+      for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = T.CornerAt(f, p) end
+    end
+    return out`);
+  expect(out, "no arc for the square canvas to show past, on the edge or the fill").toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
 it("world map: its close button sits level with the map's higher title, the usual windows' 24 down", () => {
   const addon = loggedIn(WORLD_MAP_ENV + `
     local b = WorldMapFrame.BorderFrame
