@@ -275,6 +275,7 @@ it("chat edit box: under the panel in the chat role, a rail in the channel's col
 // guide's Edges table gives every HUD frame the black edge. An edit box in a window keeps the soft edge.
 it("H72-h-1 chat edit box: the black outer edge at rest, the accent edge while typing; an options edit box keeps the soft edge", () => {
   const addon = loggedIn(UI_ENV + CHAT_EDIT_ENV);
+  // The colour of the edit box's white edge texture (its border), for the frame `lua` names.
   const edge = (lua) => addon.eval(`local f = ${lua} for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor and r.__texture and r.__texture:find("WHITE8X8") then return r.__vertexColor end end`);
   expect(edge("ChatFrame1EditBox"), "at rest: black, as the chat panel above it").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
   addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusGained')(ChatFrame1EditBox)");
