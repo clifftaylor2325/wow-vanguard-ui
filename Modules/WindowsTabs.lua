@@ -545,13 +545,13 @@ local function skinStatCategories()
 end
 
 -- The stat boxes themselves (player and pet): the bronze inside-frame edge, the class crest behind the list and the
--- rule under it faded, a flat inset panel in their place.
+-- rule under it faded, a flat inset panel in their place (square where it meets the model's, on WoW Forever).
 local function flattenStatBoxes()
   for _, name in ipairs(GW.STAT_BOXES) do
     local box = _G[name]
     if type(box) == "table" and box.GetRegions then
       T.FadeRegions(box)
-      T.Panel(box, GW.WELL)
+      T.Panel(box, ns.IsForever() and GW.JoinedWell(GW.STATS_SEAM) or GW.WELL)
     end
   end
 end
@@ -1022,9 +1022,15 @@ function GW.JoinModelToStats(scene)
   end)
 end
 
+-- The corners of WoW Forever's model well and stats wells on the edge they share (Camelot CharacterFrame.xml: the model
+-- runs to the window's bottom, the stats wells start lower on the same edge), squared so the two read as one recess.
+GW.MODEL_SEAM = { BOTTOMRIGHT = true }
+GW.STATS_SEAM = { TOPLEFT = true, BOTTOMLEFT = true }
+
 -- The model area's art: the strip above the model (its rock tile and edge) and the model scene's backdrop
 -- textures faded (the retail scene's dark overlay stays faded when the game sets its alpha for the race), with a flat
--- inset panel behind the model, and its zoom and turn buttons themed. The model stays the game's.
+-- inset panel behind the model (square where it meets the stats well, on WoW Forever), and its zoom and turn buttons
+-- themed. The model stays the game's.
 local function skinModelArea()
   local paper = _G.PaperDollFrame
   if type(paper) ~= "table" then return end
@@ -1033,7 +1039,7 @@ local function skinModelArea()
   if type(scene) ~= "table" or not scene.GetRegions then return end
   T.FadeRegions(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
-  T.Panel(scene, GW.WELL)
+  T.Panel(scene, ns.IsForever() and GW.JoinedWell(GW.MODEL_SEAM) or GW.WELL)
   GW.JoinModelToStats(scene)
   GW.SkinModelControls(scene)
 end

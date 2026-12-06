@@ -1532,3 +1532,28 @@ it("H46-C-G2 a light check label keeps its theme token through Vanguard's own re
   const want = addon.eval("return (ns.Theme.RGB('text'))");
   expect(addon.eval(`return { ns.Theme.ColorToken(${label}), ${label}.__textColor[1] }`)).toEqual(["text", want]);
 });
+
+// Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml and PaperDollFrame.xml (WoW Forever): the model
+// scene's right edge on LeftPaneHost's (x 398) down to the window's bottom; CharacterStatsPaneScrollBox TOPLEFT lower on
+// the same x, BOTTOMRIGHT on RightPaneHost: the two wells meet on one edge (H66-b-7 joins them a pixel over).
+const JOINED_WELLS_ENV = WINDOWS_ENV + `
+  __window("CharacterFrame") CharacterFrame:SetSize(631, 500) CharacterFrame:SetPoint("CENTER")
+  PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", CharacterFrame) PaperDollFrame:SetAllPoints()
+  local left = CreateFrame("Frame", "CharacterFrameLeftPaneHost", CharacterFrame) left:SetWidth(398)
+  left:SetPoint("TOPLEFT", CharacterFrame, "TOPLEFT", 0, -20) left:SetPoint("BOTTOMLEFT", CharacterFrame, "BOTTOMLEFT")
+  local right = CreateFrame("Frame", nil, CharacterFrame) right:SetWidth(233)
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT") right:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 398, 0)
+  local scene = CreateFrame("Frame", nil, PaperDollFrame) PaperDollFrame.CharacterModelScene = scene
+  scene:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -40) scene:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT")
+  local stats = CreateFrame("Frame", "CharacterStatsPaneScrollBox", CharacterFrame)
+  stats:SetPoint("TOPLEFT", right, "TOPLEFT", 0, -120) stats:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT")`;
+
+it("H71-w-5 character pane: the model's well and the stats well square the corners on the edge they share (WoW Forever)", () => {
+  const addon = loggedIn(JOINED_WELLS_ENV);
+  addon.eval("CharacterFrame:Show()");
+  const out = addon.eval(CORNERS + "return { corners(PaperDollFrame.CharacterModelScene), corners(CharacterStatsPaneScrollBox) }");
+  expect(out, "the model's bottom right and the stats well's left corners square; the model's free top right stays round").toEqual([[6, 6, 6, 0], [0, 6, 0, 6]]);
+  const retail = loggedIn(JOINED_WELLS_ENV, { client: RETAIL_CLIENT });
+  retail.eval("CharacterFrame:Show()");
+  expect(retail.eval(CORNERS + "return corners(PaperDollFrame.CharacterModelScene)"), "Retail's model scene stands on its own: round").toEqual([6, 6, 6, 6]);
+});

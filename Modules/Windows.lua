@@ -127,6 +127,17 @@ GW.INSIDES = {}
 -- soft edge (the softEdge tint, the style guide), so the window keeps one hard edge, its own, and its wells read as
 -- recesses rather than boxes inside a box. High contrast draws a visible divider.
 GW.WELL = { inset = true, noSheen = true, border = "softEdge" }
+
+-- GW.WELL for a well that meets another on one edge (Vanguard joins them): a copy with the corners named in square (a
+-- set, as T.Panel's opts.square reads it) square, so the two read as one recess. A frame's opts are kept from its
+-- first paint, so this is what that first T.Panel call gets.
+---@param square table the corner points to square, as keys
+---@return table
+function GW.JoinedWell(square)
+  local opts = ns.Copy(GW.WELL)
+  opts.square = square
+  return opts
+end
 -- How far a window's panel reaches out past the window (units): the game's thick border art sat in
 -- that room; it is the contents' margin to the panel's edge on every side (art that fills the window
 -- edge to edge, like the spellbook's pages, included), and keeps the close button 12 in from the window.
