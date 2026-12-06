@@ -437,6 +437,13 @@ it("options: search finds buttons, choice names, the note under a setting and re
   expect(found("backup")[1], "eight or fewer: no last line").toBe("");
 });
 
+it("options search: an intro note's words find the row it leads into, not the setting above it (H70-p-4)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("raid")');
+  const hits = addon.eval(`local out = {} for i, h in ipairs(ns.Options.FindSettings("missing-buff")) do out[i] = h.caption end return out`);
+  expect(hits, "the raid indicators' note finds the first indicator row, not Show your HoTs").toEqual(["Right edge, top"]);
+});
+
 it("H45-7-2 options: a search for the words of a Reset this page row lights no page and says no setting matches; reset still finds General", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
@@ -3082,7 +3089,7 @@ const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
 // Shows \`page\` on tab \`shown\` and reads the strip (see above).
 const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
 
-it("options tabs: the shown tab is a box raised in the well, the others no box; with room for all, no More", () => {
+it("options tabs: the shown tab is a box lifted in the well, the others no box; with room for all, no More", () => {
   const addon = loggedIn();
   addon.slash("");
   const second = stripTabsOf(addon, "profiles", 2);
@@ -3091,6 +3098,25 @@ it("options tabs: the shown tab is a box raised in the well, the others no box; 
   const first = stripTabsOf(addon, "profiles", 1);
   expect([first.tabs[0].box, first.tabs[1].box], "the box moves with the selection").toEqual([1, 0]);
   expect(first.tabs[1].mark, "a tab with no box draws no line along its foot").toBe(0);
+});
+
+// The colours of a tab's shown fill pieces (BACKGROUND textures at an alpha above 0), and controlHover's.
+const fillsOf = (addon, tab) => addon.eval(`${SHOWN_VIEW_LUA} local t, out = ${tab}, {}
+  for _, r in ipairs({ t:GetRegions() }) do
+    if r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" and r:IsShown() and r:GetAlpha() > 0 then out[#out + 1] = r.__vertexColor end
+  end
+  return { out, { ns.Theme.RGB("controlHover") } }`);
+// Whether every colour in a list is the wanted one (its red, green and blue).
+const allOf = (colours, wanted) => colours.length > 0 && colours.every((c) => [0, 1, 2].every((i) => Math.abs(c[i] - wanted[i]) < 1e-6));
+
+it("options tabs: the shown tab, and More wearing a held tab, are lifted on controlHover, as the style guide's page tabs (H70-o-2)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("profiles")');
+  const [shown, hover] = fillsOf(addon, "v.cards[v.tab].tab");
+  expect(allOf(shown, hover), "every shown fill piece of the shown tab is controlHover").toBe(true);
+  addon.eval(`ns.Options.Show("actionbars") ${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
+  const [more] = fillsOf(addon, "v.more");
+  expect(allOf(more, hover), "More, wearing the tab it holds, too").toBe(true);
 });
 
 it("options tabs: the More tab's changed dot shows while a tab it holds has a changed setting", () => {
@@ -3102,6 +3128,30 @@ it("options tabs: the More tab's changed dot shows while a tab it holds has a ch
       if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
     ns.Options.Refresh()`);
   expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.cards[#v.cards].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
+});
+
+// Shows the widest tab More holds and changes a switch on it, then reads More: whether it wears that tab's name and
+// shows its dot, where its drawn name ends and where the dot starts.
+const MORE_DOT_LUA = `${SHOWN_VIEW_LUA}
+  local wide, at = -1, nil
+  for i = v.fit + 1, #v.cards do local w = v.cards[i].tab:GetWidth() if w > wide then wide, at = w, i end end
+  ns.Options.ShowTab(at)
+  for _, row in ipairs(v.cards[at].rows) do if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
+  ns.Options.Refresh()
+  local m = v.more
+  local l, r = m.text:GetLeft(), m.text:GetRight()
+  local drawnRight = (l + r) / 2 + m.text:GetStringWidth() * m.text:GetTextScale() / 2
+  return { m.text:GetText() == v.cards[at].tabName, m.changed:IsShown(), drawnRight, m.changed:GetLeft() }`;
+
+it("options tabs: More wearing its widest held name with a changed dot keeps the name clear of the dot (H70-o-1)", () => {
+  for (const textFit of [false, true]) {
+    const addon = createAddon({ savedVariables: SETUP_DONE, textFit });
+    addon.login();
+    addon.eval('ns.Options.Show("actionbars")');
+    const [wears, dot, drawnRight, dotLeft] = addon.eval(MORE_DOT_LUA);
+    expect([wears, dot], "More wears the held tab's name, its dot shown").toEqual([true, true]);
+    expect(drawnRight - dotLeft, "the drawn name ends at or before the dot's left edge").toBeLessThanOrEqual(1e-6);
+  }
 });
 
 it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {
@@ -3162,4 +3212,46 @@ it("options General page sample: the unit frame's bars and the button's icon sit
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
   expect(near(offsets()), "still one pixel after a UI scale change").toEqual([[1, -1], [1, 1], [1, -1]]);
+});
+
+it("options General page sample: the unit frame and the action button are square, as the HUD's slots and frames (H70-o-3)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  addon.eval('ns.Options.Show("general")');
+  const out = addon.eval(`local T = ns.Theme
+    local r for _, w in ipairs(__wfgStub.frames) do if w.unit and w.button and w.unit.health and w.button.glow then r = w end end
+    return { T.CornerAt(r.unit, "TOPLEFT"), T.CornerAt(r.button, "TOPLEFT"), T.CornerAt(Vanguard_Bar1Button1, "TOPLEFT") }`);
+  expect(out, "with Corners rounded: the sample's unit frame and button have no arc, as a real action button has none").toEqual([0, 0, 0]);
+});
+
+it("options tabs: More keeps its wash while its menu is open, and lets it go when the menu closes (H70-o-4)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("actionbars")');
+  // More's wash is a HIGHLIGHT texture, shown by the client only under the mouse unless the button's highlight is
+  // locked, as Blizzard's own dropdown keeps a button lit (Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua,
+  // button:LockHighlight()). The stub draws HIGHLIGHT always, so the lock is recorded.
+  addon.eval(`${SHOWN_VIEW_LUA} __more = v.more
+    __more.LockHighlight = function() __locked = true end
+    __more.UnlockHighlight = function() __locked = false end
+    __more:GetScript("OnClick")(__more, "LeftButton")`);
+  expect(addon.eval("return { Vanguard_Menu:IsShown(), __locked == true }"), "the menu open, More's highlight locked").toEqual([true, true]);
+  addon.eval("Vanguard_Menu:Hide()");
+  expect(addon.eval("return __locked"), "the menu closed: let go").toBe(false);
+});
+
+it("options Map page: the line saying where your buffs went stays a line, not the drawer switch's tooltip (H70-p-1)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("map")');
+  const words = "Your buffs and debuffs are on the Unit frames page.";
+  // The Map page's rows as the window uses them: whether one is a line with the words, and any tip holding them.
+  const out = addon.eval(`local line, tip = false, false
+    for _, p in ipairs(ns.Options.PAGES) do if p.key == "map" then
+      for _, r in ipairs(ns.Options.RowsOf(p)) do
+        if r[1] == "text" and r[2] == ${JSON.stringify(words)} then line = true end
+        if r.tip and r.tip:find(${JSON.stringify(words)}, 1, true) then tip = r[2] end
+      end
+    end end
+    local hits = {} for i, h in ipairs(ns.Options.FindSettings("debuffs are on")) do hits[i] = h.caption end
+    return { line, tip, hits }`);
+  expect(out, "a line on the page, in no setting's tooltip, and no Map setting found by its words").toEqual([true, false, {}]);
 });

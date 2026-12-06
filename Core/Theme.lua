@@ -3279,8 +3279,9 @@ function tabPaint.boxAlpha(p, a)
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
--- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
--- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
+-- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel borderHi line lit
+-- along its top edge (T.BEVEL's light line, at full strength), so the bar reads as one surface with one raised tab; the
+-- hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
@@ -4525,9 +4526,14 @@ function T.EaseHover(button, on, now)
 end
 
 -- Holds a button's hover look on (a dropdown while its menu is open, even with the mouse gone) or lets it go
--- (easing out unless the mouse is still over it).
+-- (easing out unless the mouse is still over it). A button with no T.Button hover parts (the options strip's More tab,
+-- whose wash is a HIGHLIGHT texture) has its highlight locked instead, as Blizzard's dropdown keeps a button lit.
 function T.HoldHover(button, on)
   heldHover[button] = on and true or nil
+  if hoverOf[button] == nil and button.LockHighlight ~= nil then
+    if on then button:LockHighlight() else button:UnlockHighlight() end
+    return
+  end
   T.EaseHover(button, on == true or (button.IsMouseOver ~= nil and button:IsMouseOver() == true))
 end
 

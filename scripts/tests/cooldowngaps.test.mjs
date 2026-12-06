@@ -376,6 +376,32 @@ it("the Gaps card says to switch the row on while it is off", () => {
   expect(cardRows(addon), "only the note: the chosen lists load with the row").toEqual([["text", "The gaps row is off. Tick Gaps row above to choose its items and spells."]]);
 });
 
+// The Cooldowns page's rows as the window uses them (after O.IsHint folds hints into the setting above): whether one is
+// a line with these words, and the tip of Add the manager's cooldowns.
+const windowLine = (addon, words) => addon.eval(`local line, tip = false, false
+  for _, p in ipairs(ns.Options.PAGES) do if p.key == "cooldowns" then
+    for _, r in ipairs(ns.Options.RowsOf(p)) do
+      if r[1] == "text" and r[2] == ${JSON.stringify(words)} then line = true end
+      if r[2] == "Add the manager's cooldowns" then tip = r.tip end
+    end
+  end end
+  return { line, tip }`);
+
+it("the Gaps card's off note stays a line on the card, not the tooltip of the switch above it (H70-p-2)", () => {
+  const addon = loggedIn(GAPS_ENV + SPELLS_ENV + CLICK_LUA);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const words = "The gaps row is off. Tick Gaps row above to choose its items and spells.";
+  const [line, tip] = windowLine(addon, words);
+  expect([line, tip.includes(words)], "a line, and not in Add the manager's cooldowns' tip").toEqual([true, false]);
+});
+
+it("the Gaps card's empty note stays a line above the add row, not the tooltip of the switch above it (H70-p-3)", () => {
+  const addon = card("");
+  const words = "Nothing chosen yet. Drag an item or spell here, or type its name.";
+  const [line, tip] = windowLine(addon, words);
+  expect([line, tip.includes(words)], "a line, and not in Add the manager's cooldowns' tip").toEqual([true, false]);
+});
+
 // A string's real translation, read from Locales/<locale>.lua (the line `L["key"] = "text"`).
 function realText(locale, key) {
   const source = fs.readFileSync(new URL(`../../Locales/${locale}.lua`, import.meta.url), "utf8");
