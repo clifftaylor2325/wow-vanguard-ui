@@ -194,12 +194,12 @@ end
 
 -- Text input -------------------------------------------------------------------------------
 
--- A one-line themed text input, T.CONTROL_H tall.
+-- A one-line themed text input, T.CONTROL_H tall, its text T.SPACE.gap in from the sides.
 function W.Input(parent, width)
   local e = T.EditBox(CreateFrame("EditBox", nil, parent))
   e:SetSize(width or 220, T.CONTROL_H)
   e:SetAutoFocus(false)
-  e:SetTextInsets(6, 6, 0, 0)
+  e:SetTextInsets(T.SPACE.gap, T.SPACE.gap, 0, 0)
   T.Text(e, "label")
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnEnterPressed", e.ClearFocus)

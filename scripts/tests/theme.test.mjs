@@ -2127,3 +2127,8 @@ it("H68-b-1 a window meter skinned again (a window shown a second time) keeps it
     return { first, alphas(), bar:GetStatusBarTexture():GetAlpha() }`);
   expect(out, "the track and the fill stay drawn after the second skin").toEqual([[1, 1, 1], [1, 1, 1], 1]);
 });
+
+it("H68-b-6 an edit box's text sits 8 in from its sides (the style guide's edit box)", () => {
+  const addon = loggedIn();
+  expect(addon.eval("return ns.Widgets.Input(UIParent).__textInsets"), "left, right, top, bottom").toEqual([8, 8, 0, 0]);
+});
