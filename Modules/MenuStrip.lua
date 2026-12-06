@@ -820,9 +820,9 @@ local function skinButtons()
 end
 
 -- The strip's own frame: a HUD panel in the bottom-right corner that the player can
--- move, with the accent line between its two rows.
+-- move, with the accent line between its two rows; the HUD surface, as the chat panel and the meter are.
 local function makeStrip()
-  local strip = T.HudPanel(CreateFrame("Frame", "Vanguard_MenuStrip", UIParent), { inset = true })
+  local strip = T.HudPanel(CreateFrame("Frame", "Vanguard_MenuStrip", UIParent), { surface = true })
   strip:SetSize(2 * MS.MARGIN, MS.HEIGHT)
   ns.Mover(strip, "menustrip", L["Bags and game menu"], { "BOTTOMRIGHT", "BOTTOMRIGHT", -16, 20 })
   addDivider(strip)

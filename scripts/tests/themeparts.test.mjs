@@ -6,7 +6,7 @@ import { FAKE_FADES, isTok, loggedIn, px, tok } from "./helpers.mjs";
 
 // A themed 80 x 24 button with an accent fill on its ARTWORK layer, and a reader for a fill's state:
 // { how many textures, how many shown, the centre's TOPLEFT x and y, its BOTTOMRIGHT x and y }.
-const FILL_ENV = `__b = ns.Theme.Button(CreateFrame("Button", "TEST_FillBtn", UIParent)) __b:SetSize(80, 24)
+const FILL_ENV = `__b = ns.Theme.Button(CreateFrame("Button", "TEST_FillBtn", UIParent), "icon") __b:SetSize(80, 24)
   __fill = ns.Theme.FillParts(__b, "ARTWORK", 1, "accent")
   function __fillState(fill)
     local shown = 0

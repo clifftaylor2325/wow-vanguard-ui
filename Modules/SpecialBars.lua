@@ -244,7 +244,7 @@ end
 
 -- The vehicle exit: a secure /leavevehicle button the client shows only while you can leave.
 local function vehicleExit()
-  local b = T.Button(CreateFrame("Button", "Vanguard_VehicleExit", UIParent, "SecureActionButtonTemplate"))
+  local b = T.Button(CreateFrame("Button", "Vanguard_VehicleExit", UIParent, "SecureActionButtonTemplate"), "icon")
   b:SetSize(SB.EXIT_SIZE, SB.EXIT_SIZE)
   addLeaveMacro(b)
   landEarlyOnTaxi(b)

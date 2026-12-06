@@ -3103,3 +3103,17 @@ it("chat: the bar rule and the edit box rail follow a chat window Scale change",
   expect(r[0]).toBeCloseTo(0, 5);
   expect(r[1]).toBeCloseTo(0, 5);
 });
+
+it("HUD surface: the bottom row's panels take the chat panel's colour at the Chat background strength, and follow it when it changes", () => {
+  const addon = loggedIn(`__s = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { surface = true }) __s:SetSize(100, 40)
+    __plain = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent)) __plain:SetSize(100, 40)`);
+  // The fill's colour on a painted frame: its BACKGROUND texture's.
+  const fill = (lua) => addon.eval(`local f = ${lua}
+    for _, w in ipairs(__wfgStub.frames) do if w.__parent == f and w.__layer == "BACKGROUND" and w.__kind == "Texture" then return w.__vertexColor end end`);
+  const panel = tok(addon, "panel");
+  expect([fill("__s").slice(0, 3), fill("__s")[3], fill("__plain")[3]], "the panel colour at Medium, the chat's default; a plain HUD panel keeps the panel token's own alpha").toEqual([panel.slice(0, 3), 0.75, panel[3]]);
+  addon.eval('ns.GetModule("Chat").settings.backdrop = 0.55 ns.GetModule("Chat").ApplyStrength()');
+  expect(fill("__s")[3], "Light: the surface follows at once").toBe(0.55);
+  addon.eval('ns.GetModule("Chat").settings = nil');
+  expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "no chat settings yet: Medium").toBe(0.75);
+});

@@ -237,6 +237,7 @@ const PROF_ENV = `${READERS_ENV}
   page:SetMaximized()
   page.RankBar = CreateFrame("Frame", nil, page) page.RankBar.Fill, page.RankBar.Border, page.RankBar.Spark = __art(page.RankBar), __art(page.RankBar), __art(page.RankBar)
   page.CreateMultipleInputBox, page.MinimizedSearchBox, page.LinkButton = __mkbox(page), __mkbox(page), __mkbutton(page, "Icon")
+  page.CreateMultipleInputBox.DecrementButton, page.CreateMultipleInputBox.IncrementButton = __mkbutton(page.CreateMultipleInputBox, "Normal"), __mkbutton(page.CreateMultipleInputBox, "Normal")
   for _, key in ipairs(ns.GetModule("Windows").PROF_BUTTONS) do page[key] = __mkbutton(page) end
   for _, key in ipairs(ns.GetModule("Windows").PROF_SLOTS) do page[key] = __itemButton(nil, page) end
   page.GearSlotDivider = CreateFrame("Frame", nil, page) __art(page.GearSlotDivider)
@@ -261,6 +262,7 @@ const PROF_ENV = `${READERS_ENV}
     return { page = __faded(page), list = __faded(list) and list.NineSlice.__alpha == 0 and list.BackgroundNineSlice:GetAlpha() == 0 and __sunk(list),
       filter = __button(list.FilterDropdown) and list.FilterDropdown.Arrow.__alpha == 0, search = __box(list.SearchBox), none = __lit(list.NoResultsText, "label", "text"),
       rank = __faded(page.RankBar, page.RankBar.Fill) and page.RankBar.Fill.__alpha ~= 0 and __sunk(page.RankBar) and page.RankBar.Spark.__alpha == 0 and page.RankBar.__clips == true, box = __faded(page.CreateMultipleInputBox),
+      steppers = ns.Theme.ArrowParts(page.CreateMultipleInputBox.DecrementButton) ~= nil and ns.Theme.ArrowParts(page.CreateMultipleInputBox.IncrementButton) ~= nil,
       small = __box(page.MinimizedSearchBox), buttons = __button(page.ViewGuildCraftersButton) and __button(page.CreateButton) and __button(page.CreateAllButton),
       link = __button(page.LinkButton) and page.LinkButton.Icon.__alpha == 1, gear = gear, divider = __faded(page.GearSlotDivider),
       recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) ~= nil and __faded(__category) and __lit(__category.ButtonText, "section", "text2") and __category.ButtonText:GetText() == "MINING" and __category.CollapseButton.Back.__alpha == 0 and __category.CollapseButton.Icon.__alpha ~= 0, divider = ns.Theme.RowParts(__divider) == nil,
@@ -277,8 +279,8 @@ it("R2.15 the professions window: list, form, rank bar, controls and gear slots 
   expect(first, "the page's texture faded; the list a sunk well with its filter, search box and notice; the rank bar a track around its fill").toMatchObject({
     page: true, list: true, filter: true, search: true, none: true, rank: true, errors: 0,
   });
-  expect(first, "the quantity box, the minimized search box, three buttons, the link picture, eleven gear slots and the divider").toMatchObject({
-    box: true, small: true, buttons: true, link: true, gear: 11, divider: true,
+  expect(first, "the quantity box and its two steppers, the minimized search box, three buttons, the link picture, eleven gear slots and the divider").toMatchObject({
+    box: true, steppers: true, small: true, buttons: true, link: true, gear: 11, divider: true,
   });
   expect(first, "a recipe row a theme row with its overlays faded; a category header a theme row with a section head name and a text-coloured plus or minus; a divider row left as the game draws it").toMatchObject({ recipe: true, category: true, divider: true });
   expect(first.form, "the form: a sunk well, two check boxes with small labels, the level dropdown, three notes, the slot it held").toMatchObject({

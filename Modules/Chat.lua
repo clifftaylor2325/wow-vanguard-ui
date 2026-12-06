@@ -1152,6 +1152,13 @@ function CH.Refresh()
   CH.UpdateTabs()
 end
 
+-- The Chat background strength changed: the chat panels take it (CH.Refresh), and so does every panel of the HUD
+-- surface beside them (the bar backing, the meter, the bags and menu bar: T.SurfaceAlpha).
+function CH.ApplyStrength()
+  CH.Refresh()
+  T.Repaint()
+end
+
 -- Lays every window's rule and edit box rail at their pixels again, after a scale change a window's own Scale made
 -- (T.OnScale; CH.Refresh does it after a theme change, but a mover Scale does not run it).
 function CH.Repixel()

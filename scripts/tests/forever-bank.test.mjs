@@ -92,6 +92,7 @@ it("bank panel: its border and shadow faded for one well behind the grid, the so
       well and select(2, well:GetPointByName("TOPLEFT")) == p.NineSlice, __faded(p.Prompts[1]) and __faded(prompt), __themed(p.Prompts[1].Title),
       __themed(cost.TabCost) and __themed(cost.MoneyDisplay.GoldButton.Text), select("#", p.AutoSortButton:GetRegions()) > 0, #ns.errors }`);
   expect(out, "border and shadow faded, one well at the panel's level where the border was, both prompts' art faded and titles themed, the cost line themed, no errors").toEqual([true, true, true, true, true, true, true, true, true, 0]);
+  // How many frames the theme has painted.
   const painted = () => addon.eval("return ns.Theme.PaintedCount()");
   const before = painted();
   addon.eval("BankFrame:Hide() BankFrame:Show()");
