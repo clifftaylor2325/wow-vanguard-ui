@@ -777,7 +777,7 @@ local vgFlyoutBack = ns.FrameState("vgFlyoutBack")
 
 -- The grid's own backdrop frame, made once: a child of the grid set from its top left to its bottom right plus the
 -- border width, so the room round the items is the same on every side, just under the grid's own level so the items
--- the game adds later draw above it.
+-- the game adds later draw above it. A popover's corners (size "card", 6) with a floating frame's shadow and edge.
 function GW.FlyoutBack(grid)
   local back = vgFlyoutBack[grid]
   if back then return back end
@@ -786,7 +786,7 @@ function GW.FlyoutBack(grid)
   back:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, 0)
   back:SetPoint("BOTTOMRIGHT", grid, "BOTTOMRIGHT", GW.FLYOUT_BORDER, 0)
   vgFlyoutBack[grid] = back
-  T.Panel(back, { shadow = true })
+  T.Panel(back, { shadow = true, size = "card" })
   return back
 end
 
@@ -803,7 +803,7 @@ function GW.HangFlyoutNav(nav, back)
 end
 
 -- The equipment flyout (the items you can swap into a slot): its art faded, a flat panel behind the item grid (even
--- room round the items) and one under it on the page bar, its page arrows flat, and its item buttons skinned as
+-- room round the items) and one under it on the page bar (both a popover's corners), its page arrows flat, and its item buttons skinned as
 -- the bags' are.
 local function skinFlyout()
   local flyout = _G.EquipmentFlyoutFrame
@@ -811,7 +811,7 @@ local function skinFlyout()
   local grid, nav = flyout.buttonFrame, flyout.NavigationFrame
   if type(grid) == "table" then T.FadeRegions(grid) GW.FlyoutBack(grid) end
   if type(nav) == "table" then
-    T.FadeRegions(nav) T.Panel(nav, { shadow = true })
+    T.FadeRegions(nav) T.Panel(nav, { shadow = true, size = "card" })
     if type(grid) == "table" then GW.HangFlyoutNav(nav, GW.FlyoutBack(grid)) end
   end
   skinFlyoutNav(nav)

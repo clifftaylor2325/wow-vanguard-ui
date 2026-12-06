@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
+import { borderOf, expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
 
 // A painted frame's four corners in screen pixels (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT; 0 is square), as Lua.
 const CORNERS = `local function corners(f) local T, out = ns.Theme, {}
@@ -531,6 +531,23 @@ it("equipment flyout: panels behind its grid and page bar, its buttons skinned l
   expect(addon.eval("return { ns.Theme.PaintedCount(), #ns.errors }"), "nothing is painted twice").toEqual([painted, 0]);
   const without = loggedIn(PANE_ENV + `EquipmentFlyoutFrame = CreateFrame("Frame", "EquipmentFlyoutFrame", UIParent)`);
   expect(without.eval("EquipmentFlyoutFrame:Show() return #ns.errors"), "a flyout without its parts or buttons").toBe(0);
+});
+
+// docs/design/STYLE-GUIDE.md Radius: 6 on cards, menus, tooltips and popovers; the flyout is a popover over a gear slot.
+it("H71-w-3 equipment flyout: its grid's backdrop and page bar take a popover's 6 px corners with the black edge", () => {
+  const addon = loggedIn(PANE_ENV + `
+    EquipmentFlyoutFrame = CreateFrame("Frame", "EquipmentFlyoutFrame", UIParent)
+    EquipmentFlyoutFrame.buttonFrame, EquipmentFlyoutFrame.NavigationFrame = CreateFrame("Frame", nil, EquipmentFlyoutFrame), CreateFrame("Frame", nil, EquipmentFlyoutFrame)
+    EquipmentFlyoutFrame.buttonFrame:SetSize(120, 80) EquipmentFlyoutFrame.buttonFrame:SetPoint("TOPLEFT", UIParent, "CENTER", 0, 0)
+    EquipmentFlyoutFrame.NavigationFrame:SetSize(120, 20)
+    EquipmentFlyoutFrame.buttons = {}
+    EquipmentFlyoutFrame:Hide()`);
+  addon.eval("EquipmentFlyoutFrame:Show()");
+  const out = addon.eval(CORNERS + `local f = EquipmentFlyoutFrame local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame]
+    return { corners(back), corners(f.NavigationFrame) }`);
+  expect(out, "both 6 px, not a window's 8").toEqual([[6, 6, 6, 6], [6, 6, 6, 6]]);
+  const black = addon.eval('return { ns.Theme.RGB("edge") }');
+  expect(borderOf(addon, "ns.FrameState('vgFlyoutBack')[EquipmentFlyoutFrame.buttonFrame]"), "it floats: the black edge").toEqual(black);
 });
 
 it("equipment flyout: a flyout that fails to dress on a later show is reported under its own name, and still opens", () => {
