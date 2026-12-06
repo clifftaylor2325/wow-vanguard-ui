@@ -8269,6 +8269,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the slots sit in one flat dark recess with no border line, bevel or shadow round it, and the window's own edge is the only hard edge; the sort button keeps its picture on a flat tile that lights grey under the mouse; a prompt has no framed corners, its title and cost in the theme font; nothing doubles up after the page turn or reopening, and `/vg errors` stays empty.
 - If it fails, paste: a screenshot of the open bank and `/vg errors`
 
+### 33.1041 Controls: round corners, soft edge, buttons a step up (WoW Forever and Retail)
+
+- Do: open the guild window (its stream dropdown and Invite Member), a profession window (Filter, the search box, Create All, Create, the quantity box and its two arrows, Track Recipe), `/vg` (a few pages with buttons, dropdowns, check boxes and radios) and a popup with a text box. Point at a button and press it. Then look at your action bars, a flyout, a quest item button and the raid marks. Try General → Look → Corners on Square and on Rounded, and the High contrast variant. [Client: Forever and Retail.]
+- Expect: every button, dropdown, edit box, check box and radio has 4 px round corners and a faint light edge rather than a black one, buttons and dropdowns a shade lighter than the panel, edit boxes and check boxes sunk, the quantity arrows flat theme arrows (no gold squares); hover lightens a button, press darkens it; the HUD's icon buttons stay square with black edges; Corners changes only panels; in High contrast the control edges stay clearly visible; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the window, the theme variant and `/vg errors`
+
+### 33.1042 The HUD's bottom row as one surface (WoW Forever and Retail)
+
+- Do: with the action bars' backing showing (Shield HUD look, or Action bars → Bar backing On), Vanguard's meter on and the bags and menu bar visible, look along the bottom of the screen. Under Chat → Chat, set Chat background strength to Light, then Dark, then Medium. [Client: Forever and Retail.]
+- Expect: the chat panel, the bar backing, the meter and the bags and menu bar share one colour and darkness, and all four change together with the strength setting, at once; the menu bar is no longer near black; nothing else on screen changes darkness; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the bottom of the screen at each strength and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
