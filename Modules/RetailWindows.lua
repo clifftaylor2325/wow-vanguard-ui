@@ -307,6 +307,90 @@ GW.INSIDE.CharacterFrame = function()
   GW.HookGlobalOnce("PaperDollFrame_UpdateStats", "retail stat lines", dressStatLines)
 end
 
+-- The dungeon finder's ready popup ---------------------------------------------------------------------------------
+
+-- The popup's two dialogs (Blizzard_GroupFinder/Mainline/LFGFrame.xml: the proposal, and who has accepted it) only
+-- hide the popup when closed: the proposal stays and the queue eye opens it again, so theirs is the Minimize control.
+GW.HIDE_BUTTONS.LFGDungeonReadyDialog = true
+GW.HIDE_BUTTONS.LFGDungeonReadyStatus = true
+-- The proposal's dungeon picture is content.
+GW.CONTENT_ART.LFGDungeonReadyDialog = { "background" }
+GW.AddButtons("LFGDungeonReadyDialog", { "LFGDungeonReadyDialogEnterDungeonButton", "LFGDungeonReadyDialogLeaveQueueButton" })
+
+-- The popup's texts by global name, with the role and colour each takes: each dialog's heading line (the game's white),
+-- and in its gold the role you are queued as, the "Your role" caption over it, the rewards caption and the line a
+-- dungeon already under way shows.
+GW.DUNGEON_READY_TEXTS = {
+  { "LFGDungeonReadyDialogLabel", "label", "text" }, { "LFGDungeonReadyStatusLabel", "label", "text" },
+  { "LFGDungeonReadyDialogRoleLabel", "name", "text" }, { "LFGDungeonReadyDialogYourRoleDescription", "small", "text2" },
+  { "LFGDungeonReadyDialogRewardsFrameLabel", "small", "text2" },
+  { "LFGDungeonReadyDialogRandomInProgressFrameStatusText", "label", "text" },
+}
+
+-- One of the ready popup's dialogs as a queue dialog (GW.SkinPvPDialog: a flat panel hugging it, its border faded, the
+-- dungeon's name and status line light), the separator over the "in progress" line faded and the gold texts light.
+-- The role, ready and reward icons stay the game's.
+function GW.SkinDungeonReady(frame)
+  GW.SkinPvPDialog(frame)
+  GW.FadeParts(frame, { "randomInProgress" })
+  for _, text in ipairs(GW.DUNGEON_READY_TEXTS) do GW.SkinText(_G[text[1]], text[2], text[3]) end
+end
+
+GW.Add("finder", { "LFGDungeonReadyDialog", "LFGDungeonReadyStatus" }, GW.SkinDungeonReady)
+
+-- Talent dialogs ---------------------------------------------------------------------------------------------------
+
+-- The talent window's loadout dialogs (Blizzard_PlayerSpells ClassTalentLoadoutDialogTemplate: a dark dialog border
+-- round a title, a name box and push buttons). WoW Forever hides the loadouts (its InitializeLoadSystem), so they are
+-- Retail's.
+GW.LOADOUT_DIALOGS = { "ClassTalentLoadoutCreateDialog", "ClassTalentLoadoutEditDialog", "ClassTalentLoadoutImportDialog" }
+-- Each dialog's push buttons, by key, and its gold labels (the name box's, the import box's and the shared bars
+-- switch's), by path.
+GW.LOADOUT_BUTTONS = { "AcceptButton", "DeleteButton", "CancelButton" }
+GW.LOADOUT_LABELS = { "NameControl.Label", "ImportControl.Label", "UsesSharedActionBars.Label" }
+
+-- The import dialog's code box (InputScrollFrameTemplate): its border art faded, its edit box themed.
+local function dressImportBox(scroll)
+  if type(scroll) ~= "table" or not scroll.GetRegions then return end
+  T.FadeRegions(scroll)
+  GW.SkinEditBox(scroll.EditBox)
+end
+
+-- A loadout dialog: a flat panel hugging it (its border faded), its title, push buttons, name box, the import code's
+-- box, the shared bars check box and the labels in the theme.
+function GW.SkinLoadoutDialog(frame)
+  GW.Skin(frame, 0)
+  GW.SkinTitle(frame.Title)
+  GW.EachKey(frame, GW.LOADOUT_BUTTONS, GW.SkinButton)
+  GW.SkinEditBox(GW.Part(frame, "NameControl.EditBox"))
+  dressImportBox(GW.Part(frame, "ImportControl.InputContainer"))
+  GW.SkinCheck(GW.Part(frame, "UsesSharedActionBars.CheckButton"))
+  for _, path in ipairs(GW.LOADOUT_LABELS) do GW.SkinText(GW.Part(frame, path), "label", "text") end
+end
+
+-- One hero talent choice of the dialog (HeroTalentSpecContentTemplate, from the dialog's pool): its activate and apply
+-- buttons themed and its description (the game's gold) light. Its picture, ring and the talents on it stay the game's.
+local function dressHeroSpec(spec)
+  GW.EachKey(spec, { "ActivateButton", "ApplyChangesButton" }, GW.SkinButton)
+  GW.SkinText(spec.Description, "label", "text")
+end
+
+-- Every hero talent choice the dialog shows now (each comes from its pool).
+local function dressHeroSpecs(frame)
+  GW.EachActive(frame.SpecContentFramePool, dressHeroSpec)
+end
+
+-- The hero talent choice (Retail's HeroTalentsSelectionDialog): the window skin (its painted backdrop faded with the
+-- rest of its art) and its choices, now and each time the game fills it again (ShowDialog, also while it is open).
+function GW.SkinHeroTalents(frame)
+  GW.Skin(frame)
+  dressHeroSpecs(frame)
+  GW.HookAfter(frame, "ShowDialog", dressHeroSpecs)
+end
+
+GW.AddOnDemand("windows", "Blizzard_PlayerSpells", GW.LOADOUT_DIALOGS, GW.SkinLoadoutDialog)
+GW.AddOnDemand("windows", "Blizzard_PlayerSpells", { "HeroTalentsSelectionDialog" }, GW.SkinHeroTalents)
+
 -- The switch on the Game windows page, under the other game window groups.
 ns.RetailRows(function()
   return { O.Check(L["Group finder and PvP windows (reload)"], O.ReloadSetting("Windows", "finder")) }
