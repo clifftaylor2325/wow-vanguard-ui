@@ -3329,6 +3329,20 @@ it("quest history: unticking Remember who finished each quest greys the open win
   expect(enabled(), "ticked again").toBe(true);
 });
 
+// The header band is a HUD panel (T.HudPanel: 4 px corners, rounded by default since #926); its one-pixel accent line
+// runs along the bottom edge, which is outside the arc for about 2 pixels at each end of a 4 px corner.
+it("H72-h-3 the quest tracker's header line stops inside the band's rounded bottom corners, and runs full width square", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + TRACKER_ENV, { savedVariables: "VanguardDB.profiles.Default = { QuestTracker = { own = false } }" });
+  // How far in from the header's bottom corners the rule's two ends are anchored, and the header's bottom corner, in units.
+  const ends = () => addon.eval(`local h = ObjectiveTrackerFrame.Header local p = ns.GetModule("MenuStrip").rules[1].__points
+    return { p.BOTTOMLEFT.rel == h and p.BOTTOMLEFT.x, p.BOTTOMRIGHT.rel == h and -p.BOTTOMRIGHT.x, ns.Theme.CornerAt(h, "BOTTOMLEFT") }`);
+  const [left, right, corner] = ends();
+  expect(corner, "the band is rounded").toBeGreaterThan(0);
+  expect([left, right], "the line starts and ends at the arcs").toEqual([corner, corner]);
+  addon.eval('ns.Theme.Settings().corners = "square" ns.Theme.Refresh()');
+  expect(ends(), "square corners: the line runs the band's whole width again").toEqual([0, 0, 0]);
+});
+
 // H49-R2: the tracker's brass rules (the game's tracker headers' and Vanguard's own) are one screen pixel tall after a UI scale change.
 it("H49-R2 the quest tracker's rules stay one pixel tall after a UI scale change", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + TRACKER_ENV, { savedVariables: "VanguardDB.profiles.Default = { QuestTracker = { own = false } }" });

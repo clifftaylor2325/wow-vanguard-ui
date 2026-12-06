@@ -883,20 +883,35 @@ end
 
 -- Tracker header art that's faded ("All Objectives", "Quests"... each have their own).
 MS.HEADER_ART = { "Background", "Shine", "Glow" }
--- The accent lines under the tracker's headers (repainted when the accent changes).
+-- The accent lines under the tracker's headers (repainted when the accent changes), and the header each runs under
+-- (by line: Vanguard's own textures, nothing kept on the game's header).
 MS.rules = {}
+MS.ruleHeader = {}
 
--- Paints every header's accent line in the current accent.
-local function paintRules()
-  for _, rule in ipairs(MS.rules) do T.Tint(rule, "accent") end
+-- Lays a header's accent line along its bottom edge between the band's rounded corners (T.CornerAt: the band is a HUD
+-- panel, rounded with the Corners setting), so no part of it shows past the arcs; the whole width while they are square.
+local function placeRule(rule)
+  local header = MS.ruleHeader[rule]
+  rule:ClearAllPoints()
+  rule:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", T.CornerAt(header, "BOTTOMLEFT"), 0)
+  rule:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -T.CornerAt(header, "BOTTOMRIGHT"), 0)
 end
 
--- A one-pixel accent line along a header's bottom edge.
+-- Paints every header's accent line in the current accent and lays it between its header's corners again (the
+-- Corners setting or the scale may have changed them).
+local function paintRules()
+  for _, rule in ipairs(MS.rules) do
+    T.Tint(rule, "accent")
+    placeRule(rule)
+  end
+end
+
+-- A one-pixel accent line along a header's bottom edge, between its corners (placeRule).
 local function addRule(header)
   local rule = T.Snap(header:CreateTexture(nil, "ARTWORK"))
   rule:SetTexture(T.WHITE)
-  rule:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT")
-  rule:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT")
+  MS.ruleHeader[rule] = header
+  placeRule(rule)
   T.PixelHeight(rule, header)
   MS.rules[#MS.rules + 1] = rule
   T.Tint(rule, "accent")
@@ -966,6 +981,7 @@ local function lookTracker()
   MS.SkinTracker()
   MS.TrackerFonts()
   T.OnChanged(paintRules)
+  T.OnScale(paintRules)
   if type(tracker.Update) == "function" then hooksecurefunc(tracker, "Update", ns.Guard("hook Update", MS.SkinTracker)) end
 end
 
