@@ -8263,6 +8263,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: nudged in the corner, the frames stay in their Centered spots with no wall; moved up the side, the keep can hold again if the screen is wide enough for it without the bar.
 - If it fails, paste: a screenshot, your screen size and UI scale, `/dump Vanguard_Keep and Vanguard_Keep:IsShown()` and `/vg errors`
 
+### 33.1040 The bank in one piece (WoW Forever and Retail)
+
+- Do: with Bags on (its bank switch on), open the bank. Look at the area behind the slots, the sort button right of the search box, and (on Retail, with a tab left to buy) the purchase prompt. Turn a page or tab and close and open the bank again. [Client: Forever and Retail.]
+- Expect: the slots sit in one flat dark recess with no border line, bevel or shadow round it, and the window's own edge is the only hard edge; the sort button keeps its picture on a flat tile that lights grey under the mouse; a prompt has no framed corners, its title and cost in the theme font; nothing doubles up after the page turn or reopening, and `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the open bank and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
