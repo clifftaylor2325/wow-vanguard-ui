@@ -1090,3 +1090,15 @@ it("H70-p-R1 the Click casting page's sample tile is square with Corners rounded
     return { T.CornerAt(tile, "TOPLEFT"), T.CornerAt(real, "TOPLEFT") }`);
   expect(out, "the sample tile's corner and a raid tile's (Modules/RaidFrames.lua paints tiles square): no arc").toEqual([0, 0]);
 });
+
+it("H70-p-R2 the Click casting page's spell icon frames are square with Corners rounded, as an icon's edge is", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh() ns.Options.Show("clickcast")');
+  const corners = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do
+      if w.letter and w.icon and w.Set and #out < 3 then out[#out + 1] = ns.Theme.CornerAt(w, "TOPLEFT") end
+    end
+    return out`);
+  expect(corners.length, "the grid's icon frames are found").toBeGreaterThan(0);
+  expect(corners, "each with no arc").toEqual(corners.map(() => 0));
+});

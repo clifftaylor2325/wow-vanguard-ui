@@ -50,9 +50,9 @@ local function iconOf(b)
   return C_Spell and type(C_Spell.GetSpellTexture) == "function" and C_Spell.GetSpellTexture(b.spellID or b.value) or nil
 end
 
--- A cropped icon texture in a thin border, size x size.
+-- A cropped icon texture in a thin border, size x size; square, as an icon's edge is (the guide's radius 0 for icons).
 local function iconFrame(parent, size)
-  local f = T.Panel(CreateFrame("Frame", nil, parent), { inset = true, noSheen = true })
+  local f = T.Panel(CreateFrame("Frame", nil, parent), { inset = true, noSheen = true, size = "square" })
   f:SetSize(size, size)
   f.icon = f:CreateTexture(nil, "ARTWORK")
   T.PixelInset(f.icon, f)
