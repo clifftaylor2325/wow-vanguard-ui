@@ -2670,17 +2670,17 @@ local function paintCheck(button, c)
 end
 
 -- Makes a check button's parts, centred on it: the box (an inset panel, T.CHECK.size), the fill it
--- shows checked, the press overlay above the fill and under the border (T.PressButton, as a button's;
--- `row`: the label stays put) and the mark.
+-- shows checked, the press overlay above the fill and under the border (T.PressButton, as a button's: a T.FillParts
+-- fill, so it follows the box's arcs; `row`: the label stays put) and the mark. The checked fill stays one plain
+-- texture: T.CHECK.fill names none, so it is never shown; make it a T.FillParts fill once a fill is named.
 local function checkParts(button)
   local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true, control = true })
   T.PixelSize(box, T.CHECK.size, T.CHECK.size, true)
   box:SetPoint("CENTER")
-  local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.Tint(solid(box, "BACKGROUND", 2, "fill"), T.PRESS.token, T.PRESS.alpha)
+  local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.FillParts(box, "BACKGROUND", 2, T.PRESS.token, T.PRESS.alpha)
   fill:SetAllPoints()
-  press:SetAllPoints()
-  press:Hide()
-  pressOf[button] = { overlay = press, keepsLabel = true } -- keepsLabel: the shade only, the label stays put
+  T.ShowFill(press, false)
+  pressOf[button] = { overlay = press.bg, fill = press, keepsLabel = true } -- keepsLabel: the shade only, the label stays put
   return { box = box, fill = fill, mark = centered(box, "OVERLAY", T.Icon("Check"), T.CHECK.mark), paint = paintCheck }
 end
 

@@ -154,3 +154,18 @@ it("the zone role: a bold 13 that keeps Fira Sans while the faction look gives t
   expect(look("zone"), "the zone text keeps Fira Sans SemiBold at 13").toEqual(["FiraSansCondensed-SemiBold.ttf", 13]);
   expect(addon.eval('return ns.Theme.RoleSize("zone")'), "RoleSize knows it").toBe(13);
 });
+
+it("H68-b-3 a check box's press shade follows the box's rounded corners while the mouse is held", () => {
+  const addon = loggedIn();
+  // The box's corner in pixels, the shade's centre inset from the box's top left in pixels, and how many of the
+  // shade's parts show at rest and while pressed.
+  const out = addon.eval(`local T = ns.Theme
+    local b = CreateFrame("CheckButton", nil, UIParent) b:SetSize(24, 24)
+    T.CheckBox(b)
+    local box, press = T.CheckParts(b).box, T.PressOverlay(b)
+    local function shown() local n = 0 for _, r in ipairs({ box:GetRegions() }) do if r.__layer == "BACKGROUND" and r.__sublevel == 2 and r:IsShown() then n = n + 1 end end return n end
+    local rest = shown()
+    T.PressButton(b, true)
+    return { T.CornerAt(box, "TOPLEFT") / T.Pixel(box), press.__points.TOPLEFT.x / T.Pixel(box), rest, shown() }`);
+  expect(out, "corner 4, the centre pulled in by it, nothing at rest, the centre, two strips and four quarter discs pressed").toEqual([4, 4, 0, 7]);
+});
