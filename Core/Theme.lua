@@ -2493,9 +2493,10 @@ T.CHAT_BUBBLE = { alpha = 0.94 }
 -- The chat panel's soft shadow (units) while Soft shadows under frames is on: smaller than a window's
 -- (SHADOW_SIZE), as an action button's is, so the panel sits on the world without a halo.
 T.CHAT_SHADOW = 6
--- The one selected look (docs/THEME.md, "Materials and states"): an accent rail down a row's left edge,
--- `rail` screen pixels wide, over a `fill` (a lighter fill, not an accent wash) that sits under the text.
-T.SELECT = { rail = 2, fill = "controlHover" }
+-- The one selected look (docs/THEME.md, "Materials and states"): a `fill` pill (a lighter fill, not an accent wash, at
+-- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
+-- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
+T.SELECT = { rail = 2, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
@@ -3354,21 +3355,63 @@ local function rowLayer(row, sublevel, token, alpha)
   return layer
 end
 
--- The selected look's rail: accent, T.SELECT.rail screen pixels wide down the row's left edge, hidden.
+-- The selected look's rail: accent, T.SELECT.rail screen pixels wide down the pill's left edge (T.SELECT.pad in),
+-- T.SELECT.railInset short of the row's top and bottom, hidden.
 local function rowRail(row)
   local rail = T.Tint(solid(row, "ARTWORK", 3, "fill"), "accent")
-  rail:SetPoint("TOPLEFT")
-  rail:SetPoint("BOTTOMLEFT")
+  rail:SetPoint("TOPLEFT", T.SELECT.pad, -T.SELECT.railInset)
+  rail:SetPoint("BOTTOMLEFT", T.SELECT.pad, T.SELECT.railInset)
   rail:SetWidth(T.SELECT.rail * T.Pixel(row))
   rail:Hide()
   return rail
 end
 
--- Sizes one row's rail to T.SELECT.rail screen pixels at its scale now; a row the client has closed to addons is
--- forgotten (T.Closed).
+-- The selected pill's parts besides its centre (the row's fill), kept as flat fields of the row's parts so a fade's keep
+-- list (T.Row, GW.DressRow) finds them: the two side strips and the four quarter discs, by corner.
+corner.PILL_KEYS = { "pillLEFT", "pillRIGHT", "pillTOPLEFT", "pillTOPRIGHT", "pillBOTTOMLEFT", "pillBOTTOMRIGHT" }
+
+-- Places one side of a row's pill, `x` units from the row's side: its strip between the corners and its two quarter
+-- discs, each `r` (the corner) wide.
+function corner.placePillSide(row, s, side, x, r)
+  local strip = s["pill" .. side]
+  strip:ClearAllPoints()
+  strip:SetPoint("TOP" .. side, row, "TOP" .. side, x, -r)
+  strip:SetPoint("BOTTOM" .. side, row, "BOTTOM" .. side, x, r)
+  strip:SetWidth(r)
+  for _, v in ipairs({ "TOP", "BOTTOM" }) do
+    local t = s["pill" .. v .. side]
+    t:ClearAllPoints() t:SetPoint(v .. side, row, v .. side, x, 0) t:SetSize(r, r)
+  end
+end
+
+-- Places a row's selected pill T.SELECT.pad in from its sides, its corners T.CORNER_RADIUS screen pixels at the
+-- row's scale now: the centre (the row's fill) between the corners, and each side.
+function corner.placePill(row, s)
+  local pad, r = T.SELECT.pad, T.CORNER_RADIUS * T.Pixel(row)
+  s.fill:ClearAllPoints()
+  s.fill:SetPoint("TOPLEFT", row, "TOPLEFT", pad + r, 0)
+  s.fill:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -pad - r, 0)
+  corner.placePillSide(row, s, "LEFT", pad, r)
+  corner.placePillSide(row, s, "RIGHT", -pad, r)
+end
+
+-- Makes a row's selected pill the first time it is selected (most pooled rows never are): six more textures beside
+-- its fill, on the fill's layer in its colour, the quarter discs from the rounded corner art.
+function corner.pillParts(row, s)
+  for _, key in ipairs(corner.PILL_KEYS) do s[key] = T.Tint(solid(row, "ARTWORK", -1, "fill"), T.SELECT.fill) end
+  for point, tc in pairs(CORNERS) do
+    s["pill" .. point]:SetTexture(T.Texture(T.CORNER_ART.rounded.fill))
+    s["pill" .. point]:SetTexCoord(unpack(tc))
+  end
+  corner.placePill(row, s)
+end
+
+-- Sizes one row's rail to T.SELECT.rail screen pixels at its scale now, and places its pill again; a row the client
+-- has closed to addons is forgotten (T.Closed).
 function T.SizeRail(row, s)
   if T.Closed(row) then rowOf[row] = nil return end
   s.rail:SetWidth(T.SELECT.rail * T.Pixel(row))
+  if s.pillLEFT then corner.placePill(row, s) end
 end
 
 -- Sizes every row's rail to T.SELECT.rail screen pixels again (after a UI, screen or frame scale change), each on its own.
@@ -3377,7 +3420,8 @@ function T.SizeRails()
 end
 T.OnScale(T.SizeRails)
 
--- A row's layers, bottom to top: the selected fill, the hover wash, the press shade and the rail.
+-- A row's layers, bottom to top: the selected fill (the pill's centre; corner.pillParts adds the rest when the row is
+-- first selected), the hover wash, the press shade and the rail.
 local function rowParts(row)
   local fill = rowLayer(row, -1, T.SELECT.fill)
   local hover, press = rowLayer(row, 1, "hover"), rowLayer(row, 2, T.PRESS.token, T.PRESS.rowAlpha)
@@ -3391,6 +3435,7 @@ local function paintRow(row)
   s.hover:SetShown(live and s.over == true)
   s.press:SetShown(live and s.down == true)
   s.fill:SetShown(s.selected == true)
+  for _, key in ipairs(corner.PILL_KEYS) do if s[key] then s[key]:SetShown(s.selected == true) end end
   s.rail:SetShown(s.selected == true)
 end
 
@@ -3411,10 +3456,16 @@ end
 -- Shows or hides a row's press shade (T.PRESS.rowAlpha, the row counterpart of T.PressButton).
 function T.PressRow(row, down) return T.RowState(row, "pressed", down) end
 
--- Shows or hides a row's selected look (the rail and fill of T.SELECT): the one place it is drawn.
-function T.SelectRow(row, on) return T.RowState(row, "selected", on) end
+-- Shows or hides a row's selected look (the rail and pill of T.SELECT): the one place it is drawn. The pill is made the
+-- first time the row is selected.
+function T.SelectRow(row, on)
+  local s = rowOf[row]
+  if s and on ~= false and not s.pillLEFT then corner.pillParts(row, s) end
+  return T.RowState(row, "selected", on)
+end
 
--- A row's textures (rail, fill, hover, press), or nil for a frame T.Row never dressed.
+-- A row's textures (rail, fill, hover, press, and once selected the pill's other parts as flat fields), with its state
+-- flags, or nil for a frame T.Row never dressed.
 function T.RowParts(row) return rowOf[row] end
 
 -- Follows the mouse and the game's enabling: hover while over, the press shade while held, both cleared by
@@ -3430,13 +3481,20 @@ local function watchRow(row)
   end
 end
 
+-- A row's own textures (its parts that are tables, the pill's too once made), as a fade's keep set.
+function corner.rowKeep(s)
+  local keep = {}
+  for _, part in pairs(s) do if type(part) == "table" then keep[part] = true end end
+  return keep
+end
+
 -- A list row in the theme: see-through, with the `hover` wash under the mouse, the press shade (T.PRESS.rowAlpha)
 -- while held and the one selected look (T.SELECT) through T.RowState; hover never recolours the text. With
 -- opts.fade the game's own art on the row is faded by alpha first (the row's layout and scripts stay the
 -- game's). Hooks only, never the row's own scripts. Safe to run again.
 function T.Row(row, opts)
   local s = rowOf[row]
-  if opts and opts.fade then T.FadeRegions(row, s and { [s.fill] = true, [s.hover] = true, [s.press] = true, [s.rail] = true }) end
+  if opts and opts.fade then T.FadeRegions(row, s and corner.rowKeep(s)) end
   if s then return row end
   rowOf[row] = rowParts(row)
   rowOf[row].disabled = not isEnabled(row)
