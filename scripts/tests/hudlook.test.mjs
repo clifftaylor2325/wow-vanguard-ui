@@ -152,6 +152,37 @@ it("H46-4-1 a look picked earlier in the fight gives way to the reset's, and a r
   setCombat(addon, false);
 });
 
+// Plain look, Shield corners off and a player portrait (H69-m-1): the player frame's top-left corner in pixels, the HUD
+// look and whether the portrait shows. Modules/UnitPortrait.lua fits() drops the portrait under a cut corner.
+const SHIELD_OFF = { savedVariables: 'VanguardDB.profiles.Default = { modules = { RaidFrames = false }, theme = { roundedDefault = true, hudLook = "plain", shield = false }, UnitFrames = { playerPortrait = "class" } }' };
+const SHIELD_STATE = `local T = ns.Theme
+  return { T.CornerAt(Vanguard_player, "TOPLEFT") / T.Pixel(Vanguard_player), T.Settings().hudLook, Vanguard_player.portrait:IsShown() }`;
+
+it("H69-m-1 Shield corners ticked in a fight waits for its end, the row showing the pick, so the cut and the portrait change together", () => {
+  const addon = loggedIn(UNITS_ENV + CLICK_LUA, SHIELD_OFF);
+  addon.slash("");
+  addon.eval('ns.Options.Show("general")');
+  const before = addon.eval(SHIELD_STATE);
+  setCombat(addon, true);
+  addon.eval('__click("Shield corners on unit frames")');
+  expect(addon.eval(SHIELD_STATE), "in the fight: square, the portrait kept").toEqual(before);
+  expect(addon.eval('local r for _, p in ipairs(ns.Options.PAGES) do if p.rows then for _, row in ipairs(p.rows()) do if row[2] == "Shield corners on unit frames" then r = row end end end end return r[3]()'), "the row shows the pick").toBe(true);
+  setCombat(addon, false);
+  const after = addon.eval(SHIELD_STATE);
+  expect([after[0] > 0, after[2]], "after the fight: cut, and the portrait gone with it").toEqual([true, false]);
+});
+
+it("H69-m-R2 Reset theme in a fight with Shield corners off keeps the frames square until the fight ends", () => {
+  const addon = loggedIn(UNITS_ENV, SHIELD_OFF);
+  const before = addon.eval(SHIELD_STATE);
+  setCombat(addon, true);
+  addon.eval("ns.Options.ResetTheme()");
+  expect(addon.eval(SHIELD_STATE), "in the fight: the look and the switch in use kept, the portrait with them").toEqual(before);
+  setCombat(addon, false);
+  const after = addon.eval(SHIELD_STATE);
+  expect([after[0] > 0, after[1], after[2], addon.eval("return ns.Theme.Settings().shield")], "after the fight: the reset's Shield look and switch, cut, no portrait").toEqual([true, "shield", false, true]);
+});
+
 it("the point's line is the one baked nearest its depth, cropped to that depth and flipped to its corner", () => {
   const addon = loggedIn();
   expect(addon.eval("return ns.Theme.POINT_DEPTHS")).toEqual([12, 14, 16, 18, 20, 22, 24, 30, 36]);

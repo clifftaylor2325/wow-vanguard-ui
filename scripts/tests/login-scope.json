@@ -277,6 +277,8 @@
       "H46-3-1: under the Tabs look the raid grid's spot for a party and a raid of ten rises 12 units, so the focus's lifted cast bar stays clear of its foot; a big raid keeps its spot",
       "H46-4-1 Reset theme in a fight keeps the look in use until the fight ends, then lands it in one step",
       "H46-A-G2: a HUD layout change places the raid grid and the Party pets column again, since the grid rises only while the focus wears its tab",
+      "H69-m-1 Shield corners ticked in a fight waits for its end, the row showing the pick, so the cut and the portrait change together",
+      "H69-m-R2 Reset theme in a fight with Shield corners off keeps the frames square until the fight ends",
       "Hairline: the unit frames lose their plates, the name reads over the lines, one brass line closes each frame at the bottom, the texts are outlined, the cast bar keeps its plate, and High contrast brings the plates back",
       "Plain: the HUD look row under Look gives the flat frames back at once, texts in their old places, the shield cuts following the switch",
       "Rimmed: every unit frame and tool rounds four pixels with a two-line rim, the border outside and brass inside; the plinth comes on; the deck's frames keep the deck's rim",
