@@ -212,7 +212,7 @@ local function placeThinBars()
   for _, holder in ipairs(CB.thinBars) do CB.PlaceUnder(holder, CB.PIP.barOffset) end
 end
 
--- Pins the thin bars again out of combat, for a look change (the corner they follow changes with the look).
+-- Pins the thin bars again out of combat, for a look or HUD layout change (the corner they follow changes with both).
 function CB.ReplaceThinBars()
   ns.OutOfCombat(placeThinBars, "class thin bars")
 end
@@ -380,6 +380,7 @@ function CB.EnableResources(class, scope)
   CB.class, CB.scope, CB.resourceFrames = class, scope, CB.resourceFrames or {}
   ns.OutOfCombat(CB.ShowResource)
   scope:Gate("thin bar look", CB.ReplaceThinBars, T.OnChanged)
+  scope:Gate("thin bar layout", CB.ReplaceThinBars, ns.OnLayoutChanged)
   scope:OnUnit(CB.RESOURCE_EVENTS, CB.UpdateResource, "player")
   scope:On("RUNE_POWER_UPDATE", CB.UpdateResource)
   scope:On("PLAYER_SPECIALIZATION_CHANGED", onSpec)

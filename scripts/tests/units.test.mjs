@@ -1337,6 +1337,21 @@ it("H66-h-17 the druid mana strip stays under the player frame's point: pulled i
   addon.eval('ns.Theme.Settings().hudLook = "hairline" ns.Theme.Refresh()');
   expect(ends(), "Hairline squares the corner: both ends flush").toEqual([0, 0, 0]);
 });
+// H72-u-2: a Standards banner's hem points both bottom corners; only a one-sided point (the Shield) pulls the strip in.
+it("H72-u-2 under a Standards banner the druid mana strip takes the banner's full width, back under the Shield's point", () => {
+  const addon = loggedIn(UNITS_ENV + '__units.player.class = "DRUID" __form = 1 UnitPowerType = function() return __form end');
+  addon.advance(1);
+  // The layout, the player frame's two bottom corner looks, and the strip's two top pins' x offsets.
+  const ends = () => addon.eval(`local CB, T, f = ns.GetModule("ClassBars"), ns.Theme, Vanguard_player
+    return { ns.HudLayout(), tostring(T.CornerLook(f, "BOTTOMLEFT")), tostring(T.CornerLook(f, "BOTTOMRIGHT")),
+      CB.manaHolder.__points.TOPLEFT.x, CB.manaHolder.__points.TOPRIGHT.x }`);
+  addon.eval("ns.SetHudLayout('standards')");
+  expect(ends(), "the hem points both bottom corners; the strip runs flush at both ends").toEqual(["standards", "point", "point", 0, 0]);
+  addon.eval("ns.SetHudLayout('centered')");
+  const shield = ends();
+  expect([shield[1], shield[2]], "Centered: the Shield points only the outer corner").toEqual(["point", "nil"]);
+  expect(shield[3], "which pulls the strip's outer end in again").toBeGreaterThan(0);
+});
 // H66-CR-1: only a pointed corner pulls the strip in; a rounded one (the Rimmed look) leaves both ends flush.
 it("H66-CR-1 the druid mana strip stays flush under a rounded outer corner", () => {
   const addon = loggedIn(UNITS_ENV + '__units.player.class = "DRUID" __form = 1 UnitPowerType = function() return __form end');

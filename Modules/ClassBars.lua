@@ -124,13 +124,16 @@ function CB.InForm()
 end
 
 -- Pins a thin strip (the druid mana bar, Retail's thin resource bars) offset under the player frame, its parent: its
--- outer end pulled in by the frame's outer bottom corner when that corner is a point (the Shield look; a full-width
--- strip would stand out past the point), flush under a rounded or cut one. Out of combat: the player frame is secure.
+-- outer end pulled in by the frame's outer bottom corner when only that corner is a point (the Shield look; a
+-- full-width strip would stand out past the point), flush under a rounded or cut one and under a Standards banner's
+-- hem, pointed at both corners (an even pull would leave no strip). Out of combat: the player frame is secure.
 function CB.PlaceUnder(holder, offset)
   local player = holder:GetParent()
   local outer = player.outer or "LEFT"
+  local inner = outer == "LEFT" and "RIGHT" or "LEFT"
   local corner = "BOTTOM" .. outer
-  local pull = T.CornerLook(player, corner) == "point" and T.CornerAt(player, corner) or 0
+  local oneSided = T.CornerLook(player, corner) == "point" and T.CornerLook(player, "BOTTOM" .. inner) ~= "point"
+  local pull = oneSided and T.CornerAt(player, corner) or 0
   holder:ClearAllPoints()
   holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", outer == "LEFT" and pull or 0, -offset)
   holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", outer == "RIGHT" and -pull or 0, -offset)
@@ -141,7 +144,7 @@ function CB.PlaceMana()
   if CB.manaHolder then CB.PlaceUnder(CB.manaHolder, CB.ROW_OFFSET) end
 end
 
--- Pins the mana bar again out of combat, for a look change (the corner it follows changes with the look).
+-- Pins the mana bar again out of combat, for a look or HUD layout change (the corner it follows changes with both).
 function CB.ReplaceMana()
   ns.OutOfCombat(CB.PlaceMana, "druid mana bar")
 end
@@ -194,6 +197,7 @@ local function showMana(settings, scope)
   if not CB.manaHolder then buildMana(player, settings.manaHeight) end
   scope:Frame(CB.manaHolder)
   scope:Gate("mana look", CB.ReplaceMana, T.OnChanged)
+  scope:Gate("mana layout", CB.ReplaceMana, ns.OnLayoutChanged)
   CB.UpdateMana()
 end
 

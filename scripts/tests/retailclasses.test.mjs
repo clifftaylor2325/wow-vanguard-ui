@@ -172,6 +172,14 @@ it("H72-u-1 a look change in a fight moves the stagger bar once the fight ends",
   expect(staggerEnds(addon).slice(0, 2), "flush once it ends").toEqual([0, 0]);
 });
 
+// H72-u-2: the Retail thin bars take the druid mana strip's rule (CB.PlaceUnder) under a Standards banner's hem.
+it("H72-u-2 under a Standards banner the stagger bar takes the banner's full width", () => {
+  const addon = retail("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0");
+  addon.advance(1);
+  addon.eval("ns.SetHudLayout('standards')");
+  expect([addon.eval("return ns.HudLayout()"), ...staggerEnds(addon).slice(0, 2)], "flush at both ends under the two-sided hem").toEqual(["standards", 0, 0]);
+});
+
 it("runes: ready ones on the left, the others filling as they come back", () => {
   const addon = retail("DEATHKNIGHT", 2, `__wfgWorld.runes = { [2] = { start = GetTime() - 5, duration = 10 },
     [4] = { start = __wfgWorld.secret(1), duration = 10 }, [6] = { start = GetTime(), duration = 0 } }`);
