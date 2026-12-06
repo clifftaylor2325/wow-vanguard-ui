@@ -3141,6 +3141,10 @@ it("HUD surface: the bottom row's panels take the chat panel's colour at the Cha
   expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "the chat module not built: the saved strength all the same (H72-h-2)").toBe(0.55);
   expect(addon.eval(`local get = ns.GetModule ns.GetModule = function(name) if name == "Chat" then return nil end return get(name) end
     local a = ns.Theme.SurfaceAlpha() ns.GetModule = get return a`), "no chat module at all: Medium").toBe(0.75);
+  expect(addon.eval(`local p = ns.Profile() p.Chat = { backdrop = 0.55 }
+    local a = ns.Theme.SurfaceAlpha() local keys = 0 for _ in pairs(p.Chat) do keys = keys + 1 end
+    local was = p.Chat p.Chat = nil local none = ns.Theme.SurfaceAlpha() local after = p.Chat p.Chat = was
+    return { a, keys, none, after == nil }`), "read, never written: the saved table keeps its one key; with none saved, Medium and still none (H72-CR-3)").toEqual([0.55, 1, 0.75, true]);
 });
 
 // The Chat background strength row is the only control for the HUD surface's darkness (the bar backing, the meter, the

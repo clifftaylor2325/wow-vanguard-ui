@@ -1911,11 +1911,14 @@ end
 -- and menu bar) are one material with the chat panel beside them, its colour at the Chat background strength
 -- (Modules/Chat.lua CH.Strength), so the row reads as one HUD rather than boxes of four darknesses. The saved strength
 -- with Chat switched off too (the bar backing, the meter and the bars are Vanguard's whether or not its chat is, and the
--- Chat page's strength row is their only control); the Medium strength on a client without the chat module.
+-- Chat page's strength row is their only control), read from the profile as saved, never filled or migrated into it
+-- (an export or a profile comparison sees only what the player set); the Medium strength on a client without the chat
+-- module.
 function T.SurfaceAlpha()
   local chat = ns.GetModule("Chat")
   if not chat then return T.CHAT_BACKDROP.levels[2][1] end
-  return chat.Strength(chat.settings or ns.Settings("Chat", chat.defaults))
+  local saved = chat.settings or ns.Profile().Chat
+  return chat.Strength(type(saved) == "table" and saved or {})
 end
 
 -- A panel for the HUD (unit frames, bars, the minimap...): T.Panel without
