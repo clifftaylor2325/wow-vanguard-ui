@@ -29,6 +29,12 @@ it("action bars", () => {
   expect(["bar1", "bar2", "bar3"].every((k) => movers.includes(k)), "every bar is movable").toBeTruthy();
 });
 
+it("the game's vehicle bar is hidden with its other bars: bar 1 pages to its abilities and the exit button is Vanguard's", () => {
+  const addon = loggedIn(`${ACTIONS_ENV}\nOverrideActionBar = CreateFrame("Frame", "OverrideActionBar", UIParent)`);
+  expect(addon.eval("return { OverrideActionBar:GetParent() == MainMenuBar:GetParent(), OverrideActionBar:GetParent():IsShown() }"),
+    "parented to the same hidden frame as the main bar").toEqual([true, false]);
+});
+
 // Each action bar's default y offset (bottom-center stack), bars 1-8; null when off or not stacked.
 const stackY = (addon) => addon.eval(`local out = {}
   for n = 1, 8 do

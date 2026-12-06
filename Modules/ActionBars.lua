@@ -111,10 +111,12 @@ AB.ON_PAGE = [[
   end
 ]]
 
--- The default action bar frames this module replaces (only those this client has).
+-- The default action bar frames this module replaces (only those this client has). The vehicle bar (OverrideActionBar,
+-- which the game shows in a vehicle or on an override bar that has art of its own) goes too: bar 1 pages to the same
+-- abilities then, and the vehicle exit button is Vanguard's (Modules/SpecialBars.lua).
 local BLIZZARD_BARS = {
   "MainMenuBar", "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight",
-  "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7",
+  "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "OverrideActionBar",
 }
 
 -- Short names for the hotkey text: each modifier (Meta, the Mac's Command key, is "Cmd", since M is a mouse
