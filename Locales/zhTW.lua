@@ -2204,6 +2204,7 @@ L["The labeled handles are Vanguard's frames: drag them here too (right-click on
 L["The layout's raid frame, raid aura and nameplate settings show after a reload."] = "版面配置中的團隊框架、團隊光環和名條設定會在重新載入後顯示。"
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "郵件工具已關閉（/vg > 城鎮與裝備 > 郵件工具）。"
 L["The main chat tab can't be closed."] = "無法關閉主聊天分頁。"
+L["The minimap takes this look's shape after a reload."] = "小地圖會在重新載入後採用此外觀的形狀。"
 L["The new raid tile size shows after a reload."] = "新的團隊方塊尺寸會在重新載入後顯示。"
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "目前使用的設定檔已變更：設定精靈將在 {profile} 上重新開始。它在 {old} 上所做的變更會保留，副本為 {backup}。"
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "目前使用的設定檔已變更：設定精靈將在 {profile} 上重新開始。它在 {old} 上所做的變更會保留。"

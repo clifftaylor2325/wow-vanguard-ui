@@ -2204,6 +2204,7 @@ L["The labeled handles are Vanguard's frames: drag them here too (right-click on
 L["The layout's raid frame, raid aura and nameplate settings show after a reload."] = "Настройки рамок рейда, рейдовых эффектов и индикаторов здоровья из раскладки видны после перезагрузки."
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "Инструменты почты выкл. (/vg > Город и снаряжение > Инструменты почты)."
 L["The main chat tab can't be closed."] = "Основную вкладку чата нельзя закрыть."
+L["The minimap takes this look's shape after a reload."] = "Мини-карта примет форму этого стиля после перезагрузки."
 L["The new raid tile size shows after a reload."] = "Новый размер плиток рейда виден после перезагрузки."
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "Используемый профиль изменился: настройка начинается заново для {profile}. Изменения, сделанные в {old}, сохраняются вместе с копией {backup}."
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "Используемый профиль изменился: настройка начинается заново для {profile}. Изменения, сделанные в {old}, сохраняются."

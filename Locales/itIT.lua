@@ -2204,6 +2204,7 @@ L["The labeled handles are Vanguard's frames: drag them here too (right-click on
 L["The layout's raid frame, raid aura and nameplate settings show after a reload."] = "Le impostazioni della disposizione per riquadri d'incursione, aure d'incursione e barre dei nomi si vedono dopo una ricarica."
 L["The mail tools are off (/vg > Town and gear > Mail tools)."] = "Gli strumenti posta sono disattivati (/vg > Città ed equipaggiamento > Strumenti posta)."
 L["The main chat tab can't be closed."] = "La scheda principale della chat non si può chiudere."
+L["The minimap takes this look's shape after a reload."] = "La minimappa assume la forma di questo aspetto dopo un ricaricamento."
 L["The new raid tile size shows after a reload."] = "La nuova dimensione delle caselle d'incursione si vede dopo una ricarica."
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays, with its copy {backup}."] = "Il profilo in uso è cambiato: la configurazione riparte da capo su {profile}. Ciò che ha modificato su {old} resta, con la sua copia {backup}."
 L["The profile in use changed: setup starts over on {profile}. What it changed on {old} stays."] = "Il profilo in uso è cambiato: la configurazione riparte da capo su {profile}. Ciò che ha modificato su {old} resta."
