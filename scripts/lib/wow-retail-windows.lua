@@ -147,6 +147,11 @@ W.MODELS = {
     well = { "CharacterFrameInsetRight" },
     texture = { "CharacterStatsPane.ClassBackground" },
   } },
+  -- The dungeon finder's ready popup, the talent loadout dialogs (all three, built by the first's name) and the hero
+  -- talent choice (a DefaultPanelTemplate window): their parts are made by their extras below.
+  LFGDungeonReadyPopup = { parts = {} },
+  ClassTalentLoadoutCreateDialog = { parts = {} },
+  HeroTalentsSelectionDialog = { window = true, parts = {} },
 }
 
 -- A frame pool as the game's CreateFramePool keeps it: Acquire makes (or reuses) a frame, EnumerateActive lists them.
@@ -241,9 +246,97 @@ local function whoTotals()
   WhoFrameListInset.WhoFrameTotals = text(WhoFrameListInset, "WhoFrameTotals")
 end
 
+-- One dialog of the dungeon finder's ready popup on the popup: its Border child (DialogBorderTemplate) with art and its
+-- hide button ($parentCloseButton).
+local function readyDialog(name)
+  local f = CreateFrame("Frame", name, LFGDungeonReadyPopup)
+  f.Border = CreateFrame("Frame", nil, f)
+  art(f.Border)
+  button(f, name .. "CloseButton")
+  return f
+end
+
+-- The proposal's two lines over its role icon: the dungeon's name and status with their rule (instanceInfo), and the
+-- "in progress" line with its separator (randomInProgress).
+local function readyLines(f)
+  f.instanceInfo = CreateFrame("Frame", nil, f)
+  f.instanceInfo.underline, f.instanceInfo.name, f.instanceInfo.statusText = art(f.instanceInfo), text(f.instanceInfo), text(f.instanceInfo)
+  f.randomInProgress = CreateFrame("Frame", "LFGDungeonReadyDialogRandomInProgressFrame", f)
+  art(f.randomInProgress)
+  text(f.randomInProgress, "LFGDungeonReadyDialogRandomInProgressFrameStatusText")
+end
+
+-- The proposal's own parts (LFGFrame.xml LFGDungeonReadyDialog): the dungeon picture and divider on it, the role
+-- caption and role, the two push buttons, its lines, the rewards caption and the role icon.
+local function readyProposal()
+  local f = readyDialog("LFGDungeonReadyDialog")
+  f.background, f.bottomArt, f.label = art(f), art(f), text(f, "LFGDungeonReadyDialogLabel")
+  text(f, "LFGDungeonReadyDialogYourRoleDescription")
+  text(f, "LFGDungeonReadyDialogRoleLabel")
+  f.enterButton, f.leaveButton = button(f, "LFGDungeonReadyDialogEnterDungeonButton"), button(f, "LFGDungeonReadyDialogLeaveQueueButton")
+  readyLines(f)
+  text(CreateFrame("Frame", "LFGDungeonReadyDialogRewardsFrame", f), "LFGDungeonReadyDialogRewardsFrameLabel")
+  art(CreateFrame("Frame", "LFGDungeonReadyDialogRoleIcon", f), "LFGDungeonReadyDialogRoleIconTexture")
+end
+
+-- The ready popup (made hidden, as the game's is until a proposal comes): the proposal, and the status dialog with its
+-- label and one player's role picture.
+local function dungeonReady()
+  LFGDungeonReadyPopup:Hide()
+  readyProposal()
+  local status = readyDialog("LFGDungeonReadyStatus")
+  text(status, "LFGDungeonReadyStatusLabel")
+  art(CreateFrame("Frame", "LFGDungeonReadyStatusIndividualPlayer1", status), "LFGDungeonReadyStatusIndividualPlayer1Texture")
+end
+
+-- A talent loadout dialog (Blizzard_PlayerSpells ClassTalentLoadoutDialogTemplate): its title, dark dialog Border with
+-- art, name control (a gold label over an InputBoxTemplate box) and the Accept and Cancel buttons; hidden.
+local function loadoutDialog(name)
+  local f = CreateFrame("Frame", name, UIParent)
+  f.Title, f.Border = text(f), CreateFrame("Frame", nil, f)
+  art(f.Border)
+  f.NameControl = CreateFrame("Frame", nil, f)
+  f.NameControl.Label, f.NameControl.EditBox = text(f.NameControl), MAKERS.edit(f.NameControl)
+  f.AcceptButton, f.CancelButton = button(f), button(f)
+  f:Hide()
+  return f
+end
+
+-- The three loadout dialogs: the edit one with its Delete button and shared action bars switch (a check box and its
+-- gold label), the import one with its code box (InputScrollFrameTemplate: border art and an edit box) and label.
+local function loadoutDialogs()
+  loadoutDialog("ClassTalentLoadoutCreateDialog")
+  local edit = loadoutDialog("ClassTalentLoadoutEditDialog")
+  edit.DeleteButton, edit.UsesSharedActionBars = button(edit), CreateFrame("Button", nil, edit)
+  edit.UsesSharedActionBars.CheckButton, edit.UsesSharedActionBars.Label = MAKERS.check(edit.UsesSharedActionBars), text(edit.UsesSharedActionBars)
+  local import = loadoutDialog("ClassTalentLoadoutImportDialog")
+  import.ImportControl = CreateFrame("Frame", nil, import)
+  import.ImportControl.Label, import.ImportControl.InputContainer = text(import.ImportControl), CreateFrame("Frame", nil, import.ImportControl)
+  art(import.ImportControl.InputContainer)
+  import.ImportControl.InputContainer.EditBox = MAKERS.edit(import.ImportControl.InputContainer)
+end
+
+-- One hero talent choice (HeroTalentSpecContentTemplate): its picture, gold description and two push buttons.
+local function heroSpec(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f.SpecImage, f.Description = art(f), text(f)
+  f.ActivateButton, f.ApplyChangesButton = button(f), button(f)
+  return f
+end
+
+-- The hero talent choice's painted backdrop and its pool of choices (the game fills it on each ShowDialog), with two.
+local function heroTalents()
+  local f = HeroTalentsSelectionDialog
+  f.Background = art(f)
+  f.SpecContentFramePool = pool(f, heroSpec)
+  f.SpecContentFramePool:Acquire()
+  f.SpecContentFramePool:Acquire()
+end
+
 -- What a window has beyond its parts, by name.
 local EXTRAS = {
   CharacterFrame = characterExtras, EncounterJournal = journalTabs, LFGListInviteDialog = inviteDialog, FriendsFrame = whoTotals,
+  LFGDungeonReadyPopup = dungeonReady, ClassTalentLoadoutCreateDialog = loadoutDialogs, HeroTalentsSelectionDialog = heroTalents,
 }
 
 -- Builds one window of W.MODELS: the window (when it is one), its parts and its extras.

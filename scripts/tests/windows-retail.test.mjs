@@ -15,6 +15,8 @@ const READERS = `${WINDOWS_ENV}${INSIDES_LUA}
   function __plate(b) return select("#", b:GetRegions()) > 2 end
   function __card(b, icon, name) return __faded(b, icon) and icon:GetAlpha() == 1 and __sunk(b) and __looks(name, "name", "text") end
   function __well(f) return __faded(f) and f.NineSlice.__alpha == 0 and __sunk(f) end
+  function __glyph(b) for _, r in ipairs({ b:GetRegions() }) do if r.__texture == ns.Theme.Icon("Minimize") then return "Minimize" end end end
+  function __painted(f) for _, r in ipairs({ f:GetRegions() }) do if r.__texture ~= "TEST-ONLY-ART" and r.__kind == "Texture" and r.__alpha ~= 0 then return true end end return false end
 `;
 
 // A logged-in Retail addon with the readers and the named windows built before login.
@@ -197,6 +199,55 @@ it("windows-retail: WoW Forever never loads the Retail file: no group, default o
     for _, g in ipairs(GW.GROUPS) do if g == "finder" then finder = true end end
     return { finder = finder, default = GW.defaults.finder == nil, parts = GW.RETAIL_PARTS == nil }`);
   expect(state).toEqual({ finder: false, default: true, parts: true });
+  expect(addon.eval(`local R = ns.GetModule("Windows").REGISTERED
+    return { R.LFGDungeonReadyDialog == nil, R.ClassTalentLoadoutCreateDialog == nil, R.HeroTalentsSelectionDialog == nil }`),
+  "WoW Forever has no dungeon finder (Blizzard_GroupFinder skips the camelot game type) and hides the talent loadouts").toEqual([true, true, true]);
+});
+
+it("windows-retail: the dungeon finder's ready popup: both dialogs on a flat panel with a hide button, the proposal's buttons and gold texts themed, its pictures kept", () => {
+  const addon = retail(["LFGDungeonReadyPopup"]);
+  addon.eval("LFGDungeonReadyPopup:Show()");
+  const state = addon.eval(`local d, s = LFGDungeonReadyDialog, LFGDungeonReadyStatus
+    return { borders = { d.Border.__alpha, s.Border.__alpha }, panels = __painted(d) and __painted(s),
+      hide = { __glyph(LFGDungeonReadyDialogCloseButton), __glyph(LFGDungeonReadyStatusCloseButton) },
+      buttons = __button(LFGDungeonReadyDialogEnterDungeonButton) and __button(LFGDungeonReadyDialogLeaveQueueButton),
+      kept = { d.background:GetAlpha(), LFGDungeonReadyDialogRoleIconTexture:GetAlpha(), LFGDungeonReadyStatusIndividualPlayer1Texture:GetAlpha() },
+      faded = { d.bottomArt.__alpha, d.instanceInfo.underline.__alpha, __faded(d.randomInProgress) },
+      texts = { __looks(d.instanceInfo.name, "heading", "text"), __looks(LFGDungeonReadyDialogRoleLabel, "name", "text"),
+        __looks(LFGDungeonReadyDialogYourRoleDescription, "small", "text2"), __looks(LFGDungeonReadyDialogRewardsFrameLabel, "small", "text2"),
+        __looks(LFGDungeonReadyDialogRandomInProgressFrameStatusText, "label", "text") },
+      errors = #ns.errors }`);
+  expect(state).toEqual({ borders: [0, 0], panels: true, hide: ["Minimize", "Minimize"], buttons: true, kept: [1, 1, 1],
+    faded: [0, 0, true], texts: [true, true, true, true, true], errors: 0 });
+});
+
+it("windows-retail: the talent loadout dialogs are dressed when the talents load: flat panel, title, buttons, name and import boxes, shared bars check box, light labels", () => {
+  const addon = retail();
+  addon.eval(`__wfgRetailWindows.build("ClassTalentLoadoutCreateDialog") __wfgStub.fire("ADDON_LOADED", "Blizzard_PlayerSpells")
+    ClassTalentLoadoutCreateDialog:Show() ClassTalentLoadoutEditDialog:Show() ClassTalentLoadoutImportDialog:Show()`);
+  const state = addon.eval(`local out = {}
+    for _, name in ipairs({ "ClassTalentLoadoutCreateDialog", "ClassTalentLoadoutEditDialog", "ClassTalentLoadoutImportDialog" }) do
+      local f = _G[name]
+      out[#out + 1] = f.Border.__alpha == 0 and __painted(f) and __titled(f.Title) and __button(f.AcceptButton) and __button(f.CancelButton)
+        and __faded(f.NameControl.EditBox) and __looks(f.NameControl.Label, "label", "text")
+    end
+    local edit, import = ClassTalentLoadoutEditDialog, ClassTalentLoadoutImportDialog.ImportControl
+    return { dialogs = out, delete = __button(edit.DeleteButton), check = ns.Theme.CheckParts(edit.UsesSharedActionBars.CheckButton) ~= nil,
+      shared = __looks(edit.UsesSharedActionBars.Label, "label", "text"), import = __faded(import.InputContainer) and __faded(import.InputContainer.EditBox),
+      importLabel = __looks(import.Label, "label", "text"), errors = #ns.errors }`);
+  expect(state).toEqual({ dialogs: [true, true, true], delete: true, check: true, shared: true, import: true, importLabel: true, errors: 0 });
+});
+
+it("windows-retail: the hero talent choice takes the window skin, its backdrop faded, and each choice's buttons and description the theme, its picture kept", () => {
+  const addon = retail();
+  addon.eval(`__wfgRetailWindows.build("HeroTalentsSelectionDialog") __wfgStub.fire("ADDON_LOADED", "Blizzard_PlayerSpells") HeroTalentsSelectionDialog:Show()`);
+  expect(windowState(addon, "HeroTalentsSelectionDialog")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
+  const state = addon.eval(`local out = {}
+    for _, spec in ipairs(HeroTalentsSelectionDialog.SpecContentFramePool.active) do
+      out[#out + 1] = __button(spec.ActivateButton) and __button(spec.ApplyChangesButton) and __looks(spec.Description, "label", "text") and spec.SpecImage:GetAlpha() == 1
+    end
+    return { specs = out, backdrop = HeroTalentsSelectionDialog.Background.__alpha }`);
+  expect(state).toEqual({ specs: [true, true], backdrop: 0 });
 });
 
 it("windows-retail: each client's frame lists: Retail drags its group finder and the Adventure Guide, WoW Forever's lists are today's", () => {
