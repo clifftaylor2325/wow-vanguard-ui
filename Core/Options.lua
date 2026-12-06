@@ -469,8 +469,9 @@ local function lookScreenRows()
   }
 end
 
--- The theme settings that show fully only after a reload (pixel-perfect's scale stays on screen until then).
-O.RELOAD_THEME = { "colorAssist", "colorAssistGame", "hudShadow", "pixelScale" }
+-- The theme settings that show fully only after a reload (pixel-perfect's scale stays on screen until then; status
+-- bars keep the Bar texture they were made with; sliced rings and sized icons are read as frames are built).
+O.RELOAD_THEME = { "colorAssist", "colorAssistGame", "hudShadow", "pixelScale", "barTexture", "sliceRings", "sizedIcons" }
 
 -- The reload-only theme settings' values now, in O.RELOAD_THEME's order, then whether Safer colours apply
 -- (a variant can turn them on, and Reset theme puts the variant back).

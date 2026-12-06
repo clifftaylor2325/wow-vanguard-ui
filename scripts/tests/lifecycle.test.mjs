@@ -506,6 +506,10 @@ it("lifecycle: a rebinding module whose settings differ blocks the switch, and t
 it("lifecycle: a reload-only module's switch or the theme's reload settings differing block the switch", () => {
   expect(profileAddon("P.modules.TestReload = false", REBINDS).eval('return { ns.SwitchBlockers("Raid") }')).toEqual([["TestReload"], ["TestReload"]]);
   expect(profileAddon("P.theme = { hudShadow = true }", REBINDS).eval('return { ns.SwitchBlockers("Raid") }')).toEqual([["theme"], ["theme"]]);
+  // H69-m-3: Bar texture (an options reload row), Sliced rings (/vg nineslice) and Sized icons (/vg icons) show only after a reload too.
+  for (const theme of ['barTexture = "flat"', "sliceRings = true", "sizedIcons = true"]) {
+    expect(profileAddon(`P.theme = { ${theme} }`, REBINDS).eval('return { ns.SwitchBlockers("Raid") }'), theme).toEqual([["theme"], ["theme"]]);
+  }
   expect(profileAddon('P.theme = { variant = "contrast" }', REBINDS).eval('return ns.SwitchWaitText("Raid")')).toBe("the theme differs in Raid, so the switch waits for a reload.");
   expect(profileAddon('P.modules.TestReload = false P.theme = { variant = "contrast" }', REBINDS).eval('return ns.SwitchWaitText("Raid")')).toBe("TestReload, the theme differ in Raid, so the switch waits for a reload.");
   expect(profileAddon("P.TestReload = { size = 2, extra = { 1 } }", REBINDS).eval('return { ns.SwitchBlockers("Raid") }')).toEqual([["TestReload"], ["TestReload"]]);
