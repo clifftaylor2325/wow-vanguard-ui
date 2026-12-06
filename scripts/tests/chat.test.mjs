@@ -3137,5 +3137,21 @@ it("HUD surface: the bottom row's panels take the chat panel's colour at the Cha
   addon.eval('ns.GetModule("Chat").settings.backdrop = 0.55 ns.GetModule("Chat").ApplyStrength()');
   expect(fill("__s")[3], "Light: the surface follows at once").toBe(0.55);
   addon.eval('ns.GetModule("Chat").settings = nil');
-  expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "no chat settings yet: Medium").toBe(0.75);
+  expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "the chat module not built: the saved strength all the same (H72-h-2)").toBe(0.55);
+  expect(addon.eval(`local get = ns.GetModule ns.GetModule = function(name) if name == "Chat" then return nil end return get(name) end
+    local a = ns.Theme.SurfaceAlpha() ns.GetModule = get return a`), "no chat module at all: Medium").toBe(0.75);
+});
+
+// The Chat background strength row is the only control for the HUD surface's darkness (the bar backing, the meter, the
+// bags and menu bar), and those run without Vanguard's chat; Core/Options.lua: a module that is off only saves the value.
+it("H72-h-2 HUD surface: with Chat switched off the surface follows the saved strength, and the row repaints it at once", () => {
+  const sv = "VanguardDB.profiles = { Default = { modules = { Chat = false }, Chat = { backdrop = 0.9 } } }";
+  const addon = loggedIn(`__s = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { surface = true }) __s:SetSize(100, 40)`, { savedVariables: sv });
+  // The surface panel's fill alpha.
+  const alpha = () => addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.__parent == __s and w.__layer == "BACKGROUND" and w.__kind == "Texture" then return w.__vertexColor[4] end end`);
+  expect([addon.eval('return ns.GetModule("Chat").settings == nil'), alpha()], "Chat off: the surface at the saved Dark").toEqual([true, 0.9]);
+  addon.eval('ns.Options.Show("chat")');
+  const picked = addon.eval(`local row for _, w in ipairs(__wfgStub.frames) do if w.caption == "Chat background strength" and ns.Options.RevealRow(w) then row = w end end
+    row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
+  expect([picked !== 0.9, alpha()], "a click on the row steps the strength on and repaints the surface with Chat off").toEqual([true, picked]);
 });

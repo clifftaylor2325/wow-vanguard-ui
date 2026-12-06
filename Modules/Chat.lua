@@ -207,9 +207,12 @@ local function hideArt(frame)
   end
 end
 
--- The chat background strength: the saved one when it is a known level, else the Medium one.
-function CH.Strength()
-  local saved = CH.settings.backdrop
+-- The chat background strength in a Chat settings table (CH.settings while Chat runs; T.SurfaceAlpha passes the saved
+-- one with Chat off): the saved one when it is a known level, else the Medium one.
+---@param settings table
+---@return number
+function CH.Strength(settings)
+  local saved = settings.backdrop
   for _, level in ipairs(T.CHAT_BACKDROP.levels) do
     if level[1] == saved then return saved end
   end
@@ -336,7 +339,7 @@ local function frameParts(frame)
   outline:SetFrameStrata("BACKGROUND")
   seatStrip(frame)
   local panel, bar = panelPlate(outline, frame), barFrame(outline)
-  return { outline = outline, panel = panel, bar = bar, fill = T.FillParts(panel, "BACKGROUND", -7, "panel", CH.Strength()), rule = barRule(bar), scrim = scrimFrame(outline, frame) }
+  return { outline = outline, panel = panel, bar = bar, fill = T.FillParts(panel, "BACKGROUND", -7, "panel", CH.Strength(CH.settings)), rule = barRule(bar), scrim = scrimFrame(outline, frame) }
 end
 
 -- The tab bar above a chat window, made on first use (the window's Find and Copy buttons anchor to it).
@@ -1148,7 +1151,7 @@ function CH.Refresh()
     local frame = _G[name]
     if frame then CH.FontWindow(frame) fadeWindow(frame) end
     local parts = frame and CH.frames and CH.frames[frame]
-    if parts then T.TintFill(parts.fill, "panel", CH.Strength()) placeRule(parts.rule, parts.bar) tintScrim(parts.scrim) end
+    if parts then T.TintFill(parts.fill, "panel", CH.Strength(CH.settings)) placeRule(parts.rule, parts.bar) tintScrim(parts.scrim) end
   end
   CH.PlaceEditBoxes()
   CH.RefitTabs()
