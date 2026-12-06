@@ -1705,3 +1705,13 @@ it("H69-s-1 your own whole-profile string from before the corner move still matc
   expect(addon.eval(`return (ns.ImportProfile(${JSON.stringify(old)}))`)).toMatch(/matches profile Default/);
   expect(addon.eval("return VanguardDB.profiles.Imported == nil"), "no new profile made").toBe(true);
 });
+
+it("H69-s-2 a theme string from before the corner move, imported while a profile not loaded since is staged, leaves it to turn rounded", () => {
+  const addon = loggedIn(undefined, { savedVariables: PRE_ROUNDED("Heal", '{ corners = "square", variant = "default" }') });
+  addon.eval('ns.UseProfile("Heal")');
+  const text = addon.eval(`return ns.Serialize.Encode("parts", ns.StampPayload({ parts = { "theme" }, theme = { corners = "square", reduceMotion = true } }))`);
+  addon.eval(`ns.ImportProfile(${JSON.stringify(text)})`);
+  // The reload: Heal loads.
+  addon.eval('VanguardCharDB.profile = "Heal" VanguardCharDB.pendingProfile = nil ns.ProfileChanged()');
+  expect(addon.eval("return { ns.Theme.Settings().corners, ns.Theme.Settings().reduceMotion }"), "rounded, as Heal loads without the import, with the string's value").toEqual(["rounded", true]);
+});

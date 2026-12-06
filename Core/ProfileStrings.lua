@@ -332,14 +332,16 @@ local function merge(into, from, depth)
   return into
 end
 
--- Merges one top-level key of a partial payload into the profile: a table key by key, a value
--- SCALARS names when it has that type (the Centered layout is stored as nothing), anything else is dropped.
+-- Merges one top-level key of a partial payload into the profile: a table key by key (the profile's own table upgraded
+-- first, as the payload was, so an upgrade's marker never lands on a table that did not run it), a value SCALARS names
+-- when it has that type (the Centered layout is stored as nothing), anything else is dropped.
 local function mergeKey(profile, key, t)
   local scalar = SCALARS[key]
   if scalar then
     if type(t) == scalar then profile[key] = t ~= "centered" and t or nil end
   elseif type(t) == "table" then
-    profile[key] = merge(type(profile[key]) == "table" and profile[key] or {}, t, MERGE_DEPTH[key] or DEEP)
+    local mine = type(profile[key]) == "table" and ns.MigrateTable(key, profile[key]) or {}
+    profile[key] = merge(mine, t, MERGE_DEPTH[key] or DEEP)
   end
 end
 
