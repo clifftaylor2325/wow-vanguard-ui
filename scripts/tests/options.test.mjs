@@ -591,7 +591,7 @@ it("options: a frame's scale and opacity from the Layout card; a long menu scrol
   const menu = addon.eval("local n = 0 for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then n = n + 1 end end return { n, Vanguard_Menu:GetWidth(), Vanguard_Menu:GetHeight(), ns.Widgets ~= nil }");
   const count = addon.eval('local c = __d.choices if type(c) == "function" then c = c() end return #c');
   expect(count, "every frame is a choice").toBeGreaterThan(16);
-  expect(menu.slice(0, 3), "a long list shows 16 rows at a time, one column wide, each row an inline control tall").toEqual([16, 200, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2]);
+  expect(menu.slice(0, 3), "a long list shows 16 rows at a time, one column wide, each row an inline control tall, in the menu's padding").toEqual([16, 200, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2 * addon.eval("return ns.Theme.SPACE.tight")]);
   addon.eval('for _ = 1, 60 do for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() and b.text:GetText() == "Minimap" then b:GetScript("OnClick")(b) return end end Vanguard_Menu:GetScript("OnMouseWheel")(Vanguard_Menu, -1) end');
   expect(addon.eval(`return ${sliderRow("Its scale")}.get()`), "picking another frame re-reads the sliders").toBe(1);
   addon.eval(`local r = ${sliderRow("Its opacity")} r.set(0.5) r:Refresh()`);
@@ -2151,7 +2151,7 @@ it("options: a dropdown's menu widens to its longest choice and keeps the dropdo
       if has then d.__scripts.OnClick(d) return { Vanguard_Menu:GetWidth(), d:GetWidth(), longest } end
     end end`);
   const [wide, , longest] = open("Blizzard Dialog Background Dark");
-  expect(wide, "the texture list: the longest name, its inset, the gap and the check mark").toBe(longest + 30);
+  expect(wide, "the texture list: the longest name, the menu's padding each side, its inset, the gap and the check mark").toBe(longest + 38);
   addon.eval("ns.Widgets.CloseMenu()");
   const [menu, dropdown] = open("Midnight");
   expect(menu, "a short list keeps the dropdown's width").toBe(dropdown);

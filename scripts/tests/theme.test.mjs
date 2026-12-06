@@ -381,7 +381,7 @@ it("a long dropdown shows 16 choices at once, scrolls with the wheel and opens a
   const total = addon.eval('return #ns.Theme.SharedChoices("statusbar", { {}, {}, {} })');
   // The first choice the menu shows.
   const first = () => addon.eval("return __menuTexts()[1]");
-  expect([addon.eval("return #__menuTexts()"), addon.eval("return Vanguard_Menu:GetHeight()"), first()], "16 of the choices, from the top, each an inline control tall").toEqual([16, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2, "Vanguard"]);
+  expect([addon.eval("return #__menuTexts()"), addon.eval("return Vanguard_Menu:GetHeight()"), first()], "16 of the choices, from the top, each an inline control tall, in the menu's padding").toEqual([16, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2 * addon.eval("return ns.Theme.SPACE.tight"), "Vanguard"]);
   addon.wheel("Vanguard_Menu", -3);
   expect(first(), "the wheel scrolls down a choice per step").toBe(addon.eval(`return ns.Theme.SharedChoices("statusbar", { {}, {}, {} })[4][2]`));
   addon.wheel("Vanguard_Menu", -100);
@@ -2131,4 +2131,15 @@ it("H68-b-1 a window meter skinned again (a window shown a second time) keeps it
 it("H68-b-6 an edit box's text sits 8 in from its sides (the style guide's edit box)", () => {
   const addon = loggedIn();
   expect(addon.eval("return ns.Widgets.Input(UIParent).__textInsets"), "left, right, top, bottom").toEqual([8, 8, 0, 0]);
+});
+
+it("H68-b-5 a dropdown menu's rows sit 4 in from its edges (the style guide's padding), clear of its rounded corners", () => {
+  const addon = loggedIn();
+  // The first row's top-left offsets, the menu's height for three rows, and its corner in pixels.
+  const out = addon.eval(`local W, T = ns.Widgets, ns.Theme
+    local d = W.Dropdown(UIParent, { { "a", "A" }, { "b", "B" }, { "c", "C" } }, function() return "a" end, print)
+    d:GetScript("OnClick")(d)
+    local p = Vanguard_Menu.items[1].__points.TOPLEFT
+    return { p.x, p.y, Vanguard_Menu:GetHeight(), T.CornerAt(Vanguard_Menu, "TOPLEFT") / T.Pixel(Vanguard_Menu) }`);
+  expect(out, "rows 4 in, three rows of 20 and the padding top and bottom, a 6 px corner").toEqual([4, -4, 68, 6]);
 });
