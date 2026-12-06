@@ -247,3 +247,25 @@ it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; 
   const sliced = loggedIn('ns.Theme.Settings().sliceRings = true __w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) ns.Theme.Refresh()');
   expect(listed(sliced, "__w"), "a sliced ring covers the whole frame: none").toEqual([]);
 });
+
+// A focus ring set's top edge's left end and its shown corner arcs ({ point, art, size in pixels }), in screen pixels.
+const FOCUS = (name, key) => `local T, f = ns.Theme, ${name}
+  local parts, px, arcs = T.FocusParts(f), T.Pixel(f), {}
+  for point, t in pairs(parts.arcs.${key}) do
+    if t:IsShown() then arcs[#arcs + 1] = { point, tostring(t.__texture):match("[^\\\\]+$"), t:GetWidth() / px } end
+  end
+  table.sort(arcs, function(a, b) return a[1] < b[1] end)
+  return { parts.${key}.top.__points.TOPLEFT.x / px, arcs }`;
+
+it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square frame it stays square", () => {
+  const addon = loggedIn('__b = ns.DialogButton(UIParent, "Go") __sq = CreateFrame("Button", nil, UIParent) __sq:SetSize(100, 20) ns.Theme.FocusRing(__b, true) ns.Theme.FocusRing(__sq, true)');
+  const [ringX, ringArcs] = addon.eval(FOCUS("__b", "ring"));
+  const [gapX, gapArcs] = addon.eval(FOCUS("__b", "gap"));
+  const arcs = (size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, "CornerLine6", size]);
+  expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from the button's 4 px tangent point, four arcs of radius 6").toEqual([2, arcs(6)]);
+  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, four arcs of radius 5").toEqual([3, arcs(5)]);
+  const [sqX, sqArcs] = addon.eval(FOCUS("__sq", "ring"));
+  expect([sqX, Object.values(sqArcs)], "a frame never painted: the square ring into its corners").toEqual([-2, []]);
+  addon.eval("ns.Theme.FocusRing(__b, false)");
+  expect(Object.values(addon.eval(FOCUS("__b", "ring"))[1]), "hidden: no arc shows").toEqual([]);
+});

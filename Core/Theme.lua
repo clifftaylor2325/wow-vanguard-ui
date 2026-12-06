@@ -2010,16 +2010,14 @@ local function hoverParts(button, entry)
   button:HookScript("OnShow", ns.Guard("button hover", function(b) T.EaseHover(b, T.MouseIsOver(b), true) end))
 end
 
--- Each frame's keyboard focus ring (weak): { gap = edges, ring = edges }.
+-- Each frame's keyboard focus ring (weak): { gap = edges, ring = edges, arcs = { gap = corner pieces, ring = ... } }.
 local focusOf = setmetatable({}, { __mode = "k" })
 
--- Pins a set of edges `pixels` screen pixels out past frame, one pixel thick, in a colour.
-local function ringAt(e, frame, pixels, token)
-  for side, points in pairs(EDGE_POINTS) do
-    pin(e[side], frame, points[1], pixels * T.Pixel(frame))
-    pin(e[side], frame, points[2], pixels * T.Pixel(frame))
-    T.Tint(e[side], token)
-  end
+-- Pins a set of edges `pixels` screen pixels out past frame (each end short of a shaped corner by its size in geo, or
+-- into the corner when geo is nil), one pixel thick, in a colour.
+local function ringAt(e, frame, pixels, token, geo)
+  placeEdges(e, frame, pixels * T.Pixel(frame), geo)
+  for _, t in pairs(e) do T.Tint(t, token) end
   sizeEdges(e, frame)
 end
 
@@ -2044,18 +2042,65 @@ function T.ShowInnerRing(e, frame, token, on)
   for _, t in pairs(e) do t:SetShown(on == true) end
 end
 
--- A frame's focus ring parts, { gap = edges, ring = edges }, or nil before it ever had one.
+-- A frame's focus ring parts, { gap = edges, ring = edges, arcs = { gap, ring } }, or nil before it ever had one.
 function T.FocusParts(frame) return focusOf[frame] end
 
--- Shows (or hides) a keyboard focus ring around frame (#257): a one-pixel accentText ring outside
--- a one-pixel black gap, placed at the frame's pixel size each time, never animated.
+-- The one-pixel arc baked for a focus ring's corner radius in screen pixels: the 6 and 8 px bakes, drawn up to a pixel
+-- smaller (a stroke a little under one pixel). None past 8: there the ring stays square.
+corner.FOCUS_ARCS = { [5] = "CornerLine6", [6] = "CornerLine6", [7] = "CornerLine8", [8] = "CornerLine8" }
+
+-- A focus ring set's corner geometry `pixels` out past a shaped frame: each rounded corner's radius grown by it (the
+-- concentric arc), with the arc baked for it; nil for a square frame, or one with a corner not rounded or past the bakes.
+function corner.focusGeo(frame, geo, pixels)
+  if not geo then return nil end
+  local px, out = T.Pixel(frame), { r = {}, arc = {} }
+  for point, r in pairs(geo.r) do
+    local arc = corner.FOCUS_ARCS[math.floor(r / px + 0.5) + pixels]
+    if r > 0 and not (arc and geo.art[point] == "rounded") then return nil end
+    out.r[point], out.arc[point] = r > 0 and r + pixels * px or 0, r > 0 and arc or nil
+  end
+  return out
+end
+
+-- Places, tints and shows (or hides) one focus ring set's corner arcs `pixels` out past frame for its geometry
+-- (corner.focusGeo; nil hides them all).
+function corner.placeFocusArcs(arcs, frame, pixels, token, fgeo, on)
+  placeCorners(arcs, frame, T.PixelRound(frame, pixels * T.Pixel(frame)), fgeo)
+  for point, t in pairs(arcs) do
+    local art = fgeo and fgeo.arc[point]
+    if art then t:SetTexture(T.Texture(art)) t:SetTexCoord(unpack(CORNERS[point])) end
+    T.Tint(t, token)
+    t:SetShown(on == true and art ~= nil)
+  end
+end
+
+-- Makes a frame's focus ring parts: the gap's and the ring's edges, and their corner arcs (hidden until placed).
+function corner.focusParts(frame)
+  local layer, sub = edgeLayer(frame)
+  local arcs = { gap = cornerPieces(frame, "CornerLine6", layer, sub), ring = cornerPieces(frame, "CornerLine6", layer, sub) }
+  return { gap = edges(frame), ring = edges(frame), arcs = arcs }
+end
+
+-- Places and shows (or hides) one focus ring set, its edges and corner arcs, `pixels` out past frame in a token: round
+-- with a shaped frame's geometry (geo), else square.
+function corner.showFocusSet(f, key, frame, pixels, token, geo, on)
+  ringAt(f[key], frame, pixels, token, geo)
+  corner.placeFocusArcs(f.arcs[key], frame, pixels, token, geo and corner.focusGeo(frame, geo, pixels), on)
+  for _, t in pairs(f[key]) do t:SetShown(on == true) end
+end
+
+-- Shows (or hides) a keyboard focus ring around frame (#257): a one-pixel accentText ring outside a one-pixel black
+-- gap, placed at the frame's pixel size each time, never animated. Around a rounded frame (a dialog's button, a card)
+-- its corners follow the frame's arcs at their radius + 1 and + 2; around a square frame (an options row), or one
+-- whose ring would be past the baked arcs (a window), it is square.
 function T.FocusRing(frame, on)
   if not focusOf[frame] and not on then return end
-  local f = focusOf[frame] or { gap = edges(frame), ring = edges(frame) }
+  local f = focusOf[frame] or corner.focusParts(frame)
   focusOf[frame] = f
-  ringAt(f.gap, frame, 1, "edge")
-  ringAt(f.ring, frame, 2, "accentText")
-  for _, e in pairs(f) do for _, t in pairs(e) do t:SetShown(on == true) end end
+  local geo = painted[frame] and painted[frame].geo
+  local round = corner.focusGeo(frame, geo, 2) and geo or nil
+  corner.showFocusSet(f, "gap", frame, 1, "edge", round, on)
+  corner.showFocusSet(f, "ring", frame, 2, "accentText", round, on)
 end
 
 -- How a pressed button looks (#257): a shade overlay at T.PRESS.alpha over its fill (one step darker)
