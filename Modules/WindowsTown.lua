@@ -684,10 +684,30 @@ function GW.SkinCurrencyTransfer(frame)
   if type(frame.Content) == "table" then styleTransferForm(frame.Content) end
 end
 
+-- One line of the transfer log (Blizzard_CurrencyTransfer.xml CurrencyTransferLogEntryTemplate): the two names the
+-- game draws in its gold in the text colour. The icon, amount, arrow and hover strip stay the game's.
+local function dressLogEntry(entry)
+  GW.SkinText(entry.SourceName, "label", "text")
+  GW.SkinText(entry.DestinationName, "label", "text")
+end
+
+-- The currency transfer log, which opens beside the character pane's currency tab (5 units right of it): the window
+-- skin on a panel that hugs it, set out past the pane's panel as the pane's side panes are, its "no transfers yet"
+-- line quiet and its lines dressed as the game makes them. Its scroll bar takes the theme with every window's.
+function GW.SkinTransferLog(frame)
+  GW.Skin(frame, 0)
+  local _, anchor = ns.PlainPoint(frame, 1)
+  local pane = _G.CharacterFrame
+  if type(anchor) == "table" and type(pane) == "table" then GW.ClearPadding(frame, anchor, GW.TabPad(pane)) end
+  GW.SkinText(frame.EmptyLogMessage, "label", "text2")
+  GW.WatchRows(frame.ScrollBox, dressLogEntry)
+end
+
 GW.Add("town", { "GhostFrame" }, GW.SkinGhost)
 GW.Add("town", { "BasicMessageDialog" })
 GW.Add("town", { "AddonDialog" }, GW.SkinAddonDialog)
 GW.Add("town", { "CurrencyTransferMenu" }, GW.SkinCurrencyTransfer)
+GW.Add("town", { "CurrencyTransferLog" }, GW.SkinTransferLog)
 
 -- Auction house multisell progress ------------------------------------------------------------------
 
