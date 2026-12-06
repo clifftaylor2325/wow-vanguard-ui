@@ -178,7 +178,7 @@ local function skinItem(button)
   fadeItemArt(button)
   local icon = button.icon or button.Icon
   if icon and icon.SetTexCoord then T.Crop(icon) end
-  T.Panel(button, { inset = true, noBg = true })
+  T.Panel(button, { inset = true, noBg = true, size = "square" })
   followQuality(button)
 end
 -- The same for other windows' item buttons (mail attachments, the equipment flyout...).

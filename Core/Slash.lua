@@ -27,7 +27,7 @@ local HELP = {
   { "cdmglow [on|off|<percent>]", L["glow a Cooldown Manager buff icon in its last part, 10 to 60 percent (off by default)"] },
   { "ornaments [on|off]", L["a brass rule or corner brackets on the options window, setup and quest log (off by default)"] },
   { "variant [default|contrast|vellum|classic|midnight|obsidian|moss|ember]", L["surfaces and text: Slate and brass, High contrast, Vellum and ink, Classic look, Midnight, Obsidian, Moss, Ash and ember"] },
-  { "corners [square|rounded]", L["panel corners: square (default) or rounded, on every theme"] },
+  { "corners [square|rounded]", L["panel corners: rounded (default) or square, on every theme"] },
   { "gradient [on|off]", L["windows a shade lighter toward the top (off by default)"] },
   { "accent <rrggbb|name|class>", L["set the accent color (brass, arcane, jade, orchid, copper); accent reset"] },
   { "theme reset", L["every theme setting back to default"] },

@@ -793,19 +793,19 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   expect(windowState(addon, "MerchantFrame").painted, "showing and paging again paints nothing more").toBe(painted);
 });
 
-it("game window wells: a window's Inset draws its edge in its own inset colour (no line inside the window), High contrast a visible divider, Classic its own inset", () => {
+it("game window wells: a window's Inset draws the soft edge (a faint tint, no black line inside the window), High contrast a visible divider, on every variant", () => {
   const addon = loggedIn(MERCHANT_ENV);
   addon.eval("MerchantFrame:Show()");
   // The colour the merchant window's Inset edge is drawn in now.
   const edge = () => borderOf(addon, "MerchantFrame.Inset");
   // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
-  expect(edge(), "default: the inset colour").toEqual(token("inset"));
+  expect(edge(), "default: the soft edge").toEqual(token("softEdge"));
   expect(borderOf(addon, "MerchantFrame"), "the window keeps its own edge").toEqual(token("edge"));
   addon.slash("variant contrast");
-  expect([edge(), token("wellEdge")], "High contrast: its divider").toEqual([token("divider"), token("divider")]);
+  expect([edge(), token("softEdge")], "High contrast: its divider").toEqual([token("divider"), token("divider")]);
   addon.slash("variant classic");
-  expect(edge(), "Classic: its own inset colour, followed live").toEqual(token("inset"));
+  expect(edge(), "Classic: the soft edge, followed live").toEqual(token("softEdge"));
 });
 
 it("R1.3 the merchant: the town group off leaves its inside the game's (the window stays the windows group's); a merchant without the sell-junk button, the guild repair button or the page call loads cleanly", () => {

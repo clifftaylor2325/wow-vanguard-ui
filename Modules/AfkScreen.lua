@@ -18,7 +18,7 @@ local L = ns.L
 
 local AFK = ns.Module("AfkScreen", { defaults = { scene = true }, live = true })
 
-AFK.CARD_W, AFK.CARD_H, AFK.BAR_H = 380, 132, 10
+AFK.CARD_W, AFK.CARD_H, AFK.BAR_H = 380, 132, 6
 -- How dark the dim is: over the screen alone, and lighter over the painted scene.
 AFK.DIM, AFK.SCENE_DIM = 0.75, 0.45
 -- How far (units) in from each side the zone line stays, clear of the crest (14 in, 44 wide, 8 gap).
@@ -285,10 +285,9 @@ local function addPassage(f, card)
   addPassageShade(f)
 end
 
--- The XP bar along the card's bottom.
+-- The XP bar along the card's bottom, a window meter (T.Meter).
 local function addXP(f, card)
-  f.xp = T.BarColor(T.StyleBar(CreateFrame("StatusBar", nil, card)), "xp")
-  T.HudPanel(f.xp, { inset = true })
+  f.xp = T.BarColor(T.Meter(CreateFrame("StatusBar", nil, card)), "xp")
   f.xp:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 12)
   f.xp:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 12)
   f.xp:SetHeight(AFK.BAR_H)

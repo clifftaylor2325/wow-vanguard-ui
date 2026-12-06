@@ -2,11 +2,12 @@
 // role) in the TEST-ONLY headless client (scripts/lib/lua-harness.mjs).
 
 import { expect, it } from "vitest";
-import { FAKE_FADES, isTok, loggedIn, px, tok } from "./helpers.mjs";
+import { FAKE_FADES, SQUARE_SAVED, isTok, loggedIn, px, tok } from "./helpers.mjs";
 
-// A themed 80 x 24 button with an accent fill on its ARTWORK layer, and a reader for a fill's state:
+// An 80 x 24 button painted as a control-sized panel (its corners follow the corners setting, at 4 px) with an accent
+// fill on its ARTWORK layer, and a reader for a fill's state:
 // { how many textures, how many shown, the centre's TOPLEFT x and y, its BOTTOMRIGHT x and y }.
-const FILL_ENV = `__b = ns.Theme.Button(CreateFrame("Button", "TEST_FillBtn", UIParent), "icon") __b:SetSize(80, 24)
+const FILL_ENV = `__b = ns.Theme.Panel(CreateFrame("Button", "TEST_FillBtn", UIParent), { inset = true, size = "control" }) __b:SetSize(80, 24)
   __fill = ns.Theme.FillParts(__b, "ARTWORK", 1, "accent")
   function __fillState(fill)
     local shown = 0
@@ -25,7 +26,7 @@ const fillAlphas = (addon, fill) => addon.eval(`local out = {} for i, t in ipair
 const corners = (addon, on) => addon.eval(`ns.Theme.Settings().corners = "${on ? "rounded" : "square"}" ns.Theme.Refresh()`);
 
 it("fills: one texture on a square button; rounded, seven parts placed inside the frame's arcs, re-tinted on every repaint; square again hides the extras", () => {
-  const addon = loggedIn(FILL_ENV);
+  const addon = loggedIn(FILL_ENV, { savedVariables: SQUARE_SAVED });
   expect(addon.eval("return __fillState(__fill)"), "square: the one texture covers the button").toEqual([1, 1, 0, 0, 0, 0]);
   expect(isTok(addon, fillColors(addon, "__fill")[0], "accent"), "in the accent").toBe(true);
   corners(addon, true);
@@ -57,20 +58,22 @@ it("fills: one texture on a square button; rounded, seven parts placed inside th
 
 it("fills: a padded panel's fill reaches out with it; a frame never painted gets one plain texture that nothing re-places", () => {
   const addon = loggedIn('__p = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { pad = 6 }) __p:SetSize(100, 40) __pf = ns.Theme.FillParts(__p, "ARTWORK", nil, "hover") __plain = ns.Theme.FillParts(CreateFrame("Frame", nil, UIParent), "ARTWORK", nil, "hover")');
+  corners(addon, false);
   const out = px(addon, 6);
   expect(addon.eval("local p = __pf.bg.__points return { p.TOPLEFT.x, p.TOPLEFT.y, p.BOTTOMRIGHT.x, p.BOTTOMRIGHT.y }"), "square: out past the frame by the panel's padding, in whole pixels").toEqual([-out, out, out, -out]);
   corners(addon, true);
-  const r = addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__p)");
+  const r = addon.eval("return 6 * ns.Theme.Pixel(__p)");
   expect(addon.eval("local p = __pf.bg.__points local c = __pf.roundFill.TOPLEFT.__points.TOPLEFT return { #__pf.textures, p.TOPLEFT.x, c.x, c.y }"), "rounded: the centre pulled in r from the padded edge, the discs at the padded corners").toEqual([7, r - out, -out, out]);
   expect(addon.eval("local p = __plain.bg.__points return { #__plain.textures, __plain.radius, p.TOPLEFT.x + 0, p.BOTTOMRIGHT.x + 0 }"), "an unpainted frame: the plain texture, still square").toEqual([1, 0, 0, 0]);
 });
 
 it("fills: a button's hover fill and press overlay follow its rounded corners, and ease or show every part (#257)", () => {
-  const addon = loggedIn(FAKE_FADES + FILL_ENV);
-  expect(addon.eval("local h = ns.Theme.HoverParts(__b) return { h[1] == h.fill.bg, #h.fill.textures, ns.Theme.PressOverlay(__b):IsShown() }"), "square: the hover parts' first texture is the fill's centre; the press overlay hidden").toEqual([true, 1, false]);
-  corners(addon, true);
+  // A push button: a control, rounded whatever the panels' corners setting.
+  const addon = loggedIn(FAKE_FADES + FILL_ENV.replace('ns.Theme.Panel(CreateFrame("Button", "TEST_FillBtn", UIParent), { inset = true, size = "control" })', 'ns.Theme.Button(CreateFrame("Button", "TEST_FillBtn", UIParent))'));
+  corners(addon, false);
+  expect(addon.eval("local h = ns.Theme.HoverParts(__b) return { h[1] == h.fill.bg, ns.Theme.PressOverlay(__b):IsShown() }"), "the hover parts' first texture is the fill's centre; the press overlay hidden").toEqual([true, false]);
   const hover = addon.eval("local h = ns.Theme.HoverParts(__b) return { #h.fill.textures, h[1].__vertexColor, h[1]:GetAlpha() }");
-  expect([hover[0], isTok(addon, hover[1], "raisedHover"), hover[2]], "rounded: the hover fill has seven parts in raisedHover, still clear").toEqual([7, true, 0]);
+  expect([hover[0], isTok(addon, hover[1], "controlHover"), hover[2]], "rounded with the panels square: the hover fill has seven parts in controlHover, still clear").toEqual([7, true, 0]);
   expect(fillAlphas(addon, "ns.Theme.HoverParts(__b).fill"), "every part clear").toEqual([0, 0, 0, 0, 0, 0, 0]);
   addon.eval("for _, t in ipairs(ns.Theme.HoverParts(__b).fill.textures) do __fakeFader(t) end __fakeFader(ns.Theme.HoverParts(__b)[2]) __b.__mouseOver = true __b:GetScript('OnEnter')(__b)");
   expect(addon.eval("local n = 0 for _, g in ipairs(__fades) do if g.playing and g.to == 1 then n = n + 1 end end return n"), "the mouse comes over: eight fades, one per part and one for the line").toBe(8);

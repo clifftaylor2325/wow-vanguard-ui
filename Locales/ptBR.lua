@@ -2791,7 +2791,7 @@ L["one run out of combat asks the client the open questions (saved quest flag, t
 L["open or close Vanguard's quest log (the game's quest log key does too); history lists the latest quests any of your characters turned in"] = "abre ou fecha o registro de missões do Vanguard (a tecla do registro de missões do jogo também); history lista as últimas missões que qualquer um dos seus personagens entregou"
 L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] = "abre ou fecha o quadro de grupos: mensagens de \"procurando mais\" e \"procurando grupo\" do bate-papo por masmorra, função e nível; probe diz o que ouviu no bate-papo"
 L["opens the errors Vanguard caught this session, with stacks and counts, in the copy window (for a bug report); clear empties the list; resume runs parts paused after repeated errors again"] = "abre os erros que o Vanguard captou nesta sessão, com pilhas e contagens, na janela de cópia (para um relatório de bug); clear esvazia a lista; resume volta a executar as partes pausadas após erros repetidos"
-L["panel corners: square (default) or rounded, on every theme"] = "cantos dos painéis: quadrados (padrão) ou arredondados, em todos os temas"
+L["panel corners: rounded (default) or square, on every theme"] = "cantos dos painéis: arredondados (padrão) ou quadrados, em todos os temas"
 L["paste a string from /vg export: a whole profile becomes a new profile, a partial one merges into yours (backed up first)"] = "cole um texto de /vg export: um perfil inteiro vira um perfil novo, um parcial se mescla ao seu (com backup antes)"
 L["pay {money} on delivery"] = "pagar {money} na entrega"
 L["per stack"] = "por pilha"

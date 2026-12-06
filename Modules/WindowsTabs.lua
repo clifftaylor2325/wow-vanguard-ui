@@ -384,12 +384,11 @@ local watched = setmetatable({}, { __mode = "k" })
 -- end caps and the black backdrop. A bar without them (the pet's, the stable's) skips each key.
 GW.STATUS_BAR_ART = { "LeftTexture", "RightTexture", "Background" }
 
--- A real StatusBar in the theme: the game's frame art faded, the theme's bar texture on the fill (the game's colour
--- stays: a reputation bar's says the standing) and an inset panel behind it, as the other kind gets.
+-- A real StatusBar in the theme: the game's frame art faded and the bar a window meter (T.Meter: a flat fill with round
+-- ends on a faint capsule track; the game's colour stays: a reputation bar's says the standing).
 local function skinStatusBar(bar)
   GW.FadeParts(bar, GW.STATUS_BAR_ART)
-  T.StyleBar(bar)
-  T.Panel(bar, { inset = true, noSheen = true })
+  T.Meter(bar)
 end
 
 -- A reputation or skill bar in the theme. The game's (ColoredProgressBarTemplate) is a frame with a

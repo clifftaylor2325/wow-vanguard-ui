@@ -2791,7 +2791,7 @@ L["one run out of combat asks the client the open questions (saved quest flag, t
 L["open or close Vanguard's quest log (the game's quest log key does too); history lists the latest quests any of your characters turned in"] = "Vanguard 퀘스트 목록 열기/닫기 (게임의 퀘스트 목록 키로도 가능). history는 내 캐릭터들이 최근 완료한 퀘스트 목록"
 L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] = "파티 게시판 열기/닫기: 대화의 추가 모집 및 파티 구함 글을 던전, 역할, 레벨별로. probe는 대화에서 들은 것을 알려줌"
 L["opens the errors Vanguard caught this session, with stacks and counts, in the copy window (for a bug report); clear empties the list; resume runs parts paused after repeated errors again"] = "이번 접속에서 Vanguard가 잡은 오류를 스택과 횟수와 함께 복사 창에 엽니다(버그 보고용). clear는 목록을 비우고, resume은 반복 오류로 멈춘 부분을 다시 실행합니다"
-L["panel corners: square (default) or rounded, on every theme"] = "패널 모서리: square(기본값) 또는 rounded, 모든 테마에서"
+L["panel corners: rounded (default) or square, on every theme"] = "패널 모서리: rounded(기본값) 또는 square, 모든 테마에서"
 L["paste a string from /vg export: a whole profile becomes a new profile, a partial one merges into yours (backed up first)"] = "/vg export 문자열 붙여 넣기: 전체 프로필은 새 프로필이 되고, 일부는 내 프로필에 합쳐집니다 (먼저 백업)"
 L["pay {money} on delivery"] = "수령 시 {money} 지불"
 L["per stack"] = "묶음당"

@@ -2791,7 +2791,7 @@ L["one run out of combat asks the client the open questions (saved quest flag, t
 L["open or close Vanguard's quest log (the game's quest log key does too); history lists the latest quests any of your characters turned in"] = "открыть или закрыть журнал заданий Vanguard (это делает и клавиша журнала заданий игры); history показывает последние задания, сданные любым вашим персонажем"
 L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] = "открыть или закрыть доску групп: объявления «ищем еще» и «ищу группу» из чата по подземелью, роли и уровню; probe говорит, что она услышала в чате"
 L["opens the errors Vanguard caught this session, with stacks and counts, in the copy window (for a bug report); clear empties the list; resume runs parts paused after repeated errors again"] = "открывает ошибки, перехваченные Vanguard за этот сеанс, со стеками и счетчиками, в окне копирования (для отчета об ошибке); clear очищает список; resume снова запускает части, приостановленные после повторных ошибок"
-L["panel corners: square (default) or rounded, on every theme"] = "углы панелей: square (по умолчанию) или rounded, в любой теме"
+L["panel corners: rounded (default) or square, on every theme"] = "углы панелей: rounded (по умолчанию) или square, в любой теме"
 L["paste a string from /vg export: a whole profile becomes a new profile, a partial one merges into yours (backed up first)"] = "вставить строку из /vg export: целый профиль становится новым профилем, частичный сливается с вашим (сначала резервная копия)"
 L["pay {money} on delivery"] = "оплата {money} при получении"
 L["per stack"] = "за пачку"

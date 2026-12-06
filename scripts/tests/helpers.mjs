@@ -75,6 +75,12 @@ export function loggedIn(extra = "", { firstRun = false, savedVariables = "", cl
   return addon;
 }
 
+// Puts the panels' corners back to square (rounded is the default since the style guide), for a test of how a panel is
+// built that reads its square geometry; the rounded look has its own tests.
+export const squareCorners = (addon) => addon.eval('ns.Theme.Settings().corners = "square" ns.Theme.Refresh()');
+// The same from the start, as saved variables (loggedIn's savedVariables): no frame is ever rounded.
+export const SQUARE_SAVED = 'VanguardDB.profiles.Default = { theme = { corners = "square", roundedDefault = true } }\n';
+
 // Whether any chat line matches re.
 export const chatHas = (addon, re) => Array.from(addon.chat()).some((line) => re.test(line));
 
@@ -900,6 +906,7 @@ export const INSIDES_LUA = `
     return f
   end
   function __sunk(f)
+    if ns.Theme.meters[f] then return true end
     local c = { ns.Theme.PanelColor(true) }
     for _, r in ipairs({ f:GetRegions() }) do
       local v = r.__vertexColor

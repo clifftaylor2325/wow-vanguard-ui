@@ -95,12 +95,12 @@ it("the system group loads cleanly on a client without its windows", () => {
   expect(addon.eval("for _, e in ipairs(ns.errors) do if e.text:find('Windows') then return e.text end end return 'none'")).toBe("none");
 });
 
-it("H66-d-2 game options: the category list and the settings list are wells (the inset colour, no black edge, no sheen line), High contrast a divider", () => {
+it("H66-d-2 game options: the category list and the settings list are wells (the soft edge, no black edge, no sheen line), High contrast a divider", () => {
   const addon = loggedIn(SETTINGS_ENV);
   addon.eval("SettingsPanel:Show()");
   // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
-  expect([borderOf(addon, "SettingsPanel.CategoryList"), borderOf(addon, "SettingsPanel.Container.SettingsList")], "both lists draw the well edge").toEqual([token("inset"), token("inset")]);
+  expect([borderOf(addon, "SettingsPanel.CategoryList"), borderOf(addon, "SettingsPanel.Container.SettingsList")], "both lists draw the well's soft edge").toEqual([token("softEdge"), token("softEdge")]);
   addon.slash("variant contrast");
   expect(borderOf(addon, "SettingsPanel.CategoryList"), "High contrast: the divider").toEqual(token("divider"));
 });
@@ -233,8 +233,8 @@ it("H66-d-3 chat settings: the category list and the settings area are wells sha
     local p, rel, relPoint, x, y for i = 1, area:GetNumPoints() do local a, b, c, d, e = area:GetPoint(i) if a == "TOPLEFT" then p, rel, relPoint, x, y = a, b, c, d, e end end
     return { p, rel == ChatConfigCategoryFrame, relPoint, x == -ns.Theme.Pixel(area), y, area:GetNumPoints() }`);
   expect(anchor(), "the area's top left one pixel inside the list's top right, its bottom right kept").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 2]);
-  const inset = addon.eval('return { ns.Theme.RGB("inset") }');
-  expect([borderOf(addon, "ChatConfigCategoryFrame"), borderOf(addon, "ChatConfigBackgroundFrame")], "both are wells").toEqual([inset, inset]);
+  const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
+  expect([borderOf(addon, "ChatConfigCategoryFrame"), borderOf(addon, "ChatConfigBackgroundFrame")], "both are wells, with the soft edge").toEqual([soft, soft]);
   addon.eval("ChatConfigFrame:Hide() ChatConfigFrame:Show()");
   expect(anchor(), "a second show moves nothing").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 2]);
 });
@@ -814,7 +814,7 @@ it("combat log bar: a panel, its filter buttons themed as the game makes them", 
   const noChat = loggedIn(RECAP_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Chat = false } } }" });
   noChat.eval("__logBar() __quickButton(1)");
   noChat.fire("ADDON_LOADED", "Blizzard_CombatLog");
-  expect([edges(noChat), noChat.eval(`return __panelled(${bar})`)], "with the Chat module off the game's own layout stands, so the strip keeps its border").toEqual([4, true]);
+  expect([edges(noChat), noChat.eval(`return __panelled(${bar})`)], "with the Chat module off the game's own layout stands, so the strip keeps its border: four edges and four corner arcs").toEqual([8, true]);
   const chatOffLate = loggedIn(RECAP_ENV);
   chatOffLate.eval("ns.SetModuleEnabled('Chat', false) __logBar() __quickButton(1)");
   chatOffLate.fire("ADDON_LOADED", "Blizzard_CombatLog");

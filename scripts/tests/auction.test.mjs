@@ -387,7 +387,7 @@ it("two tabs join the window after the game's three; each shows its page over th
   expect(boxes.map((b) => b.slice(0, 5)), "every card in its own box (a painted panel), 8 in from its border all round").toEqual(Array(6).fill([8, 8, 8, 8, true]));
   // H66-f-5 (decide, pick A): the cards are wells (GW.WELL), as the game's lists in the same window: the edge in the inset colour.
   const tokenRGB = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
-  expect(borderOf(addon, `${HELPER}.pane.box`), "a card's box is a well: its edge in the inset colour, no raised line").toEqual(tokenRGB("inset"));
+  expect(borderOf(addon, `${HELPER}.pane.box`), "a card's box is a well: its soft edge, no raised line").toEqual(tokenRGB("softEdge"));
   // Whether two boxes (as the rows above: left at 5, right 6, top 7, bottom 8) don't overlap.
   const apart = (a, c) => a[6] <= c[5] || c[6] <= a[5] || a[8] >= c[7] || c[8] >= a[7];
   expect([apart(boxes[0], boxes[1]), apart(boxes[0], boxes[2]), apart(boxes[3], boxes[4]), apart(boxes[4], boxes[5]), apart(boxes[3], boxes[5])], "no two boxes on a page overlap").toEqual([true, true, true, true, true]);

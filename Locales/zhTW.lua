@@ -2791,7 +2791,7 @@ L["one run out of combat asks the client the open questions (saved quest flag, t
 L["open or close Vanguard's quest log (the game's quest log key does too); history lists the latest quests any of your characters turned in"] = "開啟或關閉Vanguard的任務日誌（遊戲的任務日誌按鍵也可以）；history 列出你任何角色最近交回的任務"
 L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] = "開啟或關閉組隊公告板：依地城、職責和等級顯示聊天中的找隊員和找隊伍貼文；probe 顯示它收到了哪些聊天"
 L["opens the errors Vanguard caught this session, with stacks and counts, in the copy window (for a bug report); clear empties the list; resume runs parts paused after repeated errors again"] = "在複製視窗中開啟 Vanguard 本次連線擷取的錯誤，含堆疊和次數（用於錯誤回報）；clear 清空清單；resume 重新執行因反覆出錯而暫停的部分"
-L["panel corners: square (default) or rounded, on every theme"] = "面板邊角：方形（預設）或圓角，適用於所有主題"
+L["panel corners: rounded (default) or square, on every theme"] = "面板邊角：圓角（預設）或方形，適用於所有主題"
 L["paste a string from /vg export: a whole profile becomes a new profile, a partial one merges into yours (backed up first)"] = "貼上來自 /vg export 的字串：完整設定檔會成為新設定檔，部分設定會合併到你的設定中（先備份）"
 L["pay {money} on delivery"] = "貨到付款{money}"
 L["per stack"] = "每組"

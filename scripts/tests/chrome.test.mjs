@@ -235,7 +235,7 @@ it("a collapsible section header: a 12 px chevron in text2 left of the text that
     return h.collapsed`), "collapsible without onToggle still folds on a click").toBe(true);
 });
 
-it("a list row: T.ROW.height tall, and the one selected look (the accent rail over the raisedHover fill) that follows the accent", () => {
+it("a list row: T.ROW.height tall, and the one selected look (the accent rail over the controlHover fill) that follows the accent", () => {
   const addon = loggedIn(PANEL_LUA);
   addon.eval(`local f = __panel("TestOnlyRows")
     __row = ns.Widgets.Row(f, nil, { width = 300 })
@@ -247,7 +247,7 @@ it("a list row: T.ROW.height tall, and the one selected look (the accent rail ov
   const selected = addon.eval(`local r = __row
     return { r.selected, r.rail:IsShown(), r.wash:IsShown(), r.rail:GetWidth() / ns.Theme.Pixel(r), r.rail:GetLeft() - r:GetLeft(), r.rail:GetHeight() - r:GetHeight(), r.wash.__vertexColor[4] }`);
   expect(selected, "selected: a rail T.SELECT.rail screen pixels wide down the left edge, the fill opaque").toEqual([true, true, true, 2, 0, 0, 1]);
-  expect([isTok(addon, addon.frame("__row.rail").vertexColor, "accent"), isTok(addon, addon.frame("__row.wash").vertexColor, "raisedHover")], "the rail in the accent, the fill in raisedHover").toEqual([true, true]);
+  expect([isTok(addon, addon.frame("__row.rail").vertexColor, "accent"), isTok(addon, addon.frame("__row.wash").vertexColor, "controlHover")], "the rail in the accent, the fill in controlHover").toEqual([true, true]);
   addon.slash("accent ff8000");
   expect(isTok(addon, addon.frame("__row.rail").vertexColor, "accent"), "a new accent re-tints the rail (T.Tint remembers)").toBe(true);
   addon.eval("__row:SetSelected(false)");

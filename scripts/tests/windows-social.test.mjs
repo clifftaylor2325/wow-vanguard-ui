@@ -231,7 +231,7 @@ it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never 
   const edge = (key) => borderOf(addon, `ns.FrameState("vgInsetFill")[CommunitiesFrame.${key}.InsetFrame]`);
   // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
-  expect(edge("MemberList"), "the well's edge is the inset colour, not the black edge").toEqual(token("inset"));
+  expect(edge("MemberList"), "the well's edge is the soft edge, not the black edge").toEqual(token("softEdge"));
   addon.slash("variant contrast");
   expect(edge("MemberList"), "High contrast: the divider, drawn under the column headers").toEqual(token("divider"));
   addon.eval("CommunitiesFrame:Hide() CommunitiesFrame:Show() CommunitiesFrame:SetDisplayMode(2)");
@@ -1885,11 +1885,11 @@ it("H66-c-8/c-9 social window: the reward card and every raid group are wells wi
   const token = (addon, name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   const social = loggedIn(SOCIAL_CARDS_ENV);
   social.eval("SocialUIFrame:Show()");
-  expect(borderOf(social, "SocialUIFrame.RecruitAFriendFrame.RewardClaiming"), "the reward card's edge is the inset colour").toEqual(token(social, "inset"));
-  expect(borderOf(social, "SocialUIFrame.RaidFrame.groups[1]"), "the social raid group's edge is the inset colour").toEqual(token(social, "inset"));
+  expect(borderOf(social, "SocialUIFrame.RecruitAFriendFrame.RewardClaiming"), "the reward card's edge is the soft edge").toEqual(token(social, "softEdge"));
+  expect(borderOf(social, "SocialUIFrame.RaidFrame.groups[1]"), "the social raid group's edge is the soft edge").toEqual(token(social, "softEdge"));
   const raid = loggedIn(RAID_ENV);
   raid.eval("RaidFrame:Show()");
-  expect(borderOf(raid, "RaidGroup8"), "the old raid tab's group edge is the inset colour").toEqual(token(raid, "inset"));
+  expect(borderOf(raid, "RaidGroup8"), "the old raid tab's group edge is the soft edge").toEqual(token(raid, "softEdge"));
   raid.slash("variant contrast");
   expect(borderOf(raid, "RaidGroup8"), "High contrast: the divider").toEqual(token(raid, "divider"));
 });

@@ -678,10 +678,10 @@ it("default sizes for a 1080p screen: 240 x 36 unit frames with 12 px names, 38 
   expect(sizes(old).slice(3, 5), "a profile that saved the old button size and bar width keeps them").toEqual([px(old, 36), 454]);
   expect(old.eval("return { ns.MoverPoint('uf_player') }"), "and a frame it moved stays put").toEqual(["BOTTOM", "BOTTOM", -250, 180]);
 });
-// Every status bar with a fill, by its fill texture: how many use each.
+// Every status bar with a fill, by its fill texture: how many use each (a window meter, T.Meter, has its own flat look).
 const BAR_MATERIALS = `local out = {}
   for _, w in ipairs(__wfgStub.frames) do
-    local t = w.__kind == "StatusBar" and w.__barTexture and w.__barTexture.__texture
+    local t = w.__kind == "StatusBar" and not ns.Theme.meters[w] and w.__barTexture and w.__barTexture.__texture
     if t then out[t] = (out[t] or 0) + 1 end
   end
   return out`;

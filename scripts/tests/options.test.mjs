@@ -1395,7 +1395,7 @@ it("options: the Theme variant and Corners choices list every variant in T.VARIA
   const cycle = (caption, key, n) => Array.from({ length: n }, () => (addon.eval(`__click("${caption}") return ns.Theme.Settings().${key}`)));
   const order = addon.eval("return ns.Theme.VARIANT_ORDER");
   expect(cycle("Theme variant", "variant", order.length), "one click per variant goes round every one, back to the default").toEqual([...order.slice(1), order[0]]);
-  expect(cycle("Corners", "corners", 2), "corners cycle rounded then square").toEqual(["rounded", "square"]);
+  expect(cycle("Corners", "corners", 2), "corners cycle from rounded (the default, listed first) to square and back").toEqual(["square", "rounded"]);
 });
 
 it("options: choice segments are as wide as their labels and follow the text size, and the selected one draws no shadow under its dark text", () => {
@@ -1407,14 +1407,14 @@ it("options: choice segments are as wide as their labels and follow the text siz
   const before = segments();
   expect(before.map((s) => s.width >= s.label + 16), "8 px of air each side of every label").toEqual([true, true]);
   expect(before[0].left + before[0].width <= before[1].left + 1, "the segments sit side by side, overlapping only the shared 1 px edge").toBe(true);
-  expect(before.map((s) => s.shadow), "Square (selected, dark text on the accent) has no shadow; Rounded keeps the theme's").toEqual([0, 0.9]);
+  expect(before.map((s) => s.shadow), "Rounded (selected, dark text on the accent) has no shadow; Square keeps the theme's").toEqual([0, 0.9]);
   // The harness measures text at one size, so a longer label stands in for a larger text size.
-  addon.eval(`local r = ${rowNamed("Corners")} r.segments[2].text:SetText("Rounded corners") ns.Theme.Refresh()`);
+  addon.eval(`local r = ${rowNamed("Corners")} r.segments[2].text:SetText("Square corners") ns.Theme.Refresh()`);
   const after = segments();
   expect(after.map((s, i) => s.width >= before[i].width && s.width >= s.label + 16), "a theme refresh re-measures: the segments grow with their labels").toEqual([true, true]);
   expect(after[1].width > before[1].width && after[0].left + after[0].width <= after[1].left + 1, "and still don't overlap").toBe(true);
   addon.eval('__click("Corners")');
-  expect(segments().map((s) => s.shadow), "Rounded selected: the shadow moves with the selection").toEqual([0.9, 0]);
+  expect(segments().map((s) => s.shadow), "Square selected: the shadow moves with the selection").toEqual([0.9, 0]);
 });
 
 // A control's height and width, and (when it has a label or text) its font size and text colour.

@@ -3,10 +3,11 @@
 import { expect, it } from "vitest";
 import { FOREVER_CLIENT, RETAIL_CLIENT, createAddon } from "../lib/lua-harness.mjs";
 import { SURFACE_MAX_ALPHA } from "../lib/media-surfaces.mjs";
-import { CLICK_LUA, expectErrors, MICRO_ENV, PLATE_ENV, TIDY_ENV, UI_ENV, WINDOWS_ENV, borderOf, button, chatHas, isTok, loggedIn, px, setCombat, tok, UNITS_ENV } from "./helpers.mjs";
+import { CLICK_LUA, SQUARE_SAVED, squareCorners, expectErrors, MICRO_ENV, PLATE_ENV, TIDY_ENV, UI_ENV, WINDOWS_ENV, borderOf, button, chatHas, isTok, loggedIn, px, setCombat, tok, UNITS_ENV } from "./helpers.mjs";
 
 it("theme", () => {
   const addon = loggedIn();
+  squareCorners(addon);
   const colors = addon.eval(`
     local f = ns.Theme.Panel(CreateFrame("Frame", "TestPanel", UIParent), { accent = true })
     ns.Theme.Panel(f, { accent = true })
@@ -126,6 +127,7 @@ it("control plates: the tile and its states behind a button's own icon, with no 
 
 it("panels with padding: the fill, border and shadow reach out past the frame, the frame itself stays put", () => {
   const addon = loggedIn();
+  squareCorners(addon);
   const out = addon.eval(`
     local f = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { pad = 6, shadow = true })
     local bg, top
@@ -235,6 +237,7 @@ it("bundled font and logo", () => {
 
 it("text roles, sheen and shadows", () => {
   const addon = loggedIn(CLICK_LUA);
+  squareCorners(addon);
   // A fresh font string styled for a role: its font, shadow offset and color.
   const fs = (role, color) => addon.eval(`local fs = ns.Theme.Text(UIParent:CreateFontString(), "${role}"${color ? `, "${color}"` : ""})
     return { font = { fs:GetFont() }, shadow = fs.__shadowOffset, color = fs.__textColor }`);
@@ -560,6 +563,7 @@ it("one painted frame whose repaint fails leaves every other frame repainted and
 
 it("a frame whose scale the client hides is painted at the screen's pixel, the hidden scale never compared", () => {
   const addon = loggedIn();
+  squareCorners(addon);
   const out = addon.eval(`local T = ns.Theme
     local f = T.Panel(CreateFrame("Frame", nil, UIParent), { inset = true, noSheen = true })
     f:SetSize(40, 40)
@@ -1036,6 +1040,8 @@ const fillOf = (addon, lua) => addon.eval(`local f = ${lua}
 
 it("panel gradient (#259): off by default; /vg gradient runs a floating window's fill a shade lighter toward the top, at once", () => {
   const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __flat = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent))');
+  // The gradient shades only a square fill (the corner pieces can't follow it).
+  squareCorners(addon);
   expect(fillOf(addon, "__win")[1], "off by default: one colour").toBe(false);
   addon.slash("gradient");
   const [base, gradient] = fillOf(addon, "__win");
@@ -1253,7 +1259,7 @@ it("Safer colours (#235): dispel colours stay apart, and the game's colour-blind
 });
 
 it("theme variants (#237): default unchanged; High contrast and Vellum and ink swap surface and text tokens, repaint at once and ride the profile", () => {
-  const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __ring = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { accent = true })');
+  const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __ring = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { accent = true })', { savedVariables: SQUARE_SAVED });
   const base = { text: tok(addon, "text"), panel: tok(addon, "panel"), hostile: tok(addon, "hostile") };
   expect([addon.eval("return ns.Theme.Variant()"), addon.eval("return ns.Theme.Settings().variant"), edgeThickness(addon, "__ring")], "off by default: no variant, a 1 px accent border").toEqual([null, "default", 1]);
   addon.slash("variant contrast");
@@ -1349,13 +1355,12 @@ it("a removed variant (Frost): /vg variant frost is refused, and a profile that 
   expect(addon.eval("return ns.Theme.VARIANT_ORDER")).toEqual(["default", "contrast", "vellum", "classic", "midnight", "obsidian", "moss", "ember"]);
 });
 
-it("rounded corners: off by default; /vg corners rounded gives panels and buttons arcs, pulls the fill and lines in, and square hides it all again", () => {
-  const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __btn = ns.Theme.Button(CreateFrame("Button", nil, UIParent)) __bar = ns.Theme.Panel(CreateFrame("StatusBar", nil, UIParent)) __bare = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { noBorder = true })');
-  expect([addon.eval("return ns.Theme.Settings().corners"), artCount(addon, "__win", "CornerLine"), addon.eval("return __win.__children and #__win.__children or 0")], "square by default: no corner art made").toEqual(["square", 0, 0]);
-  addon.slash("corners rounded");
-  const r = addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__win)");
-  expect([artCount(addon, "__win", "CornerLine"), artCount(addon, "__win", "CornerFill"), chatHas(addon, /Corners: rounded/)], "four arcs and four discs on a window").toEqual([4, 4, true]);
-  expect([artCount(addon, "__btn", "CornerLine"), artCount(addon, "__bar", "CornerLine"), artCount(addon, "__bare", "CornerLine"), artCount(addon, "__bare", "CornerFill")], "a button rounds; a status bar stays square; a borderless panel rounds only its fill").toEqual([4, 0, 0, 4]);
+it("rounded corners: on by default at the style guide's radius scale (8 on a window, 6 on a card, 4 on a button), the fill and lines pulled in; /vg corners square hides it all and rounded brings it back", () => {
+  const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { raised = true }) __btn = ns.Theme.Button(CreateFrame("Button", nil, UIParent)) __bar = ns.Theme.Panel(CreateFrame("StatusBar", nil, UIParent)) __bare = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { noBorder = true }) __icon = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { noBg = true, size = "square" })');
+  const r = addon.eval("return 8 * ns.Theme.Pixel(__win)");
+  expect([addon.eval("return ns.Theme.Settings().corners"), artCount(addon, "__win", "CornerLine8"), artCount(addon, "__win", "CornerFill")], "rounded by default: four 8 px arcs and four discs on a window").toEqual(["rounded", 4, 4]);
+  expect([artCount(addon, "__card", "CornerLine6"), artCount(addon, "__btn", "CornerLine"), artCount(addon, "__bar", "CornerLine"), artCount(addon, "__bare", "CornerLine"), artCount(addon, "__bare", "CornerFill"), artCount(addon, "__icon", "CornerLine")], "a card's 6 px arcs, a button's 4; a status bar and an icon's edge stay square; a borderless panel rounds only its fill").toEqual([4, 4, 0, 0, 4, 0]);
+  expect([addon.eval('return ns.Theme.CornerAt(__card, "TOPLEFT") / ns.Theme.Pixel(__card)'), addon.eval('return ns.Theme.CornerAt(__btn, "TOPLEFT") / ns.Theme.Pixel(__btn)')], "6 and 4 screen pixels").toEqual([6, 4]);
   const corner = addon.eval(`for _, t in ipairs({ __win:GetRegions() }) do if tostring(t.__texture):find("CornerLine") and t.__points.TOPRIGHT then return { t:GetWidth(), t.__texCoord } end end`);
   expect(corner, "an r square, flipped for its corner").toEqual([r, [1, 0, 0, 1]]);
   const top = addon.eval(`for _, t in ipairs({ __win:GetRegions() }) do if t.__layer == "BORDER" and t.__points.TOPLEFT and t.__points.TOPRIGHT and t:GetHeight() == ns.Theme.Pixel(__win) then return { t.__points.TOPLEFT.x, t.__points.TOPRIGHT.x } end end`);
@@ -1369,8 +1374,16 @@ it("rounded corners: off by default; /vg corners rounded gives panels and button
   expect([chatHas(addon, /Usage: \/vg corners/), addon.eval("return ns.Theme.Settings().corners")], "a bad name shows usage").toEqual([true, "rounded"]);
   addon.slash("corners");
   addon.slash("corners square");
-  expect([artCount(addon, "__win", "CornerLine"), artCount(addon, "__win", "CornerFill"), addon.eval("local f = __win for _, t in ipairs({ f:GetRegions() }) do if t.__layer == 'BACKGROUND' and t.__texture == ns.Theme.WHITE and t.__points.BOTTOMRIGHT then return t.__points.TOPLEFT.x end end")], "square again: the art hidden and the fill back to the corners").toEqual([0, 0, 0]);
+  expect([artCount(addon, "__win", "CornerLine"), artCount(addon, "__win", "CornerFill"), artCount(addon, "__btn", "CornerLine"), addon.eval("local f = __win for _, t in ipairs({ f:GetRegions() }) do if t.__layer == 'BACKGROUND' and t.__texture == ns.Theme.WHITE and t.__points.BOTTOMRIGHT then return t.__points.TOPLEFT.x end end")], "square: the panels' art hidden and the fill back to the corners; a button, a control, keeps its 4 px arcs").toEqual([0, 0, 4, 0]);
   expect(addon.eval("return VanguardDB.profiles.Default.theme.corners"), "kept in the profile").toBe("square");
+  addon.slash("corners rounded");
+  expect([artCount(addon, "__win", "CornerLine8"), chatHas(addon, /Corners: rounded/)], "rounded again").toEqual([4, true]);
+});
+
+it("rounded corners: a profile saved before the move holds square, and comes over to rounded once; a Square picked after stays", () => {
+  const addon = loggedIn(undefined, { savedVariables: 'VanguardDB = { profiles = { Default = { theme = { corners = "square" } } } }' });
+  expect([addon.eval("return ns.Theme.Settings().corners"), addon.eval("return VanguardDB.profiles.Default.theme.roundedDefault")], "moved to rounded, and marked").toEqual(["rounded", true]);
+  expect(addon.eval('local t = { corners = "square", roundedDefault = true } ns.MigrateTable("theme", t) return t.corners'), "a Square picked after the move is never undone").toBe("square");
 });
 
 it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns beside it, whatever the panels' corners setting", () => {
@@ -1402,6 +1415,7 @@ const masks = (addon, region) => addon.eval(`local t = ${region} local m = t.__m
 
 it("shield corners: a shield frame's corners are cut on by default, its bars masked to the cut, and the switch puts it all back square", () => {
   const addon = loggedIn('__shield = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { shield = true }) __shield:SetSize(200, 30) __plain = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent)) __sb = CreateFrame("StatusBar", nil, __shield) __sb:SetStatusBarTexture(ns.Theme.WHITE) __sb:SetAllPoints() ns.Theme.ShieldMask(__shield, { __sb:GetStatusBarTexture() }, "TOP") ns.Theme.ShieldMask(__shield, { __sb:GetStatusBarTexture() }, "TOP") ns.Theme.ShieldMask(CreateFrame("Frame"), {}, "TOP")');
+  squareCorners(addon);
   const cut = addon.eval("return ns.Theme.CORNER_CUT * ns.Theme.Pixel(__shield)");
   expect([artCount(addon, "__shield", "CornerCutLine"), artCount(addon, "__shield", "CornerCutFill"), artCount(addon, "__plain", "CornerCutLine")], "four cut lines and fills on the shield frame, none on a plain HUD panel").toEqual([4, 4, 0]);
   expect(masks(addon, "__sb:GetStatusBarTexture()"), "its bar is cut at its two top corners (asked twice, masked once), each mask clamped to white past it").toEqual({ n: 2, art: "CornerCutMask", w: cut, wrap: ["CLAMPTOWHITE", "CLAMPTOWHITE"] });
@@ -1431,14 +1445,15 @@ it("shield corners: unit frames are shield frames, their health cut at the top a
   expect([addon.eval("return VanguardDB.profiles.Default.theme.shield"), artCount(addon, "Vanguard_player", "CornerCutLine")], "the switch under Look turns them square at once").toEqual([false, 0]);
 });
 
-it("rounded corners: High contrast's 2 px ring rounds at twice the radius, and a reset returns to square", () => {
+it("rounded corners: High contrast's 2 px ring rounds at twice the radius, and a reset returns to rounded", () => {
   const addon = loggedIn('__ring = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { accent = true })');
   addon.slash("corners rounded");
   addon.slash("variant contrast");
   const px = addon.eval("return ns.Theme.Pixel(__ring)");
-  expect(addon.eval(`for _, t in ipairs({ __ring:GetRegions() }) do if tostring(t.__texture):find("CornerLine") then return t:GetWidth() end end`) / px, "8 px arcs").toBe(8);
+  expect(addon.eval(`for _, t in ipairs({ __ring:GetRegions() }) do if tostring(t.__texture):find("CornerLine") then return t:GetWidth() end end`) / px, "12 px arcs: a card's 6, twice").toBe(12);
+  addon.slash("corners square");
   addon.slash("theme reset");
-  expect(addon.eval("return ns.Theme.Settings().corners"), "reset gives square corners").toBe("square");
+  expect(addon.eval("return ns.Theme.Settings().corners"), "reset gives rounded corners, the default").toBe("rounded");
 });
 
 // The WCAG contrast of `fg` over `bg`, both { r, g, b } with 0-1 channels (unrounded).
@@ -1841,6 +1856,7 @@ const surfaceOf = (addon, name) => addon.eval(`for _, r in ipairs({ ${name}:GetR
 
 it("panel texture (#647): flat by default; a pick draws its surface over floating windows only, at once, and Flat hides it", () => {
   const addon = loggedIn(CLICK_LUA + '__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __plain = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) __faint = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { gradient = true, alpha = 0.5, pad = 2 })');
+  squareCorners(addon);
   expect([addon.eval("return ns.Theme.Settings().panelTexture"), surfaceOf(addon, "__win")], "flat by default: no surface made").toEqual(["flat", false]);
   addon.eval('ns.Options.Show("general")');
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.dropdown and w.caption == "Panel texture" and w:IsVisible() then w.dropdown.set("stone") end end`);

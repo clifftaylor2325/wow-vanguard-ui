@@ -693,7 +693,7 @@ end
 -- The panel and every part of a tile (bars, texts, marks, overlay): on a button
 -- the header made, and on the preview's tiles (Modules/RaidPreview.lua).
 function RF.Dress(b)
-  T.HudPanel(b)
+  T.HudPanel(b, { size = "square" })
   addParts(b)
 end
 

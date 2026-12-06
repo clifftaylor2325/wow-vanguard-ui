@@ -43,7 +43,7 @@ end
 -- at T.CHAT_BUBBLE's opacity (none with Text-only bubbles on), the text in the chat role.
 local function dressBubble(panel)
   T.FadeRegions(panel)
-  if not CB.settings.textOnly then T.Panel(panel, { alpha = T.CHAT_BUBBLE.alpha, noSheen = true }) end
+  if not CB.settings.textOnly then T.Panel(panel, { alpha = T.CHAT_BUBBLE.alpha, noSheen = true, outer = true }) end
   local text = bubbleText(panel)
   if text then T.Text(text, "chat") end
 end

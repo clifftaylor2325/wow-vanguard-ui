@@ -334,7 +334,7 @@ local FACTION_LOOK = { { "crest", L["Crest only"] }, { "auto", L["Crest and head
 -- The theme variants (#237), in display order.
 local VARIANT_CHOICES = { { "default", L["Slate and brass"] }, { "contrast", L["High contrast"] }, { "vellum", L["Vellum and ink"] }, { "classic", L["Classic look"] }, { "midnight", L["Midnight"] }, { "obsidian", L["Obsidian"] }, { "moss", L["Moss"] }, { "ember", L["Ash and ember"] } }
 -- Panel corners: square (the default) or rounded.
-local CORNER_CHOICES = { { "square", L["Square"] }, { "rounded", L["Rounded"] } }
+local CORNER_CHOICES = { { "rounded", L["Rounded"] }, { "square", L["Square"] } }
 local BAR_TEXTURES = { { "vanguard", "Vanguard" }, { "soft", L["Soft"] }, { "flat", L["Flat"] } }
 -- A share as a percent.
 local function percent(v)

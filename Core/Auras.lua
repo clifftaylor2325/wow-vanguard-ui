@@ -221,7 +221,7 @@ local function frameEdge(f, masque)
   local skin = CreateFrame("Frame", nil, f)
   skin:SetAllPoints()
   if ns.Masque.Group(masque) then return skin end
-  return T.Panel(skin, { noBg = true })
+  return T.Panel(skin, { noBg = true, size = "square" })
 end
 
 -- Dressed icons by the frame that holds them (an aura container's) -> { icon frame -> its parts }, so

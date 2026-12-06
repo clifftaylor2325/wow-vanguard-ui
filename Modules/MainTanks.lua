@@ -106,7 +106,7 @@ end
 -- Dresses a unit button as a small tile (read while `scope` runs): a flat panel, a health bar one pixel
 -- inside it, the name on the bar (cut off, never wrapped), and its unit's tooltip on hover.
 function MT.Tile(b, scope)
-  T.HudPanel(b)
+  T.HudPanel(b, { size = "square" })
   b.bar = T.StyleBar(CreateFrame("StatusBar", nil, b))
   MT.PlaceBar(b, T.Pixel(b))
   b.name = T.Text(b.bar:CreateFontString(nil, "OVERLAY"), "small")
