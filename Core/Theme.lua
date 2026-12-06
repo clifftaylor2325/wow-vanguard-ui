@@ -192,6 +192,7 @@ T.VARIANTS = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
       panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
+      control = "1e2128", controlHover = "2a2f37",
       wellEdge = "3a414c", softEdge = "3a414c", meterTrack = "22262d",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
@@ -205,7 +206,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1c1610", 0.96 }, inset = { "120d09", 0.96 }, raised = "2b2117", divider = "4a3a24", edge = "6b5230",
       sheen = { "ffd27a", 0.08 }, text = "f2e2b6", text2 = "d4bf8c", muted = "a4926a",
-      raisedHover = "352b20", borderHi = "5c4f3e", darkBar = "3f3124",
+      raisedHover = "352b20", borderHi = "5c4f3e", darkBar = "3f3124", control = "32281d", controlHover = "3b3125",
     },
   },
   -- Vellum & Ink: a warm dark with cream text and brass.
@@ -214,7 +215,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1a1612", 0.94 }, inset = { "100d0a", 0.95 }, raised = "241f19", divider = "3a3226",
       text = "efe6d2", text2 = "d2c6ad", muted = "a29780",
-      raisedHover = "302a23", borderHi = "4d463c", darkBar = "363028",
+      raisedHover = "302a23", borderHi = "4d463c", darkBar = "363028", control = "2c2720", controlHover = "373029",
     },
   },
   -- Midnight: a cold navy-black with steel-blue dividers and ice-blue text.
@@ -223,7 +224,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "0d1220", 0.94 }, inset = { "080c16", 0.95 }, raised = "151c2e", divider = "2a3550",
       text = "e6eefc", text2 = "c3cfe6", muted = "9aa8c4",
-      raisedHover = "1f273b", borderHi = "40495f", darkBar = "232c44",
+      raisedHover = "1f273b", borderHi = "40495f", darkBar = "232c44", control = "1c2437", controlHover = "242d42",
     },
   },
   -- Obsidian: neutral charcoal with no warm or cold tint, light grey text and a thin silver edge.
@@ -232,7 +233,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "141414", 0.94 }, inset = { "0c0c0c", 0.95 }, raised = "1e1e1e", divider = "343434", edge = "5c5c5c",
       text = "ececec", text2 = "cfcfcf", muted = "a8a8a8",
-      raisedHover = "292929", borderHi = "484848", darkBar = "2f2f2f",
+      raisedHover = "292929", borderHi = "484848", darkBar = "2f2f2f", control = "262626", controlHover = "2f2f2f",
     },
   },
   -- Moss: a dark forest green with mossy dividers and pale sage text.
@@ -241,7 +242,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "101a14", 0.94 }, inset = { "0a110d", 0.95 }, raised = "18261d", divider = "2c4232",
       text = "e4eee6", text2 = "c3d4c7", muted = "98ad9e",
-      raisedHover = "223228", borderHi = "445548", darkBar = "26382c",
+      raisedHover = "223228", borderHi = "445548", darkBar = "26382c", control = "1f2e25", controlHover = "28392e",
     },
   },
   -- Ash and ember: smoky grey with a dim rust edge and dividers, warm grey text.
@@ -250,7 +251,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1a1718", 0.94 }, inset = { "110f10", 0.95 }, raised = "262223", divider = "4a2e2a", edge = "5a2c24",
       text = "ebe4e2", text2 = "cfc5c2", muted = "a89c98",
-      raisedHover = "322d2e", borderHi = "5b4440", darkBar = "383334",
+      raisedHover = "322d2e", borderHi = "5b4440", darkBar = "383334", control = "2e2a2b", controlHover = "393334",
     },
   },
 }
@@ -259,7 +260,9 @@ for _, v in pairs(T.VARIANTS) do
   -- A well's edge (GW.WELL, the game windows' wells) is the variant's inset colour, so it draws no line, unless the
   -- variant names its own (High contrast keeps a visible one).
   v.tokens.wellEdge = v.tokens.wellEdge or v.tokens.inset
-  -- A lifted control is the variant's raised colour, and its own hover under the mouse, unless the variant names its own.
+  -- A lifted control's fill and hover: each built-in variant names its own, a step above raised and above raisedHover
+  -- (raised < control < raisedHover < controlHover < divider); one another addon adds without them takes its raised
+  -- colour and hover.
   v.tokens.control, v.tokens.controlHover = v.tokens.control or v.tokens.raised, v.tokens.controlHover or v.tokens.raisedHover
 end
 
@@ -886,7 +889,7 @@ T.CORNER_CUT = 8
 -- The corner looks (rounded, cut): the art of the border's corner piece (line), of the fill's (fill), and
 -- its size in screen pixels (size).
 T.CORNER_ART = {
-  rounded = { line = "CornerLine", fill = "CornerFill", size = T.CORNER_RADIUS },
+  rounded = { line = "CornerLine", fill = "CornerFill", wedge = "CornerWedge", size = T.CORNER_RADIUS },
   cut = { line = "CornerCutLine", fill = "CornerCutFill", size = T.CORNER_CUT },
   -- A shield point (the Shield HUD look, Core/HudLook.lua): its size is the frame's, and its line is baked per depth (T.PointLine).
   point = { line = "PointLine", fill = "PointFill" },
@@ -1159,7 +1162,7 @@ end
 local ownScratch, regionScratch, NO_PARTS = {}, {}, {}
 
 -- The textures Vanguard painted on a frame (its panel, border, sheen,
--- shadow...), so fading the game's art again leaves them alone.
+-- shadow..., a window meter's track), so fading the game's art again leaves them alone.
 local function ownParts(frame)
   local entry = painted[frame]
   for _, part in pairs(entry and entry.parts or NO_PARTS) do
@@ -1167,6 +1170,7 @@ local function ownParts(frame)
     elseif type(part) == "table" then for _, p in pairs(part) do ownScratch[p] = true end end
   end
   for _, fill in ipairs(entry and entry.fills or NO_PARTS) do for _, t in ipairs(fill.textures) do ownScratch[t] = true end end
+  for _, t in ipairs((T.meters and T.meters[frame] or NO_PARTS).track or NO_PARTS) do ownScratch[t] = true end
   return ownScratch
 end
 
@@ -1275,12 +1279,14 @@ local function cornerPieces(frame, art, layer, sublevel)
 end
 
 -- Makes a frame's rounded-corner parts, once it is first painted rounded: the border arcs where
--- it has edges, and the fill's quarter discs and left and right strips where it has a background.
+-- it has edges, the fill's quarter discs and left and right strips where it has a background, and the shadow's
+-- wedges outside the arcs where it has a shadow (on the shadow's layer, under the fill).
 local function roundParts(frame, p)
   local layer, sub = edgeLayer(frame)
   p.roundLine = p.edges and cornerPieces(frame, T.CORNER_ART.rounded.line, layer, sub) or nil
   p.roundFill = p.bg and cornerPieces(frame, T.CORNER_ART.rounded.fill, "BACKGROUND") or nil
   p.roundSides = p.bg and { solid(frame, "BACKGROUND", nil, "fill"), solid(frame, "BACKGROUND", nil, "fill") } or nil
+  p.roundShadow = p.shadow and cornerPieces(frame, T.CORNER_ART.rounded.wedge, "BACKGROUND", -8) or nil
 end
 
 -- Places a set of corner pieces, each a square its corner's size at its corner, `out` past frame; a square corner's
@@ -1293,6 +1299,16 @@ local function placeCorners(set, frame, out, geo)
     t:SetSize(math.max(r, 1), math.max(r, 1))
     t:SetShown(r > 0)
   end
+end
+
+-- Places a shadowed frame's corner wedges (the shadow outside each rounded arc, inside the frame's square corner, where
+-- the shadow ring, which starts at the frame's edge, never reaches): shown at a rounded corner only, and never under a
+-- sliced ring, which covers the whole frame.
+function corner.placeWedges(p, frame, out, geo)
+  if not p.roundShadow then return end
+  placeCorners(p.roundShadow, frame, out, geo)
+  local whole = slicedRing[p.shadow[1]] == true
+  for point, t in pairs(p.roundShadow) do t:SetShown(not whole and corner.at(geo, point) > 0 and geo.art[point] == "rounded") end
 end
 
 -- Places one side strip ("LEFT" or "RIGHT") between that side's top and bottom corners, as wide as its larger corner;
@@ -1359,6 +1375,7 @@ local function paintRound(frame, entry, geo)
   if p.bg then placeSides(p, frame, out, geo) end
   placeCorners(p.roundLine, frame, out, geo)
   placeCorners(p.roundFill, frame, out, geo)
+  corner.placeWedges(p, frame, out, geo)
   if p.roundLine then colorEdges(p.roundLine, borderColor(entry)) end
 end
 
@@ -1381,13 +1398,34 @@ function corner.sizeClass(entry)
   return "card"
 end
 
--- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab, and a card or well
--- inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips; opts.outer: a frame on its
--- own over the world), on the HUD and on an icon's edge.
+-- Where a tab joins its frame (T.Tab's opts.joined) and what that gives it: the corners it squares where it meets the
+-- frame, whether it hangs outside the window (its outer silhouette: the black edge) and the free edge a selected one
+-- lights with the accent line. true: a game window's bottom tab, hung below the window; "top": a tab hanging off the
+-- top of a box inside the window (a tab system's isTabOnTop, Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
+-- TabSystemTemplates.xml; the graphics quality, auction and appearances sub tabs); "left" and "right": a side tab moved
+-- out to the window's edge beside it, which keeps its raised selected look (no line).
+corner.JOINED = {
+  [true] = { points = { "TOPLEFT", "TOPRIGHT" }, outside = true, line = "BOTTOM" },
+  top = { points = { "BOTTOMLEFT", "BOTTOMRIGHT" }, outside = false, line = "TOP" },
+  left = { points = { "TOPRIGHT", "BOTTOMRIGHT" }, outside = true },
+  right = { points = { "TOPLEFT", "BOTTOMLEFT" }, outside = true },
+}
+
+-- Whether a tab hangs outside its window (corner.JOINED), so its edge is the window's black outer edge.
+function corner.hungOutside(entry)
+  local joined = corner.JOINED[entry.opts.joined]
+  return joined ~= nil and joined.outside
+end
+
+-- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab inside a window or
+-- bar, and a card or well inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips;
+-- opts.outer: a frame on its own over the world, a control too, such as the chat typing box under its panel; a tab hung
+-- outside its window, corner.hungOutside: the window's outer silhouette), on the HUD and on an icon's edge.
 function corner.softEdged(entry)
   local o = entry.opts
-  if o.control or entry.kind == "tab" then return true end
-  return entry.kind == "panel" and not o.shadow and not o.outer and corner.sizeClass(entry) == "card"
+  if o.outer then return false end
+  if o.control or (entry.kind == "tab" and not corner.hungOutside(entry)) then return true end
+  return entry.kind == "panel" and not o.shadow and corner.sizeClass(entry) == "card"
 end
 
 -- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck; opts.control,
@@ -1432,16 +1470,24 @@ function corner.shaped(frame, entry)
 end
 
 -- The corner points a frame squares whatever its look: the corners opts.square names (the options window's header and
--- footer bars, square where they meet the window's straight sides) and both ends of each side opts.open leaves undrawn
--- (the keep's gatehouse, whose foot joins the wall).
+-- footer bars, square where they meet the window's straight sides), those where a joined tab meets its frame
+-- (corner.JOINED) and both ends of each side opts.open leaves undrawn (the keep's gatehouse, whose foot joins the wall).
 function corner.squaredPoints(entry)
   local points = {}
   for point in pairs(entry.opts.square or NO_PARTS) do points[point] = true end
-  if entry.kind == "tab" and entry.opts.joined then points.TOPLEFT, points.TOPRIGHT = true, true end
+  local joined = entry.kind == "tab" and corner.JOINED[entry.opts.joined]
+  for _, point in ipairs(joined and joined.points or NO_PARTS) do points[point] = true end
   for side in pairs(entry.opts.open or NO_PARTS) do
     for _, point in ipairs(EDGE_POINTS[side] or NO_PARTS) do points[point] = true end
   end
   return points
+end
+
+-- Whether two sets of corner points (tables keyed by point, or nil for none) name the same points.
+function corner.sameSet(a, b)
+  for point in pairs(a or NO_PARTS) do if not (b and b[point]) then return false end end
+  for point in pairs(b or NO_PARTS) do if not (a and a[point]) then return false end end
+  return true
 end
 
 -- A painted frame's corner geometry now: its look's (corner.shaped) with the corners it squares set to nothing; nil
@@ -1453,19 +1499,53 @@ function corner.geometry(frame, entry)
   return corner.finish(geo)
 end
 
--- Hides the edges a painted frame leaves undrawn: its own open sides (opts.open: the keep's gatehouse where it meets
--- the wall) or the HUD look's for its role (T.HudOpenSides, Core/HudLook.lua: a tab's bottom, where it joins its frame).
-function corner.hideOpen(e, entry)
-  local open = entry.opts.open or (entry.opts.role and T.HudOpenSides and T.HudOpenSides(entry))
-  for side in pairs(open or NO_PARTS) do e[side]:Hide() end
+-- The edges a painted frame leaves undrawn, as a set of sides: its own open sides (opts.open: the keep's gatehouse
+-- where it meets the wall) or the HUD look's for its role (T.HudOpenSides, Core/HudLook.lua: a tab's bottom, where it
+-- joins its frame).
+function corner.openSides(entry)
+  return entry.opts.open or (entry.opts.role and T.HudOpenSides and T.HudOpenSides(entry)) or NO_PARTS
 end
 
--- Colours and sizes a painted frame's edges, re-pinned short of the corners once it has been shaped.
+-- Hides the edges a painted frame leaves undrawn (corner.openSides).
+function corner.hideOpen(e, entry)
+  for side in pairs(corner.openSides(entry)) do e[side]:Hide() end
+end
+
+-- Stops a side edge `thick` units (the top and bottom edges' thickness) short of a square corner, `out` units out past
+-- the frame, so the top or bottom edge alone draws the corner's pixels.
+function corner.trimEnd(t, frame, point, out, thick)
+  local x, y = outward(point, out)
+  local _, inY = outward(point, -thick)
+  t:SetPoint(point, frame, point, x, y + inY)
+end
+
+-- A painted frame's edge thickness: one screen pixel, times the variant's ring on an accent-bordered frame (sizeEdges).
+function corner.edgeThick(frame, entry)
+  local v = T.Variant()
+  return T.Pixel(frame) * (corner.ringed(entry) and v and v.ring or 1)
+end
+
+-- A see-through border (the soft tint, white at 7 %) laid twice on a square corner's pixel, by the top or bottom edge
+-- and the side edge, draws a brighter dot there: each side edge stops short of every square corner whose top or bottom
+-- edge is drawn (an open side's partner still runs into the corner).
+function corner.trimSquareEnds(e, frame, entry, geo)
+  local open, out, thick = corner.openSides(entry), T.PixelRound(frame, entry.opts.pad or 0), corner.edgeThick(frame, entry)
+  for _, side in ipairs({ "left", "right" }) do
+    for _, point in ipairs(EDGE_POINTS[side]) do
+      local across = point:find("TOP") and "top" or "bottom"
+      if corner.at(geo, point) == 0 and not open[across] then corner.trimEnd(e[side], frame, point, out, thick) end
+    end
+  end
+end
+
+-- Colours and sizes a painted frame's edges, re-pinned short of the corners once it has been shaped; a see-through
+-- border's side edges also stop short of its square corners.
 local function paintEdges(frame, entry, geo)
-  local p = entry.parts
-  colorEdges(p.edges, borderColor(entry))
+  local p, r, g, b, a = entry.parts, borderColor(entry)
+  colorEdges(p.edges, r, g, b, a)
   sizeEdges(p.edges, frame, corner.ringed(entry))
   placeEdges(p.edges, frame, entry.opts.pad, geo)
+  if (a or 1) < 1 then corner.trimSquareEnds(p.edges, frame, entry, geo) end
   corner.showEdges(p.edges, geo)
   corner.hideOpen(p.edges, entry)
 end
@@ -1730,9 +1810,9 @@ function corner.showPlate(p, shown)
   end
 end
 
--- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips and
--- border pieces.
-corner.PLATE_PIECES = { "edges", "roundFill", "roundSides", "roundLine" }
+-- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips,
+-- border pieces and shadow wedges.
+corner.PLATE_PIECES = { "edges", "roundFill", "roundSides", "roundLine", "roundShadow" }
 
 -- Whether a painted frame with a role is drawn bare (no plate) by the HUD look (T.HudBare), never one the deck rounds.
 function corner.bare(entry)
@@ -1835,12 +1915,16 @@ end
 
 -- The HUD surface's strength: the panels of the HUD's bottom row (opts.surface: the bar backing, the meter, the bags
 -- and menu bar) are one material with the chat panel beside them, its colour at the Chat background strength
--- (Modules/Chat.lua CH.Strength), so the row reads as one HUD rather than boxes of four darknesses; the Medium strength
--- until the chat module has its settings.
+-- (Modules/Chat.lua CH.Strength), so the row reads as one HUD rather than boxes of four darknesses. The saved strength
+-- with Chat switched off too (the bar backing, the meter and the bars are Vanguard's whether or not its chat is, and the
+-- Chat page's strength row is their only control), read from the profile as saved, never filled or migrated into it
+-- (an export or a profile comparison sees only what the player set); the Medium strength on a client without the chat
+-- module.
 function T.SurfaceAlpha()
   local chat = ns.GetModule("Chat")
-  if chat and chat.settings then return chat.Strength() end
-  return T.CHAT_BACKDROP.levels[2][1]
+  if not chat then return T.CHAT_BACKDROP.levels[2][1] end
+  local saved = chat.settings or ns.Profile().Chat
+  return chat.Strength(type(saved) == "table" and saved or {})
 end
 
 -- A panel for the HUD (unit frames, bars, the minimap...): T.Panel without
@@ -1861,6 +1945,30 @@ function T.SetRound(frame, on)
   local entry = painted[frame]
   if not entry or entry.opts.round == (on or nil) then return end
   entry.opts.round = on or nil
+  repaint(frame, entry)
+end
+
+-- Gives a painted frame the black outer edge (on: it stands on its own over the world, a control too, such as the chat
+-- typing box under its panel), or gives it back its look's edge (off). The accent edge while an edit box has the
+-- typing still comes first.
+---@param frame table a painted frame
+---@param on boolean
+function T.SetOuter(frame, on)
+  local entry = painted[frame]
+  if not entry or entry.opts.outer == (on or nil) then return end
+  entry.opts.outer = on or nil
+  repaint(frame, entry)
+end
+
+-- Squares the corners of a painted frame named in square (a set keyed by corner point, as opts.square), or gives them
+-- back to its look with nil; repaints only when the set changes. Two of the game's popups stacked edge to edge square
+-- the corners where they meet while they are stacked.
+---@param frame table a painted frame
+---@param square table|nil corner points ("TOPLEFT"...) as keys
+function T.SetSquare(frame, square)
+  local entry = painted[frame]
+  if not entry or corner.sameSet(entry.opts.square, square) then return end
+  entry.opts.square = square
   repaint(frame, entry)
 end
 
@@ -1964,16 +2072,14 @@ local function hoverParts(button, entry)
   button:HookScript("OnShow", ns.Guard("button hover", function(b) T.EaseHover(b, T.MouseIsOver(b), true) end))
 end
 
--- Each frame's keyboard focus ring (weak): { gap = edges, ring = edges }.
+-- Each frame's keyboard focus ring (weak): { gap = edges, ring = edges, arcs = { gap = corner pieces, ring = ... } }.
 local focusOf = setmetatable({}, { __mode = "k" })
 
--- Pins a set of edges `pixels` screen pixels out past frame, one pixel thick, in a colour.
-local function ringAt(e, frame, pixels, token)
-  for side, points in pairs(EDGE_POINTS) do
-    pin(e[side], frame, points[1], pixels * T.Pixel(frame))
-    pin(e[side], frame, points[2], pixels * T.Pixel(frame))
-    T.Tint(e[side], token)
-  end
+-- Pins a set of edges `pixels` screen pixels out past frame (each end short of a shaped corner by its size in geo, or
+-- into the corner when geo is nil), one pixel thick, in a colour.
+local function ringAt(e, frame, pixels, token, geo)
+  placeEdges(e, frame, pixels * T.Pixel(frame), geo)
+  for _, t in pairs(e) do T.Tint(t, token) end
   sizeEdges(e, frame)
 end
 
@@ -1998,18 +2104,66 @@ function T.ShowInnerRing(e, frame, token, on)
   for _, t in pairs(e) do t:SetShown(on == true) end
 end
 
--- A frame's focus ring parts, { gap = edges, ring = edges }, or nil before it ever had one.
+-- A frame's focus ring parts, { gap = edges, ring = edges, arcs = { gap, ring } }, or nil before it ever had one.
 function T.FocusParts(frame) return focusOf[frame] end
 
--- Shows (or hides) a keyboard focus ring around frame (#257): a one-pixel accentText ring outside
--- a one-pixel black gap, placed at the frame's pixel size each time, never animated.
+-- The one-pixel arc baked for a focus ring's corner radius in screen pixels: the 6 and 8 px bakes, drawn up to a pixel
+-- smaller (a stroke a little under one pixel). None past 8: there the ring stays square.
+corner.FOCUS_ARCS = { [5] = "CornerLine6", [6] = "CornerLine6", [7] = "CornerLine8", [8] = "CornerLine8" }
+
+-- A focus ring set's corner geometry `pixels` out past a shaped frame: each rounded corner's radius grown by it (the
+-- concentric arc), with the arc baked for it; nil for a square frame, or one with a corner not rounded or past the bakes.
+function corner.focusGeo(frame, geo, pixels)
+  if not geo then return nil end
+  local px, out = T.Pixel(frame), { r = {}, arc = {} }
+  for point, r in pairs(geo.r) do
+    local arc = corner.FOCUS_ARCS[math.floor(r / px + 0.5) + pixels]
+    if r > 0 and not (arc and geo.art[point] == "rounded") then return nil end
+    out.r[point], out.arc[point] = r > 0 and r + pixels * px or 0, r > 0 and arc or nil
+  end
+  return out
+end
+
+-- Places, tints and shows (or hides) one focus ring set's corner arcs `pixels` out past frame for its geometry
+-- (corner.focusGeo; nil hides them all).
+function corner.placeFocusArcs(arcs, frame, pixels, token, fgeo, on)
+  placeCorners(arcs, frame, T.PixelRound(frame, pixels * T.Pixel(frame)), fgeo)
+  for point, t in pairs(arcs) do
+    local art = fgeo and fgeo.arc[point]
+    if art then t:SetTexture(T.Texture(art)) t:SetTexCoord(unpack(CORNERS[point])) end
+    T.Tint(t, token)
+    t:SetShown(on == true and art ~= nil)
+  end
+end
+
+-- Makes a frame's focus ring parts: the gap's and the ring's edges, and their corner arcs (hidden until placed).
+function corner.focusParts(frame)
+  local layer, sub = edgeLayer(frame)
+  local arcs = { gap = cornerPieces(frame, "CornerLine6", layer, sub), ring = cornerPieces(frame, "CornerLine6", layer, sub) }
+  return { gap = edges(frame), ring = edges(frame), arcs = arcs }
+end
+
+-- Places and shows (or hides) one focus ring set, its edges and corner arcs, `pixels` out past frame in a token: round
+-- with a shaped frame's geometry (geo) grown by `pixels`, its edges ending at the arcs' tangent points, else square.
+function corner.showFocusSet(f, key, frame, pixels, token, geo, on)
+  local fgeo = corner.focusGeo(frame, geo, pixels)
+  ringAt(f[key], frame, pixels, token, fgeo)
+  corner.placeFocusArcs(f.arcs[key], frame, pixels, token, fgeo, on)
+  for _, t in pairs(f[key]) do t:SetShown(on == true) end
+end
+
+-- Shows (or hides) a keyboard focus ring around frame (#257): a one-pixel accentText ring outside a one-pixel black
+-- gap, placed at the frame's pixel size each time, never animated. Around a rounded frame (a dialog's button, a card)
+-- its corners follow the frame's arcs at their radius + 1 and + 2; around a square frame (an options row), or one
+-- whose ring would be past the baked arcs (a window), it is square.
 function T.FocusRing(frame, on)
   if not focusOf[frame] and not on then return end
-  local f = focusOf[frame] or { gap = edges(frame), ring = edges(frame) }
+  local f = focusOf[frame] or corner.focusParts(frame)
   focusOf[frame] = f
-  ringAt(f.gap, frame, 1, "edge")
-  ringAt(f.ring, frame, 2, "accentText")
-  for _, e in pairs(f) do for _, t in pairs(e) do t:SetShown(on == true) end end
+  local geo = painted[frame] and painted[frame].geo
+  local round = corner.focusGeo(frame, geo, 2) and geo or nil
+  corner.showFocusSet(f, "gap", frame, 1, "edge", round, on)
+  corner.showFocusSet(f, "ring", frame, 2, "accentText", round, on)
 end
 
 -- How a pressed button looks (#257): a shade overlay at T.PRESS.alpha over its fill (one step darker)
@@ -2402,9 +2556,10 @@ T.CHAT_BUBBLE = { alpha = 0.94 }
 -- The chat panel's soft shadow (units) while Soft shadows under frames is on: smaller than a window's
 -- (SHADOW_SIZE), as an action button's is, so the panel sits on the world without a halo.
 T.CHAT_SHADOW = 6
--- The one selected look (docs/THEME.md, "Materials and states"): an accent rail down a row's left edge,
--- `rail` screen pixels wide, over a `fill` (a lighter fill, not an accent wash) that sits under the text.
-T.SELECT = { rail = 2, fill = "controlHover" }
+-- The one selected look (docs/THEME.md, "Materials and states"): a `fill` pill (a lighter fill, not an accent wash, at
+-- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
+-- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
+T.SELECT = { rail = 2, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
@@ -2669,17 +2824,17 @@ local function paintCheck(button, c)
 end
 
 -- Makes a check button's parts, centred on it: the box (an inset panel, T.CHECK.size), the fill it
--- shows checked, the press overlay above the fill and under the border (T.PressButton, as a button's;
--- `row`: the label stays put) and the mark.
+-- shows checked, the press overlay above the fill and under the border (T.PressButton, as a button's: a T.FillParts
+-- fill, so it follows the box's arcs; `row`: the label stays put) and the mark. The checked fill stays one plain
+-- texture: T.CHECK.fill names none, so it is never shown; make it a T.FillParts fill once a fill is named.
 local function checkParts(button)
   local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true, control = true })
   T.PixelSize(box, T.CHECK.size, T.CHECK.size, true)
   box:SetPoint("CENTER")
-  local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.Tint(solid(box, "BACKGROUND", 2, "fill"), T.PRESS.token, T.PRESS.alpha)
+  local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.FillParts(box, "BACKGROUND", 2, T.PRESS.token, T.PRESS.alpha)
   fill:SetAllPoints()
-  press:SetAllPoints()
-  press:Hide()
-  pressOf[button] = { overlay = press, keepsLabel = true } -- keepsLabel: the shade only, the label stays put
+  T.ShowFill(press, false)
+  pressOf[button] = { overlay = press.bg, fill = press, keepsLabel = true } -- keepsLabel: the shade only, the label stays put
   return { box = box, fill = fill, mark = centered(box, "OVERLAY", T.Icon("Check"), T.CHECK.mark), paint = paintCheck }
 end
 
@@ -3134,8 +3289,9 @@ function tabPaint.boxAlpha(p, a)
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
--- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
--- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
+-- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel borderHi line lit
+-- along its top edge (T.BEVEL's light line, at full strength), so the bar reads as one surface with one raised tab; the
+-- hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
@@ -3145,26 +3301,40 @@ local function paintFlat(entry, frame, on)
   p.lit:SetShown(on)
 end
 
+-- The free edge a selected joined tab lights with its accent line ("BOTTOM" for a bottom tab, "TOP" for one hanging off
+-- the top of a box: corner.JOINED), or nil for a tab that is not joined to its window that way.
+function tabPaint.lineEdge(entry)
+  local joined = corner.JOINED[entry.opts.joined]
+  return joined and joined.line
+end
+
 -- Sets the fill a tab takes for its state: the selected one raised, the others inset; a selected joined tab
--- (opts.joined) takes the window's own panel colour and strength instead, so it reads as part of the window.
+-- (tabPaint.lineEdge) takes the window's own panel colour and strength instead, so it reads as part of the window.
 function tabPaint.fill(entry, on)
-  local joined = on and entry.opts.joined == true
+  local joined = on and tabPaint.lineEdge(entry) ~= nil
   entry.opts.inset, entry.opts.raised = not on, on and not joined
   entry.opts.alpha = joined and T.ALPHA.opaque or nil
 end
 
--- A selected joined tab (opts.joined: a bottom label tab of a game window) wears an accent line two pixels tall just
--- inside its foot, made on first use and hidden again once another tab is selected; placed on every paint, so it
--- follows a scale change.
-function tabPaint.join(entry, frame, on)
-  local p, show = entry.parts, on and entry.opts.joined == true
-  if not (show or p.join) then return end
+-- Lays a joined tab's accent line two pixels tall one pixel inside its free edge (side: "BOTTOM" or "TOP").
+function tabPaint.placeJoin(line, frame, side)
   local px = T.Pixel(frame)
+  local dy = side == "TOP" and -px or px
+  line:ClearAllPoints()
+  line:SetPoint(side .. "LEFT", frame, side .. "LEFT", px, dy)
+  line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", -px, dy)
+  line:SetHeight(2 * px)
+end
+
+-- A selected joined tab (a bottom label tab of a game window, or a top tab over a box) wears an accent line two pixels
+-- tall just inside its free edge (tabPaint.lineEdge), made on first use and hidden again once another tab is selected;
+-- placed on every paint, so it follows a scale change.
+function tabPaint.join(entry, frame, on)
+  local edge = tabPaint.lineEdge(entry)
+  local p, show = entry.parts, on and edge ~= nil
+  if not (show or p.join) then return end
   p.join = p.join or T.Tint(solid(frame, "BORDER", 2, "fill"), "accent")
-  p.join:ClearAllPoints()
-  p.join:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", px, px)
-  p.join:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
-  p.join:SetHeight(2 * px)
+  tabPaint.placeJoin(p.join, frame, edge or "BOTTOM")
   p.join:SetShown(show)
 end
 
@@ -3212,20 +3382,21 @@ local function fadeKeys(frame, keys)
   end
 end
 
--- A tab's own parts (made once): the hover wash (a flat tab's lit top line comes with its first paint, paintFlat).
+-- A tab's own parts (made once): the hover wash, a T.FillParts fill so it follows the tab's arcs (its centre kept in
+-- parts; entry.fills keeps every piece from T.FadeRegions), and a flat tab's lit top line comes with its first paint
+-- (paintFlat).
 local function tabParts(button, entry)
-  entry.parts.hover = solid(button, "HIGHLIGHT", nil, "fill")
-  entry.parts.hover:SetAllPoints()
-  T.Tint(entry.parts.hover, "hover")
+  entry.parts.hover = T.FillParts(button, "HIGHLIGHT", nil, "hover").bg
   entry.paint = paintTab
 end
 
 -- One of the game's tab buttons in the theme: its template art faded (its icon and text
 -- kept), an inset panel and the faint hover; the selected tab is raised. opts (each call may
 -- change them): dimIcon, to grey the icon of a tab that isn't selected; flat, for a tab with no
--- fill or border until selected, then a lit top edge (paintFlat); joined, for a bottom label tab of a game window,
--- whose selected look is the window's panel with an accent line at its foot (tabPaint.join). Safe to run again;
--- follows the game's selection.
+-- fill or border until selected, then a lit top edge (paintFlat); joined, where the tab meets its frame
+-- (corner.JOINED: true for a bottom label tab of a game window, "top" for a tab hanging off the top of a box, whose
+-- selected look is the window's panel with an accent line at its free edge, tabPaint.join; "left" or "right" for a side
+-- tab beside its window), squared where it meets it. Safe to run again; follows the game's selection.
 function T.Tab(button, opts)
   local entry = painted[button]
   if not entry then
@@ -3263,21 +3434,63 @@ local function rowLayer(row, sublevel, token, alpha)
   return layer
 end
 
--- The selected look's rail: accent, T.SELECT.rail screen pixels wide down the row's left edge, hidden.
+-- The selected look's rail: accent, T.SELECT.rail screen pixels wide down the pill's left edge (T.SELECT.pad in),
+-- T.SELECT.railInset short of the row's top and bottom, hidden.
 local function rowRail(row)
   local rail = T.Tint(solid(row, "ARTWORK", 3, "fill"), "accent")
-  rail:SetPoint("TOPLEFT")
-  rail:SetPoint("BOTTOMLEFT")
+  rail:SetPoint("TOPLEFT", T.SELECT.pad, -T.SELECT.railInset)
+  rail:SetPoint("BOTTOMLEFT", T.SELECT.pad, T.SELECT.railInset)
   rail:SetWidth(T.SELECT.rail * T.Pixel(row))
   rail:Hide()
   return rail
 end
 
--- Sizes one row's rail to T.SELECT.rail screen pixels at its scale now; a row the client has closed to addons is
--- forgotten (T.Closed).
+-- The selected pill's parts besides its centre (the row's fill), kept as flat fields of the row's parts so a fade's keep
+-- list (T.Row, GW.DressRow) finds them: the two side strips and the four quarter discs, by corner.
+corner.PILL_KEYS = { "pillLEFT", "pillRIGHT", "pillTOPLEFT", "pillTOPRIGHT", "pillBOTTOMLEFT", "pillBOTTOMRIGHT" }
+
+-- Places one side of a row's pill, `x` units from the row's side: its strip between the corners and its two quarter
+-- discs, each `r` (the corner) wide.
+function corner.placePillSide(row, s, side, x, r)
+  local strip = s["pill" .. side]
+  strip:ClearAllPoints()
+  strip:SetPoint("TOP" .. side, row, "TOP" .. side, x, -r)
+  strip:SetPoint("BOTTOM" .. side, row, "BOTTOM" .. side, x, r)
+  strip:SetWidth(r)
+  for _, v in ipairs({ "TOP", "BOTTOM" }) do
+    local t = s["pill" .. v .. side]
+    t:ClearAllPoints() t:SetPoint(v .. side, row, v .. side, x, 0) t:SetSize(r, r)
+  end
+end
+
+-- Places a row's selected pill T.SELECT.pad in from its sides, its corners T.CORNER_RADIUS screen pixels at the
+-- row's scale now: the centre (the row's fill) between the corners, and each side.
+function corner.placePill(row, s)
+  local pad, r = T.SELECT.pad, T.CORNER_RADIUS * T.Pixel(row)
+  s.fill:ClearAllPoints()
+  s.fill:SetPoint("TOPLEFT", row, "TOPLEFT", pad + r, 0)
+  s.fill:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -pad - r, 0)
+  corner.placePillSide(row, s, "LEFT", pad, r)
+  corner.placePillSide(row, s, "RIGHT", -pad, r)
+end
+
+-- Makes a row's selected pill the first time it is selected (most pooled rows never are): six more textures beside
+-- its fill, on the fill's layer in its colour, the quarter discs from the rounded corner art.
+function corner.pillParts(row, s)
+  for _, key in ipairs(corner.PILL_KEYS) do s[key] = T.Tint(solid(row, "ARTWORK", -1, "fill"), T.SELECT.fill) end
+  for point, tc in pairs(CORNERS) do
+    s["pill" .. point]:SetTexture(T.Texture(T.CORNER_ART.rounded.fill))
+    s["pill" .. point]:SetTexCoord(unpack(tc))
+  end
+  corner.placePill(row, s)
+end
+
+-- Sizes one row's rail to T.SELECT.rail screen pixels at its scale now, and places its pill again; a row the client
+-- has closed to addons is forgotten (T.Closed).
 function T.SizeRail(row, s)
   if T.Closed(row) then rowOf[row] = nil return end
   s.rail:SetWidth(T.SELECT.rail * T.Pixel(row))
+  if s.pillLEFT then corner.placePill(row, s) end
 end
 
 -- Sizes every row's rail to T.SELECT.rail screen pixels again (after a UI, screen or frame scale change), each on its own.
@@ -3286,7 +3499,8 @@ function T.SizeRails()
 end
 T.OnScale(T.SizeRails)
 
--- A row's layers, bottom to top: the selected fill, the hover wash, the press shade and the rail.
+-- A row's layers, bottom to top: the selected fill (the pill's centre; corner.pillParts adds the rest when the row is
+-- first selected), the hover wash, the press shade and the rail.
 local function rowParts(row)
   local fill = rowLayer(row, -1, T.SELECT.fill)
   local hover, press = rowLayer(row, 1, "hover"), rowLayer(row, 2, T.PRESS.token, T.PRESS.rowAlpha)
@@ -3300,6 +3514,7 @@ local function paintRow(row)
   s.hover:SetShown(live and s.over == true)
   s.press:SetShown(live and s.down == true)
   s.fill:SetShown(s.selected == true)
+  for _, key in ipairs(corner.PILL_KEYS) do if s[key] then s[key]:SetShown(s.selected == true) end end
   s.rail:SetShown(s.selected == true)
 end
 
@@ -3320,10 +3535,16 @@ end
 -- Shows or hides a row's press shade (T.PRESS.rowAlpha, the row counterpart of T.PressButton).
 function T.PressRow(row, down) return T.RowState(row, "pressed", down) end
 
--- Shows or hides a row's selected look (the rail and fill of T.SELECT): the one place it is drawn.
-function T.SelectRow(row, on) return T.RowState(row, "selected", on) end
+-- Shows or hides a row's selected look (the rail and pill of T.SELECT): the one place it is drawn. The pill is made the
+-- first time the row is selected.
+function T.SelectRow(row, on)
+  local s = rowOf[row]
+  if s and on ~= false and not s.pillLEFT then corner.pillParts(row, s) end
+  return T.RowState(row, "selected", on)
+end
 
--- A row's textures (rail, fill, hover, press), or nil for a frame T.Row never dressed.
+-- A row's textures (rail, fill, hover, press, and once selected the pill's other parts as flat fields), with its state
+-- flags, or nil for a frame T.Row never dressed.
 function T.RowParts(row) return rowOf[row] end
 
 -- Follows the mouse and the game's enabling: hover while over, the press shade while held, both cleared by
@@ -3339,13 +3560,20 @@ local function watchRow(row)
   end
 end
 
+-- A row's own textures (its parts that are tables, the pill's too once made), as a fade's keep set.
+function corner.rowKeep(s)
+  local keep = {}
+  for _, part in pairs(s) do if type(part) == "table" then keep[part] = true end end
+  return keep
+end
+
 -- A list row in the theme: see-through, with the `hover` wash under the mouse, the press shade (T.PRESS.rowAlpha)
 -- while held and the one selected look (T.SELECT) through T.RowState; hover never recolours the text. With
 -- opts.fade the game's own art on the row is faded by alpha first (the row's layout and scripts stay the
 -- game's). Hooks only, never the row's own scripts. Safe to run again.
 function T.Row(row, opts)
   local s = rowOf[row]
-  if opts and opts.fade then T.FadeRegions(row, s and { [s.fill] = true, [s.hover] = true, [s.press] = true, [s.rail] = true }) end
+  if opts and opts.fade then T.FadeRegions(row, s and corner.rowKeep(s)) end
   if s then return row end
   rowOf[row] = rowParts(row)
   rowOf[row].disabled = not isEnabled(row)
@@ -4308,9 +4536,14 @@ function T.EaseHover(button, on, now)
 end
 
 -- Holds a button's hover look on (a dropdown while its menu is open, even with the mouse gone) or lets it go
--- (easing out unless the mouse is still over it).
+-- (easing out unless the mouse is still over it). A button with no T.Button hover parts (the options strip's More tab,
+-- whose wash is a HIGHLIGHT texture) has its highlight locked instead, as Blizzard's dropdown keeps a button lit.
 function T.HoldHover(button, on)
   heldHover[button] = on and true or nil
+  if hoverOf[button] == nil and button.LockHighlight ~= nil then
+    if on then button:LockHighlight() else button:UnlockHighlight() end
+    return
+  end
   T.EaseHover(button, on == true or (button.IsMouseOver ~= nil and button:IsMouseOver() == true))
 end
 

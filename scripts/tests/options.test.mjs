@@ -437,6 +437,21 @@ it("options: search finds buttons, choice names, the note under a setting and re
   expect(found("backup")[1], "eight or fewer: no last line").toBe("");
 });
 
+it("options search: an intro note's words find the row it leads into, not the setting above it (H70-p-4)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("raid")');
+  const hits = addon.eval(`local out = {} for i, h in ipairs(ns.Options.FindSettings("missing-buff")) do out[i] = h.caption end return out`);
+  expect(hits, "the raid indicators' note finds the first indicator row, not Show your HoTs").toEqual(["Right edge, top"]);
+});
+
+it("H72-CR-6 options search: a setting with an intro note above and its own note below is found by the words of both", () => {
+  const addon = loggedIn(CLICK_LUA);
+  // Whether the search lists the setting between an intro note and its own hint for this text.
+  const found = (text) => addon.eval(`local rows = { { "text", "Zebra leads in.", "note", intro = true }, { "check", "Caption" }, { "text", "Yak hint.", "note" } }
+    return ns.Options.RowMatches(rows, 2, "${text}")`);
+  expect([found("zebra"), found("yak"), found("zebra yak")], "the intro's words, the hint's and both together").toEqual([true, true, true]);
+});
+
 it("H45-7-2 options: a search for the words of a Reset this page row lights no page and says no setting matches; reset still finds General", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
@@ -591,7 +606,7 @@ it("options: a frame's scale and opacity from the Layout card; a long menu scrol
   const menu = addon.eval("local n = 0 for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then n = n + 1 end end return { n, Vanguard_Menu:GetWidth(), Vanguard_Menu:GetHeight(), ns.Widgets ~= nil }");
   const count = addon.eval('local c = __d.choices if type(c) == "function" then c = c() end return #c');
   expect(count, "every frame is a choice").toBeGreaterThan(16);
-  expect(menu.slice(0, 3), "a long list shows 16 rows at a time, one column wide, each row an inline control tall").toEqual([16, 200, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2]);
+  expect(menu.slice(0, 3), "a long list shows 16 rows at a time, one column wide, each row an inline control tall, in the menu's padding").toEqual([16, 200, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2 * addon.eval("return ns.Theme.SPACE.tight")]);
   addon.eval('for _ = 1, 60 do for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() and b.text:GetText() == "Minimap" then b:GetScript("OnClick")(b) return end end Vanguard_Menu:GetScript("OnMouseWheel")(Vanguard_Menu, -1) end');
   expect(addon.eval(`return ${sliderRow("Its scale")}.get()`), "picking another frame re-reads the sliders").toBe(1);
   addon.eval(`local r = ${sliderRow("Its opacity")} r.set(0.5) r:Refresh()`);
@@ -2004,7 +2019,8 @@ it("Reset theme from High contrast shows the reload notice, since its Safer colo
 });
 it("picking High contrast in the Theme variant row shows the reload notice; a variant that leaves Safer colours alone does not", () => {
   const addon = loggedIn(CLICK_LUA);
-  addon.eval('ns.Options.Show("general")');
+  // A square minimap whatever the look, so Classic's round map (H69-m-2) asks for no reload here.
+  addon.eval('ns.GetModule("Minimap").settings.shape = "square" ns.Options.Show("general")');
   addon.eval('__click("Theme variant")');
   expect([addon.eval("return ns.Theme.Settings().variant"), reloadNotice(addon)], "default to High contrast turns Safer colours on, after a reload").toEqual(["contrast", true]);
   addon.eval("Vanguard_Options.notice:Hide()");
@@ -2020,6 +2036,30 @@ it("/vg variant offers a reload only when the variant turns Safer colours on or 
   expect(addon.eval("return Vanguard_Reload == nil"), "Vellum leaves Safer colours alone: no reload dialog is even built").toBe(true);
   addon.slash("variant contrast");
   expect([addon.eval("return Vanguard_Reload:IsShown()"), addon.eval("return Vanguard_Reload.title:GetText()")], "High contrast turns them on: the reload is offered, with the reason").toEqual([true, "Safer colours changed with this look; the debuff type colours on aura icons follow after a reload. Reload the UI now to apply it?"]);
+});
+it("H69-m-2 picking the Classic look with Minimap shape on Follow the theme offers the reload the round map waits for, and picking another look from Classic does too", () => {
+  const addon = loggedIn(UI_ENV + CLICK_LUA);
+  // The minimap: built round, and whether its settings ask for round now.
+  const map = () => addon.eval('local MM = ns.GetModule("Minimap") return { MM.round, MM.IsRound(MM.settings) }');
+  addon.slash("variant classic");
+  expect([map(), addon.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()")], "/vg variant classic: built square, wanted round, the reload offered").toEqual([[false, true], "The minimap takes this look's shape after a reload. Reload the UI now to apply it?"]);
+  const classic = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }' });
+  classic.eval('ns.Options.Show("general") __click("Theme variant")');
+  expect([classic.eval("return ns.Theme.Settings().variant"), reloadNotice(classic)], "Classic to the next look in the row: the round map waits for a reload, and the notice says so").toEqual(["midnight", true]);
+});
+it("H72-CR-5 /vg variant that changes Safer colours and the minimap's shape at once offers one reload naming both", () => {
+  const addon = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }' });
+  addon.slash("variant contrast");
+  expect(addon.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()"), "Classic to High contrast: Safer colours on and the round map waits; both named").toBe("Safer colours and the minimap's shape changed with this look; the debuff type colours on aura icons and the minimap follow after a reload. Reload the UI now to apply it?");
+});
+it("H69-m-2 Reset theme from the Classic look shows the reload notice and /vg theme reset says to reload, since the map stays round until then", () => {
+  const SAVED = 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }';
+  const addon = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: SAVED });
+  addon.eval('ns.Options.Show("general") __click("Reset theme") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
+  expect([addon.eval("return ns.Theme.Settings().variant"), reloadNotice(addon)], "the button").toEqual(["default", true]);
+  const typed = loggedIn(UI_ENV, { savedVariables: SAVED });
+  typed.slash("theme reset");
+  expect(chatHas(typed, /Theme back to defaults \(reload to apply\)\./), "the command").toBe(true);
 });
 it("Reset theme with Pixel-perfect scale on shows the reload notice, since its scale stays until then", () => {
   const addon = loggedIn(CLICK_LUA);
@@ -2131,7 +2171,7 @@ it("options: a dropdown's menu widens to its longest choice and keeps the dropdo
       if has then d.__scripts.OnClick(d) return { Vanguard_Menu:GetWidth(), d:GetWidth(), longest } end
     end end`);
   const [wide, , longest] = open("Blizzard Dialog Background Dark");
-  expect(wide, "the texture list: the longest name, its inset, the gap and the check mark").toBe(longest + 30);
+  expect(wide, "the texture list: the longest name, the menu's padding each side, its inset, the gap and the check mark").toBe(longest + 38);
   addon.eval("ns.Widgets.CloseMenu()");
   const [menu, dropdown] = open("Midnight");
   expect(menu, "a short list keeps the dropdown's width").toBe(dropdown);
@@ -3062,7 +3102,7 @@ const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
 // Shows \`page\` on tab \`shown\` and reads the strip (see above).
 const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
 
-it("options tabs: the shown tab is a box raised in the well, the others no box; with room for all, no More", () => {
+it("options tabs: the shown tab is a box lifted in the well, the others no box; with room for all, no More", () => {
   const addon = loggedIn();
   addon.slash("");
   const second = stripTabsOf(addon, "profiles", 2);
@@ -3071,6 +3111,25 @@ it("options tabs: the shown tab is a box raised in the well, the others no box; 
   const first = stripTabsOf(addon, "profiles", 1);
   expect([first.tabs[0].box, first.tabs[1].box], "the box moves with the selection").toEqual([1, 0]);
   expect(first.tabs[1].mark, "a tab with no box draws no line along its foot").toBe(0);
+});
+
+// The colours of a tab's shown fill pieces (BACKGROUND textures at an alpha above 0), and controlHover's.
+const fillsOf = (addon, tab) => addon.eval(`${SHOWN_VIEW_LUA} local t, out = ${tab}, {}
+  for _, r in ipairs({ t:GetRegions() }) do
+    if r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" and r:IsShown() and r:GetAlpha() > 0 then out[#out + 1] = r.__vertexColor end
+  end
+  return { out, { ns.Theme.RGB("controlHover") } }`);
+// Whether every colour in a list is the wanted one (its red, green and blue).
+const allOf = (colours, wanted) => colours.length > 0 && colours.every((c) => [0, 1, 2].every((i) => Math.abs(c[i] - wanted[i]) < 1e-6));
+
+it("options tabs: the shown tab, and More wearing a held tab, are lifted on controlHover, as the style guide's page tabs (H70-o-2)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("profiles")');
+  const [shown, hover] = fillsOf(addon, "v.cards[v.tab].tab");
+  expect(allOf(shown, hover), "every shown fill piece of the shown tab is controlHover").toBe(true);
+  addon.eval(`ns.Options.Show("actionbars") ${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
+  const [more] = fillsOf(addon, "v.more");
+  expect(allOf(more, hover), "More, wearing the tab it holds, too").toBe(true);
 });
 
 it("options tabs: the More tab's changed dot shows while a tab it holds has a changed setting", () => {
@@ -3082,6 +3141,30 @@ it("options tabs: the More tab's changed dot shows while a tab it holds has a ch
       if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
     ns.Options.Refresh()`);
   expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.cards[#v.cards].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
+});
+
+// Shows the widest tab More holds and changes a switch on it, then reads More: whether it wears that tab's name and
+// shows its dot, where its drawn name ends and where the dot starts.
+const MORE_DOT_LUA = `${SHOWN_VIEW_LUA}
+  local wide, at = -1, nil
+  for i = v.fit + 1, #v.cards do local w = v.cards[i].tab:GetWidth() if w > wide then wide, at = w, i end end
+  ns.Options.ShowTab(at)
+  for _, row in ipairs(v.cards[at].rows) do if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
+  ns.Options.Refresh()
+  local m = v.more
+  local l, r = m.text:GetLeft(), m.text:GetRight()
+  local drawnRight = (l + r) / 2 + m.text:GetStringWidth() * m.text:GetTextScale() / 2
+  return { m.text:GetText() == v.cards[at].tabName, m.changed:IsShown(), drawnRight, m.changed:GetLeft() }`;
+
+it("options tabs: More wearing its widest held name with a changed dot keeps the name clear of the dot (H70-o-1)", () => {
+  for (const textFit of [false, true]) {
+    const addon = createAddon({ savedVariables: SETUP_DONE, textFit });
+    addon.login();
+    addon.eval('ns.Options.Show("actionbars")');
+    const [wears, dot, drawnRight, dotLeft] = addon.eval(MORE_DOT_LUA);
+    expect([wears, dot], "More wears the held tab's name, its dot shown").toEqual([true, true]);
+    expect(drawnRight - dotLeft, "the drawn name ends at or before the dot's left edge").toBeLessThanOrEqual(1e-6);
+  }
 });
 
 it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {
@@ -3142,4 +3225,46 @@ it("options General page sample: the unit frame's bars and the button's icon sit
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
   expect(near(offsets()), "still one pixel after a UI scale change").toEqual([[1, -1], [1, 1], [1, -1]]);
+});
+
+it("options General page sample: the unit frame and the action button are square, as the HUD's slots and frames (H70-o-3)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  addon.eval('ns.Options.Show("general")');
+  const out = addon.eval(`local T = ns.Theme
+    local r for _, w in ipairs(__wfgStub.frames) do if w.unit and w.button and w.unit.health and w.button.glow then r = w end end
+    return { T.CornerAt(r.unit, "TOPLEFT"), T.CornerAt(r.button, "TOPLEFT"), T.CornerAt(Vanguard_Bar1Button1, "TOPLEFT") }`);
+  expect(out, "with Corners rounded: the sample's unit frame and button have no arc, as a real action button has none").toEqual([0, 0, 0]);
+});
+
+it("options tabs: More keeps its wash while its menu is open, and lets it go when the menu closes (H70-o-4)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("actionbars")');
+  // More's wash is a HIGHLIGHT texture, shown by the client only under the mouse unless the button's highlight is
+  // locked, as Blizzard's own dropdown keeps a button lit (Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua,
+  // button:LockHighlight()). The stub draws HIGHLIGHT always, so the lock is recorded.
+  addon.eval(`${SHOWN_VIEW_LUA} __more = v.more
+    __more.LockHighlight = function() __locked = true end
+    __more.UnlockHighlight = function() __locked = false end
+    __more:GetScript("OnClick")(__more, "LeftButton")`);
+  expect(addon.eval("return { Vanguard_Menu:IsShown(), __locked == true }"), "the menu open, More's highlight locked").toEqual([true, true]);
+  addon.eval("Vanguard_Menu:Hide()");
+  expect(addon.eval("return __locked"), "the menu closed: let go").toBe(false);
+});
+
+it("options Map page: the line saying where your buffs went stays a line, not the drawer switch's tooltip (H70-p-1)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("map")');
+  const words = "Your buffs and debuffs are on the Unit frames page.";
+  // The Map page's rows as the window uses them: whether one is a line with the words, and any tip holding them.
+  const out = addon.eval(`local line, tip = false, false
+    for _, p in ipairs(ns.Options.PAGES) do if p.key == "map" then
+      for _, r in ipairs(ns.Options.RowsOf(p)) do
+        if r[1] == "text" and r[2] == ${JSON.stringify(words)} then line = true end
+        if r.tip and r.tip:find(${JSON.stringify(words)}, 1, true) then tip = r[2] end
+      end
+    end end
+    local hits = {} for i, h in ipairs(ns.Options.FindSettings("debuffs are on")) do hits[i] = h.caption end
+    return { line, tip, hits }`);
+  expect(out, "a line on the page, in no setting's tooltip, and no Map setting found by its words").toEqual([true, false, {}]);
 });

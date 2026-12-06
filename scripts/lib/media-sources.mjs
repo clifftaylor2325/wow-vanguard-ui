@@ -69,6 +69,16 @@ function corner(size, w, line) {
   });
 }
 
+// The shadow's tint outside a rounded corner's arc, for a shadowed window's top-left corner: the inverse of the filled
+// quarter disc (`corner`), clear inside the arc and `alpha` black past it, so the frame's square corner outside its arc
+// shows shadow, not the world, where the shadow ring (which starts at the frame's edge) never reaches.
+function cornerWedge(size, alpha) {
+  return fill(image(size, size), (x, y) => {
+    const d = Math.hypot(size - (x + 0.5), size - (y + 0.5));
+    return [0, 0, 0, alpha * (1 - clamp01(size - d + 0.5))];
+  });
+}
+
 // A rounded corner's mask, for a bar inside a rounded panel: the quarter disc inside the border's arc (`w` texels on
 // a `size` canvas, as `corner` draws it), for the top-left corner or flipped to another (the client ignores a mask
 // texture's tex coords, so each corner is its own image).
@@ -257,6 +267,9 @@ export const TEXTURES = {
   ControlTile: () => controlTile(0),
   ControlTileLine: () => controlTile(4),
   CornerFill: () => corner(32, 8, false),
+  // The shadow outside a rounded window's arc (T.CORNER_ART.rounded.wedge), at the Shadow's alpha at its inner edge
+  // (softBox(64, 16, 6, ..., 0.8): the texel next to the margin, half a texel out).
+  CornerWedge: () => cornerWedge(32, 0.8 * Math.exp(-0.25 / 72)),
   // Its masks, which round a bar inside a rounded frame (the Versus deck's unit frames) inside the arc.
   CornerRoundMask: () => roundMask(32, 8),
   CornerRoundMaskTR: () => roundMask(32, 8, true, false),

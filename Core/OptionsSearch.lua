@@ -93,10 +93,20 @@ local function isSetting(row)
   return SETTING_KINDS[row[1]] == true and type(row[2]) == "string" and not row.isReset
 end
 
--- The note row under row i ({ "text", words, "note" }), if there is one: its words.
+-- Whether a row is a note ({ "text", words, "note" }).
+local function isNote(row)
+  return row ~= nil and row[1] == "text" and row[3] == "note"
+end
+
+-- The words of row i's notes: an intro note (row.intro) directly above it, which leads into the rows under it, and a
+-- note under it that is not an intro (an intro note under a row belongs to the rows after it), one per line when it
+-- has both; nil with neither.
 local function noteUnder(rows, i)
-  local below = rows[i + 1]
-  return below and below[1] == "text" and below[3] == "note" and below[2] or nil
+  local above, below = rows[i - 1], rows[i + 1]
+  local intro = isNote(above) and above.intro and above[2] or nil
+  local own = isNote(below) and not below.intro and below[2] or nil
+  if intro and own then return intro .. "\n" .. own end
+  return intro or own
 end
 
 -- Every setting that passes `wanted(row, note)`, page by page in the nav's order, up to MAX_HITS; then how many

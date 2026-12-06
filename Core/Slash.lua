@@ -312,7 +312,18 @@ local iconsCommand = switchCommand({
   onText = L["Sized icons on after a /reload."], offText = L["Sized icons off after a /reload."],
 })
 
--- /vg variant [name]: a theme variant (#237), repainted at once.
+-- Why a variant change needs a reload: Safer colours turned on or off (assistChanged), the minimap waiting for its
+-- shape (mapWaits), both in one line, or nil for neither.
+local function variantReloadReason(assistChanged, mapWaits)
+  if assistChanged and mapWaits then
+    return L["Safer colours and the minimap's shape changed with this look; the debuff type colours on aura icons and the minimap follow after a reload."]
+  end
+  if assistChanged then return L["Safer colours changed with this look; the debuff type colours on aura icons follow after a reload."] end
+  return mapWaits and L["The minimap takes this look's shape after a reload."] or nil
+end
+
+-- /vg variant [name]: a theme variant (#237), repainted at once; a reload is offered for what follows only after one
+-- (Safer colours, the minimap's shape, or both in one offer).
 local function variantCommand(rest)
   if rest == "" then rest = T.Settings().variant end
   rest = rest:lower()
@@ -321,7 +332,8 @@ local function variantCommand(rest)
   T.Settings().variant = rest
   T.Refresh()
   chat(ns.Format(L["Theme variant: {variant}."], { variant = T.VARIANTS[rest] and T.VARIANTS[rest].label or L["Slate and brass"] }))
-  if T.ColorAssist() ~= assistBefore then ns.OfferReload(L["Safer colours changed with this look; the debuff type colours on aura icons follow after a reload."]) end
+  local reason = variantReloadReason(T.ColorAssist() ~= assistBefore, ns.Options.MapShapeWaits())
+  if reason then ns.OfferReload(reason) end
 end
 
 -- /vg corners [square|rounded]: panel corners on every theme, repainted at once (no argument shows the current one).

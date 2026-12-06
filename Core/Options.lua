@@ -316,14 +316,22 @@ local function liveThemeSetting(key)
   end, T.DEFAULTS[key]
 end
 
+-- Whether the minimap is built in another shape than its settings now ask for: the map's shape is fixed when it is
+-- built, so a variant that brings (or drops) the Classic look's round map shows on it only after a reload.
+function O.MapShapeWaits()
+  local MM = ns.GetModule("Minimap")
+  return MM ~= nil and MM.round ~= nil and ns.ModuleLive("Minimap") and MM.IsRound(MM.settings) ~= MM.round
+end
+
 -- get/set for the theme variant, applied at once; when it turns Safer colours on or off (High contrast does),
--- the aura icons' type colours settle only after a reload, so the options notice shows.
+-- the aura icons' type colours settle only after a reload, and when it changes the minimap's shape the map does,
+-- so the options notice shows.
 local function variantSetting()
   local get, set, initial = liveThemeSetting("variant")
   return get, function(v)
     local before = T.ColorAssist()
     set(v)
-    if T.ColorAssist() ~= before then O.NeedReload() end
+    if T.ColorAssist() ~= before or O.MapShapeWaits() then O.NeedReload() end
   end, initial
 end
 
@@ -349,39 +357,61 @@ local GRID_SIZES = { min = ns.GRID_SIZE.min, max = ns.GRID_SIZE.max, step = 8, f
 -- Text size: 70% to 130% in steps of 5.
 local TEXT_SIZES = { min = T.TEXT_SCALE.min, max = T.TEXT_SCALE.max, step = 0.05, format = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end }
 
--- get/set for the HUD look, applied at once out of combat. A pick made in a fight waits for it to end (the latest wins)
--- and the row shows it meanwhile, so the plates and the bars change together and a second click steps on from the pick.
-local hudLookSetting
+-- get/set for one of the HUD's shape settings (the HUD look, the shield corners switch: both reshape the unit frames),
+-- applied at once out of combat. A pick made in a fight waits for it to end (the latest wins) and the row shows it
+-- meanwhile, so the plates and the bars change together and a second click steps on from the pick.
+local hudShapeSetting
 do
-  local queued
-  local get, set, initial = liveThemeSetting("hudLook")
+  -- The HUD shape settings, and the pick waiting for the fight's end for each (a key, false for a switch off).
+  local SHAPE_KEYS, queued = { "hudLook", "shield" }, {}
 
-  -- Applies the pick that waited for the fight.
-  local function applyQueuedLook()
-    local pick = queued
-    queued = nil
-    if pick then set(pick) end
+  -- Applies the picks that waited for the fight, in one repaint.
+  local function applyQueued()
+    local theme, changed = T.Settings(), false
+    for _, key in ipairs(SHAPE_KEYS) do
+      if queued[key] ~= nil and theme[key] ~= queued[key] then theme[key], changed = queued[key], true end
+      queued[key] = nil
+    end
+    if changed then T.Refresh() end
+  end
+
+  -- Drops every waiting pick.
+  local function forget()
+    for _, key in ipairs(SHAPE_KEYS) do queued[key] = nil end
   end
 
   -- A pick made for one profile is not carried to another that takes over before the fight ends.
-  ns.OnProfileChanged(function() queued = nil end)
+  ns.OnProfileChanged(forget)
 
-  -- A theme reset made in a fight: the look in use is put back in the same frame (the plates and the bars stay
-  -- together) and the reset's look waits for the fight's end, replacing any pick made earlier in it.
-  ---@param look string the look in use before the reset
-  function O.KeepLookInFight(look)
-    queued = nil
-    if not ns.InCombat() or look == initial then return end
-    T.Settings().hudLook = look
-    T.Refresh()
-    queued = initial
-    ns.OutOfCombat(applyQueuedLook, "HUD look")
+  -- A theme reset made in a fight: the HUD shape in use is put back in the same frame (the plates and the bars stay
+  -- together) and the reset's shape waits for the fight's end, replacing any pick made earlier in it.
+  ---@param before table the HUD shape settings in use before the reset, by key
+  function O.KeepLookInFight(before)
+    forget()
+    if not ns.InCombat() then return end
+    for _, key in ipairs(SHAPE_KEYS) do
+      if before[key] ~= T.DEFAULTS[key] then T.Settings()[key], queued[key] = before[key], T.DEFAULTS[key] end
+    end
+    if next(queued) then T.Refresh() ns.OutOfCombat(applyQueued, "HUD look") end
   end
 
-  -- The row's getter, setter and default: the queued pick (if any) or the look in use.
-  function hudLookSetting()
-    return O.Tag(function() return queued or get() end, "theme", "hudLook"),
-      function(v) queued = v; ns.OutOfCombat(applyQueuedLook, "HUD look") end, initial
+  -- The HUD shape settings in use now, by key (for O.KeepLookInFight).
+  function O.HudShape()
+    local theme, out = T.Settings(), {}
+    for _, key in ipairs(SHAPE_KEYS) do out[key] = theme[key] end
+    return out
+  end
+
+  -- A HUD shape setting's value for its row: the pick waiting for the fight's end, else the value in use.
+  local function shown(key)
+    if queued[key] ~= nil then return queued[key] end
+    return T.Settings()[key]
+  end
+
+  -- The row's getter, setter and default for a HUD shape setting.
+  function hudShapeSetting(key)
+    return O.Tag(function() return shown(key) end, "theme", key),
+      function(v) queued[key] = v; ns.OutOfCombat(applyQueued, "HUD look") end, T.DEFAULTS[key]
   end
 end
 
@@ -389,12 +419,12 @@ end
 local function hudRows()
   return {
     { "header", L["HUD"] },
-    { "cycle", L["HUD look"], T.HudLookChoices(), hudLookSetting() },
+    { "cycle", L["HUD look"], T.HudLookChoices(), hudShapeSetting("hudLook") },
     { "text", L["Shield: every unit frame a shield pointing away from you, the crest on a rail between your frame and your target's. Plain: flat frames."],
       "note" },
     { "text", L["Hairline: no plates, a brass line under each frame. Rimmed: rounded frames and tools with a two-line rim."], "note" },
     { "text", L["Tabs: square frames, each name on a tab over the frame's outer corner."], "note" },
-    check(L["Shield corners on unit frames"], liveThemeSetting("shield")),
+    check(L["Shield corners on unit frames"], hudShapeSetting("shield")),
     { "text", L["With the Shield look, the cuts go to the cast bars and the bar plinth instead; Hairline and Rimmed ignore the switch."], "note" },
   }
 end
@@ -469,24 +499,27 @@ local function lookScreenRows()
   }
 end
 
--- The theme settings that show fully only after a reload (pixel-perfect's scale stays on screen until then).
-O.RELOAD_THEME = { "colorAssist", "colorAssistGame", "hudShadow", "pixelScale" }
+-- The theme settings that show fully only after a reload (pixel-perfect's scale stays on screen until then; status
+-- bars keep the Bar texture they were made with; sliced rings and sized icons are read as frames are built).
+O.RELOAD_THEME = { "colorAssist", "colorAssistGame", "hudShadow", "pixelScale", "barTexture", "sliceRings", "sizedIcons" }
 
--- The reload-only theme settings' values now, in O.RELOAD_THEME's order, then whether Safer colours apply
--- (a variant can turn them on, and Reset theme puts the variant back).
+-- The reload-only theme settings' values now, in O.RELOAD_THEME's order, then whether Safer colours apply and
+-- whether the minimap waits for a reload to take its shape (a variant can change both, and Reset theme puts the
+-- variant back).
 local function reloadThemeValues()
   local theme, out = T.Settings(), {}
   for i, key in ipairs(O.RELOAD_THEME) do out[i] = theme[key] end
   out[#out + 1] = T.ColorAssist()
+  out[#out + 1] = O.MapShapeWaits()
   return out
 end
 
 -- Puts every theme setting back to its default (T.Reset); when that changed a reload-only one, the options
 -- window shows its reload notice. Returns true then.
 function O.ResetTheme()
-  local before, look = reloadThemeValues(), T.Settings().hudLook
+  local before, shape = reloadThemeValues(), O.HudShape()
   T.Reset()
-  O.KeepLookInFight(look)
+  O.KeepLookInFight(shape)
   local after = reloadThemeValues()
   for i, value in ipairs(before) do
     if value ~= after[i] then O.NeedReload() return true end

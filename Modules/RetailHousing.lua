@@ -64,13 +64,13 @@ function RHo.SkinFinder(frame)
 end
 
 -- The house editor covers the screen and draws the world through it, so only its decor storage panel is dressed: a
--- theme panel under the catalog in place of the chest art.
+-- theme panel under the catalog in place of the chest art, with the black outer edge (it stands on its own over the world).
 function RHo.SkinEditor(frame)
   local storage = frame.StoragePanel
   if type(storage) ~= "table" or not storage.CreateTexture then return end
   RHo.SkinCatalog(storage)
   GW.FadeParts(storage, RHo.STORAGE_ART)
-  T.Panel(storage)
+  T.Panel(storage, { outer = true })
 end
 
 GW.AddOnDemand("windows", "Blizzard_HousingDashboard", { "HousingDashboardFrame" }, RHo.SkinDashboard)

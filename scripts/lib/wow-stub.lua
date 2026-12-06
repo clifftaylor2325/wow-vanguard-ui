@@ -557,6 +557,9 @@ function methods:IsDesaturated() return self.__desaturated == true end
 -- Frames: where clicks are taken, inset from each edge (left, right, top, bottom), recorded.
 function methods:SetHitRectInsets(l, r, t, b) self.__hitInsets = { l, r, t, b } end
 
+-- Edit boxes: the text's inset from each edge (left, right, top, bottom), recorded.
+function methods:SetTextInsets(l, r, t, b) self.__textInsets = { l, r, t, b } end
+
 -- Buttons: the click types registered, as given.
 function methods:RegisterForClicks(...) self.__clicks = { ... } end
 

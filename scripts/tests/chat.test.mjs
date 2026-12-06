@@ -271,6 +271,20 @@ it("chat edit box: under the panel in the chat role, a rail in the channel's col
   expect(boxPoints(), "a refresh puts it back under the panel").toEqual([true, "BOTTOMLEFT", -4, true]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
+// The chat typing box sits a gap under the chat panel (placeEditBox), over the world on all four sides; the style
+// guide's Edges table gives every HUD frame the black edge. An edit box in a window keeps the soft edge.
+it("H72-h-1 chat edit box: the black outer edge at rest, the accent edge while typing; an options edit box keeps the soft edge", () => {
+  const addon = loggedIn(UI_ENV + CHAT_EDIT_ENV);
+  // The colour of the edit box's white edge texture (its border), for the frame `lua` names.
+  const edge = (lua) => addon.eval(`local f = ${lua} for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor and r.__texture and r.__texture:find("WHITE8X8") then return r.__vertexColor end end`);
+  expect(edge("ChatFrame1EditBox"), "at rest: black, as the chat panel above it").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
+  addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusGained')(ChatFrame1EditBox)");
+  expect(isTok(addon, edge("ChatFrame1EditBox"), "accentText"), "while typing: the accent edge").toBe(true);
+  addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusLost')(ChatFrame1EditBox)");
+  addon.eval("__box = CreateFrame('EditBox', nil, UIParent) __box:SetSize(120, 24) ns.Theme.EditBox(__box)");
+  expect(isTok(addon, edge("__box"), "softEdge"), "an edit box inside a window: the soft edge").toBe(true);
+});
+
 it("chat frame: with Chat switched off the Copy button keeps its old place over the window's top right", () => {
   const off = loggedIn(UI_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Chat = false } } }" });
   expect(off.eval("local p, rel, rp, x, y = ns.GetModule('ChatExtras').copyButton:GetPoint() return { p, rel == ChatFrame1, rp, x, y }"), "over the window's top right edge").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 4]);
@@ -550,6 +564,15 @@ it("chat scroll-to-bottom tile: a one-pixel accentText ring round it while the g
   expect(playing.eval("return ns.FrameState('vgRing')[ChatFrame1.ScrollToBottomButton]:IsShown()"), "a flash already playing when the tile is skinned shows the ring at once").toBe(true);
   const plain = loggedIn(UI_ENV + CHAT_BUTTONS_ENV);
   expect(plain.eval("return { ns.FrameState('vgRing')[ChatFrame1.ScrollToBottomButton]:IsShown(), #ns.errors }"), "no animation on this client: the ring stays hidden, no errors").toEqual([false, 0]);
+});
+it("H69-m-4 chat scroll-to-bottom tile: its flash ring keeps the tile's arc under Corners Square, as every control does", () => {
+  const addon = loggedIn(UI_ENV + CHAT_BUTTONS_ENV + CHAT_FLASH_ENV);
+  // The ring's top-left corner, in pixels, and how it is drawn.
+  const corner = () => addon.eval(`local T = ns.Theme local r = ns.FrameState("vgRing")[ChatFrame1.ScrollToBottomButton]
+    return { T.CornerAt(r, "TOPLEFT") / T.Pixel(r), T.CornerLook(r, "TOPLEFT") }`);
+  expect(corner(), "rounded: the control's 4 px arc").toEqual([4, "rounded"]);
+  addon.slash("corners square");
+  expect(corner(), "square: still the control's arc, round like the tile's art").toEqual([4, "rounded"]);
 });
 it("chat side buttons stack down from the bar's top, a step apart, closing up over a hidden one; they follow the game re-siding and re-anchoring them", () => {
   const addon = loggedIn(UI_ENV + CHAT_BUTTONS_ENV + CHAT_DOCK_ENV + "ChatAlertFrame = { UpdateAnchors = function() QuickJoinToastButton:ClearAllPoints() QuickJoinToastButton:SetPoint('CENTER', UIParent) end }");
@@ -3115,5 +3138,38 @@ it("HUD surface: the bottom row's panels take the chat panel's colour at the Cha
   addon.eval('ns.GetModule("Chat").settings.backdrop = 0.55 ns.GetModule("Chat").ApplyStrength()');
   expect(fill("__s")[3], "Light: the surface follows at once").toBe(0.55);
   addon.eval('ns.GetModule("Chat").settings = nil');
-  expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "no chat settings yet: Medium").toBe(0.75);
+  expect(addon.eval("return ns.Theme.SurfaceAlpha()"), "the chat module not built: the saved strength all the same (H72-h-2)").toBe(0.55);
+  expect(addon.eval(`local get = ns.GetModule ns.GetModule = function(name) if name == "Chat" then return nil end return get(name) end
+    local a = ns.Theme.SurfaceAlpha() ns.GetModule = get return a`), "no chat module at all: Medium").toBe(0.75);
+  expect(addon.eval(`local p = ns.Profile() p.Chat = { backdrop = 0.55 }
+    local a = ns.Theme.SurfaceAlpha() local keys = 0 for _ in pairs(p.Chat) do keys = keys + 1 end
+    local was = p.Chat p.Chat = nil local none = ns.Theme.SurfaceAlpha() local after = p.Chat p.Chat = was
+    return { a, keys, none, after == nil }`), "read, never written: the saved table keeps its one key; with none saved, Medium and still none (H72-CR-3)").toEqual([0.55, 1, 0.75, true]);
+});
+
+// The Chat background strength row is the only control for the HUD surface's darkness (the bar backing, the meter, the
+// bags and menu bar), and those run without Vanguard's chat; Core/Options.lua: a module that is off only saves the value.
+it("H72-h-2 HUD surface: with Chat switched off the surface follows the saved strength, and the row repaints it at once", () => {
+  const sv = "VanguardDB.profiles = { Default = { modules = { Chat = false }, Chat = { backdrop = 0.9 } } }";
+  const addon = loggedIn(`__s = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { surface = true }) __s:SetSize(100, 40)`, { savedVariables: sv });
+  // The surface panel's fill alpha.
+  const alpha = () => addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.__parent == __s and w.__layer == "BACKGROUND" and w.__kind == "Texture" then return w.__vertexColor[4] end end`);
+  expect([addon.eval('return ns.GetModule("Chat").settings == nil'), alpha()], "Chat off: the surface at the saved Dark").toEqual([true, 0.9]);
+  addon.eval('ns.Options.Show("chat")');
+  const picked = addon.eval(`local row for _, w in ipairs(__wfgStub.frames) do if w.caption == "Chat background strength" and ns.Options.RevealRow(w) then row = w end end
+    row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
+  expect([picked !== 0.9, alpha()], "a click on the row steps the strength on and repaints the surface with Chat off").toEqual([true, picked]);
+});
+
+// Chat has no Disable (Modules/Chat.lua): switched off, it runs on until the reload, so its panels stay on screen and
+// must take the strength with the HUD surface beside them, as they did before H72-h-2.
+it("H72-G1 chat strength: with Chat switched off but still running until the reload, the row repaints the chat panels with the surface", () => {
+  const addon = loggedIn(UI_ENV + `__s = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { surface = true }) __s:SetSize(100, 40)`);
+  addon.eval('ns.Settings("modules").Chat = false');
+  expect(addon.eval('return ns.GetModule("Chat").enabled'), "the switch is off, the module still runs").toBe(true);
+  addon.eval('ns.Options.Show("chat")');
+  const picked = addon.eval(`local row for _, w in ipairs(__wfgStub.frames) do if w.caption == "Chat background strength" and ns.Options.RevealRow(w) then row = w end end
+    row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
+  const panel = addon.eval("return ns.GetModule('Chat').frames[ChatFrame1].fill.alpha");
+  expect([picked !== 0.75, panel, addon.eval("return ns.Theme.SurfaceAlpha()")], "the chat panel follows the pick as the surface does").toEqual([true, picked, picked]);
 });

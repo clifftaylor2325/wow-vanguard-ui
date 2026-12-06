@@ -50,9 +50,9 @@ local function iconOf(b)
   return C_Spell and type(C_Spell.GetSpellTexture) == "function" and C_Spell.GetSpellTexture(b.spellID or b.value) or nil
 end
 
--- A cropped icon texture in a thin border, size x size.
+-- A cropped icon texture in a thin border, size x size; square, as an icon's edge is (the guide's radius 0 for icons).
 local function iconFrame(parent, size)
-  local f = T.Panel(CreateFrame("Frame", nil, parent), { inset = true, noSheen = true })
+  local f = T.Panel(CreateFrame("Frame", nil, parent), { inset = true, noSheen = true, size = "square" })
   f:SetSize(size, size)
   f.icon = f:CreateTexture(nil, "ARTWORK")
   T.PixelInset(f.icon, f)
@@ -863,9 +863,10 @@ local function tileBar(tile)
   tile.name:SetPoint("TOP", 0, -4)
 end
 
--- A sample raid tile with a health bar and the player's name; insecure, so nothing is ever cast.
+-- A sample raid tile with a health bar and the player's name; insecure, so nothing is ever cast. Painted square as
+-- Modules/RaidFrames.lua paints a tile (no role: one would enter the sample in the HUD look's walks).
 local function sampleTile(parent)
-  local tile = T.Panel(CreateFrame("Button", nil, parent), { shadow = true })
+  local tile = T.HudPanel(CreateFrame("Button", nil, parent), { size = "square" })
   tile:SetSize(100, 48)
   tileBar(tile)
   return tile

@@ -372,9 +372,10 @@ local menu
 local MENU_ROWS = 16
 -- How tall a menu item is: an inline control's height.
 local MENU_ROW = T.CONTROL_H
--- A menu item's text inset from its left, the check mark's size and inset from its right, and the gap kept between a
--- label and the check (units).
-local MENU_ITEM = { text = 8, check = 12, edge = 6, gap = 4 }
+-- A menu item's text inset from its left, the check mark's size and inset from its right, the gap kept between a
+-- label and the check, and the menu's padding round its rows (the style guide's 4, which keeps a row's hover wash
+-- inside the menu's rounded corners) (units).
+local MENU_ITEM = { text = 8, check = 12, edge = 6, gap = 4, pad = T.SPACE.tight }
 
 -- Hides the open dropdown menu.
 function W.CloseMenu()
@@ -390,8 +391,8 @@ end
 local function menuItem(i)
   local b = CreateFrame("Button", nil, menu)
   b:SetHeight(MENU_ROW)
-  b:SetPoint("TOPLEFT", 1, -1 - (i - 1) * MENU_ROW)
-  b:SetPoint("TOPRIGHT", -1, -1 - (i - 1) * MENU_ROW)
+  b:SetPoint("TOPLEFT", MENU_ITEM.pad, -MENU_ITEM.pad - (i - 1) * MENU_ROW)
+  b:SetPoint("TOPRIGHT", -MENU_ITEM.pad, -MENU_ITEM.pad - (i - 1) * MENU_ROW)
   flat(b, "HIGHLIGHT", "hover"):SetAllPoints()
   b.text = T.Text(b:CreateFontString(nil, "OVERLAY"), "label")
   b.text:SetPoint("LEFT", MENU_ITEM.text, 0)
@@ -420,7 +421,7 @@ local function placeMenuThumb(shown)
   local size = math.max(MENU_ROW, h * shown / total)
   menu.thumb:SetHeight(size)
   menu.thumb:ClearAllPoints()
-  menu.thumb:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -2, -1 - menu.offset / (total - MENU_ROWS) * (h - size))
+  menu.thumb:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -2, -MENU_ITEM.pad - menu.offset / (total - MENU_ROWS) * (h - size))
 end
 
 -- Fills the menu's items from its choices, from the one after menu.offset.
@@ -428,14 +429,15 @@ local function fillMenu()
   local d, shown = menu.owner, math.min(#menu.choices, MENU_ROWS)
   for i = 1, shown do fillItem(i, menu.choices[menu.offset + i], d.get(), d.set) end
   for i = shown + 1, #menu.items do menu.items[i]:Hide() end
-  menu:SetSize(menu.width, shown * MENU_ROW + 2)
+  menu:SetSize(menu.width, shown * MENU_ROW + 2 * MENU_ITEM.pad)
   placeMenuThumb(shown)
 end
 
 -- The menu's width for a dropdown: the dropdown's (or the width it asks for), wider when a choice's label as drawn
--- needs more (its inset, then the gap and the check mark), so no label runs past the edge or under the check.
+-- needs more (the menu's padding, its inset, then the gap and the check mark), so no label runs past the edge or under
+-- the check.
 local function menuWidth(d)
-  local room, width = MENU_ITEM.text + MENU_ITEM.gap + MENU_ITEM.check + MENU_ITEM.edge, d.menuWidth or d:GetWidth()
+  local room, width = 2 * MENU_ITEM.pad + MENU_ITEM.text + MENU_ITEM.gap + MENU_ITEM.check + MENU_ITEM.edge, d.menuWidth or d:GetWidth()
   for _, choice in ipairs(menu.choices) do
     menu.measure:SetText(choice[2])
     width = math.max(width, math.ceil(menu.measure:GetUnboundedStringWidth()) + room)

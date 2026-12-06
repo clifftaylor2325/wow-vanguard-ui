@@ -440,11 +440,12 @@ local function entryRows(settings)
 end
 
 -- The Gaps card's list: the chosen entries (or the empty note) and the add row; only the off
--- note while the row is off, since CG.settings is set only while it is on.
+-- note while the row is off, since CG.settings is set only while it is on. Both notes are intro notes: they lead into
+-- the list under them, so the options window keeps them as lines, not the tooltip of the switch above (O.IsHint).
 function CG.CardRows()
-  if not CG.settings then return { { "text", CG.OFF, "note" } } end
+  if not CG.settings then return { { "text", CG.OFF, "note", intro = true } } end
   local rows = entryRows(CG.settings)
-  if #rows == 0 then rows[1] = { "text", CG.EMPTY, "note" } end
+  if #rows == 0 then rows[1] = { "text", CG.EMPTY, "note", intro = true } end
   rows[#rows + 1] = { "gapadd" }
   return rows
 end

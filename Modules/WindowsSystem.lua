@@ -231,11 +231,19 @@ local function qualityBox(row)
   GW.InsetPanel(box)
 end
 
+-- A graphics quality tab (Base, Raid): a panel tab hanging off the top of the section's box (placeQualityBox), so
+-- joined to it at its foot.
+local function qualityTab(tab)
+  if type(tab) ~= "table" or not tab.CreateTexture then return end
+  skinTab(tab)
+  T.Tab(tab, { joined = "top" })
+end
+
 -- The graphics quality section (SettingsAdvancedQualitySectionTemplate, one settings row): its box an inset under
 -- its Base and Raid tabs (theme tabs) and every control in both sets (quality steppers, sliders, the raid check box).
 local function graphicsSection(row)
   qualityBox(row)
-  GW.EachKey(row, { "BaseTab", "RaidTab" }, function(tab) if type(tab) == "table" and tab.CreateTexture then skinTab(tab) end end)
+  GW.EachKey(row, { "BaseTab", "RaidTab" }, qualityTab)
   for _, key in ipairs(GW.GRAPHICS_QUALITY_SETS) do
     local set = part(row, key)
     for _, control in ipairs(set and type(set.Controls) == "table" and set.Controls or {}) do settingParts(control) end
@@ -402,12 +410,20 @@ local function chatBoxHeads(box)
   if box.GetName and box:GetName() then GW.SkinSection(_G[box:GetName() .. "ColorHeader"]) end
 end
 
--- One box of the chat settings in the theme: its border art faded, an inset panel behind it, its heads, and the
--- rings round its rows faded.
+-- The corners each of the two joined chat settings boxes squares on the edge they share (joinChatBoxes; same top and
+-- bottom, Blizzard_ChatFrame ChatConfigFrame.xml), by global name.
+GW.CHAT_SEAMS = {
+  ChatConfigCategoryFrame = { TOPRIGHT = true, BOTTOMRIGHT = true },
+  ChatConfigBackgroundFrame = { TOPLEFT = true, BOTTOMLEFT = true },
+}
+
+-- One box of the chat settings in the theme: its border art faded, an inset panel behind it (the two joined boxes
+-- square where they meet), its heads, and the rings round its rows faded.
 local function skinChatBox(box)
   if type(box.NineSlice) == "table" then fadeRegions(box.NineSlice) end
   fadeRegions(box)
-  inset(box)
+  local seam = box.GetName and GW.CHAT_SEAMS[box:GetName() or ""]
+  T.Panel(box, seam and GW.JoinedWell(seam) or GW.WELL)
   chatBoxHeads(box)
   fadeRings(box, 2)
 end

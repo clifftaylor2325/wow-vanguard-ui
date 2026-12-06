@@ -526,6 +526,30 @@ it("R2.23 the loot history: encounter picker, countdown, empty message and roll 
   expect([windowState(addon, h).painted, addon.eval(`return #${h}.ScrollBox.callbacks`)], "a second show paints nothing more and watches the list once").toEqual([painted, 1]);
 });
 
+// Corners in pixels (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT) and the edge colour of a painted frame, by Lua path.
+const smallLook = (addon, path) => addon.eval(`local f, T = ${path}, ns.Theme
+  local c = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do c[#c + 1] = math.floor(T.CornerAt(f, p) / T.Pixel(f) + 0.5) end
+  local edge for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor and not edge then edge = r.__vertexColor end end
+  return { c, edge }`);
+
+// docs/design/STYLE-GUIDE.md Radius: anything up to 28 tall takes 4; an edit box is a well with the soft edge.
+it("H71-g-2 stack split: the field round the amount is a control's inset, 4 px corners and the soft edge", () => {
+  const addon = loggedIn(DRESSUP_ENV);
+  addon.eval("StackSplitFrame:Show()");
+  const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
+  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]'), "a control's corners and edge").toEqual([[4, 4, 4, 4], soft]);
+  addon.eval('ns.Theme.Settings().corners = "square" ns.Theme.Refresh()');
+  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]')[0], "round under Corners: Square, as every control").toEqual([4, 4, 4, 4]);
+});
+
+// Interface/AddOns/Blizzard_FrameXML/Mainline/LootHistory.xml: the Timer is 238 x 13.
+it("H71-g-R2 loot history: the 13-tall roll countdown takes the small 4 px corners with the soft edge", () => {
+  const addon = loggedIn(LOOT_ENV);
+  addon.eval("GroupLootHistoryFrame.Timer:SetSize(238, 13) GroupLootHistoryFrame:Show()");
+  const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
+  expect(smallLook(addon, "GroupLootHistoryFrame.Timer"), "4 px, not a card's 6, and the inner edge").toEqual([[4, 4, 4, 4], soft]);
+});
+
 it("S2.5 loot dialogs: group off leaves them the game's; a window without its parts or the game's list call loads cleanly", () => {
   const off = loggedIn(LOOT_ENV, { savedVariables: OFF });
   off.eval("MasterLooterFrame:Show() GroupLootHistoryFrame:Show()");

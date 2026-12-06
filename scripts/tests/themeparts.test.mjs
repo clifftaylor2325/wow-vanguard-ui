@@ -154,3 +154,146 @@ it("the zone role: a bold 13 that keeps Fira Sans while the faction look gives t
   expect(look("zone"), "the zone text keeps Fira Sans SemiBold at 13").toEqual(["FiraSansCondensed-SemiBold.ttf", 13]);
   expect(addon.eval('return ns.Theme.RoleSize("zone")'), "RoleSize knows it").toBe(13);
 });
+
+it("H68-b-3 a check box's press shade follows the box's rounded corners while the mouse is held", () => {
+  const addon = loggedIn();
+  // The box's corner in pixels, the shade's centre inset from the box's top left in pixels, and how many of the
+  // shade's parts show at rest and while pressed.
+  const out = addon.eval(`local T = ns.Theme
+    local b = CreateFrame("CheckButton", nil, UIParent) b:SetSize(24, 24)
+    T.CheckBox(b)
+    local box, press = T.CheckParts(b).box, T.PressOverlay(b)
+    local function shown() local n = 0 for _, r in ipairs({ box:GetRegions() }) do if r.__layer == "BACKGROUND" and r.__sublevel == 2 and r:IsShown() then n = n + 1 end end return n end
+    local rest = shown()
+    T.PressButton(b, true)
+    return { T.CornerAt(box, "TOPLEFT") / T.Pixel(box), press.__points.TOPLEFT.x / T.Pixel(box), rest, shown() }`);
+  expect(out, "corner 4, the centre pulled in by it, nothing at rest, the centre, two strips and four quarter discs pressed").toEqual([4, 4, 0, 7]);
+});
+
+it("H68-b-4 a tab's hover wash follows its rounded corners", () => {
+  const addon = loggedIn();
+  // The tab's corner in pixels, the wash's centre inset from the tab's left in pixels, and how many wash parts show.
+  const out = addon.eval(`local T = ns.Theme
+    local b = CreateFrame("Button", nil, UIParent) b:SetSize(80, 24)
+    T.Tab(b)
+    local centre, parts
+    for _, r in ipairs({ b:GetRegions() }) do
+      if r.__layer == "HIGHLIGHT" and r:IsShown() then parts = (parts or 0) + 1 centre = centre or (r.__points.TOPLEFT and r) end
+    end
+    return { T.CornerAt(b, "BOTTOMLEFT") / T.Pixel(b), centre.__points.TOPLEFT.x / T.Pixel(b), parts }`);
+  expect(out, "corner 4, the wash's centre pulled in by it, a centre, two strips and four quarter discs").toEqual([4, 4, 7]);
+});
+
+it("H68-a-4 a game window's tab hung below it keeps the black outer edge; a tab inside a bar keeps the soft tint", () => {
+  const addon = loggedIn();
+  // Whether a tab's straight edge is in softEdge, and its alpha.
+  const edge = (joined) => addon.eval(`local tab = CreateFrame("Button", nil, UIParent) tab:SetSize(80, 24) tab:SetText("Tab")
+    ns.Theme.Tab(tab, { joined = ${joined} })
+    for _, r in ipairs({ tab:GetRegions() }) do
+      if r.__layer == "BORDER" and not tostring(r.__texture or ""):find("Corner") then return r.__vertexColor end
+    end`);
+  const joined = edge("true");
+  const inside = edge("nil");
+  expect([isTok(addon, joined, "softEdge"), joined[3]], "joined: the black edge, opaque").toEqual([false, 1]);
+  expect(isTok(addon, inside, "softEdge"), "inside: the soft tint").toBe(true);
+});
+
+// A painted frame's left edge: where its top and bottom ends sit, in screen pixels, and its alpha.
+const LEFT_EDGE = (name) => `local T, f = ns.Theme, ${name}
+  local px = T.Pixel(f)
+  for _, w in ipairs({ f:GetRegions() }) do
+    local p = w.__points
+    if w.__layer == "BORDER" and w.__sublevel == 0 and p and p.TOPLEFT and p.BOTTOMLEFT and not tostring(w.__texture or ""):find("Corner") then
+      return { p.TOPLEFT.y / px, p.BOTTOMLEFT.y / px, w.__vertexColor[4] }
+    end
+  end`;
+
+it("H68-a-R1 a soft-edged card with square corners draws each corner pixel once: its side edges stop one pixel short", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "square"
+    __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { inset = true }) __card:SetSize(120, 60)
+    __open = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { inset = true, open = { top = true } }) __open:SetSize(120, 60)
+    __window = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __window:SetSize(120, 60)
+    ns.Theme.Refresh()`);
+  const [top, bottom, alpha] = addon.eval(LEFT_EDGE("__card"));
+  expect([top, bottom, alpha < 1], "the soft tint stops a pixel in at both ends").toEqual([-1, 1, true]);
+  expect(addon.eval(LEFT_EDGE("__open")).slice(0, 2), "an open top: the side edge still runs to the top corner").toEqual([0, 1]);
+  expect(addon.eval(LEFT_EDGE("__window")), "an opaque black edge is left as it was").toEqual([0, 0, 1]);
+  addon.slash("corners rounded");
+  expect(addon.eval(LEFT_EDGE("__card")).slice(0, 2), "rounded: the edge stops at the arc, as before").toEqual([-6, 6]);
+});
+
+// The shown CornerWedge pieces of a painted frame: each one's size in screen pixels, its layer and sublevel, and its
+// corner point.
+const WEDGES = (name) => `local T, f, out = ns.Theme, ${name}, {}
+  for _, r in ipairs({ f:GetRegions() }) do
+    if tostring(r.__texture or ""):find("CornerWedge$") and r:IsShown() then
+      local point = next(r.__points)
+      out[#out + 1] = { point, r:GetWidth() / T.Pixel(f), r.__layer, r.__sublevel }
+    end
+  end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  return out`;
+
+// The wedges as a list (an empty Lua table comes back as an object).
+const listed = (addon, name) => Object.values(addon.eval(WEDGES(name)));
+
+it("H72-CR-8 a ringed see-through border (no frame has one today: High contrast makes the soft tints opaque) trims its square ends by the ring's thickness", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "square" ns.Theme.Settings().variant = "contrast"
+    __ring = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { accent = true, border = "shade" }) __ring:SetSize(120, 60)
+    ns.Theme.Refresh()`);
+  const [top, bottom, alpha] = addon.eval(LEFT_EDGE("__ring"));
+  expect([top, bottom, alpha < 1], "High contrast's 2 px ring: the side edges stop 2 px in at both ends").toEqual([-2, 2, true]);
+});
+
+it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; a square one and a sliced ring need none", () => {
+  const addon = loggedIn('__w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) ns.Theme.Refresh()');
+  // One wedge as listed: its corner, 8 px, on the shadow's layer.
+  const wedge = (point) => [point, 8, "BACKGROUND", -8];
+  expect(listed(addon, "__w"), "four wedges the window's 8 px corner big, on the shadow's layer").toEqual(["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map(wedge));
+  expect(listed(addon, "__card"), "a card with no shadow has none").toEqual([]);
+  addon.slash("corners square");
+  expect(listed(addon, "__w"), "square corners: hidden").toEqual([]);
+  const sliced = loggedIn('ns.Theme.Settings().sliceRings = true __w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) ns.Theme.Refresh()');
+  expect(listed(sliced, "__w"), "a sliced ring covers the whole frame: none").toEqual([]);
+});
+
+// A focus ring set's top edge's left end and its shown corner arcs ({ point, art, size in pixels }), in screen pixels.
+const FOCUS = (name, key) => `local T, f = ns.Theme, ${name}
+  local parts, px, arcs = T.FocusParts(f), T.Pixel(f), {}
+  for point, t in pairs(parts.arcs.${key}) do
+    if t:IsShown() then arcs[#arcs + 1] = { point, tostring(t.__texture):match("[^\\\\]+$"), t:GetWidth() / px } end
+  end
+  table.sort(arcs, function(a, b) return a[1] < b[1] end)
+  return { math.floor(parts.${key}.top.__points.TOPLEFT.x / px + 0.5), arcs }`;
+
+it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square frame it stays square", () => {
+  const addon = loggedIn('__b = ns.DialogButton(UIParent, "Go") __sq = CreateFrame("Button", nil, UIParent) __sq:SetSize(100, 20) ns.Theme.FocusRing(__b, true) ns.Theme.FocusRing(__sq, true)');
+  const [ringX, ringArcs] = addon.eval(FOCUS("__b", "ring"));
+  const [gapX, gapArcs] = addon.eval(FOCUS("__b", "gap"));
+  // Four CornerLine6 arcs of one size in pixels, as listed.
+  const arcs = (size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, "CornerLine6", size]);
+  expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from its arcs' tangent point 4 px in (radius 6 from 2 out), four arcs of radius 6").toEqual([4, arcs(6)]);
+  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, its top edge from the same tangent point, four arcs of radius 5").toEqual([4, arcs(5)]);
+  const [sqX, sqArcs] = addon.eval(FOCUS("__sq", "ring"));
+  expect([sqX, Object.values(sqArcs)], "a frame never painted: the square ring into its corners").toEqual([-2, []]);
+  addon.eval("ns.Theme.FocusRing(__b, false)");
+  expect(Object.values(addon.eval(FOCUS("__b", "ring"))[1]), "hidden: no arc shows").toEqual([]);
+});
+
+it("H68-a-5 a selected row is a rounded pill 4 in from its sides, its rail stopping 5 short of the top and bottom", () => {
+  const addon = loggedIn('__row = CreateFrame("Button", nil, UIParent) __row:SetSize(180, 28) ns.Theme.Row(__row)');
+  // The row's shown pill parts (CornerFill discs and strips on ARTWORK -1), the left strip's x, a disc's size in
+  // pixels, the centre's left x in pixels past the pad, and the rail's x, top and bottom offsets.
+  const state = () => addon.eval(`local T, s = ns.Theme, ns.Theme.RowParts(__row)
+    local px, shown = T.Pixel(__row), 0
+    for _, r in ipairs({ __row:GetRegions() }) do if r.__layer == "ARTWORK" and r.__sublevel == -1 and r:IsShown() then shown = shown + 1 end end
+    local rp = s.rail.__points
+    return { shown, s.pillLEFT and s.pillLEFT.__points.TOPLEFT.x or false, s.pillTOPLEFT and s.pillTOPLEFT:GetWidth() / px or false,
+      math.floor((s.fill.__points.TOPLEFT.x - T.SELECT.pad) / px + 0.5), rp.TOPLEFT.x, rp.TOPLEFT.y, rp.BOTTOMLEFT.y }`);
+  const before = state();
+  expect(before.slice(0, 3), "never selected: no pill made, nothing shown").toEqual([0, false, false]);
+  addon.eval("ns.Theme.SelectRow(__row, true)");
+  expect(state(), "selected: the centre, two strips and four 4 px discs, 4 in; the rail 4 in, 5 short of top and bottom").toEqual([7, 4, 4, 4, 4, -5, 5]);
+  addon.eval('ns.Theme.SelectRow(__row, false) __row.art = __row:CreateTexture() ns.Theme.Row(__row, { fade = true }) ns.Theme.SelectRow(__row, true)');
+  expect(addon.eval("local s = ns.Theme.RowParts(__row) return { __row.art:GetAlpha(), s.pillTOPLEFT:GetAlpha(), s.fill:GetAlpha() }"), "a fade of the row's art keeps the pill").toEqual([0, 1, 1]);
+});

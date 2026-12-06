@@ -293,13 +293,42 @@ local function labelInMiddle(button, side)
   centreLabel(button)
 end
 
+-- The side of its window an anchor on it sets a tab beside, outside it: "left" (the tab's right edge on the window's
+-- left edge) or "right" (the other way); nil for any other anchor.
+local function besideSide(point, relPoint)
+  return outside(point, relPoint, "RIGHT", "LEFT", "left", outside(point, relPoint, "LEFT", "RIGHT", "right", nil))
+end
+
+-- The side of its window a side tab hangs beside ("left" or "right"), read from the first anchor on the window along
+-- what it hangs from: its own, the tab above it in a chain (the guild bank's, Forever's bank pages) or its holder
+-- (GW.TAB_HOLDERS); GW.ClearPadding moves each such anchor out to the panel's edge. nil for a tab inside the window
+-- (the paper doll's sidebar tabs) or one whose anchoring the client hides.
+local function sideOfWindow(tab, window)
+  local frame = tab
+  for _ = 1, GW.MAX_TABS * 3 do
+    local point, rel, relPoint = ns.PlainPoint(frame, 1)
+    if rel == window then return point and besideSide(point, relPoint) or nil end
+    if type(rel) ~= "table" then return nil end
+    frame = rel
+  end
+end
+
+-- Where a tab joins its window (T.Tab's opts.joined): a label tab hangs below it, or off the top of the box under it
+-- when the game says so (a tab system's isTabOnTop: Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
+-- TabSystemTemplates.xml, TabSystemTopButtonTemplate: the friends, spellbook and transmog tabs); any other tab sits
+-- beside it when it was set against its side (sideOfWindow), else it is not joined (false).
+local function tabJoin(button, window, side)
+  if not isLabelTab(button, side) then return sideOfWindow(button, window) or false end
+  return button.isTabOnTop == true and "top" or true
+end
+
 -- One tab button of a window in the theme, whichever template it came from: out past the window's padding,
 -- a side tab's or icon tab's icon greyed while another is selected, and a bottom tab's label in its middle.
 local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = isLabelTab(button, side) })
+  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, window, side) })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)
@@ -312,13 +341,14 @@ function GW.DressSideTab(tab, window)
 end
 
 -- One guild bank side tab (a frame with a bronze plate and a .Button, the check button that holds the icon): out
--- past the window's padding, the plate faded, the button a tab in the theme with its icon and the search dimmer kept.
+-- past the window's padding, the plate faded, the button a tab in the theme with its icon and the search dimmer kept,
+-- squared on the side that meets the window as its frame is.
 local function dressBankTab(tab, window)
   GW.ClearPadding(tab, window)
   T.FadeRegions(tab)
   local button = tab.Button
   if type(button) ~= "table" or not button.HookScript then return end
-  T.Tab(button)
+  T.Tab(button, { joined = sideOfWindow(tab, window) or false })
   T.FadeRegions(button, GW.KeepKeys(button, { "IconTexture", "SearchOverlay" }))
   seedChecked(button)
 end
@@ -545,13 +575,13 @@ local function skinStatCategories()
 end
 
 -- The stat boxes themselves (player and pet): the bronze inside-frame edge, the class crest behind the list and the
--- rule under it faded, a flat inset panel in their place.
+-- rule under it faded, a flat inset panel in their place (square where it meets the model's, on WoW Forever).
 local function flattenStatBoxes()
   for _, name in ipairs(GW.STAT_BOXES) do
     local box = _G[name]
     if type(box) == "table" and box.GetRegions then
       T.FadeRegions(box)
-      T.Panel(box, GW.WELL)
+      T.Panel(box, ns.IsForever() and GW.JoinedWell(GW.STATS_SEAM) or GW.WELL)
     end
   end
 end
@@ -731,14 +761,15 @@ local function keepCheckLabels(pane)
 end
 
 -- A side pane that floats as a dialog (Retail's reputation detail box and currency options: a DialogBorder frame, and
--- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it. Camelot's
--- panes have no Border and keep the look they have. The box is moved out past the window panel's padding, as a side
--- tab is, so its left edge meets the panel's edge instead of lying over it.
+-- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it, with the
+-- black outer edge (it stands beside the window, over the world). Camelot's panes have no Border and keep the look
+-- they have. The box is moved out past the window panel's padding, as a side tab is, so its left edge meets the
+-- panel's edge instead of lying over it.
 local function dressDialogPane(pane)
   if type(pane.Border) ~= "table" then return end
   GW.FadeParts(pane, { "Border" })
   T.FadeRegions(pane)
-  T.Panel(pane, { noSheen = true })
+  T.Panel(pane, { noSheen = true, outer = true })
   local _, anchorFrame = ns.PlainPoint(pane, 1)
   if type(anchorFrame) == "table" and _G.CharacterFrame then GW.ClearPadding(pane, anchorFrame, GW.TabPad(_G.CharacterFrame)) end
 end
@@ -776,7 +807,7 @@ local vgFlyoutBack = ns.FrameState("vgFlyoutBack")
 
 -- The grid's own backdrop frame, made once: a child of the grid set from its top left to its bottom right plus the
 -- border width, so the room round the items is the same on every side, just under the grid's own level so the items
--- the game adds later draw above it.
+-- the game adds later draw above it. A popover's corners (size "card", 6) with a floating frame's shadow and edge.
 function GW.FlyoutBack(grid)
   local back = vgFlyoutBack[grid]
   if back then return back end
@@ -785,7 +816,7 @@ function GW.FlyoutBack(grid)
   back:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, 0)
   back:SetPoint("BOTTOMRIGHT", grid, "BOTTOMRIGHT", GW.FLYOUT_BORDER, 0)
   vgFlyoutBack[grid] = back
-  T.Panel(back, { shadow = true })
+  T.Panel(back, { shadow = true, size = "card" })
   return back
 end
 
@@ -802,7 +833,7 @@ function GW.HangFlyoutNav(nav, back)
 end
 
 -- The equipment flyout (the items you can swap into a slot): its art faded, a flat panel behind the item grid (even
--- room round the items) and one under it on the page bar, its page arrows flat, and its item buttons skinned as
+-- room round the items) and one under it on the page bar (both a popover's corners), its page arrows flat, and its item buttons skinned as
 -- the bags' are.
 local function skinFlyout()
   local flyout = _G.EquipmentFlyoutFrame
@@ -810,7 +841,7 @@ local function skinFlyout()
   local grid, nav = flyout.buttonFrame, flyout.NavigationFrame
   if type(grid) == "table" then T.FadeRegions(grid) GW.FlyoutBack(grid) end
   if type(nav) == "table" then
-    T.FadeRegions(nav) T.Panel(nav, { shadow = true })
+    T.FadeRegions(nav) T.Panel(nav, { shadow = true, size = "card" })
     if type(grid) == "table" then GW.HangFlyoutNav(nav, GW.FlyoutBack(grid)) end
   end
   skinFlyoutNav(nav)
@@ -1021,9 +1052,15 @@ function GW.JoinModelToStats(scene)
   end)
 end
 
+-- The corners of WoW Forever's model well and stats wells on the edge they share (Camelot CharacterFrame.xml: the model
+-- runs to the window's bottom, the stats wells start lower on the same edge), squared so the two read as one recess.
+GW.MODEL_SEAM = { BOTTOMRIGHT = true }
+GW.STATS_SEAM = { TOPLEFT = true, BOTTOMLEFT = true }
+
 -- The model area's art: the strip above the model (its rock tile and edge) and the model scene's backdrop
 -- textures faded (the retail scene's dark overlay stays faded when the game sets its alpha for the race), with a flat
--- inset panel behind the model, and its zoom and turn buttons themed. The model stays the game's.
+-- inset panel behind the model (square where it meets the stats well, on WoW Forever), and its zoom and turn buttons
+-- themed. The model stays the game's.
 local function skinModelArea()
   local paper = _G.PaperDollFrame
   if type(paper) ~= "table" then return end
@@ -1032,7 +1069,7 @@ local function skinModelArea()
   if type(scene) ~= "table" or not scene.GetRegions then return end
   T.FadeRegions(scene)
   GW.KeepFaded(scene.BackgroundOverlay)
-  T.Panel(scene, GW.WELL)
+  T.Panel(scene, ns.IsForever() and GW.JoinedWell(GW.MODEL_SEAM) or GW.WELL)
   GW.JoinModelToStats(scene)
   GW.SkinModelControls(scene)
 end
@@ -1219,7 +1256,7 @@ end
 local function dressWardrobeTabs(wardrobe)
   for _, key in ipairs({ "ItemsTab", "SetsTab" }) do
     local tab = wardrobe[key]
-    if type(tab) == "table" and tab.HookScript then T.Tab(tab) end
+    if type(tab) == "table" and tab.HookScript then T.Tab(tab, { joined = "top" }) end
   end
 end
 

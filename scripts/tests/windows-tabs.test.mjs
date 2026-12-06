@@ -3,7 +3,12 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
+import { borderOf, expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
+
+// A painted frame's four corners in screen pixels (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT; 0 is square), as Lua.
+const CORNERS = `local function corners(f) local T, out = ns.Theme, {}
+  for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = math.floor(T.CornerAt(f, p) / T.Pixel(f) + 0.5) end
+  return out end `;
 
 // TEST-ONLY tab buttons shaped like the game's tab templates, and a reader for a tab's state:
 // art = the alpha of its Left texture (-1 while the game's own), raised = whether it is the
@@ -528,6 +533,23 @@ it("equipment flyout: panels behind its grid and page bar, its buttons skinned l
   expect(without.eval("EquipmentFlyoutFrame:Show() return #ns.errors"), "a flyout without its parts or buttons").toBe(0);
 });
 
+// docs/design/STYLE-GUIDE.md Radius: 6 on cards, menus, tooltips and popovers; the flyout is a popover over a gear slot.
+it("H71-w-3 equipment flyout: its grid's backdrop and page bar take a popover's 6 px corners with the black edge", () => {
+  const addon = loggedIn(PANE_ENV + `
+    EquipmentFlyoutFrame = CreateFrame("Frame", "EquipmentFlyoutFrame", UIParent)
+    EquipmentFlyoutFrame.buttonFrame, EquipmentFlyoutFrame.NavigationFrame = CreateFrame("Frame", nil, EquipmentFlyoutFrame), CreateFrame("Frame", nil, EquipmentFlyoutFrame)
+    EquipmentFlyoutFrame.buttonFrame:SetSize(120, 80) EquipmentFlyoutFrame.buttonFrame:SetPoint("TOPLEFT", UIParent, "CENTER", 0, 0)
+    EquipmentFlyoutFrame.NavigationFrame:SetSize(120, 20)
+    EquipmentFlyoutFrame.buttons = {}
+    EquipmentFlyoutFrame:Hide()`);
+  addon.eval("EquipmentFlyoutFrame:Show()");
+  const out = addon.eval(CORNERS + `local f = EquipmentFlyoutFrame local back = ns.FrameState('vgFlyoutBack')[f.buttonFrame]
+    return { corners(back), corners(f.NavigationFrame) }`);
+  expect(out, "both 6 px, not a window's 8").toEqual([[6, 6, 6, 6], [6, 6, 6, 6]]);
+  const black = addon.eval('return { ns.Theme.RGB("edge") }');
+  expect(borderOf(addon, "ns.FrameState('vgFlyoutBack')[EquipmentFlyoutFrame.buttonFrame]"), "it floats: the black edge").toEqual(black);
+});
+
 it("equipment flyout: a flyout that fails to dress on a later show is reported under its own name, and still opens", () => {
   expectErrors("show equipment flyout: TEST-ONLY: flyout broke");
   const addon = loggedIn(PANE_ENV + `
@@ -836,6 +858,34 @@ it("H66-v-3 tab look: the selected bottom label tab is the window's panel with a
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
 });
 
+// Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml: isTabOnTop "is the tab visual hanging off
+// the top or bottom of the associated frame", true on TabSystemTopButtonTemplate (the friends window's FriendsTabTemplate,
+// Blizzard_FriendsFrame FriendsFrame.xml; the spellbook's and transmog's top tabs). A bottom tab hangs below its window.
+it("H71-w-1 tab look: a tab the game hangs off the top of its frame squares its foot, a bottom tab its head", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyTop")
+    local header = CreateFrame("Frame", nil, TestOnlyTop) TestOnlyTop.FriendsTabHeader = header
+    local s = __system(header) header.TabSystem = s
+    s:SetPoint("TOPLEFT", header, "TOPLEFT", 18, -60)
+    s:AddTab() s:AddTab()
+    for _, b in ipairs(s.tabs) do b:SetSize(100, 24) b.isTabOnTop = true b:SetFontString(b:CreateFontString(nil, "OVERLAY")) end
+    s.tabs[1]:SetTabSelected(true)
+    __tab(MerchantFrame, "MerchantFrameTab1") MerchantFrameTab1:SetSize(100, 32) MerchantFrameTab1:SetFontString(MerchantFrameTab1:CreateFontString(nil, "OVERLAY"))
+    MerchantFrameTab1:SetPoint("CENTER", MerchantFrame, "BOTTOMLEFT", 50, -15)
+    ns.GetModule("Windows").Add("windows", { "TestOnlyTop" })`);
+  addon.eval("TestOnlyTop:Show() MerchantFrame:Show()");
+  const top = "TestOnlyTop.FriendsTabHeader.TabSystem:GetTabButton(1)";
+  expect(addon.eval(CORNERS + `return { corners(${top}), corners(MerchantFrameTab1) }`), "the top tab's foot, the bottom tab's head").toEqual([[4, 4, 0, 0], [0, 0, 4, 4]]);
+  // The selected top tab's accent line: its top anchor's point and y in pixels, and whether it is shown.
+  const line = addon.eval(`local t = ${top}
+    for _, r in ipairs({ t:GetRegions() }) do
+      if r.__layer == "BORDER" and r:IsShown() and math.abs(r:GetHeight() / ns.Theme.Pixel(t) - 2) < 0.05 then local p = r.__points.TOPLEFT return { p and p.relPoint, p and p.y / ns.Theme.Pixel(t) } end
+    end`);
+  expect(line, "the selected top tab lights its free edge, its top, one pixel in").toEqual(["TOPLEFT", -1]);
+  const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
+  expect(borderOf(addon, top), "a top tab inside its window keeps the soft edge").toEqual(soft);
+});
+
 it("window controls: the corner close button and the max/min box sit the same in every window's corner", () => {
   const addon = loggedIn(WINDOWS_ENV + `
     __window("TestOnlyControls") TestOnlyControls:SetSize(300, 200) TestOnlyControls:SetPoint("CENTER")
@@ -942,6 +992,9 @@ it("appearances: the Items and Sets tabs (top tabs on the page) are in the theme
   expect(addon.eval("local w = WardrobeCollectionFrame return { __tabState(w.ItemsTab), __tabState(w.SetsTab) }").map((s) => [s.art, s.raised]), "art faded; the disabled (selected) tab raised").toEqual([[0, false], [0, true]]);
   addon.eval("WardrobeCollectionFrame.SetsTab:Enable() WardrobeCollectionFrame.ItemsTab:Disable()");
   expect(addon.eval("local w = WardrobeCollectionFrame return { __tabState(w.ItemsTab).raised, __tabState(w.SetsTab).raised }"), "the raised tab follows the game's selection").toEqual([true, false]);
+  // Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml: ItemsTab TOPLEFT 58,-28, 32 tall
+  // (PanelTabButtonTemplate), over SetsCollectionFrame's TOPLEFT y=-60: they hang off the top of the page (H71-w-1).
+  expect(addon.eval(CORNERS + "return corners(WardrobeCollectionFrame.ItemsTab)"), "square at the foot that meets the page").toEqual([4, 4, 0, 0]);
   const odd = loggedIn(COLLECTIONS_ENV);
   odd.eval(`__collections() WardrobeCollectionFrame.ItemsTab = true`);
   odd.fire("ADDON_LOADED", "Blizzard_Collections");
@@ -1111,6 +1164,20 @@ it("side panes: Retail's dialog panes (the reputation detail box, the currency o
     local _, r, _, rx, ry = ReputationFrame.ReputationDetailFrame:GetPointByName("TOPLEFT") local _, p, _, px, py = TokenFrame.Popup:GetPointByName("TOPLEFT")
     return { math.abs(rx - pad) < 0.001, math.abs(px - pad) < 0.001, ry, py, r == ReputationFrame, p == TokenFrame }`);
   expect(edge, "both boxes moved out to the window panel's edge (x = the tab pad, whatever the game set), y and anchor frame kept").toEqual([true, true, -28, -28, true, true]);
+});
+
+// Retail Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ReputationFrame.xml: ReputationDetailFrame TOPLEFT on
+// ReputationFrame's TOPRIGHT 0,-28, a DialogBorderTemplate Border; Blizzard_TokenUI.xml's Popup TOPLEFT on TokenFrame's
+// TOPRIGHT 3,-28: both stand outside the character window, over the world.
+it("H71-w-2 side panes: Retail's dialog panes float beside the window, so they keep the black outer edge", () => {
+  const addon = loggedIn(SIDE_PANE_ENV + `
+    local rep = ReputationFrame.ReputationDetailFrame
+    rep:SetPoint("TOPLEFT", ReputationFrame, "TOPRIGHT", 0, -28) rep:SetSize(212, 203)
+    rep.Border = __art(CreateFrame("Frame", nil, rep))`);
+  const edge = addon.eval(`for _, r in ipairs({ ReputationFrame.ReputationDetailFrame:GetRegions() }) do
+    if r.__layer == "BORDER" and r.__texture ~= "TEST-ONLY-ART" then return r.__vertexColor end end`);
+  expect(edge, "the outer edge, not the soft inner tint").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
+  expect(addon.eval(CORNERS + "return corners(ReputationFrame.ReputationDetailFrame)"), "a card's 6 px corners").toEqual([6, 6, 6, 6]);
 });
 
 it("side panes: a check box label the game paints gold turns light even when the pane's Refresh is never called (H7-1-4)", () => {
@@ -1495,4 +1562,54 @@ it("H46-C-G2 a light check label keeps its theme token through Vanguard's own re
   addon.eval("ns.Theme.Settings().variant = 'vellum' ns.Theme.Refresh()");
   const want = addon.eval("return (ns.Theme.RGB('text'))");
   expect(addon.eval(`return { ns.Theme.ColorToken(${label}), ${label}.__textColor[1] }`)).toEqual(["text", want]);
+});
+
+// Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml and PaperDollFrame.xml (WoW Forever): the model
+// scene's right edge on LeftPaneHost's (x 398) down to the window's bottom; CharacterStatsPaneScrollBox TOPLEFT lower on
+// the same x, BOTTOMRIGHT on RightPaneHost: the two wells meet on one edge (H66-b-7 joins them a pixel over).
+const JOINED_WELLS_ENV = WINDOWS_ENV + `
+  __window("CharacterFrame") CharacterFrame:SetSize(631, 500) CharacterFrame:SetPoint("CENTER")
+  PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", CharacterFrame) PaperDollFrame:SetAllPoints()
+  local left = CreateFrame("Frame", "CharacterFrameLeftPaneHost", CharacterFrame) left:SetWidth(398)
+  left:SetPoint("TOPLEFT", CharacterFrame, "TOPLEFT", 0, -20) left:SetPoint("BOTTOMLEFT", CharacterFrame, "BOTTOMLEFT")
+  local right = CreateFrame("Frame", nil, CharacterFrame) right:SetWidth(233)
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT") right:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 398, 0)
+  local scene = CreateFrame("Frame", nil, PaperDollFrame) PaperDollFrame.CharacterModelScene = scene
+  scene:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -40) scene:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT")
+  local stats = CreateFrame("Frame", "CharacterStatsPaneScrollBox", CharacterFrame)
+  stats:SetPoint("TOPLEFT", right, "TOPLEFT", 0, -120) stats:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT")`;
+
+it("H71-w-5 character pane: the model's well and the stats well square the corners on the edge they share (WoW Forever)", () => {
+  const addon = loggedIn(JOINED_WELLS_ENV);
+  addon.eval("CharacterFrame:Show()");
+  const out = addon.eval(CORNERS + "return { corners(PaperDollFrame.CharacterModelScene), corners(CharacterStatsPaneScrollBox) }");
+  expect(out, "the model's bottom right and the stats well's left corners square; the model's free top right stays round").toEqual([[6, 6, 6, 0], [0, 6, 0, 6]]);
+  const retail = loggedIn(JOINED_WELLS_ENV, { client: RETAIL_CLIENT });
+  retail.eval("CharacterFrame:Show()");
+  expect(retail.eval(CORNERS + "return corners(PaperDollFrame.CharacterModelScene)"), "Retail's model scene stands on its own: round").toEqual([6, 6, 6, 6]);
+});
+
+// Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml: CharacterFrameModeTabs TOPLEFT on the window's
+// TOPRIGHT (its tabs hang from it); Camelot BankFrame.lua RefreshPageTabs: the first page tab TOPLEFT on the bank's
+// TOPRIGHT, each next one TOPLEFT on the tab above's BOTTOMLEFT. GW.ClearPadding moves those anchors to the panel's edge.
+it("H71-w-7 side tabs: a tab set beside the window squares the corners that meet it, in a holder or a chain too; one inside stays round", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlySide") TestOnlySide:SetSize(300, 300) TestOnlySide:SetPoint("CENTER")
+    local function side(parent, key) local t = __tab(parent, nil, { "Background" }, "Frame") t:SetSize(40, 40) parent[key] = t return t end
+    side(TestOnlySide, "ChatTab"):SetPoint("TOPLEFT", TestOnlySide, "TOPRIGHT", 0, -40)
+    side(TestOnlySide, "RosterTab"):SetPoint("TOPLEFT", TestOnlySide.ChatTab, "BOTTOMLEFT", 0, -2)
+    side(TestOnlySide, "GuildInfoTab"):SetPoint("TOPRIGHT", TestOnlySide, "TOPLEFT", 0, -40)
+    side(TestOnlySide, "GuildTab"):SetPoint("TOPLEFT", TestOnlySide, "TOPLEFT", 10, -10)
+    TestOnlySide.ModeTabs = CreateFrame("Frame", nil, TestOnlySide) TestOnlySide.ModeTabs:SetSize(40, 120)
+    TestOnlySide.ModeTabs:SetPoint("TOPLEFT", TestOnlySide, "TOPRIGHT", 0, -120)
+    side(TestOnlySide.ModeTabs, "CharacterTab"):SetPoint("TOP", TestOnlySide.ModeTabs, "TOP")
+    TestOnlySide.ModeTabs.Tabs = { TestOnlySide.ModeTabs.CharacterTab }
+    ns.GetModule("Windows").Add("windows", { "TestOnlySide" })`);
+  addon.eval("TestOnlySide:Show()");
+  const out = addon.eval(CORNERS + `local w = TestOnlySide
+    return { corners(w.ChatTab), corners(w.RosterTab), corners(w.GuildInfoTab), corners(w.ModeTabs.CharacterTab), corners(w.GuildTab) }`);
+  expect(out, "right of the window: left corners square (chained under it too, and in a holder); left of it: right corners; inside: round")
+    .toEqual([[0, 4, 0, 4], [0, 4, 0, 4], [4, 0, 4, 0], [0, 4, 0, 4], [4, 4, 4, 4]]);
+  const black = addon.eval('return { ns.Theme.RGB("edge") }');
+  expect(addon.eval(`for _, r in ipairs({ TestOnlySide.ChatTab:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor then return r.__vertexColor end end`), "hung outside the window: its black outer edge").toEqual(black);
 });

@@ -8359,6 +8359,78 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the Look card has four small capital labels, Colour, Type, Shape and Screen, a faint line over each, under the sample. No grey hint line sits under a setting: Safer colours, Follow the game's colour-blind mode, Window ornaments and AFK scene have a small ? after their caption (Safer colours: the ?, then its reload tag), and pointing at one shows its caption, then the hint (and "Takes effect after /reload." where it has the tag). The search lists Safer colours.
 - If it fails, paste: a screenshot of the Look card with the tooltip showing and `/vg errors`
 
+### 33.1061 Controls lifted in every look (WoW Forever and Retail)
+
+- Do: `/vg`, General, Look; set Theme variant to Midnight, then High contrast, then Classic look, and each time look at the Look card's dropdowns and buttons and point at one; open Bar texture's dropdown and point at its first and last rows; tick and untick a check box with the mouse held down; point at a tab, then click More and move into its menu; then `/vg export` and press Tab twice. [Client: Forever and Retail.]
+- Expect: in every look the buttons and dropdowns sit a step lighter than the card under them, and the tab you are on has the same fill as a button under the mouse. The dropdown menu has a small even margin round its rows, and no hover wash pokes past its round corners. The check box's press shade and a tab's hover wash follow their round corners. More stays lit while its menu is open and goes back when the menu closes. The focus ring round a button in the export dialog has round corners.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1062 Window corners over a bright world (WoW Forever and Retail)
+
+- Do: stand in Dun Morogh's snow (or face the sky); General, Look, Panel texture Carved stone; open `/vg` and the character window (C) and zoom a screenshot on a corner of each; then set Corners to Square and zoom on a card's corner. [Client: Forever and Retail.]
+- Expect: no light notch at a window's corner between its round black edge and the shadow; the stone texture stops inside each round corner. With Corners on Square, the card's faint edge is one even line round the corner, with no brighter dot on the corner pixel.
+- If it fails, paste: the zoomed screenshots
+
+### 33.1063 The selected row is a pill (WoW Forever and Retail)
+
+- Do: `/vg` and click a page in the list on the left; open the quest log and pick a quest; open the professions window and pick a recipe. [Client: Forever and Retail.]
+- Expect: the chosen row is a rounded, slightly lighter pill set a little in from the list's edges, with a short accent rail on its left; no square full-width block.
+- If it fails, paste: a screenshot of each list
+
+### 33.1064 Game window tabs (WoW Forever and Retail)
+
+- Do: open the character window (C) and the spellbook and look at their bottom tabs; open the auction house and the wardrobe and look at the tabs on top of their boxes; open your bank and look at the tabs down its side. [Client: Forever and Retail.]
+- Expect: the bottom tabs' sides and bottom are a black line like the window's own edge. A tab on top of its box is square where it meets the box and round on top. A side tab is square on the side that meets the bank and round on the far side.
+- If it fails, paste: a screenshot of each set of tabs
+
+### 33.1065 Panels that meet read as one (WoW Forever and Retail)
+
+- Do: open the chat settings window from a chat tab's menu; open the character window (C); bring up two game popups at once (delete an item, then take a party invite); at a vendor Shift-click an item to open the amount window with its Stack and Max drawer. [Client: Forever and Retail; the character window's wells on Forever.]
+- Expect: the chat settings' list and settings area, the character model's well and the stats wells, the two stacked popups, and the amount window and its drawer each meet along a straight edge, with no round notch where they touch.
+- If it fails, paste: a screenshot of each
+
+### 33.1066 Small popups and bars take the right corners (WoW Forever and Retail)
+
+- Do: hold Alt over an equipment slot to open its flyout; Shift-click a stack in your bags to split it; swim under water until the breath bar shows; in a group, roll on two items one after the other and watch both countdowns; on Retail, click a faction on the reputation tab and a currency on the currency tab. [Client: Forever and Retail; the reputation and currency popups on Retail.]
+- Expect: the flyout has medium (6 px) corners and a black edge; the split amount box has small 4 px corners like other input boxes; the breath bar is a HUD bar with small corners and a black edge, not a window; each roll countdown has small corners and keeps its pale track on the second roll window too. The reputation detail box and the currency popup have the black outer edge, not the faint inner one.
+- If it fails, paste: a screenshot of each and `/vg errors`
+
+### 33.1067 Pictures inside round windows (WoW Forever and Retail)
+
+- Do: open the world map; on Retail, open a delve's companion or scene window, and in your house open the editor's decor storage panel. [Client: Forever and Retail; delves and housing on Retail.]
+- Expect: no map pixels and no part of the delve scene poke out past a window's round corners; the decor storage panel has a black outer edge.
+- If it fails, paste: a zoomed screenshot of a bottom corner
+
+### 33.1068 Look changes without a reload (WoW Forever and Retail)
+
+- Do: Map, Minimap shape Follow the theme; General, Look, Theme variant Classic look, then `/vg variant default`, then Classic again and Reset theme; make a second profile with another Bar texture and switch to it; set Corners to Square and point at the chat panel's scroll tile while new chat comes in. [Client: Forever and Retail.]
+- Expect: each change of the minimap's shape offers the reload (the options footer or a chat line) instead of leaving the map the old shape with no word; the profile switch either repaints the bars with its texture or offers the reload; the scroll tile's flash ring stays round round the round tile.
+- If it fails, paste: screenshots and `/vg errors`
+
+### 33.1069 Shield corners wait for the fight's end (WoW Forever and Retail)
+
+- Do: General, HUD: HUD look Plain, Shield corners on unit frames off, player portrait on; start a fight and tick Shield corners on unit frames; in another fight, General, Look, Reset theme. [Client: Forever and Retail.]
+- Expect: during the fight the unit frames keep their shape with the portrait and text where they were; when the fight ends the corners, portrait and text change together in one step. No error.
+- If it fails, paste: screenshots during and after the fight and `/vg errors`
+
+### 33.1070 Option notes in the right place (WoW Forever and Retail)
+
+- Do: `/vg`, Map and read the note about your buffs; Cooldowns with the gaps row off, and with no gaps listed; search "indicators"; Situations, Record for Raid, then General and point at Window ornaments; Click casting and look at the sample tile and spell icons; General's sample; on a page with More holding the tab you are on and a changed setting, read More's label. [Client: Forever and Retail.]
+- Expect: the buffs note, the gaps row note and the empty gaps line are shown as lines on their pages, not hidden in a setting's tooltip; the search for indicators lands on the raid indicator rows. Window ornaments' tooltip shows its caption, its hint, then the amber "Not recorded for Raid" line. The click-cast sample tile and its spell icons are square like the real raid tiles and icons; General's sample action button is square. More's name stops short of its changed dot.
+- If it fails, paste: a screenshot of each and `/vg errors`
+
+### 33.1071 The bottom row's panels and the tracker (WoW Forever and Retail)
+
+- Do: press Enter to open the chat typing box, then Escape; with Chat on, switch Chat off under Modules (don't reload) and move Chat background strength; take a quest so the tracker shows with the game's tracker in Vanguard's look; on a bar's Show when row, tick Combat. [Client: Forever and Retail.]
+- Expect: the typing box has a black outer edge like the chat panel (the accent while you type); the chat panel, bar backing, meter and bags bar darken or lighten together with the strength; the line under each tracker header stops inside its round corners; the lit Combat chip's fill has round corners.
+- If it fails, paste: screenshots and `/vg errors`
+
+### 33.1072 Class strips under the player frame (WoW Forever and Retail)
+
+- Do: as a druid, pick the Standards HUD layout and shift into bear or cat form; on Retail, as a Brewmaster with the Shield HUD look, take damage so stagger shows, then switch the HUD look to Plain and back. [Client: Forever and Retail; stagger on Retail.]
+- Expect: the druid mana strip runs the banner's full width, even at both ends; the stagger bar starts where the player frame's point ends, not past it, and follows the HUD look when it changes.
+- If it fails, paste: a screenshot of the strip and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

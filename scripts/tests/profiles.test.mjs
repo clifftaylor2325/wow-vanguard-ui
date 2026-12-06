@@ -1693,3 +1693,25 @@ it("H58-1 a Cyrillic profile is found by /vg profile in either case", () => {
   addon.slash("profile рейд");
   expect(addon.eval("return VanguardCharDB.profile ~= nil and ns.SelectedProfileName()"), "the typed lower-case name finds the profile").toBe("Рейд");
 });
+
+// A profile saved before rounded became the default (0.9.12): its theme held the old default, Square, and no marker.
+const PRE_ROUNDED = (name, theme) => `VanguardDB = VanguardDB or {} VanguardDB.profiles = VanguardDB.profiles or {} VanguardDB.profiles.${name} = { theme = ${theme} }`;
+
+it("H69-s-1 your own whole-profile string from before the corner move still matches the profile it came from", () => {
+  const addon = loggedIn(undefined, { savedVariables: PRE_ROUNDED("Default", '{ corners = "square" }') });
+  // The string this profile made in 0.9.12: the theme as it was saved then (Square, no marker).
+  const old = addon.eval(`local data = ns.Copy(ns.Profile()) data.theme.corners = "square" data.theme.roundedDefault = nil
+    return ns.Serialize.Encode("profile", ns.StampPayload(data))`);
+  expect(addon.eval(`return (ns.ImportProfile(${JSON.stringify(old)}))`)).toMatch(/matches profile Default/);
+  expect(addon.eval("return VanguardDB.profiles.Imported == nil"), "no new profile made").toBe(true);
+});
+
+it("H69-s-2 a theme string from before the corner move, imported while a profile not loaded since is staged, leaves it to turn rounded", () => {
+  const addon = loggedIn(undefined, { savedVariables: PRE_ROUNDED("Heal", '{ corners = "square", variant = "default" }') });
+  addon.eval('ns.UseProfile("Heal")');
+  const text = addon.eval(`return ns.Serialize.Encode("parts", ns.StampPayload({ parts = { "theme" }, theme = { corners = "square", reduceMotion = true } }))`);
+  addon.eval(`ns.ImportProfile(${JSON.stringify(text)})`);
+  // The reload: Heal loads.
+  addon.eval('VanguardCharDB.profile = "Heal" VanguardCharDB.pendingProfile = nil ns.ProfileChanged()');
+  expect(addon.eval("return { ns.Theme.Settings().corners, ns.Theme.Settings().reduceMotion }"), "rounded, as Heal loads without the import, with the string's value").toEqual(["rounded", true]);
+});

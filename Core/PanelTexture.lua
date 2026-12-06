@@ -11,8 +11,9 @@ local L = ns.L
 local T = ns.Theme
 
 -- Where the surface sits: over the fill (BACKGROUND 0) and under the sheen and border; how faint a
--- texture another addon shares is drawn.
-T.PANEL_SURFACE = { sublevel = 1, sharedAlpha = 0.25 }
+-- texture another addon shares is drawn; how far a pixel's centre on a square inset's corner lies inside a rounded
+-- corner's arc, as a share of its radius (arcGap, along the diagonal: 1 - 1/sqrt(2)).
+T.PANEL_SURFACE = { sublevel = 1, sharedAlpha = 0.25, arcGap = 1 - 1 / math.sqrt(2) }
 
 -- The built-in textures: setting value -> its path and the alpha it is drawn at. Vanguard's own are drawn
 -- whole (their art is already faint); the game's are drawn faint over the fill, each by how bright it is.
@@ -60,11 +61,19 @@ end
 -- Each painted window's surface texture (weak; kept off the frame, which may be one of the game's).
 local surfaceOf = setmetatable({}, { __mode = "k" })
 
--- Places the surface over the fill, `pad` units out past the frame and, on a rounded panel (`r` above 0), one screen
--- pixel in from it all round: the border covers that pixel, and the rounded corner's art is drawn over the square
--- corner pixel there, so the texture runs up to the border on every side with no plain band inside it.
+-- How far in from a rounded panel's edge its surface starts (radius r, in units): whole screen pixels, one for the
+-- border, and as many as keep every pixel of the surface's square corner inside the arc (a pixel (d, d) in has its
+-- centre inside when d >= r x T.PANEL_SURFACE.arcGap - 0.5): one at radius 4, two at 6 and 8.
+local function cornerInset(frame, r)
+  local px = T.Pixel(frame)
+  return px * math.max(1, math.ceil(math.floor(r / px + 0.5) * T.PANEL_SURFACE.arcGap - 0.5))
+end
+
+-- Places the surface over the fill, `pad` units out past the frame and, on a rounded panel (`r` above 0), pulled in
+-- from it all round by cornerInset: the border covers the first pixel, and the surface's square corner stays inside
+-- the arc, so no texture shows past a round corner and the plain band inside the border is at most one pixel.
 local function place(t, frame, pad, r)
-  local d = T.PixelRound(frame, pad) - math.min(r, T.Pixel(frame))
+  local d = T.PixelRound(frame, pad) - (r > 0 and cornerInset(frame, r) or 0)
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", frame, "TOPLEFT", -d, d)
   t:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", d, -d)

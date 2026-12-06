@@ -142,6 +142,44 @@ it("H44-6-52 the Versus deck grows over a Retail resource row above the player f
   expect(deckAround("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0", "stagger"), "the stagger bar inside the panel").toEqual([true, true, true]);
 });
 
+// The stagger bar's two top pins' x offsets, and the player frame's outer bottom corner's depth.
+const staggerEnds = (addon) => addon.eval(`local T, h, f = ns.Theme, ns.GetModule("ClassBars").resourceFrames.stagger, Vanguard_player
+  return { h.__points.TOPLEFT.x, h.__points.TOPRIGHT.x, T.CornerAt(f, "BOTTOM" .. f.outer) }`);
+
+// H72-u-1: the Retail thin bars stand under the player frame as the druid mana strip does (H66-h-17).
+it("H72-u-1 the stagger bar's outer end is pulled in under the Shield point, flush under Rimmed and the Versus deck", () => {
+  const addon = retail("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0");
+  addon.advance(1);
+  const shield = staggerEnds(addon);
+  expect(shield[2], "Shield (the default) points the outer corner").toBeGreaterThan(0);
+  expect([shield[0], shield[1]], "the left (outer) end pulled in by the point, the right end flush").toEqual([shield[2], 0]);
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  expect(staggerEnds(addon).slice(0, 2), "a rounded corner pulls nothing").toEqual([0, 0]);
+  const deck = retail("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0", { savedVariables: "VanguardDB.profiles.Default = { UnitFrames = { deck = true } }" });
+  deck.advance(1);
+  expect(staggerEnds(deck).slice(0, 2), "the Versus deck: full width").toEqual([0, 0]);
+});
+
+it("H72-u-1 a look change in a fight moves the stagger bar once the fight ends", () => {
+  const addon = retail("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0");
+  addon.advance(1);
+  const pulled = staggerEnds(addon)[0];
+  expect(pulled, "Shield pulls the outer end in").toBeGreaterThan(0);
+  setCombat(addon, true);
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  expect(staggerEnds(addon)[0], "left where it was in the fight (it hangs off the secure player frame)").toBe(pulled);
+  setCombat(addon, false);
+  expect(staggerEnds(addon).slice(0, 2), "flush once it ends").toEqual([0, 0]);
+});
+
+// H72-u-2: the Retail thin bars take the druid mana strip's rule (CB.PlaceUnder) under a Standards banner's hem.
+it("H72-u-2 under a Standards banner the stagger bar takes the banner's full width", () => {
+  const addon = retail("MONK", 1, "__p.maxhp = 1000 __p.stagger = 0");
+  addon.advance(1);
+  addon.eval("ns.SetHudLayout('standards')");
+  expect([addon.eval("return ns.HudLayout()"), ...staggerEnds(addon).slice(0, 2)], "flush at both ends under the two-sided hem").toEqual(["standards", 0, 0]);
+});
+
 it("runes: ready ones on the left, the others filling as they come back", () => {
   const addon = retail("DEATHKNIGHT", 2, `__wfgWorld.runes = { [2] = { start = GetTime() - 5, duration = 10 },
     [4] = { start = __wfgWorld.secret(1), duration = 10 }, [6] = { start = GetTime(), duration = 0 } }`);

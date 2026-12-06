@@ -66,8 +66,9 @@ local function brokerRows()
   return rows
 end
 
--- Where your buffs and debuffs settings went (they sat on this page before).
-local AURAS_MOVED = { "text", L["Your buffs and debuffs are on the Unit frames page."], "note" }
+-- Where your buffs and debuffs settings went (they sat on this page before). Marked intro though it leads into no row:
+-- it is not about the drawer switch above it, so it stays a line rather than that switch's tooltip (O.IsHint).
+local AURAS_MOVED = { "text", L["Your buffs and debuffs are on the Unit frames page."], "note", intro = true }
 
 -- The Map page: the minimap and waypoints, the note on your buffs, the info strip and other addons' feeds.
 local function mapPageRows()

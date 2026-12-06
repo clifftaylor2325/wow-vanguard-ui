@@ -381,7 +381,7 @@ it("a long dropdown shows 16 choices at once, scrolls with the wheel and opens a
   const total = addon.eval('return #ns.Theme.SharedChoices("statusbar", { {}, {}, {} })');
   // The first choice the menu shows.
   const first = () => addon.eval("return __menuTexts()[1]");
-  expect([addon.eval("return #__menuTexts()"), addon.eval("return Vanguard_Menu:GetHeight()"), first()], "16 of the choices, from the top, each an inline control tall").toEqual([16, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2, "Vanguard"]);
+  expect([addon.eval("return #__menuTexts()"), addon.eval("return Vanguard_Menu:GetHeight()"), first()], "16 of the choices, from the top, each an inline control tall, in the menu's padding").toEqual([16, 16 * addon.eval("return ns.Theme.CONTROL_H") + 2 * addon.eval("return ns.Theme.SPACE.tight"), "Vanguard"]);
   addon.wheel("Vanguard_Menu", -3);
   expect(first(), "the wheel scrolls down a choice per step").toBe(addon.eval(`return ns.Theme.SharedChoices("statusbar", { {}, {}, {} })[4][2]`));
   addon.wheel("Vanguard_Menu", -100);
@@ -1678,9 +1678,9 @@ const oklchL = ([r, g, b]) => {
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
 };
 
-it("surfaces keep their order in every variant: inset < panel < raised < raisedHover < divider < borderHi in OKLCH lightness (8.1)", () => {
+it("surfaces keep their order in every variant: inset < panel < raised < control < raisedHover < controlHover < divider < borderHi in OKLCH lightness (8.1, H68-a-1)", () => {
   const addon = loggedIn();
-  const order = ["inset", "panel", "raised", "raisedHover", "divider", "borderHi"];
+  const order = ["inset", "panel", "raised", "control", "raisedHover", "controlHover", "divider", "borderHi"];
   for (const name of addon.eval("return ns.Theme.VARIANT_ORDER")) {
     addon.slash(`variant ${name}`);
     const lightness = order.map((n) => oklchL(tok(addon, n)));
@@ -1741,8 +1741,12 @@ it("variants keep one hue: a variant with its own raised also has its own raised
     for (const tier of ["text", "text2", "muted"]) {
       if (contrastOf(tok(addon, tier), tok(addon, "raisedHover")) < 4.5) failures.push(`${name} ${tier} on raisedHover`);
     }
+    // A control's labels (a button's text, a dropdown's value) under the mouse, a step lighter (H68-a-1).
+    for (const tier of ["text", "text2"]) {
+      if (contrastOf(tok(addon, tier), tok(addon, "controlHover")) < 4.5) failures.push(`${name} ${tier} on controlHover`);
+    }
   }
-  expect(failures, "every named variant tints its hover fill, bevel line and well edge, and keeps its text readable on the hover fill").toEqual([]);
+  expect(failures, "every named variant tints its hover fill, bevel line and well edge, and keeps its text readable on the hover fills (a control's too, H68-a-1)").toEqual([]);
 });
 it("T.Slider: a game slider gets the pill look on its own geometry, a fill to the thumb, a knob on the thumb, a grey knob while disabled; vertical runs down; steppers become arrows", () => {
   const addon = loggedIn(`
@@ -1868,12 +1872,28 @@ it("panel texture (#647): flat by default; a pick draws its surface over floatin
   addon.eval('ns.Theme.Settings().panelTexture = "rock" ns.Theme.Refresh()');
   expect(surfaceOf(addon, "__win").slice(0, 2), "the game's rock, drawn faint").toEqual(["UI-Background-Rock", 0.25]);
   addon.slash("corners rounded");
-  expect(surfaceOf(addon, "__win")[2], "rounded: pulled in from the border by one screen pixel only, the corners' art covering the square corner pixel (H66-v-12)").toBe(addon.eval("return ns.Theme.Pixel(__win)"));
+  expect(surfaceOf(addon, "__win")[2], "rounded: a window's 8 px corner pulls it in two screen pixels, so its square corner stays inside the arc (H66-v-12, H68-b-2)").toBe(2 * addon.eval("return ns.Theme.Pixel(__win)"));
   addon.slash("variant contrast");
   expect(surfaceOf(addon, "__win"), "High contrast keeps windows flat").toBe(false);
   addon.slash("variant default");
   addon.eval('ns.Theme.Settings().panelTexture = "flat" ns.Theme.Refresh()');
   expect([surfaceOf(addon, "__win"), addon.eval("return VanguardDB.profiles.Default.theme.panelTexture")], "Flat hides it again; the pick is kept in the profile").toEqual([false, "flat"]);
+});
+
+it("H68-b-2 a panel texture stops inside each rounded corner's arc: one pixel in at radius 4, two at 6 and 8", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "rounded" ns.Theme.Settings().panelTexture = "stone"
+    for _, size in ipairs({ "control", "card", "window" }) do _G["__" .. size] = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { gradient = true, size = size }) end
+    ns.Theme.Refresh()`);
+  // Each panel's corner and its surface's inset, in screen pixels, and how many of the surface's pixels in the
+  // top-left corner square have their centres past the arc.
+  const inset = (name) => addon.eval(`local T, f = ns.Theme, ${name}
+    local px = T.Pixel(f) local r = T.CornerAt(f, "TOPLEFT") / px
+    local d, outside = ${surfaceOf(addon, name)[2]} / px, 0
+    for x = 0, r - 1 do for y = 0, r - 1 do
+      if x >= d and y >= d and math.sqrt((r - x - 0.5) ^ 2 + (r - y - 0.5) ^ 2) > r then outside = outside + 1 end
+    end end
+    return { r, d, outside }`);
+  expect([inset("__control"), inset("__card"), inset("__window")], "radius, inset and pixels past the arc").toEqual([[4, 1, 0], [6, 2, 0], [8, 2, 0]]);
 });
 
 it("panel texture: never on the HUD: a HUD panel with Soft shadows under frames on, and a HUD slot, stay flat", () => {
@@ -2111,4 +2131,35 @@ it("a window meter sizes its track and round ends to its height, and again when 
   expect(ends(6), "each end half the height").toEqual([3, 3]);
   expect(ends(10), "a taller bar, wider ends").toEqual([5, 5]);
   expect(addon.eval("return ns.Theme.Meter(__meter) == __meter and ns.Theme.meters[__meter] ~= nil"), "made once, safe to run again").toBe(true);
+});
+
+it("H68-b-1 a window meter skinned again (a window shown a second time) keeps its capsule track", () => {
+  const addon = loggedIn();
+  // The alphas of the meter's three track parts after each skin; GW.SkinProgress fades the bar's regions every time.
+  const out = addon.eval(`local T, GW = ns.Theme, ns.GetModule("Windows")
+    local bar = CreateFrame("StatusBar", nil, UIParent)
+    bar:SetSize(200, 12)
+    bar:SetStatusBarTexture("TEST-ONLY-GAME-FILL")
+    local function alphas() local t = T.meters[bar].track return { t[1]:GetAlpha(), t[2]:GetAlpha(), t[3]:GetAlpha() } end
+    GW.SkinProgress(bar)
+    local first = alphas()
+    GW.SkinProgress(bar)
+    return { first, alphas(), bar:GetStatusBarTexture():GetAlpha() }`);
+  expect(out, "the track and the fill stay drawn after the second skin").toEqual([[1, 1, 1], [1, 1, 1], 1]);
+});
+
+it("H68-b-6 an edit box's text sits 8 in from its sides (the style guide's edit box)", () => {
+  const addon = loggedIn();
+  expect(addon.eval("return ns.Widgets.Input(UIParent).__textInsets"), "left, right, top, bottom").toEqual([8, 8, 0, 0]);
+});
+
+it("H68-b-5 a dropdown menu's rows sit 4 in from its edges (the style guide's padding), clear of its rounded corners", () => {
+  const addon = loggedIn();
+  // The first row's top-left offsets, the menu's height for three rows, and its corner in pixels.
+  const out = addon.eval(`local W, T = ns.Widgets, ns.Theme
+    local d = W.Dropdown(UIParent, { { "a", "A" }, { "b", "B" }, { "c", "C" } }, function() return "a" end, print)
+    d:GetScript("OnClick")(d)
+    local p = Vanguard_Menu.items[1].__points.TOPLEFT
+    return { p.x, p.y, Vanguard_Menu:GetHeight(), T.CornerAt(Vanguard_Menu, "TOPLEFT") / T.Pixel(Vanguard_Menu) }`);
+  expect(out, "rows 4 in, three rows of 20 and the padding top and bottom, a 6 px corner").toEqual([4, -4, 68, 6]);
 });

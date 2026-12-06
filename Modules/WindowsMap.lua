@@ -213,10 +213,12 @@ function GW.SkinSideToggle(toggle)
 end
 
 -- A map's border (world map, battlefield map): the window skin with only its edge and
--- shadow painted, because the border sits over the whole map and a fill would cover it.
+-- shadow painted, because the border sits over the whole map and a fill would cover it. Square, as the map's picture
+-- under it is (Blizzard_WorldMap.xml and Blizzard_BattlefieldMap.xml: the canvas reaches the frame's edges), so no
+-- arc cuts across the picture.
 function GW.SkinMapBorder(border)
   if not isFrame(border) then return end
-  T.Panel(border, { noBg = true, shadow = true })
+  T.Panel(border, { noBg = true, shadow = true, size = "square" })
   GW.Skin(border)
   if type(border.Tutorial) == "table" then GW.FadeParts(border.Tutorial, { "Ring" }) end
 end
@@ -262,11 +264,12 @@ local function skinMapButtons(map)
   mapGlyph(pin, "Pin", { type(pin) == "table" and pin.Icon or false })
 end
 
--- The world map: its border, the fill behind the canvas, the overscroll art, nav bar, overlay buttons and quest toggle.
--- The canvas (ScrollContainer) and the coordinate line Modules/Waypoints.lua adds stay as they are.
+-- The world map: its border, the fill behind the canvas (square, as the border is), the overscroll art, nav bar,
+-- overlay buttons and quest toggle. The canvas (ScrollContainer) and the coordinate line Modules/Waypoints.lua adds
+-- stay as they are.
 function GW.SkinWorldMap(map)
   GW.SkinMapBorder(map.BorderFrame)
-  T.Panel(map, { noBorder = true, noSheen = true })
+  T.Panel(map, { noBorder = true, noSheen = true, size = "square" })
   GW.FadeParts(map, { "OverscrollBG" })
   GW.SkinNavBar(map.NavBar)
   skinMapButtons(map)

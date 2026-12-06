@@ -348,12 +348,18 @@ local function noteOf(row)
   return module and O.SettingNote and O.SettingNote(module, key) or nil
 end
 
--- Shows a row's note as its tooltip while it has one.
+-- Shows a row's note while it has one: as a further line under the row's own tip (a hint or the reload line, which
+-- showRowTip has shown first and which still holds, since the setting still changes the base profile), else as its
+-- tooltip.
 local function noteTooltip(w)
   local note = noteOf(w.row)
   if not note or not GameTooltip then return end
-  GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
-  GameTooltip:SetText(note)
+  if w.row.tip then
+    GameTooltip:AddLine(note, T.RGB("warn"))
+  else
+    GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
+    GameTooltip:SetText(note)
+  end
   GameTooltip:Show()
 end
 
@@ -449,7 +455,7 @@ do
 end
 
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
--- (a tagged setting; last, so it is the tooltip that shows). A choice row's dropdown widens into the caption's spare
+-- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown widens into the caption's spare
 -- room once the marks have taken their own.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
@@ -629,7 +635,8 @@ local function tabLabel(tab, name, inset)
 end
 
 -- One tab: the card's name (shrunk, then cut short, when it is wider than the strip), the flat tab look (T.Tab: the
--- shown one raised in the well), and a changed dot while a setting on its card differs from its default.
+-- shown one lifted in the well on controlHover, the style guide's page tabs), and a changed dot while a setting on its
+-- card differs from its default.
 local function addTab(view, card)
   local tab = CreateFrame("Button", nil, view.strip)
   tab:SetHeight(TAB.height)
@@ -637,11 +644,11 @@ local function addTab(view, card)
   tab.changed = changedDot(tab)
   tab.changed:SetPoint("RIGHT", -TAB.dot, 0)
   tab:SetScript("OnClick", ns.Guard("click options tab", function() T.Sound("page") showCard(view, card.index) end))
-  card.tab = T.Tab(tab, { flat = true })
+  card.tab = T.Tab(tab, { flat = true, fill = "controlHover" })
 end
 
--- The room the More tab's name keeps each side: its arrow, the changed dot and their air.
-strip.MORE_INSET = TAB.dot + DOT + TAB.arrow
+-- The room the More tab's name keeps each side: its arrow, the changed dot, the gap between them and their air.
+strip.MORE_INSET = TAB.dot + DOT + TAB.gap + TAB.arrow
 
 -- The More tab at the strip's right end, for the tabs that don't fit on its row: a click opens their menu
 -- (W.ToggleMenu, its choices the tabs' places and names), a pick shows that tab. Its arrow at its right, the changed
@@ -665,7 +672,7 @@ function strip.wireMore(view, more)
   -- A pick from the menu shows that tab.
   more.set = function(index) T.Sound("page") showCard(view, index) end
   more:SetScript("OnClick", ns.Guard("click options more", W.ToggleMenu))
-  view.more = T.Tab(more, { flat = true })
+  view.more = T.Tab(more, { flat = true, fill = "controlHover" })
 end
 
 -- How many tabs, in order, fit on the strip's row within `room` units, each after the one before and its gap.

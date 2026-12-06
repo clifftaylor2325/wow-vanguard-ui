@@ -332,14 +332,16 @@ local function merge(into, from, depth)
   return into
 end
 
--- Merges one top-level key of a partial payload into the profile: a table key by key, a value
--- SCALARS names when it has that type (the Centered layout is stored as nothing), anything else is dropped.
+-- Merges one top-level key of a partial payload into the profile: a table key by key (the profile's own table upgraded
+-- first, as the payload was, so an upgrade's marker never lands on a table that did not run it), a value SCALARS names
+-- when it has that type (the Centered layout is stored as nothing), anything else is dropped.
 local function mergeKey(profile, key, t)
   local scalar = SCALARS[key]
   if scalar then
     if type(t) == scalar then profile[key] = t ~= "centered" and t or nil end
   elseif type(t) == "table" then
-    profile[key] = merge(type(profile[key]) == "table" and profile[key] or {}, t, MERGE_DEPTH[key] or DEEP)
+    local mine = type(profile[key]) == "table" and ns.MigrateTable(key, profile[key]) or {}
+    profile[key] = merge(mine, t, MERGE_DEPTH[key] or DEEP)
   end
 end
 
@@ -368,17 +370,24 @@ local function same(a, b)
   return true
 end
 
--- Gives a profile's top-level copy a copy of its theme carrying the payload's pixel-perfect switch and multiple
+-- Gives a profile's top-level copy a deep copy of its theme carrying the payload's pixel-perfect switch and multiple
 -- (an import keeps this player's own, ownPixelScale, so they say nothing of which profile it matches), upgraded as the
 -- payload's theme was (ns.MigrateTable: a profile not used since an upgrade still matches the string it was exported
--- to). The saved theme is never written.
+-- to) and filled with the theme's defaults, as it loads. The saved theme is never written.
 local function withPayloadScale(carried, data)
   if type(carried.theme) ~= "table" or type(data.theme) ~= "table" then return end
-  local theme = {}
-  for k, v in pairs(carried.theme) do theme[k] = v end
-  ns.MigrateTable("theme", theme)
+  local theme = ns.MigrateTable("theme", ns.Copy(carried.theme))
   theme.pixelScale, theme.pixelMultiple = data.theme.pixelScale, data.theme.pixelMultiple
-  carried.theme = theme
+  carried.theme = ns.Fill(theme, ns.Theme.DEFAULTS)
+end
+
+-- A top-level copy of a payload whose theme (a deep copy) is filled with the theme's defaults, as it would load: an
+-- upgrade that leaves a value to its default (the corner move) then compares equal to the profile's filled one.
+local function loadedPayload(data)
+  local out = {}
+  for k, v in pairs(data) do out[k] = v end
+  if type(data.theme) == "table" then out.theme = ns.Fill(ns.Copy(data.theme), ns.Theme.DEFAULTS) end
+  return out
 end
 
 -- True when a profile's settings equal a payload's, as a string carries them (this computer's own state left out).
@@ -386,7 +395,7 @@ local function sameAsCarried(data, profile)
   local carried = {}
   for k, v in pairs(profile) do carried[k] = v end
   withPayloadScale(carried, data)
-  return same(data, ns.WithoutClientState(carried))
+  return same(loadedPayload(data), ns.WithoutClientState(carried))
 end
 
 -- The profile a whole imported profile's settings equal (its display block and format left
