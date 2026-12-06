@@ -4,11 +4,11 @@ Every game window Vanguard's skin is registered for, by client. Written from the
 
 Group is the switch under Game windows that turns the window's skin off. Made says when the game makes the window: at login, or with a part of the game that loads on demand. Its skin needs lists what the skin is written against (`GW.Needs`): a window that lacks one keeps the game's look, and `/vg status` names it. In game, `/vg status` counts these windows by state (dressed, left as the game's, replaced, switched off, not made yet) and `/vg status windows` lists them.
 
-Not on this page, because they are skinned outside the registry: tooltips, bags and the bank, chat and its bubbles, the cast bar, the pet, stance and extra buttons, the Cooldown Manager, the damage meter, loss of control, the talking head and raid warnings. Not skinned at all yet: the alert toasts, level-up and event toasts, help tips, the barber shop, item socketing and upgrade, the bonus roll, player choice frames and the pet battle interface.
+Not on this page, because they are skinned outside the registry: tooltips, bags and the bank, chat and its bubbles, the cast bar, the pet, stance and extra buttons, the Cooldown Manager, the damage meter, loss of control, the talking head and raid warnings. The game's vehicle bar is hidden with its other action bars (bar 1 holds the vehicle's abilities). Not skinned at all yet: the alert toasts, level-up and event toasts, help tips, the bonus roll, the barber shop, item socketing and upgrade, player choice frames, the pet battle interface and the other windows only Retail has that are not listed below (the black market, scrapping and item interaction among them). Left as the game draws them on purpose: the game's store and the dialogs addons may not touch (the community create and add dialogs and the secure transfer dialog).
 
 ## WoW Forever
 
-145 registered windows: 104 looked for at login, 41 when their part of the game loads.
+146 registered windows: 105 looked for at login, 41 when their part of the game loads.
 
 | Group | Window | Made | Its skin needs |
 | --- | --- | --- | --- |
@@ -95,6 +95,7 @@ Not on this page, because they are skinned outside the registry: tooltips, bags 
 | town | `BasicMessageDialog` | at login | - |
 | town | `AddonDialog` | at login | - |
 | town | `CurrencyTransferMenu` | at login | - |
+| town | `CurrencyTransferLog` | at login | - |
 | town | `AuctionHouseMultisellProgressFrame` | with `Blizzard_AuctionHouseUI` | - |
 | system | `SettingsPanel` | at login | - |
 | system | `AddonList` | at login | - |
@@ -160,7 +161,7 @@ Not on this page, because they are skinned outside the registry: tooltips, bags 
 
 ## Retail
 
-166 registered windows: 107 looked for at login, 59 when their part of the game loads.
+173 registered windows: 110 looked for at login, 63 when their part of the game loads.
 
 | Group | Window | Made | Its skin needs |
 | --- | --- | --- | --- |
@@ -246,6 +247,7 @@ Not on this page, because they are skinned outside the registry: tooltips, bags 
 | town | `BasicMessageDialog` | at login | - |
 | town | `AddonDialog` | at login | - |
 | town | `CurrencyTransferMenu` | at login | - |
+| town | `CurrencyTransferLog` | at login | - |
 | town | `AuctionHouseMultisellProgressFrame` | with `Blizzard_AuctionHouseUI` | - |
 | system | `SettingsPanel` | at login | - |
 | system | `AddonList` | at login | - |
@@ -315,6 +317,12 @@ Not on this page, because they are skinned outside the registry: tooltips, bags 
 | finder | `EncounterJournal` | with `Blizzard_EncounterJournal` | - |
 | finder | `ConquestTooltip` | with `Blizzard_PVPUI` | - |
 | finder | `EncounterJournalTooltip` | with `Blizzard_EncounterJournal` | - |
+| finder | `LFGDungeonReadyDialog` | at login | - |
+| finder | `LFGDungeonReadyStatus` | at login | - |
+| windows | `ClassTalentLoadoutCreateDialog` | with `Blizzard_PlayerSpells` | - |
+| windows | `ClassTalentLoadoutEditDialog` | with `Blizzard_PlayerSpells` | - |
+| windows | `ClassTalentLoadoutImportDialog` | with `Blizzard_PlayerSpells` | - |
+| windows | `HeroTalentsSelectionDialog` | with `Blizzard_PlayerSpells` | - |
 | windows | `HousingDashboardFrame` | with `Blizzard_HousingDashboard` | - |
 | windows | `HouseFinderFrame` | with `Blizzard_HousingHouseFinder` | - |
 | windows | `HouseEditorFrame` | with `Blizzard_HouseEditor` | - |
