@@ -3216,3 +3216,18 @@ it("options General page sample: the unit frame and the action button are square
     return { T.CornerAt(r.unit, "TOPLEFT"), T.CornerAt(r.button, "TOPLEFT"), T.CornerAt(Vanguard_Bar1Button1, "TOPLEFT") }`);
   expect(out, "with Corners rounded: the sample's unit frame and button have no arc, as a real action button has none").toEqual([0, 0, 0]);
 });
+
+it("options tabs: More keeps its wash while its menu is open, and lets it go when the menu closes (H70-o-4)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("actionbars")');
+  // More's wash is a HIGHLIGHT texture, shown by the client only under the mouse unless the button's highlight is
+  // locked, as Blizzard's own dropdown keeps a button lit (Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua,
+  // button:LockHighlight()). The stub draws HIGHLIGHT always, so the lock is recorded.
+  addon.eval(`${SHOWN_VIEW_LUA} __more = v.more
+    __more.LockHighlight = function() __locked = true end
+    __more.UnlockHighlight = function() __locked = false end
+    __more:GetScript("OnClick")(__more, "LeftButton")`);
+  expect(addon.eval("return { Vanguard_Menu:IsShown(), __locked == true }"), "the menu open, More's highlight locked").toEqual([true, true]);
+  addon.eval("Vanguard_Menu:Hide()");
+  expect(addon.eval("return __locked"), "the menu closed: let go").toBe(false);
+});
