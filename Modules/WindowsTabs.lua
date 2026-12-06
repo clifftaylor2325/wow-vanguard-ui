@@ -293,13 +293,21 @@ local function labelInMiddle(button, side)
   centreLabel(button)
 end
 
+-- Where a tab joins its window (T.Tab's opts.joined): a label tab hangs below it, or off the top of the box under it
+-- when the game says so (a tab system's isTabOnTop: Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
+-- TabSystemTemplates.xml, TabSystemTopButtonTemplate: the friends, spellbook and transmog tabs); false for any other.
+local function tabJoin(button, side)
+  if not isLabelTab(button, side) then return false end
+  return button.isTabOnTop == true and "top" or true
+end
+
 -- One tab button of a window in the theme, whichever template it came from: out past the window's padding,
 -- a side tab's or icon tab's icon greyed while another is selected, and a bottom tab's label in its middle.
 local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = isLabelTab(button, side) })
+  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, side) })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)
@@ -1226,7 +1234,7 @@ end
 local function dressWardrobeTabs(wardrobe)
   for _, key in ipairs({ "ItemsTab", "SetsTab" }) do
     local tab = wardrobe[key]
-    if type(tab) == "table" and tab.HookScript then T.Tab(tab) end
+    if type(tab) == "table" and tab.HookScript then T.Tab(tab, { joined = "top" }) end
   end
 end
 

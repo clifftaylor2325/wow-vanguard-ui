@@ -858,6 +858,34 @@ it("H66-v-3 tab look: the selected bottom label tab is the window's panel with a
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
 });
 
+// Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml: isTabOnTop "is the tab visual hanging off
+// the top or bottom of the associated frame", true on TabSystemTopButtonTemplate (the friends window's FriendsTabTemplate,
+// Blizzard_FriendsFrame FriendsFrame.xml; the spellbook's and transmog's top tabs). A bottom tab hangs below its window.
+it("H71-w-1 tab look: a tab the game hangs off the top of its frame squares its foot, a bottom tab its head", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlyTop")
+    local header = CreateFrame("Frame", nil, TestOnlyTop) TestOnlyTop.FriendsTabHeader = header
+    local s = __system(header) header.TabSystem = s
+    s:SetPoint("TOPLEFT", header, "TOPLEFT", 18, -60)
+    s:AddTab() s:AddTab()
+    for _, b in ipairs(s.tabs) do b:SetSize(100, 24) b.isTabOnTop = true b:SetFontString(b:CreateFontString(nil, "OVERLAY")) end
+    s.tabs[1]:SetTabSelected(true)
+    __tab(MerchantFrame, "MerchantFrameTab1") MerchantFrameTab1:SetSize(100, 32) MerchantFrameTab1:SetFontString(MerchantFrameTab1:CreateFontString(nil, "OVERLAY"))
+    MerchantFrameTab1:SetPoint("CENTER", MerchantFrame, "BOTTOMLEFT", 50, -15)
+    ns.GetModule("Windows").Add("windows", { "TestOnlyTop" })`);
+  addon.eval("TestOnlyTop:Show() MerchantFrame:Show()");
+  const top = "TestOnlyTop.FriendsTabHeader.TabSystem:GetTabButton(1)";
+  expect(addon.eval(CORNERS + `return { corners(${top}), corners(MerchantFrameTab1) }`), "the top tab's foot, the bottom tab's head").toEqual([[4, 4, 0, 0], [0, 0, 4, 4]]);
+  // The selected top tab's accent line: its top anchor's point and y in pixels, and whether it is shown.
+  const line = addon.eval(`local t = ${top}
+    for _, r in ipairs({ t:GetRegions() }) do
+      if r.__layer == "BORDER" and r:IsShown() and math.abs(r:GetHeight() / ns.Theme.Pixel(t) - 2) < 0.05 then local p = r.__points.TOPLEFT return { p and p.relPoint, p and p.y / ns.Theme.Pixel(t) } end
+    end`);
+  expect(line, "the selected top tab lights its free edge, its top, one pixel in").toEqual(["TOPLEFT", -1]);
+  const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
+  expect(borderOf(addon, top), "a top tab inside its window keeps the soft edge").toEqual(soft);
+});
+
 it("window controls: the corner close button and the max/min box sit the same in every window's corner", () => {
   const addon = loggedIn(WINDOWS_ENV + `
     __window("TestOnlyControls") TestOnlyControls:SetSize(300, 200) TestOnlyControls:SetPoint("CENTER")
@@ -964,6 +992,9 @@ it("appearances: the Items and Sets tabs (top tabs on the page) are in the theme
   expect(addon.eval("local w = WardrobeCollectionFrame return { __tabState(w.ItemsTab), __tabState(w.SetsTab) }").map((s) => [s.art, s.raised]), "art faded; the disabled (selected) tab raised").toEqual([[0, false], [0, true]]);
   addon.eval("WardrobeCollectionFrame.SetsTab:Enable() WardrobeCollectionFrame.ItemsTab:Disable()");
   expect(addon.eval("local w = WardrobeCollectionFrame return { __tabState(w.ItemsTab).raised, __tabState(w.SetsTab).raised }"), "the raised tab follows the game's selection").toEqual([true, false]);
+  // Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml: ItemsTab TOPLEFT 58,-28, 32 tall
+  // (PanelTabButtonTemplate), over SetsCollectionFrame's TOPLEFT y=-60: they hang off the top of the page (H71-w-1).
+  expect(addon.eval(CORNERS + "return corners(WardrobeCollectionFrame.ItemsTab)"), "square at the foot that meets the page").toEqual([4, 4, 0, 0]);
   const odd = loggedIn(COLLECTIONS_ENV);
   odd.eval(`__collections() WardrobeCollectionFrame.ItemsTab = true`);
   odd.fire("ADDON_LOADED", "Blizzard_Collections");

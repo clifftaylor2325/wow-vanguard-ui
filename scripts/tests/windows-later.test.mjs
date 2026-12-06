@@ -1063,7 +1063,8 @@ const AH_ENV = `${READERS_ENV}
         and __button(af.CancelAuctionButton) and __button(af.BuyoutFrame.BuyoutButton) and __button(af.BidFrame.BidButton),
       bids = boxed(ib.BidFrame.BidAmount.gold) and boxed(af.BidFrame.BidAmount.copper),
       headers = __ahTile(ib.ItemDisplay) and __ahTile(af.ItemDisplay) and __ahTile(af.SummaryList),
-      tabs = __faded(af.AuctionsTab) and __faded(af.BidsTab) and select("#", af.AuctionsTab:GetRegions()) > 1,
+      tabs = __faded(af.AuctionsTab) and __faded(af.BidsTab) and select("#", af.AuctionsTab:GetRegions()) > 1
+        and ns.Theme.CornerAt(af.AuctionsTab, "BOTTOMLEFT") == 0 and ns.Theme.CornerAt(af.AuctionsTab, "TOPLEFT") > 0,
       dialog = d.Border:GetAlpha() == 0 and select("#", d:GetRegions()) > 0 and __button(d.BuyNowButton) and __button(d.CancelButton) and __button(d.OkayButton) and __ahThemed(d.PriceFrame),
       painted = ns.Theme.PaintedCount(), errors = #ns.errors,
     }

@@ -1036,6 +1036,9 @@ it("game options: the graphics quality section's box, Base and Raid tabs, qualit
       raid.BOTTOMRIGHT.relPoint, raid.BOTTOMRIGHT.x, raid.BOTTOMRIGHT.y, r.BaseTab.__points.TOPRIGHT.rel == r.RaidTab }`),
     "the box from the section's left edge, 27 down (the tabs' 37 less their 10 rise), its bottom-right corner the game's; the Raid tab on the box's top-right corner, the Base tab still beside it")
     .toEqual([true, 0, -27, -6, -16, 1, true, "TOPRIGHT", 0, 0, true]);
+  expect(addon.eval(`local T, out = ns.Theme, {}
+    for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = math.floor(T.CornerAt(__graphics.RaidTab, p) / T.Pixel(__graphics.RaidTab) + 0.5) end
+    return out`), "H71-w-1: the tabs hang off the box's top, so their foot is square").toEqual([4, 4, 0, 0]);
   // A graphics tab's label: how many anchors it has, whether one is CENTER, and which theme colour it shows.
   const label = (tab) => addon.eval(`local t = __graphics.${tab}.Text local r, g, b = t:GetTextColor() local c2 = { ns.Theme.RGB("text2") } local c1 = { ns.Theme.RGB("text") }
     return { t:GetNumPoints(), t.__points.CENTER ~= nil, (r == c2[1] and g == c2[2] and b == c2[3]) and "text2" or (r == c1[1] and g == c1[2] and b == c1[3]) and "text" or "other" }`);

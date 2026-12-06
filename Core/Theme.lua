@@ -1398,13 +1398,29 @@ function corner.sizeClass(entry)
   return "card"
 end
 
+-- Where a tab joins its frame (T.Tab's opts.joined) and what that gives it: the corners it squares where it meets the
+-- frame, whether it hangs outside the window (its outer silhouette: the black edge) and the free edge a selected one
+-- lights with the accent line. true: a game window's bottom tab, hung below the window; "top": a tab hanging off the
+-- top of a box inside the window (a tab system's isTabOnTop, Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
+-- TabSystemTemplates.xml; the graphics quality, auction and appearances sub tabs).
+corner.JOINED = {
+  [true] = { points = { "TOPLEFT", "TOPRIGHT" }, outside = true, line = "BOTTOM" },
+  top = { points = { "BOTTOMLEFT", "BOTTOMRIGHT" }, outside = false, line = "TOP" },
+}
+
+-- Whether a tab hangs outside its window (corner.JOINED), so its edge is the window's black outer edge.
+function corner.hungOutside(entry)
+  local joined = corner.JOINED[entry.opts.joined]
+  return joined ~= nil and joined.outside
+end
+
 -- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab inside a window or
 -- bar, and a card or well inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips;
--- opts.outer: a frame on its own over the world; a tab hung outside its window, opts.joined: the window's outer
+-- opts.outer: a frame on its own over the world; a tab hung outside its window, corner.hungOutside: the window's outer
 -- silhouette), on the HUD and on an icon's edge.
 function corner.softEdged(entry)
   local o = entry.opts
-  if o.control or (entry.kind == "tab" and not o.joined) then return true end
+  if o.control or (entry.kind == "tab" and not corner.hungOutside(entry)) then return true end
   return entry.kind == "panel" and not o.shadow and not o.outer and corner.sizeClass(entry) == "card"
 end
 
@@ -1450,12 +1466,13 @@ function corner.shaped(frame, entry)
 end
 
 -- The corner points a frame squares whatever its look: the corners opts.square names (the options window's header and
--- footer bars, square where they meet the window's straight sides) and both ends of each side opts.open leaves undrawn
--- (the keep's gatehouse, whose foot joins the wall).
+-- footer bars, square where they meet the window's straight sides), those where a joined tab meets its frame
+-- (corner.JOINED) and both ends of each side opts.open leaves undrawn (the keep's gatehouse, whose foot joins the wall).
 function corner.squaredPoints(entry)
   local points = {}
   for point in pairs(entry.opts.square or NO_PARTS) do points[point] = true end
-  if entry.kind == "tab" and entry.opts.joined then points.TOPLEFT, points.TOPRIGHT = true, true end
+  local joined = entry.kind == "tab" and corner.JOINED[entry.opts.joined]
+  for _, point in ipairs(joined and joined.points or NO_PARTS) do points[point] = true end
   for side in pairs(entry.opts.open or NO_PARTS) do
     for _, point in ipairs(EDGE_POINTS[side] or NO_PARTS) do points[point] = true end
   end
@@ -3256,26 +3273,40 @@ local function paintFlat(entry, frame, on)
   p.lit:SetShown(on)
 end
 
+-- The free edge a selected joined tab lights with its accent line ("BOTTOM" for a bottom tab, "TOP" for one hanging off
+-- the top of a box: corner.JOINED), or nil for a tab that is not joined to its window that way.
+function tabPaint.lineEdge(entry)
+  local joined = corner.JOINED[entry.opts.joined]
+  return joined and joined.line
+end
+
 -- Sets the fill a tab takes for its state: the selected one raised, the others inset; a selected joined tab
--- (opts.joined) takes the window's own panel colour and strength instead, so it reads as part of the window.
+-- (tabPaint.lineEdge) takes the window's own panel colour and strength instead, so it reads as part of the window.
 function tabPaint.fill(entry, on)
-  local joined = on and entry.opts.joined == true
+  local joined = on and tabPaint.lineEdge(entry) ~= nil
   entry.opts.inset, entry.opts.raised = not on, on and not joined
   entry.opts.alpha = joined and T.ALPHA.opaque or nil
 end
 
--- A selected joined tab (opts.joined: a bottom label tab of a game window) wears an accent line two pixels tall just
--- inside its foot, made on first use and hidden again once another tab is selected; placed on every paint, so it
--- follows a scale change.
-function tabPaint.join(entry, frame, on)
-  local p, show = entry.parts, on and entry.opts.joined == true
-  if not (show or p.join) then return end
+-- Lays a joined tab's accent line two pixels tall one pixel inside its free edge (side: "BOTTOM" or "TOP").
+function tabPaint.placeJoin(line, frame, side)
   local px = T.Pixel(frame)
+  local dy = side == "TOP" and -px or px
+  line:ClearAllPoints()
+  line:SetPoint(side .. "LEFT", frame, side .. "LEFT", px, dy)
+  line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", -px, dy)
+  line:SetHeight(2 * px)
+end
+
+-- A selected joined tab (a bottom label tab of a game window, or a top tab over a box) wears an accent line two pixels
+-- tall just inside its free edge (tabPaint.lineEdge), made on first use and hidden again once another tab is selected;
+-- placed on every paint, so it follows a scale change.
+function tabPaint.join(entry, frame, on)
+  local edge = tabPaint.lineEdge(entry)
+  local p, show = entry.parts, on and edge ~= nil
+  if not (show or p.join) then return end
   p.join = p.join or T.Tint(solid(frame, "BORDER", 2, "fill"), "accent")
-  p.join:ClearAllPoints()
-  p.join:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", px, px)
-  p.join:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
-  p.join:SetHeight(2 * px)
+  tabPaint.placeJoin(p.join, frame, edge or "BOTTOM")
   p.join:SetShown(show)
 end
 
@@ -3334,8 +3365,9 @@ end
 -- One of the game's tab buttons in the theme: its template art faded (its icon and text
 -- kept), an inset panel and the faint hover; the selected tab is raised. opts (each call may
 -- change them): dimIcon, to grey the icon of a tab that isn't selected; flat, for a tab with no
--- fill or border until selected, then a lit top edge (paintFlat); joined, for a bottom label tab of a game window,
--- whose selected look is the window's panel with an accent line at its foot (tabPaint.join). Safe to run again;
+-- fill or border until selected, then a lit top edge (paintFlat); joined, where the tab meets its frame
+-- (corner.JOINED: true for a bottom label tab of a game window, "top" for a tab hanging off the top of a box), whose
+-- selected look is the window's panel with an accent line at its free edge (tabPaint.join). Safe to run again;
 -- follows the game's selection.
 function T.Tab(button, opts)
   local entry = painted[button]

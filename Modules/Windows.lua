@@ -2587,9 +2587,11 @@ local function skinAuctionForm(form)
   GW.InsetPanel(form.ItemDisplay)
 end
 
--- An Auctions or Bids sub tab (AuctionHouseAuctionsFrameTabTemplate) as a theme tab; anything that is not a frame is skipped.
+-- An Auctions or Bids sub tab (AuctionHouseAuctionsFrameTabTemplate) as a theme tab joined at its foot to the summary
+-- list hung under it (Blizzard_AuctionHouseAuctionsFrame.xml: SummaryList TOP on AuctionsTab's BOTTOM); anything that
+-- is not a frame is skipped.
 local function skinSubTab(tab)
-  if type(tab) == "table" and tab.CreateTexture then T.Tab(tab) end
+  if type(tab) == "table" and tab.CreateTexture then T.Tab(tab, { joined = "top" }) end
 end
 
 -- The confirm-purchase dialog: its dark border faded, a flat panel with a shadow, its three buttons and price line.
