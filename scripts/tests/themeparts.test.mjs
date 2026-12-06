@@ -169,3 +169,17 @@ it("H68-b-3 a check box's press shade follows the box's rounded corners while th
     return { T.CornerAt(box, "TOPLEFT") / T.Pixel(box), press.__points.TOPLEFT.x / T.Pixel(box), rest, shown() }`);
   expect(out, "corner 4, the centre pulled in by it, nothing at rest, the centre, two strips and four quarter discs pressed").toEqual([4, 4, 0, 7]);
 });
+
+it("H68-b-4 a tab's hover wash follows its rounded corners", () => {
+  const addon = loggedIn();
+  // The tab's corner in pixels, the wash's centre inset from the tab's left in pixels, and how many wash parts show.
+  const out = addon.eval(`local T = ns.Theme
+    local b = CreateFrame("Button", nil, UIParent) b:SetSize(80, 24)
+    T.Tab(b)
+    local centre, parts
+    for _, r in ipairs({ b:GetRegions() }) do
+      if r.__layer == "HIGHLIGHT" and r:IsShown() then parts = (parts or 0) + 1 centre = centre or (r.__points.TOPLEFT and r) end
+    end
+    return { T.CornerAt(b, "BOTTOMLEFT") / T.Pixel(b), centre.__points.TOPLEFT.x / T.Pixel(b), parts }`);
+  expect(out, "corner 4, the wash's centre pulled in by it, a centre, two strips and four quarter discs").toEqual([4, 4, 7]);
+});

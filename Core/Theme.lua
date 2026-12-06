@@ -3213,11 +3213,11 @@ local function fadeKeys(frame, keys)
   end
 end
 
--- A tab's own parts (made once): the hover wash (a flat tab's lit top line comes with its first paint, paintFlat).
+-- A tab's own parts (made once): the hover wash, a T.FillParts fill so it follows the tab's arcs (its centre kept in
+-- parts; entry.fills keeps every piece from T.FadeRegions), and a flat tab's lit top line comes with its first paint
+-- (paintFlat).
 local function tabParts(button, entry)
-  entry.parts.hover = solid(button, "HIGHLIGHT", nil, "fill")
-  entry.parts.hover:SetAllPoints()
-  T.Tint(entry.parts.hover, "hover")
+  entry.parts.hover = T.FillParts(button, "HIGHLIGHT", nil, "hover").bg
   entry.paint = paintTab
 end
 
