@@ -239,6 +239,7 @@ const listed = (addon, name) => Object.values(addon.eval(WEDGES(name)));
 
 it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; a square one and a sliced ring need none", () => {
   const addon = loggedIn('__w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) ns.Theme.Refresh()');
+  // One wedge as listed: its corner, 8 px, on the shadow's layer.
   const wedge = (point) => [point, 8, "BACKGROUND", -8];
   expect(listed(addon, "__w"), "four wedges the window's 8 px corner big, on the shadow's layer").toEqual(["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map(wedge));
   expect(listed(addon, "__card"), "a card with no shadow has none").toEqual([]);
@@ -261,6 +262,7 @@ it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square
   const addon = loggedIn('__b = ns.DialogButton(UIParent, "Go") __sq = CreateFrame("Button", nil, UIParent) __sq:SetSize(100, 20) ns.Theme.FocusRing(__b, true) ns.Theme.FocusRing(__sq, true)');
   const [ringX, ringArcs] = addon.eval(FOCUS("__b", "ring"));
   const [gapX, gapArcs] = addon.eval(FOCUS("__b", "gap"));
+  // Four CornerLine6 arcs of one size in pixels, as listed.
   const arcs = (size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, "CornerLine6", size]);
   expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from the button's 4 px tangent point, four arcs of radius 6").toEqual([2, arcs(6)]);
   expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, four arcs of radius 5").toEqual([3, arcs(5)]);
