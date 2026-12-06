@@ -88,6 +88,16 @@ it("retail housing: only the house editor's decor storage is dressed, never the 
     "the editor itself bare; its storage on a theme panel, the chest art and the category strip faded").toEqual([false, true, 0, 0]);
 });
 
+// live Interface/AddOns/Blizzard_HouseEditor/Blizzard_HouseEditorStorageFrame.xml HouseEditorStorageFrameTemplate:
+// 600 x 651, frameStrata HIGH, LEFT of the screen-wide editor, which draws the world through it.
+it("H71-g-R1 retail housing: the decor storage panel stands over the world, so it keeps the black outer edge", () => {
+  const addon = housing();
+  addon.eval("HouseEditorFrame:Show()");
+  const edge = addon.eval(`for _, r in ipairs({ HouseEditorFrame.StoragePanel:GetRegions() }) do
+    if r.__layer == "BORDER" and r.__texture ~= "TEST-ONLY-ART" and r.__vertexColor then return r.__vertexColor end end`);
+  expect(edge, "the outer edge, not the soft inner tint").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
+});
+
 it("retail housing: the game windows switch off leaves every housing window as the game drew it", () => {
   const addon = housing({ savedVariables: "VanguardDB.profiles = { Default = { Windows = { windows = false } } }" });
   addon.eval("HousingDashboardFrame:Show() HouseEditorFrame:Show()");
