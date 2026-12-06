@@ -333,7 +333,7 @@ local FONT_CHOICES = { { "", "Fira Sans Condensed" }, { "client", L["the game's 
 local FACTION_LOOK = { { "crest", L["Crest only"] }, { "auto", L["Crest and heading font"] }, { "off", L["Off"] } }
 -- The theme variants (#237), in display order.
 local VARIANT_CHOICES = { { "default", L["Slate and brass"] }, { "contrast", L["High contrast"] }, { "vellum", L["Vellum and ink"] }, { "classic", L["Classic look"] }, { "midnight", L["Midnight"] }, { "obsidian", L["Obsidian"] }, { "moss", L["Moss"] }, { "ember", L["Ash and ember"] } }
--- Panel corners: square (the default) or rounded.
+-- Panel corners: rounded (the default) or square.
 local CORNER_CHOICES = { { "rounded", L["Rounded"] }, { "square", L["Square"] } }
 local BAR_TEXTURES = { { "vanguard", "Vanguard" }, { "soft", L["Soft"] }, { "flat", L["Flat"] } }
 -- A share as a percent.
@@ -432,9 +432,10 @@ local function hudLayoutRows()
   }
 end
 
--- Look, the shape of things: variant, corners, panel texture and the ornament rows.
+-- Look, the Shape group: variant, corners, panel texture and the ornaments.
 local function lookShapeRows()
   local rows = {
+    { "subhead", L["Shape"] },
     { "cycle", L["Theme variant"], VARIANT_CHOICES, variantSetting() },
     { "cycle", L["Corners"], CORNER_CHOICES, liveThemeSetting("corners") },
     { "cycle", L["Panel texture"], T.PanelTextureChoices(), liveThemeSetting("panelTexture") },
@@ -444,18 +445,28 @@ local function lookShapeRows()
   return rows
 end
 
--- Look, the font, text size and faction rows, then the shape rows. A caption is a noun; what it needs
--- saying beyond that is a note row under it.
+-- Look, the Type group (font, text size, faction look), then the Shape group. A caption is a noun; what it needs
+-- saying beyond that is a note row under it (the window shows it as the row's tooltip).
 local function lookTextRows()
   local rows = {
+    { "subhead", L["Type"] },
     { "cycle", L["Font"], T.FontChoices(FONT_CHOICES), liveThemeSetting("font") },
     { "slider", L["Text size"], TEXT_SIZES, liveThemeSetting("textScale") },
     { "cycle", L["Faction look"], FACTION_LOOK, liveThemeSetting("faction") },
-    check(L["AFK scene"], setting("AfkScreen", "scene")),
-    { "text", L["A painted scene behind the AFK screen: a keep for the Alliance, a red canyon for the Horde, a night camp otherwise."], "note" },
   }
   for _, row in ipairs(lookShapeRows()) do rows[#rows + 1] = row end
   return rows
+end
+
+-- Look, the Screen group: the AFK scene, pixel-perfect scale and the theme reset.
+local function lookScreenRows()
+  return {
+    { "subhead", L["Screen"] },
+    check(L["AFK scene"], setting("AfkScreen", "scene")),
+    { "text", L["A painted scene behind the AFK screen: a keep for the Alliance, a red canyon for the Horde, a night camp otherwise."], "note" },
+    check(L["Pixel-perfect scale"], function() return T.Settings().pixelScale end,
+      function(v) T.SetPixelScale(v); if not v then O.NeedReload() end end, T.DEFAULTS.pixelScale),
+  }
 end
 
 -- The theme settings that show fully only after a reload (pixel-perfect's scale stays on screen until then).
@@ -500,16 +511,15 @@ local function askResetTheme()
   O.AskForProfile(question, L["Reset"], O.ResetTheme, "danger")
 end
 
--- General, part one: accent, safer colours, font, text size, variant, ornaments, scale and theme reset.
+-- General, part one, the Look card in four groups: Colour (the sample, accent, safer colours), Type, Shape and Screen,
+-- then the theme reset.
 local function lookRows()
-  local rows = { { "header", L["Look"] }, { "preview" }, { "swatches" },
+  local rows = { { "header", L["Look"] }, { "preview" }, { "subhead", L["Colour"] }, { "swatches" },
     check(L["Safer colours (reload)"], previewedSetting("colorAssist")),
     { "text", L["Friendly blue, neutral yellow, hostile vermilion, and colours for Magic, Curse, Disease and Poison that stay apart."], "note" },
     check(L["Follow the game's colour-blind mode (reload)"], previewedSetting("colorAssistGame")),
     { "text", L["Turns Safer colours on while the game's own colour-blind mode is on."], "note" } }
-  for _, row in ipairs(lookTextRows()) do rows[#rows + 1] = row end
-  rows[#rows + 1] = check(L["Pixel-perfect scale"], function() return T.Settings().pixelScale end,
-    function(v) T.SetPixelScale(v); if not v then O.NeedReload() end end, T.DEFAULTS.pixelScale)
+  append(append(rows, lookTextRows()), lookScreenRows())
   rows[#rows + 1] = { "button", L["Reset theme"], askResetTheme }
   return rows
 end

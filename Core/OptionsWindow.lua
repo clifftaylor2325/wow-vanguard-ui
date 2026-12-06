@@ -33,8 +33,10 @@ local INNER = CARD_WIDTH - 2 * PAD
 local AIR, LINE, JUMP_ABOVE = 6, 20, 40
 -- Height of each row kind (Core/OptionsPreview.lua and modules add theirs with O.AddRowKind): a check, cycle or
 -- slider row is a list row (T.ROW.height); a button row has a standalone button (T.BUTTON_H) with 3 units of air
--- each side; a module row two lines, or taller when its name or description wraps further (see rowHeight).
-local ROW_HEIGHT = { check = T.ROW.height, cycle = T.ROW.height, slider = T.ROW.height, button = T.BUTTON_H + 6, text = LINE, module = 54 }
+-- each side; a module row two lines, or taller when its name or description wraps further (see rowHeight); a group
+-- label (subhead) a text line with air above and below.
+local ROW_HEIGHT = { check = T.ROW.height, cycle = T.ROW.height, slider = T.ROW.height, button = T.BUTTON_H + 6, text = LINE,
+  module = 54, subhead = LINE + 2 * AIR }
 -- Row kinds laid out edge to edge in a card (the rest are indented).
 local FULL_WIDTH = { check = true, cycle = true, slider = true, swatches = true, module = true, profile = true, newprofile = true }
 -- Row kinds that take the height of their wrapped caption (a module row, its description too).
@@ -196,6 +198,27 @@ local BUILDERS = {
   module = moduleRow,
 }
 
+do
+  -- A soft line one screen pixel thick along a group label's top, parting its group from the one above.
+  local function subheadRule(h)
+    h.rule = T.Tint(h:CreateTexture(nil, "ARTWORK"), "softEdge")
+    h.rule:SetTexture(T.WHITE)
+    h.rule:SetPoint("TOPLEFT")
+    h.rule:SetPoint("TOPRIGHT")
+    h.rule:SetHeight(T.Pixel(h))
+  end
+
+  -- A group label inside a card { "subhead", words }: the card title's small muted capitals (W.SectionHeader), with a
+  -- soft line above it unless it opens the card. It does nothing when pressed, so the keyboard skips it.
+  function BUILDERS.subhead(c, r)
+    local h = W.SectionHeader(c, r[2], { width = INNER })
+    h:SetHeight(ROW_HEIGHT.subhead)
+    h:Disable()
+    if c.rows and c.rows[1] ~= r then subheadRule(h) end
+    return h
+  end
+end
+
 -- Adds a row kind: builder(parent, row, width) returns the widget; height is its row height; full (optional) lays it
 -- edge to edge in its card, as a switch is, instead of indented (a kind re-added without it keeps what it had).
 function O.AddRowKind(kind, builder, height, full)
@@ -354,11 +377,13 @@ end
 
 -- Shows a row's tip, then its own-switch note (while it has one) as a second line: the note on the row may be cut
 -- short beside a long name, and here it reads in full.
+-- A row that keeps a hint (row.hint) shows its caption first, then the tip, as the note under it once read.
 local function showRowTip(w, row)
   local note = w.ownSwitch and w.ownSwitch:GetText() or ""
   if not GameTooltip or not (row.tip or note ~= "") then return end
   GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
-  GameTooltip:SetText(row.tip or row[2], nil, nil, nil, nil, true)
+  GameTooltip:SetText(row.hint and row[2] or row.tip or row[2], nil, nil, nil, nil, true)
+  if row.hint then GameTooltip:AddLine(row.tip, T.RGB("text2")) end
   if note ~= "" then GameTooltip:AddLine(note, T.RGB("text2")) end
   GameTooltip:Show()
 end
@@ -375,25 +400,61 @@ end
 -- builds or unbuilds a module until the reload, has room to say so in full), and the line its tip gains.
 local RELOAD_TAG, RELOAD_TIP = { module = L["Reload to apply"], setting = L["reload"] }, L["Takes effect after /reload."]
 
--- Gives a row whose setting applies on reload a small muted tag just after its caption (a wrapping caption gives up the
--- tag's room), and a line in its tip.
-local function addReloadTag(w, row)
-  if not (row.reload and w.label) then return end
-  w.tag = T.Text(w:CreateFontString(nil, "OVERLAY"), "small", "muted")
-  w.tag:SetText(RELOAD_TAG[row[1]] or RELOAD_TAG.setting)
-  local room = w.tag:GetStringWidth() + T.SPACE.gap
-  if w.fixedLabel then w.label:SetWidth(w.label:GetWidth() - room) end
-  w.tag:SetPoint("LEFT", w.label, "LEFT", math.min(w.label:GetStringWidth(), w.label:GetWidth()) + T.SPACE.gap, 0)
-  row.tip = row.tip and (row.tip .. "\n" .. RELOAD_TIP) or RELOAD_TIP
+local addMarks
+do
+  -- The marks after a row's caption: the hint mark's size, and the air before each mark.
+  local MARK = { hint = 10, gap = T.SPACE.gap }
+
+  -- A small ? after the caption of a row that keeps a hint in its tooltip (the note that stood under it).
+  local function hintMark(w)
+    w.hintMark = T.Tint(w:CreateTexture(nil, "OVERLAY"), "muted")
+    w.hintMark:SetTexture(T.Icon("Help", MARK.hint))
+    w.hintMark:SetSize(MARK.hint, MARK.hint)
+    return w.hintMark
+  end
+
+  -- A small muted tag after the caption of a row whose setting applies on reload, and a line in its tip.
+  local function reloadTag(w, row)
+    w.tag = T.Text(w:CreateFontString(nil, "OVERLAY"), "small", "muted")
+    w.tag:SetText(RELOAD_TAG[row[1]] or RELOAD_TAG.setting)
+    row.tip = row.tip and (row.tip .. "\n" .. RELOAD_TIP) or RELOAD_TIP
+    return w.tag
+  end
+
+  -- How wide a mark is: a tag's text as measured, the hint's texture as sized.
+  local function markWidth(mark)
+    return mark.GetStringWidth and mark:GetStringWidth() or mark:GetWidth()
+  end
+
+  -- Lines the marks up just after the caption, left to right. A caption of fixed width gives up their room first.
+  local function placeMarks(w, marks)
+    local room = 0
+    for _, mark in ipairs(marks) do room = room + markWidth(mark) + MARK.gap end
+    if w.fixedLabel then w.label:SetWidth(w.label:GetWidth() - room) end
+    local x = math.min(w.label:GetStringWidth(), w.label:GetWidth()) + MARK.gap
+    for _, mark in ipairs(marks) do
+      mark:SetPoint("LEFT", w.label, "LEFT", x, 0)
+      x = x + markWidth(mark) + MARK.gap
+    end
+  end
+
+  -- Gives a row's caption its marks: the ? of a row with a hint, then the tag of a setting that applies on reload.
+  function addMarks(w, row)
+    if not w.label then return end
+    local marks = {}
+    if row.hint then marks[#marks + 1] = hintMark(w) end
+    if row.reload then marks[#marks + 1] = reloadTag(w, row) end
+    if #marks > 0 then placeMarks(w, marks) end
+  end
 end
 
--- Gives a row its reset dot (a setting with a default), its reload tag, its tip and its note (a tagged setting; last,
--- so it is the tooltip that shows). A choice row's dropdown widens into the caption's spare room once the tag has
--- taken its own.
+-- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
+-- (a tagged setting; last, so it is the tooltip that shows). A choice row's dropdown widens into the caption's spare
+-- room once the marks have taken their own.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
   markChanges(w, row)
-  addReloadTag(w, row)
+  addMarks(w, row)
   W.WidenDropdown(w)
   addTip(w, row)
   addNote(w, row)
@@ -512,18 +573,24 @@ end
 
 -- Tabs ---------------------------------------------------------------------------------------
 
--- A page's tab strip (one tab per card, in lines that wrap): a tab's height, the air either side of its name, the
--- room between tabs and between lines, and where the tab's changed dot sits in from its right edge.
-local TAB = { height = T.CONTROL_H + 4, pad = 12, gap = 2, dot = 4 }
--- The tab each page showed last (its name), kept while the game runs, so a page opens again on it.
-local lastTab = {}
+-- A page's tab strip (one tab per card, on one row in a well, the rest under More): a tab's height, the air either side
+-- of its name, the room between tabs, where the tab's changed dot sits in from its right edge, the well's inset round
+-- the tabs, and the More tab's arrow.
+local TAB = { height = T.CONTROL_H + 4, pad = 12, gap = 2, dot = 4, inset = 2, arrow = 10 }
+-- The strip's More tab and its layout (a table, not locals: this file is close to its limit on top-level locals), and
+-- the tab each page showed last (its name), kept while the game runs, so a page opens again on it.
+local strip = { last = {} }
 
--- How one tab of the strip looks (T.Tab's options). On a strip of one line the shown tab is open at its foot, so its
--- card's top edge is the only line between them (false clears an open side). On a strip of several lines
--- (view.wrapped) no tab is a box, as the shown one would float above the other lines; it is marked by an accent line.
-function O.TabLook(view, index)
-  local shown = view.tab == index
-  return { open = shown and not view.wrapped and { bottom = true } or false, bare = view.wrapped == true }
+-- Shows on the More tab the name of the shown tab while that tab is one of those under More (the More tab then the
+-- selected one), else "More".
+function strip.refreshMore(view)
+  local more = view.more
+  if not more then return end
+  local under = view.tab ~= nil and view.tab > view.fit
+  more.text:SetText(under and view.cards[view.tab].tabName or L["More"])
+  T.SetChecked(more, under)
+  T.Tab(more)
+  T.Color(more.text, under and "text" or "text2")
 end
 
 -- Shows one card of a page (its tab marked, the others plain) at the top of the view, scrolled to the top.
@@ -531,9 +598,10 @@ local function showCard(view, index)
   view.tab = index
   for i, card in ipairs(view.cards) do
     card:SetShown(i == index)
-    if card.tab then T.SetChecked(card.tab, i == index) T.Tab(card.tab, O.TabLook(view, i)) T.Color(card.tab.text, i == index and "text" or "text2") end
+    if card.tab then T.SetChecked(card.tab, i == index) T.Tab(card.tab) T.Color(card.tab.text, i == index and "text" or "text2") end
   end
-  lastTab[view.child.pageKey] = view.cards[index].tabName
+  strip.refreshMore(view)
+  strip.last[view.child.pageKey] = view.cards[index].tabName
   view:Fit(view.cards[index].height)
   view:ScrollTo(0)
 end
@@ -550,17 +618,18 @@ local function sizeTab(tab)
   tab:SetWidth(math.min(CARD_WIDTH, math.ceil(T.FullWidth(tab.text)) + 2 * TAB.pad))
 end
 
--- A tab's name, in text2 until it is the shown tab. Its box runs to the changed dot's room, wider than the name, so
--- a name a little wider than measured still shows whole; one wider than the strip shrinks, then is cut (T.FitText).
-local function tabLabel(tab, name)
+-- A tab's name, in text2 until it is the shown tab, kept `inset` in from each side (the changed dot's room unless
+-- given), so a name a little wider than measured still shows whole; one wider than its tab shrinks, then is cut
+-- (T.FitText).
+local function tabLabel(tab, name, inset)
   tab.text = T.Text(tab:CreateFontString(nil, "OVERLAY"), "label", "text2")
   tab.text:SetText(name)
   sizeTab(tab)
-  T.FitText(tab.text, tab, TAB.dot + DOT)
+  T.FitText(tab.text, tab, inset or TAB.dot + DOT)
 end
 
 -- One tab: the card's name (shrunk, then cut short, when it is wider than the strip), the flat tab look (T.Tab: the
--- shown one raised onto its card), and a changed dot while a setting on its card differs from its default.
+-- shown one raised in the well), and a changed dot while a setting on its card differs from its default.
 local function addTab(view, card)
   local tab = CreateFrame("Button", nil, view.strip)
   tab:SetHeight(TAB.height)
@@ -571,33 +640,114 @@ local function addTab(view, card)
   card.tab = T.Tab(tab, { flat = true })
 end
 
--- Sizes the tabs to their names and lays them out left to right, starting a new line where the next would run past
--- the strip; sizes the strip.
-local function placeTabs(view)
-  local x, y = 0, 0
-  for _, card in ipairs(view.cards) do
-    sizeTab(card.tab)
-    local width = card.tab:GetWidth()
-    if x > 0 and x + width > CARD_WIDTH then x, y = 0, y + TAB.height + TAB.gap end
-    card.tab:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -y)
-    x = x + width + TAB.gap
-  end
-  view.strip:SetHeight(y + TAB.height)
-  view.wrapped = y > 0
+-- The room the More tab's name keeps each side: its arrow, the changed dot and their air.
+strip.MORE_INSET = TAB.dot + DOT + TAB.arrow
+
+-- The More tab at the strip's right end, for the tabs that don't fit on its row: a click opens their menu
+-- (W.ToggleMenu, its choices the tabs' places and names), a pick shows that tab. Its arrow at its right, the changed
+-- dot before it.
+function strip.addMore(view)
+  local more = CreateFrame("Button", nil, view.strip)
+  more:SetHeight(TAB.height)
+  tabLabel(more, L["More"], strip.MORE_INSET)
+  more.arrow = T.Tint(more:CreateTexture(nil, "OVERLAY"), "text2")
+  more.arrow:SetTexture(T.Icon("Down"))
+  more.arrow:SetSize(TAB.arrow, TAB.arrow)
+  more.arrow:SetPoint("RIGHT", -TAB.dot, 0)
+  more.changed = changedDot(more)
+  more.changed:SetPoint("RIGHT", more.arrow, "LEFT", -TAB.gap, 0)
+  strip.wireMore(view, more)
 end
 
--- Shows each tab's changed dot while a setting on its card differs from its default, in the current accent.
+-- The More tab's menu: its choices (filled by strip.placeMore), the shown tab as the current one, a pick showing it.
+function strip.wireMore(view, more)
+  more.choices, more.get = {}, function() return view.tab end
+  -- A pick from the menu shows that tab.
+  more.set = function(index) T.Sound("page") showCard(view, index) end
+  more:SetScript("OnClick", ns.Guard("click options more", W.ToggleMenu))
+  view.more = T.Tab(more, { flat = true })
+end
+
+-- How many tabs, in order, fit on the strip's row within `room` units, each after the one before and its gap.
+function strip.within(view, room)
+  local x = 0
+  for i, card in ipairs(view.cards) do
+    x = x + card.tab:GetWidth()
+    if x > room then return i - 1 end
+    x = x + TAB.gap
+  end
+  return #view.cards
+end
+
+-- The More tab's width while it holds the tabs from `first` on: room for "More" or the widest of their names (it wears
+-- the shown one's), with its inset each side; never wider than the well.
+function strip.moreWidth(view, first)
+  local widest = math.ceil(T.FullWidth(view.more.text))
+  for i = first, #view.cards do widest = math.max(widest, view.cards[i].tab:GetWidth() - 2 * TAB.pad) end
+  return math.min(widest + 2 * strip.MORE_INSET, CARD_WIDTH - 2 * TAB.inset)
+end
+
+-- How many tabs show on the strip's row, and the More tab's width (0 with none): all of them when they fit, else as
+-- many as leave room for More, measured again for the names it then holds until no more tabs move under it.
+function strip.fit(view, room)
+  local count, width = #view.cards, 0
+  if strip.within(view, room) == count then return count, width end
+  repeat
+    width = strip.moreWidth(view, count + 1)
+    local fewer = strip.within(view, room - width - TAB.gap)
+    local settled = fewer == count
+    count = fewer
+  until settled
+  return count, width
+end
+
+-- Lays the first `count` tabs left to right in the well and hides the rest.
+function strip.placeRow(view, count)
+  local x = TAB.inset
+  for i, card in ipairs(view.cards) do
+    card.tab:SetShown(i <= count)
+    card.tab:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
+    x = x + card.tab:GetWidth() + TAB.gap
+  end
+end
+
+-- Sizes the More tab at the strip's right end (hidden at width 0) and fills its menu with the tabs it holds.
+function strip.placeMore(view, width)
+  local more = view.more
+  more:SetShown(width > 0)
+  more:SetWidth(math.max(width, 1))
+  more:SetPoint("TOPRIGHT", view.strip, "TOPRIGHT", -TAB.inset, -TAB.inset)
+  more.choices = {}
+  for i = view.fit + 1, #view.cards do more.choices[#more.choices + 1] = { i, view.cards[i].tabName } end
+  strip.refreshMore(view)
+end
+
+-- Sizes the tabs to their names and lays them out on the strip's one row; those that don't fit go under More.
+local function placeTabs(view)
+  for _, card in ipairs(view.cards) do sizeTab(card.tab) end
+  view.more.text:SetText(L["More"])
+  local count, width = strip.fit(view, CARD_WIDTH - 2 * TAB.inset)
+  view.fit = count
+  strip.placeRow(view, count)
+  strip.placeMore(view, width)
+end
+
+-- Shows each tab's changed dot while a setting on its card differs from its default, in the current accent, and the
+-- More tab's while one of the tabs it holds shows one.
 local function markTabs(view)
-  for _, card in ipairs(view.cards) do
+  local under = false
+  for i, card in ipairs(view.cards) do
     if card.tab then card.tab.changed:SetShown(anyChanged(card.rows)) T.Tint(card.tab.changed, "accent") end
+    under = under or (view.fit ~= nil and i > view.fit and card.tab.changed:IsShown())
     if card.fold then O.Fold.Refresh(card) end
   end
+  if view.more then view.more.changed:SetShown(under) T.Tint(view.more.changed, "accent") end
 end
 
 -- The card a page opens on: the one with the name it showed last, else the first.
 local function openingCard(view)
   for i, card in ipairs(view.cards) do
-    if card.tabName == lastTab[view.child.pageKey] then return i end
+    if card.tabName == strip.last[view.child.pageKey] then return i end
   end
   return 1
 end
@@ -652,15 +802,28 @@ local function resetPageRow(page, rows)
   end, function() return anyChanged(rows) end, isReset = true }
 end
 
--- A copy of a page's row list, each row copied too, "(reload)" moved off each caption: a page may hand back the same
--- tables at every opening (Click casting's), and the window's own marks (the reload tag, the tip) must not pile up in them.
+-- Whether a row is a hint: a note ({ "text", words, "note" }) under a setting (or under a hint folded into one), which
+-- the setting's tooltip carries instead, a ? after its caption saying so.
+function O.IsHint(row, above)
+  return row[1] == "text" and row[3] == "note" and above ~= nil and setterOf(above) ~= nil
+end
+
+-- Adds a note's words to the tip of the setting it stood under; several notes join, one per line.
+function O.FoldHint(above, words)
+  above.tip = above.tip and (above.tip .. "\n" .. words) or words
+  above.hint = true
+end
+
+-- A copy of a page's row list, each row copied too, "(reload)" moved off each caption, each hint folded into the
+-- setting above it (O.IsHint): a page may hand back the same tables at every opening (Click casting's), and the
+-- window's own marks (the reload tag, the tip) must not pile up in them.
 local function copiedRows(page)
   local rows = {}
-  for i, source in ipairs(page.rows()) do
-    local row = {}
+  for _, source in ipairs(page.rows()) do
+    local row, above = {}, rows[#rows]
     for key, value in pairs(source) do row[key] = value end
     moveReload(row)
-    rows[i] = row
+    if O.IsHint(row, above) then O.FoldHint(above, row[2]) else rows[#rows + 1] = row end
   end
   return rows
 end
@@ -721,27 +884,28 @@ local function addLead(view, specs)
   view.lead:SetPoint("TOPLEFT", view.bar, "BOTTOMLEFT", 0, -T.SPACE.gap)
 end
 
--- The tab strip under the page bar (and the lead), with a tab per card; empty (and a unit tall) on a page of one card.
+-- The tab strip under the page bar (and the lead): a well (a control's inset, rounded, with the soft edge) holding a
+-- tab per card and the More tab; empty (and a unit tall) on a page of one card.
 local function addTabStrip(view, cards)
   view.strip = CreateFrame("Frame", nil, window)
   view.strip:SetPoint("TOPLEFT", view.lead or view.bar, "BOTTOMLEFT", 0, -T.SPACE.gap)
   view.strip:SetSize(CARD_WIDTH, 1)
   if #cards < 2 then return end
-  for i, spec in ipairs(cards) do
-    view.cards[i].index, view.cards[i].tabName = i, spec.title
-    addTab(view, view.cards[i])
-  end
+  T.Panel(view.strip, { inset = true, control = true, noSheen = true }):SetHeight(TAB.height + 2 * TAB.inset)
+  for i, spec in ipairs(cards) do view.cards[i].index, view.cards[i].tabName = i, spec.title end
+  for _, card in ipairs(view.cards) do addTab(view, card) end
+  strip.addMore(view)
   placeTabs(view)
-  markTabs(view)
 end
 
--- A page's bar, lead, cards (each guarded), reset button and tab strip.
+-- A page's bar, lead, cards (each guarded), reset button and tab strip, its tabs' changed dots marked.
 local function placePage(view, page, specs)
   addPageBar(view, page)
   addLead(view, specs)
   for i, spec in ipairs(specs) do view.cards[i] = buildCard(view.child, spec, #specs > 1) end
   addReset(view.bar, specs.reset)
   addTabStrip(view, specs)
+  if view.more then markTabs(view) end
 end
 
 -- Builds a page's cards in its view, one shown at a time under its tab (the one it showed last), with its bar and strip.
@@ -769,7 +933,7 @@ local function buildPage(page)
   local view = ns.ScrollView(window, { width = CARD_WIDTH })
   view.child.pageKey, view.textScale, view.font = page.key, T.Settings().textScale, (T.Font())
   placeCards(view, page)
-  view:SetPoint("TOPLEFT", view.strip, "BOTTOMLEFT", 0, view.strip:GetHeight() > 1 and 0 or 1 - T.SPACE.gap)
+  view:SetPoint("TOPLEFT", view.strip, "BOTTOMLEFT", 0, view.strip:GetHeight() > 1 and -T.SPACE.gap or 1 - T.SPACE.gap)
   view:SetPoint("BOTTOMRIGHT", -VIEW_RIGHT, FOOT + T.SPACE.col)
   return view
 end
@@ -1549,13 +1713,10 @@ function O.Toggle()
 end
 
 -- Lays out again the tabs of every built page that has them (a font or Text size change makes their names wider or
--- narrower), and gives each its look again, as the strip may now wrap or no longer wrap.
+-- narrower): more or fewer may fit on the strip's row, and the More tab holds the rest.
 local function replaceTabs()
   for _, view in pairs(pages) do
-    if view.cards[1] and view.cards[1].tab then placeTabs(view) end
-    for i, card in ipairs(view.cards) do
-      if card.tab then T.Tab(card.tab, O.TabLook(view, i)) end
-    end
+    if view.more then placeTabs(view) markTabs(view) end
   end
 end
 

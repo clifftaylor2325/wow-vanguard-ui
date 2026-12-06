@@ -14,6 +14,7 @@ ns.WHATS_NEW = {
     { module = "Other", label = "Look", items = {
       { text = "Corners are rounded by default, larger on windows than on cards and controls. Square is still under Look.", page = "general", row = "Corners" },
       { text = "Edges inside windows are soft, and progress bars in windows are slim meters." },
+      { text = "Options pages keep their tabs on one row, the rest under More; Look is in groups, and a setting's hint shows when you point at its ?.", page = "general", row = "Safer colours" },
     } },
   } },
   { version = "0.9.12", groups = {

@@ -8347,6 +8347,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: unit frames take only their HUD look's shape (Plain: square; Shield: points), raid tiles, cooldown icons, action buttons and the class bars stay square with the black edge; the chat panel, the bar backing and the minimap's box keep their small 4 px arc. Nothing on the HUD changes to the soft edge.
 - If it fails, paste: a screenshot of the HUD and `/vg errors`
 
+### 33.1059 Options tabs on one row, with More (WoW Forever and Retail)
+
+- Do: `/vg`, open General, Modules and Action bars in turn; on a page with More at the right end of its tabs, click More and pick a tab from its menu, then click the first tab; set Text size to its largest and open Action bars again. [Client: Forever and Retail.]
+- Expect: each page's tabs sit on one row in a sunk, rounded bar with the tab you are on raised in it; no tab drops onto a second line. Where they don't all fit, More sits at the right end; its menu lists the rest, and a pick shows that card with More wearing its name, raised. The first tab takes the raise back and More reads "More" again. At the largest Text size fewer tabs fit and More holds more; no tab name runs past the bar.
+- If it fails, paste: a screenshot of the options window and `/vg errors`
+
+### 33.1060 Look in groups, hints in tooltips (WoW Forever and Retail)
+
+- Do: `/vg`, General, Look; point at Safer colours, Window ornaments and AFK scene; then type "hostile vermilion" in the search box. [Client: Forever and Retail.]
+- Expect: the Look card has four small capital labels, Colour, Type, Shape and Screen, a faint line over each, under the sample. No grey hint line sits under a setting: Safer colours, Follow the game's colour-blind mode, Window ornaments and AFK scene have a small ? after their caption (Safer colours: the ?, then its reload tag), and pointing at one shows its caption, then the hint (and "Takes effect after /reload." where it has the tag). The search lists Safer colours.
+- If it fails, paste: a screenshot of the Look card with the tooltip showing and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
