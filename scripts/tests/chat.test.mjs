@@ -551,6 +551,15 @@ it("chat scroll-to-bottom tile: a one-pixel accentText ring round it while the g
   const plain = loggedIn(UI_ENV + CHAT_BUTTONS_ENV);
   expect(plain.eval("return { ns.FrameState('vgRing')[ChatFrame1.ScrollToBottomButton]:IsShown(), #ns.errors }"), "no animation on this client: the ring stays hidden, no errors").toEqual([false, 0]);
 });
+it("H69-m-4 chat scroll-to-bottom tile: its flash ring keeps the tile's arc under Corners Square, as every control does", () => {
+  const addon = loggedIn(UI_ENV + CHAT_BUTTONS_ENV + CHAT_FLASH_ENV);
+  // The ring's top-left corner, in pixels, and how it is drawn.
+  const corner = () => addon.eval(`local T = ns.Theme local r = ns.FrameState("vgRing")[ChatFrame1.ScrollToBottomButton]
+    return { T.CornerAt(r, "TOPLEFT") / T.Pixel(r), T.CornerLook(r, "TOPLEFT") }`);
+  expect(corner(), "rounded: the control's 4 px arc").toEqual([4, "rounded"]);
+  addon.slash("corners square");
+  expect(corner(), "square: still the control's arc, round like the tile's art").toEqual([4, "rounded"]);
+});
 it("chat side buttons stack down from the bar's top, a step apart, closing up over a hidden one; they follow the game re-siding and re-anchoring them", () => {
   const addon = loggedIn(UI_ENV + CHAT_BUTTONS_ENV + CHAT_DOCK_ENV + "ChatAlertFrame = { UpdateAnchors = function() QuickJoinToastButton:ClearAllPoints() QuickJoinToastButton:SetPoint('CENTER', UIParent) end }");
   // Each stacked button's centre: [relative point on the bar, x, y], in stacking order.

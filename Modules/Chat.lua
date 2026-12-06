@@ -973,13 +973,14 @@ local function glyphButton(button, icon)
 end
 
 -- A one-pixel accentText ring the size of a control's tile, centred on its button and hidden: the
--- theme's own border (a panel with no fill or sheen, its border set to accentText), the suite's
--- selected-edge mark, for the scroll-to-bottom tile while the game flashes it (new lines below).
+-- theme's own border (a panel with no fill or sheen, its border set to accentText; round whatever the
+-- Corners setting, as the tile's art is), the suite's selected-edge mark, for the scroll-to-bottom
+-- tile while the game flashes it (new lines below).
 local function tileRing(button)
   local ring = CreateFrame("Frame", nil, button)
   ring:SetPoint("CENTER")
   T.PixelSize(ring, T.CONTROL.tile, T.CONTROL.tile, true)
-  T.Panel(ring, { noBg = true, noSheen = true, size = "control" })
+  T.Panel(ring, { noBg = true, noSheen = true, round = true })
   T.SetBorder(ring, "accentText")
   ring:Hide()
   return ring
