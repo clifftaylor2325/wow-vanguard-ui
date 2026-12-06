@@ -1453,13 +1453,13 @@ it("controls: a segment row too narrow for its caption packs its segments tighte
   expect(narrowTotal, "and the caption and the segments fit the row").toBeLessThanOrEqual(240);
 });
 
-it("controls: a primary's accent fill and a selected segment's follow rounded corners, in seven parts; only the chosen segment shows one", () => {
+it("controls: a primary's accent fill and a selected segment's follow their rounded corners, in seven parts, whatever the panels' corners setting; only the chosen segment shows one", () => {
   const addon = loggedIn();
   // How many of a fill's textures there are and how many show.
   const parts = (lua) => addon.eval(`local fill = ${lua} local shown = 0 for _, t in ipairs(fill.textures) do if t:IsShown() then shown = shown + 1 end end return { #fill.textures, shown }`);
   addon.eval(`__p = ns.Widgets.Primary(UIParent, "Go", print) __p:SetSize(120, ns.Theme.BUTTON_H)
     __value = "a" __r = ns.Widgets.Choice(UIParent, "Pick", { { "a", "A" }, { "b", "B" } }, function() return __value end, function(v) __value = v end)`);
-  expect([parts("__p.fill"), parts("__r.segments[1].fill"), parts("__r.segments[2].fill")], "square: one texture each, shown on the primary and the chosen segment only").toEqual([[1, 1], [1, 1], [1, 0]]);
+  expect([parts("__p.fill"), parts("__r.segments[1].fill"), parts("__r.segments[2].fill")], "panels square (the default): controls still round, the fill on the primary and the chosen segment only").toEqual([[7, 7], [7, 7], [7, 0]]);
   expect(isTok(addon, addon.eval("return __p.fill.bg.__vertexColor"), "accent") && isTok(addon, addon.eval("return __p.text.__textColor"), "void"), "the primary's fill is the accent, its label dark").toBe(true);
   addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
   const r = addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__p)");
@@ -1650,7 +1650,7 @@ it("buttons: kinds share one shape (primary accent fill without bevel or sheen, 
     return { plain.text.__textColor, primary.text.__textColor, danger.text.__textColor, e.fill.token, ns.Theme.HoverParts(plain).fill.token,
       W.COLUMN, W.VALUE_SLOT, r.track:GetWidth(), r.value:GetWidth(), r.label:GetWidth(), primary.Refresh ~= nil }`);
   expect(out.slice(0, 3), "the labels: text, void, bad").toEqual([tok(addon, "text"), tok(addon, "void"), tok(addon, "bad")]);
-  expect(out.slice(3, 5), "a primary hovers to accentText, a secondary to raisedHover").toEqual(["accentText", "raisedHover"]);
+  expect(out.slice(3, 5), "a primary hovers to accentText, a secondary (a lifted control) to controlHover").toEqual(["accentText", "controlHover"]);
   expect(out.slice(5, 9), "the column, the value slot, the track (column less slot and gap) and the value text").toEqual([200, 60, 132, 60]);
   expect(out[9], "a caption stops a gap short of the column").toBe(400 - 200 - 16 - 8);
 });
@@ -1704,11 +1704,11 @@ it("an edit box turns its border accentText while it has the typing and back to 
   addon.eval(`__box = ns.Widgets.Input(UIParent, 200)`);
   // The edit box's border colour.
   const border = () => borderOf(addon, "__box");
-  expect(isTok(addon, border(), "edge"), "resting: the edge border").toBe(true);
+  expect(isTok(addon, border(), "softEdge"), "resting: a control's soft edge (softEdge)").toBe(true);
   addon.eval(`__box.__scripts.OnEditFocusGained(__box)`);
   expect(isTok(addon, border(), "accentText"), "focused: accentText").toBe(true);
   addon.eval(`__box.__scripts.OnEditFocusLost(__box)`);
-  expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
+  expect(isTok(addon, border(), "softEdge"), "let go: the soft edge again").toBe(true);
 });
 
 it("H66-v-6 a text view's border turns accentText while its edit box has the typing, as a one-line input's does", () => {
@@ -1716,11 +1716,11 @@ it("H66-v-6 a text view's border turns accentText while its edit box has the typ
   addon.eval(`__view = ns.TextView(UIParent, CreateFrame("EditBox", nil, UIParent)) __edit = __view.edit`);
   // The text view's border as borderOf reads it.
   const border = () => borderOf(addon, "__view");
-  expect(isTok(addon, border(), "edge"), "resting: the edge border").toBe(true);
+  expect(isTok(addon, border(), "softEdge"), "resting: a control's soft edge (softEdge)").toBe(true);
   addon.eval("__edit.__scripts.OnEditFocusGained(__edit)");
   expect(isTok(addon, border(), "accentText"), "focused: accentText on the view's border").toBe(true);
   addon.eval("__edit.__scripts.OnEditFocusLost(__edit)");
-  expect(isTok(addon, border(), "edge"), "let go: edge again").toBe(true);
+  expect(isTok(addon, border(), "softEdge"), "let go: the soft edge again").toBe(true);
   expect(addon.eval(`local box = CreateFrame("ScrollFrame", nil, UIParent) ns.Theme.EditBox(box) return ns.errors[1] == nil`), "a scroll frame with no edit box in it is left alone").toBe(true);
 });
 

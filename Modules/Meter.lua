@@ -486,7 +486,7 @@ MT.SPOT.narrow = { w = MT.WIDE_FROM, spot = MT.SPOT_NARROW }
 -- The panel, made the first time it is wanted in a session (an unused meter has no frame, no mover and no ticker):
 -- placed by MT.SPOT when attach gives it its mover.
 function build()
-  local f = T.HudPanel(CreateFrame("Frame", "Vanguard_Meter", UIParent))
+  local f = T.HudPanel(CreateFrame("Frame", "Vanguard_Meter", UIParent), { surface = true })
   MT.frame = f
   f:SetSize(MT.WIDTH, MT.HEAD)
   addChrome(f)

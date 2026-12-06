@@ -8263,6 +8263,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: nudged in the corner, the frames stay in their Centered spots with no wall; moved up the side, the keep can hold again if the screen is wide enough for it without the bar.
 - If it fails, paste: a screenshot, your screen size and UI scale, `/dump Vanguard_Keep and Vanguard_Keep:IsShown()` and `/vg errors`
 
+### 33.1040 The bank in one piece (WoW Forever and Retail)
+
+- Do: with Bags on (its bank switch on), open the bank. Look at the area behind the slots, the sort button right of the search box, and (on Retail, with a tab left to buy) the purchase prompt. Turn a page or tab and close and open the bank again. [Client: Forever and Retail.]
+- Expect: the slots sit in one flat dark recess with no border line, bevel or shadow round it, and the window's own edge is the only hard edge; the sort button keeps its picture on a flat tile that lights grey under the mouse; a prompt has no framed corners, its title and cost in the theme font; nothing doubles up after the page turn or reopening, and `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the open bank and `/vg errors`
+
+### 33.1041 Controls: round corners, soft edge, buttons a step up (WoW Forever and Retail)
+
+- Do: open the guild window (its stream dropdown and Invite Member), a profession window (Filter, the search box, Create All, Create, the quantity box and its two arrows, Track Recipe), `/vg` (a few pages with buttons, dropdowns, check boxes and radios) and a popup with a text box. Point at a button and press it. Then look at your action bars, a flyout, a quest item button and the raid marks. Try General → Look → Corners on Square and on Rounded, and the High contrast variant. [Client: Forever and Retail.]
+- Expect: every button, dropdown, edit box, check box and radio has 4 px round corners and a faint light edge rather than a black one, buttons and dropdowns a shade lighter than the panel, edit boxes and check boxes sunk, the quantity arrows flat theme arrows (no gold squares); hover lightens a button, press darkens it; the HUD's icon buttons stay square with black edges; Corners changes only panels; in High contrast the control edges stay clearly visible; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the window, the theme variant and `/vg errors`
+
+### 33.1042 The HUD's bottom row as one surface (WoW Forever and Retail)
+
+- Do: with the action bars' backing showing (Shield HUD look, or Action bars → Bar backing On), Vanguard's meter on and the bags and menu bar visible, look along the bottom of the screen. Under Chat → Chat, set Chat background strength to Light, then Dark, then Medium. [Client: Forever and Retail.]
+- Expect: the chat panel, the bar backing, the meter and the bags and menu bar share one colour and darkness, and all four change together with the strength setting, at once; the menu bar is no longer near black; nothing else on screen changes darkness; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the bottom of the screen at each strength and `/vg errors`
+
+### 33.1043 The guild window's community list readable (WoW Forever and Retail)
+
+- Do: open the guild window (Guild & Communities) on the chat page. Look at the community list in the left column: your guild, any community and Join or Create Community. Click another entry, then your guild again, and point at each entry. [Client: Forever and Retail.]
+- Expect: every entry's emblem or icon and name read clearly in the light text colour on the column's dark recess, nothing dims them; the selected entry has its lighter fill and the accent bar down its left edge; hover lightens an entry; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the guild window and `/vg errors`
+
+### 33.1044 The profession Filter label in the theme (WoW Forever and Retail)
+
+- Do: open a profession window and look at the Filter button beside the search box. Set a filter, then clear it with its small cross. [Client: Forever and Retail.]
+- Expect: "Filter" reads in the light text colour, not gold, before and after a filter is set; the cross sits inside the button's right end; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the Filter button and `/vg errors`
+
 ### 33.1050 The dungeon finder's ready popup takes the Vanguard look (Retail)
 
 - Do: queue for a dungeon with the group finder and wait for the "Your group is ready" popup; accept, then watch the box that shows who has accepted. Then queue again and close the popup with its corner button. [Client: Retail; WoW Forever has no dungeon finder.]

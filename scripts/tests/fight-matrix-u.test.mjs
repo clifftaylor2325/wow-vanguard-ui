@@ -247,12 +247,16 @@ function unconverged(pair, cell) {
   return lines.length ? [`${cell.id}:\n  ${lines.slice(0, 6).join("\n  ")}`] : [];
 }
 
+// How long one chain may run: the 32-change chain takes about 18 s alone under coverage and passed 30 s with every
+// worker busy in the full run.
+const CHAIN_TIMEOUT = 60_000;
+
 // Runs a chain on two fresh clients: every cell must converge.
 function chainCase(title, cells, clientLua) {
   it(title, () => {
     const pair = { fight: client({ clientLua }), calm: client({ clientLua }) };
     expect(cells.flatMap((cell) => unconverged(pair, cell)), "every cell converges").toEqual([]);
-  });
+  }, CHAIN_TIMEOUT);
 }
 
 // A /reload in a fight, then the fight ends: the frames the login out of a fight shows (same fight, after it).

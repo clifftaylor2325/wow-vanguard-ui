@@ -621,7 +621,7 @@ it("a retail client is not WoW Forever and keeps its aura state readable", () =>
   expect(chatHas(addon, /Client Retail/), "/vg status says Retail").toBeTruthy();
 });
 
-it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, so its four edges stay drawn", () => {
+it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border and clear of its rounded corners, so its four edges stay drawn", () => {
   const addon = loggedIn();
   addon.eval("ns.AskText('Paste it', function() end)");
   // Where each soft edge's corner anchors sit from the view's own, in screen pixels: { x, y } of its two outer anchors.
@@ -632,15 +632,15 @@ it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border, 
     return out`);
   // The pairs' numbers as sizes, rounded to a hundredth.
   const near = (list) => list.map((p) => p.map((n) => Math.round(Math.abs(n) * 100) / 100));
-  expect(near(fades()), "one pixel in from the sides and from the top or bottom edge").toEqual(Array(4).fill([1, 1]));
+  const start = near(fades());
+  expect(start.map((p) => p[1]), "one pixel in from the top or bottom edge").toEqual([1, 1, 1, 1]);
+  expect(start.every((p) => p[0] > 1), "the box is a control, rounded whatever the Corners setting (H66-v-13): the edges stand clear of its arcs").toBe(true);
   addon.eval("UIParent:SetScale(0.6)");
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
-  expect(near(fades()), "still one pixel after a UI scale change").toEqual(Array(4).fill([1, 1]));
+  expect(near(fades()), "the same after a UI scale change").toEqual(start);
   addon.eval("ns.Theme.Refresh()");
-  expect(near(fades()), "and after a look change").toEqual(Array(4).fill([1, 1]));
-  addon.slash("corners rounded");
-  expect(near(fades())[0][0], "with Corners rounded the box is rounded too (H66-v-13): the edges stand clear of its arcs").toBeGreaterThan(1);
+  expect(near(fades()), "and after a look change").toEqual(start);
 });
 
 it("H66-v-8 the copy dialog's only button sits at the bottom right; with a primary it goes back to its left", () => {

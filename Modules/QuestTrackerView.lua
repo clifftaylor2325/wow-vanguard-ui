@@ -585,7 +585,7 @@ end
 -- UIParent, not in the tracker, so the tracker can hide in combat without touching it.
 local function itemButton(i)
   if QT.items[i] then return QT.items[i] end
-  local b = T.Button(CreateFrame("Button", "Vanguard_QuestItem" .. i, UIParent, "SecureActionButtonTemplate"))
+  local b = T.Button(CreateFrame("Button", "Vanguard_QuestItem" .. i, UIParent, "SecureActionButtonTemplate"), "icon")
   b:SetSize(QT.ITEM, QT.ITEM)
   b:RegisterForClicks("AnyUp", "AnyDown")
   b.icon = T.Crop(b:CreateTexture(nil, "ARTWORK"))

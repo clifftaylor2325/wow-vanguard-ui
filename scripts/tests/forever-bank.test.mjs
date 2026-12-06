@@ -2,7 +2,7 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { loggedIn } from "./helpers.mjs";
+import { INSIDES_LUA, loggedIn } from "./helpers.mjs";
 
 // TEST-ONLY bank, as Camelot BankFrame.xml/.lua builds it: the page tabs and the bank bag slots in pools on the
 // window (made again by RefreshPageTabs and RefreshBagButtons), and the Costs line, the money and the Purchase
@@ -65,4 +65,36 @@ it("forever bank: a bank without the parts, the bank switch off and a Retail cli
   expect([dressed(tabsOff, "__pageTabs[1]"), dressed(tabsOff, "BankPanel.PurchaseButton")], "game window tabs switched off: the page tabs stay the game's").toEqual([false, true]);
   const retail = loggedIn(BANK_ENV, { client: RETAIL_CLIENT });
   expect(retail.eval("return ns.ForeverBank == nil"), "Retail never loads the Forever parts").toBe(true);
+});
+
+// TEST-ONLY bank panel art, as Mainline BankFrameTemplates.xml BankPanelTemplate builds it on both clients: the inset
+// border round the slot grid, the shadow painted inside it, the game's sort button and the two prompts (guild-bank
+// corner art, a title, and the purchase prompt's cost line).
+const PANEL_ART = `${INSIDES_LUA}
+  BankPanel.NineSlice = CreateFrame("Frame", nil, BankPanel) __art(BankPanel.NineSlice)
+  BankPanel.NineSlice:SetPoint("TOPLEFT", BankPanel, "TOPLEFT", 0, -20) BankPanel.NineSlice:SetPoint("BOTTOMRIGHT", BankPanel, "BOTTOMRIGHT", 0, 30)
+  BankPanel.EdgeShadows = CreateFrame("Frame", nil, BankPanel) __art(BankPanel.EdgeShadows)
+  BankPanel.AutoSortButton = CreateFrame("Button", nil, BankPanel)
+  BankPanel.Prompts = {}
+  for i = 1, 2 do
+    local p = CreateFrame("Frame", nil, BankPanel) __art(p) p.Title = __text(p, "Bank locked") BankPanel.Prompts[i] = p
+  end
+  local cost = CreateFrame("Frame", nil, BankPanel.Prompts[2]) BankPanel.Prompts[2].TabCostFrame = cost
+  cost.TabCost, cost.MoneyDisplay, cost.PurchaseButton = __text(cost, "Cost:"), __moneyLine(nil, cost), CreateFrame("Button", nil, cost)
+`;
+
+it("bank panel: its border and shadow faded for one well behind the grid, the sort button on a control tile and the prompts in the theme", () => {
+  const addon = loggedIn(BANK_ENV + PANEL_ART);
+  addon.eval("BankFrame:Show()");
+  const out = addon.eval(`local p, well = BankPanel, ns.FrameState("vgBankWell")[BankPanel]
+    local prompt, cost = p.Prompts[2], p.Prompts[2].TabCostFrame
+    return { __faded(p.NineSlice), __faded(p.EdgeShadows), well ~= nil and __sunk(well), well and well:GetFrameLevel() == p:GetFrameLevel(),
+      well and select(2, well:GetPointByName("TOPLEFT")) == p.NineSlice, __faded(p.Prompts[1]) and __faded(prompt), __themed(p.Prompts[1].Title),
+      __themed(cost.TabCost) and __themed(cost.MoneyDisplay.GoldButton.Text), select("#", p.AutoSortButton:GetRegions()) > 0, #ns.errors }`);
+  expect(out, "border and shadow faded, one well at the panel's level where the border was, both prompts' art faded and titles themed, the cost line themed, no errors").toEqual([true, true, true, true, true, true, true, true, true, 0]);
+  // How many frames the theme has painted.
+  const painted = () => addon.eval("return ns.Theme.PaintedCount()");
+  const before = painted();
+  addon.eval("BankFrame:Hide() BankFrame:Show()");
+  expect(painted(), "showing it again paints nothing twice").toBe(before);
 });

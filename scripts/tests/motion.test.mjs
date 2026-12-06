@@ -66,10 +66,10 @@ const hoverState = (addon) => addon.eval(`local out = { {}, {} }
   for i, t in ipairs(ns.Theme.HoverParts(TEST_Hover)) do out[1][i] = t:GetAlpha() local g = __playing(t) out[2][i] = g and { g.from, g.to, g.duration, g.anims[1].smoothing } or false end
   return out`);
 
-it("motion: a button's hover eases in (0.1 s) and out (0.13 s) to raisedHover with a borderHi top line, never while disabled (#257)", () => {
+it("motion: a button's hover eases in (0.1 s) and out (0.13 s) to controlHover (a control: the lifted look) with a borderHi top line, never while disabled (#257)", () => {
   const addon = loggedIn(FAKE_FADES + HOVER_BUTTON);
   const [fill, line] = addon.eval("local h = ns.Theme.HoverParts(TEST_Hover) return { h[1].__vertexColor, h[2].__vertexColor }");
-  expect([isTok(addon, fill, "raisedHover"), isTok(addon, line, "borderHi")], "the fill in raisedHover, the line in borderHi").toEqual([true, true]);
+  expect([isTok(addon, fill, "controlHover"), isTok(addon, line, "borderHi")], "the fill in controlHover, the line in borderHi").toEqual([true, true]);
   expect(addon.eval("local p = ns.Theme.HoverParts(TEST_Hover)[2] return { p:GetHeight(), p.__points.TOPLEFT ~= nil }"), "the line is one screen pixel, along the top").toEqual([px(addon, 1), true]);
   expect(hoverState(addon), "clear at rest").toEqual([[0, 0], [false, false]]);
   addon.eval('TEST_Hover.__mouseOver = true TEST_Hover:GetScript("OnEnter")(TEST_Hover)');
@@ -174,9 +174,11 @@ it("motion: a pressed button goes one shade darker and drops its label a pixel, 
 
 it("motion: a primary button's press shade sits above its accent fill and its hover fill (B1-3)", () => {
   const addon = loggedIn(PRESS_BUTTON.replace("ns.Theme.Button(b)", 'ns.Theme.Button(b, "primary")'));
-  const levels = addon.eval(`local out = {}
+  // The shade's own parts (its rounded corners and side strips: a primary is a control, always round) share its colour and are left out.
+  const levels = addon.eval(`local out, shade = {}, ns.Theme.PressOverlay(TEST_Press).__vertexColor
+    local function own(w) local c = w.__vertexColor return c and c[1] == shade[1] and c[2] == shade[2] and c[3] == shade[3] and c[4] == shade[4] end
     for _, w in ipairs(__wfgStub.frames) do
-      if w.__parent == TEST_Press and w.__kind == "Texture" and w.__layer == "BACKGROUND" and w ~= ns.Theme.PressOverlay(TEST_Press) then out[#out + 1] = w.__sublevel or 0 end
+      if w.__parent == TEST_Press and w.__kind == "Texture" and w.__layer == "BACKGROUND" and not own(w) then out[#out + 1] = w.__sublevel or 0 end
     end
     return { select(2, ns.Theme.PressOverlay(TEST_Press):GetDrawLayer()), out }`);
   expect(levels[1].length, "the accent and hover fills are there").toBeGreaterThanOrEqual(2);

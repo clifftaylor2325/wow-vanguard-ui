@@ -775,7 +775,7 @@ local function createButton(bar, n, index, def)
   local name = string.format("Vanguard_Bar%dButton%d", n, index)
   local b = CreateFrame("CheckButton", name, bar, "SecureActionButtonTemplate")
   b.binding, b.vgBar = def.bind .. index, bar
-  if not ns.Masque.Group(AB.MASQUE) then T.Button(b) end
+  if not ns.Masque.Group(AB.MASQUE) then T.Button(b, "icon") end
   addRegions(b)
   addToMasque(b)
   wireButton(b, def.slot + index - 1, index)
