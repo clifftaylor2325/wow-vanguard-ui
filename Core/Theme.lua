@@ -1402,10 +1402,13 @@ end
 -- frame, whether it hangs outside the window (its outer silhouette: the black edge) and the free edge a selected one
 -- lights with the accent line. true: a game window's bottom tab, hung below the window; "top": a tab hanging off the
 -- top of a box inside the window (a tab system's isTabOnTop, Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
--- TabSystemTemplates.xml; the graphics quality, auction and appearances sub tabs).
+-- TabSystemTemplates.xml; the graphics quality, auction and appearances sub tabs); "left" and "right": a side tab moved
+-- out to the window's edge beside it, which keeps its raised selected look (no line).
 corner.JOINED = {
   [true] = { points = { "TOPLEFT", "TOPRIGHT" }, outside = true, line = "BOTTOM" },
   top = { points = { "BOTTOMLEFT", "BOTTOMRIGHT" }, outside = false, line = "TOP" },
+  left = { points = { "TOPRIGHT", "BOTTOMRIGHT" }, outside = true },
+  right = { points = { "TOPLEFT", "BOTTOMLEFT" }, outside = true },
 }
 
 -- Whether a tab hangs outside its window (corner.JOINED), so its edge is the window's black outer edge.
@@ -3366,9 +3369,9 @@ end
 -- kept), an inset panel and the faint hover; the selected tab is raised. opts (each call may
 -- change them): dimIcon, to grey the icon of a tab that isn't selected; flat, for a tab with no
 -- fill or border until selected, then a lit top edge (paintFlat); joined, where the tab meets its frame
--- (corner.JOINED: true for a bottom label tab of a game window, "top" for a tab hanging off the top of a box), whose
--- selected look is the window's panel with an accent line at its free edge (tabPaint.join). Safe to run again;
--- follows the game's selection.
+-- (corner.JOINED: true for a bottom label tab of a game window, "top" for a tab hanging off the top of a box, whose
+-- selected look is the window's panel with an accent line at its free edge, tabPaint.join; "left" or "right" for a side
+-- tab beside its window), squared where it meets it. Safe to run again; follows the game's selection.
 function T.Tab(button, opts)
   local entry = painted[button]
   if not entry then

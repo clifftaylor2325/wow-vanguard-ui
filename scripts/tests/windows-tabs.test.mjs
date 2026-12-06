@@ -1588,3 +1588,28 @@ it("H71-w-5 character pane: the model's well and the stats well square the corne
   retail.eval("CharacterFrame:Show()");
   expect(retail.eval(CORNERS + "return corners(PaperDollFrame.CharacterModelScene)"), "Retail's model scene stands on its own: round").toEqual([6, 6, 6, 6]);
 });
+
+// Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml: CharacterFrameModeTabs TOPLEFT on the window's
+// TOPRIGHT (its tabs hang from it); Camelot BankFrame.lua RefreshPageTabs: the first page tab TOPLEFT on the bank's
+// TOPRIGHT, each next one TOPLEFT on the tab above's BOTTOMLEFT. GW.ClearPadding moves those anchors to the panel's edge.
+it("H71-w-7 side tabs: a tab set beside the window squares the corners that meet it, in a holder or a chain too; one inside stays round", () => {
+  const addon = loggedIn(WINDOWS_ENV + TABS_ENV + `
+    __window("TestOnlySide") TestOnlySide:SetSize(300, 300) TestOnlySide:SetPoint("CENTER")
+    local function side(parent, key) local t = __tab(parent, nil, { "Background" }, "Frame") t:SetSize(40, 40) parent[key] = t return t end
+    side(TestOnlySide, "ChatTab"):SetPoint("TOPLEFT", TestOnlySide, "TOPRIGHT", 0, -40)
+    side(TestOnlySide, "RosterTab"):SetPoint("TOPLEFT", TestOnlySide.ChatTab, "BOTTOMLEFT", 0, -2)
+    side(TestOnlySide, "GuildInfoTab"):SetPoint("TOPRIGHT", TestOnlySide, "TOPLEFT", 0, -40)
+    side(TestOnlySide, "GuildTab"):SetPoint("TOPLEFT", TestOnlySide, "TOPLEFT", 10, -10)
+    TestOnlySide.ModeTabs = CreateFrame("Frame", nil, TestOnlySide) TestOnlySide.ModeTabs:SetSize(40, 120)
+    TestOnlySide.ModeTabs:SetPoint("TOPLEFT", TestOnlySide, "TOPRIGHT", 0, -120)
+    side(TestOnlySide.ModeTabs, "CharacterTab"):SetPoint("TOP", TestOnlySide.ModeTabs, "TOP")
+    TestOnlySide.ModeTabs.Tabs = { TestOnlySide.ModeTabs.CharacterTab }
+    ns.GetModule("Windows").Add("windows", { "TestOnlySide" })`);
+  addon.eval("TestOnlySide:Show()");
+  const out = addon.eval(CORNERS + `local w = TestOnlySide
+    return { corners(w.ChatTab), corners(w.RosterTab), corners(w.GuildInfoTab), corners(w.ModeTabs.CharacterTab), corners(w.GuildTab) }`);
+  expect(out, "right of the window: left corners square (chained under it too, and in a holder); left of it: right corners; inside: round")
+    .toEqual([[0, 4, 0, 4], [0, 4, 0, 4], [4, 0, 4, 0], [0, 4, 0, 4], [4, 4, 4, 4]]);
+  const black = addon.eval('return { ns.Theme.RGB("edge") }');
+  expect(addon.eval(`for _, r in ipairs({ TestOnlySide.ChatTab:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor then return r.__vertexColor end end`), "hung outside the window: its black outer edge").toEqual(black);
+});

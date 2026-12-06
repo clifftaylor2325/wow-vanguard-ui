@@ -293,11 +293,32 @@ local function labelInMiddle(button, side)
   centreLabel(button)
 end
 
+-- The side of its window an anchor on it sets a tab beside, outside it: "left" (the tab's right edge on the window's
+-- left edge) or "right" (the other way); nil for any other anchor.
+local function besideSide(point, relPoint)
+  return outside(point, relPoint, "RIGHT", "LEFT", "left", outside(point, relPoint, "LEFT", "RIGHT", "right", nil))
+end
+
+-- The side of its window a side tab hangs beside ("left" or "right"), read from the first anchor on the window along
+-- what it hangs from: its own, the tab above it in a chain (the guild bank's, Forever's bank pages) or its holder
+-- (GW.TAB_HOLDERS); GW.ClearPadding moves each such anchor out to the panel's edge. nil for a tab inside the window
+-- (the paper doll's sidebar tabs) or one whose anchoring the client hides.
+local function sideOfWindow(tab, window)
+  local frame = tab
+  for _ = 1, GW.MAX_TABS * 3 do
+    local point, rel, relPoint = ns.PlainPoint(frame, 1)
+    if rel == window then return point and besideSide(point, relPoint) or nil end
+    if type(rel) ~= "table" then return nil end
+    frame = rel
+  end
+end
+
 -- Where a tab joins its window (T.Tab's opts.joined): a label tab hangs below it, or off the top of the box under it
 -- when the game says so (a tab system's isTabOnTop: Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/
--- TabSystemTemplates.xml, TabSystemTopButtonTemplate: the friends, spellbook and transmog tabs); false for any other.
-local function tabJoin(button, side)
-  if not isLabelTab(button, side) then return false end
+-- TabSystemTemplates.xml, TabSystemTopButtonTemplate: the friends, spellbook and transmog tabs); any other tab sits
+-- beside it when it was set against its side (sideOfWindow), else it is not joined (false).
+local function tabJoin(button, window, side)
+  if not isLabelTab(button, side) then return sideOfWindow(button, window) or false end
   return button.isTabOnTop == true and "top" or true
 end
 
@@ -307,7 +328,7 @@ local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, side) })
+  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, window, side) })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)
@@ -320,13 +341,14 @@ function GW.DressSideTab(tab, window)
 end
 
 -- One guild bank side tab (a frame with a bronze plate and a .Button, the check button that holds the icon): out
--- past the window's padding, the plate faded, the button a tab in the theme with its icon and the search dimmer kept.
+-- past the window's padding, the plate faded, the button a tab in the theme with its icon and the search dimmer kept,
+-- squared on the side that meets the window as its frame is.
 local function dressBankTab(tab, window)
   GW.ClearPadding(tab, window)
   T.FadeRegions(tab)
   local button = tab.Button
   if type(button) ~= "table" or not button.HookScript then return end
-  T.Tab(button)
+  T.Tab(button, { joined = sideOfWindow(tab, window) or false })
   T.FadeRegions(button, GW.KeepKeys(button, { "IconTexture", "SearchOverlay" }))
   seedChecked(button)
 end
