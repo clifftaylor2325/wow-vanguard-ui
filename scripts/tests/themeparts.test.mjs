@@ -197,3 +197,27 @@ it("H68-a-4 a game window's tab hung below it keeps the black outer edge; a tab 
   expect([isTok(addon, joined, "softEdge"), joined[3]], "joined: the black edge, opaque").toEqual([false, 1]);
   expect(isTok(addon, inside, "softEdge"), "inside: the soft tint").toBe(true);
 });
+
+// A painted frame's left edge: where its top and bottom ends sit, in screen pixels, and its alpha.
+const LEFT_EDGE = (name) => `local T, f = ns.Theme, ${name}
+  local px = T.Pixel(f)
+  for _, w in ipairs({ f:GetRegions() }) do
+    local p = w.__points
+    if w.__layer == "BORDER" and w.__sublevel == 0 and p and p.TOPLEFT and p.BOTTOMLEFT and not tostring(w.__texture or ""):find("Corner") then
+      return { p.TOPLEFT.y / px, p.BOTTOMLEFT.y / px, w.__vertexColor[4] }
+    end
+  end`;
+
+it("H68-a-R1 a soft-edged card with square corners draws each corner pixel once: its side edges stop one pixel short", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "square"
+    __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { inset = true }) __card:SetSize(120, 60)
+    __open = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { inset = true, open = { top = true } }) __open:SetSize(120, 60)
+    __window = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __window:SetSize(120, 60)
+    ns.Theme.Refresh()`);
+  const [top, bottom, alpha] = addon.eval(LEFT_EDGE("__card"));
+  expect([top, bottom, alpha < 1], "the soft tint stops a pixel in at both ends").toEqual([-1, 1, true]);
+  expect(addon.eval(LEFT_EDGE("__open")).slice(0, 2), "an open top: the side edge still runs to the top corner").toEqual([0, 1]);
+  expect(addon.eval(LEFT_EDGE("__window")), "an opaque black edge is left as it was").toEqual([0, 0, 1]);
+  addon.slash("corners rounded");
+  expect(addon.eval(LEFT_EDGE("__card")).slice(0, 2), "rounded: the edge stops at the arc, as before").toEqual([-6, 6]);
+});

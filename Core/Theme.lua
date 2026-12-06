@@ -1458,19 +1458,47 @@ function corner.geometry(frame, entry)
   return corner.finish(geo)
 end
 
--- Hides the edges a painted frame leaves undrawn: its own open sides (opts.open: the keep's gatehouse where it meets
--- the wall) or the HUD look's for its role (T.HudOpenSides, Core/HudLook.lua: a tab's bottom, where it joins its frame).
-function corner.hideOpen(e, entry)
-  local open = entry.opts.open or (entry.opts.role and T.HudOpenSides and T.HudOpenSides(entry))
-  for side in pairs(open or NO_PARTS) do e[side]:Hide() end
+-- The edges a painted frame leaves undrawn, as a set of sides: its own open sides (opts.open: the keep's gatehouse
+-- where it meets the wall) or the HUD look's for its role (T.HudOpenSides, Core/HudLook.lua: a tab's bottom, where it
+-- joins its frame).
+function corner.openSides(entry)
+  return entry.opts.open or (entry.opts.role and T.HudOpenSides and T.HudOpenSides(entry)) or NO_PARTS
 end
 
--- Colours and sizes a painted frame's edges, re-pinned short of the corners once it has been shaped.
+-- Hides the edges a painted frame leaves undrawn (corner.openSides).
+function corner.hideOpen(e, entry)
+  for side in pairs(corner.openSides(entry)) do e[side]:Hide() end
+end
+
+-- Stops a side edge one screen pixel short of a square corner, `out` units out past the frame, so the top or bottom
+-- edge alone draws the corner pixel.
+function corner.trimEnd(t, frame, point, out)
+  local x, y = outward(point, out)
+  local _, inY = outward(point, -T.Pixel(frame))
+  t:SetPoint(point, frame, point, x, y + inY)
+end
+
+-- A see-through border (the soft tint, white at 7 %) laid twice on a square corner's pixel, by the top or bottom edge
+-- and the side edge, draws a brighter dot there: each side edge stops short of every square corner whose top or bottom
+-- edge is drawn (an open side's partner still runs into the corner).
+function corner.trimSquareEnds(e, frame, entry, geo)
+  local open, out = corner.openSides(entry), T.PixelRound(frame, entry.opts.pad or 0)
+  for _, side in ipairs({ "left", "right" }) do
+    for _, point in ipairs(EDGE_POINTS[side]) do
+      local across = point:find("TOP") and "top" or "bottom"
+      if corner.at(geo, point) == 0 and not open[across] then corner.trimEnd(e[side], frame, point, out) end
+    end
+  end
+end
+
+-- Colours and sizes a painted frame's edges, re-pinned short of the corners once it has been shaped; a see-through
+-- border's side edges also stop short of its square corners.
 local function paintEdges(frame, entry, geo)
-  local p = entry.parts
-  colorEdges(p.edges, borderColor(entry))
+  local p, r, g, b, a = entry.parts, borderColor(entry)
+  colorEdges(p.edges, r, g, b, a)
   sizeEdges(p.edges, frame, corner.ringed(entry))
   placeEdges(p.edges, frame, entry.opts.pad, geo)
+  if (a or 1) < 1 then corner.trimSquareEnds(p.edges, frame, entry, geo) end
   corner.showEdges(p.edges, geo)
   corner.hideOpen(p.edges, entry)
 end
