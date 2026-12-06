@@ -205,3 +205,10 @@ function W.Input(parent, width)
   e:SetScript("OnEnterPressed", e.ClearFocus)
   return e
 end
+
+-- A box that holds one number on its own (a quantity, an amount, a level) with the number in its middle (the style
+-- guide: a number alone in a box is centred, a number in a table column right-aligned); returns the box.
+function W.CentreNumber(box)
+  box:SetJustifyH("CENTER")
+  return box
+end

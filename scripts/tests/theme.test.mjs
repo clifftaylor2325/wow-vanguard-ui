@@ -503,6 +503,32 @@ it("game tabs: art faded, icon kept, a panel, and the selected tab raised while 
   expect(addon.eval("return __raised(__panelTab)"), "a theme variant change repaints the selected tab in the variant's raised colour").toBe(true);
 });
 
+it("a flat tab's soft edge keeps its own alpha when selected: the client reads SetAlpha and the colour's alpha as one", () => {
+  const addon = loggedIn(TABS_LUA);
+  const edges = addon.eval(`
+    -- TEST-ONLY the client's texture alpha: SetAlpha writes the alpha of the colour (the last of the two set wins).
+    local m = __wfgStub.methods local setAlpha = m.SetAlpha
+    m.SetAlpha = function(self, a) setAlpha(self, a) if self.__kind == "Texture" and self.__vertexColor then self.__vertexColor[4] = a end end
+    local tab = __tab({ "Left", "Middle", "Right" })
+    ns.Theme.Tab(tab, { flat = true, fill = "controlHover" })
+    -- The highest alpha any of the tab's white edge and corner pieces is drawn at (the colour's alpha times the
+    -- region's, as the client multiplies them), in hundredths, and how many there are.
+    local function drawn()
+      local most, n = 0, 0
+      for _, w in ipairs(__wfgStub.frames) do
+        local c = w.__parent == tab and w.__kind == "Texture" and w.__layer ~= "HIGHLIGHT" and w.__vertexColor
+        if c and c[1] == 1 and c[2] == 1 and c[3] == 1 then n = n + 1 most = math.max(most, c[4] * w:GetAlpha()) end
+      end
+      return math.floor(most * 100 + 0.5), n
+    end
+    tab:Disable() local on, pieces = drawn()
+    tab:Enable() local off = drawn()
+    m.SetAlpha = setAlpha
+    return { on, off, pieces >= 4 }`);
+  const soft = Math.round(addon.eval("return select(4, ns.Theme.RGB('softEdge'))") * 100);
+  expect(edges, "selected: the soft edge at its own 7 %, never full white; not selected: no edge").toEqual([soft, 0, true]);
+});
+
 it("tooltip-like frames: a panel with a shadow and the game's NineSlice faded, once", () => {
   const addon = loggedIn();
   const out = addon.eval(`
@@ -962,13 +988,34 @@ it("slate surfaces (#229): inset, panel, raised, raisedHover, divider, borderHi 
 // An accent variant as rrggbb.
 const hexOf = (addon, name) => addon.eval(`return ns.Theme.Hex("${name}")`).slice(2);
 
+// Style guide review, finding 6: Retail's darkest class colours (Shaman 0070dd, Death Knight c41e3a, Demon Hunter a330c9)
+// and the rest. RAID_CLASS_COLORS hex, as the class accent reads them.
+const CLASS_ACCENTS = ["c69b6d", "f48cba", "aad372", "fff468", "ffffff", "c41e3a", "0070dd", "3fc7eb", "8788ee", "00ff98", "ff7c0a", "a330c9", "33937f"];
+
+it("finding 6: any accent's accentText clears 4.5:1 on controlHover, a primary label takes void or text by contrast", () => {
+  const addon = loggedIn();
+  const ratios = CLASS_ACCENTS.map((hex) => {
+    addon.slash(`accent ${hex}`);
+    return addon.eval(`local T = ns.Theme local a = { T.RGB("accent") }
+      return { T.Contrast({ T.RGB("accentText") }, { T.RGB("controlHover") }), T.Contrast({ T.RGB("onAccent") }, a), math.max(T.Contrast({ T.RGB("void") }, a), T.Contrast({ T.RGB("text") }, a)) }`);
+  });
+  expect(ratios.filter(([text]) => text < 4.5), "every class accent's text clears 4.5:1 on controlHover").toEqual([]);
+  expect(ratios.filter(([, label, best]) => label !== best || label < 3), "a label on its fill takes the better of void and text (3:1 at least: a mid-tone fill reaches no more)").toEqual([]);
+  addon.slash("accent 203070");
+  expect(addon.eval(`return ns.Theme.Hex("onAccent") == ns.Theme.Hex("text")`), "on a dark custom blue the label is text").toBe(true);
+  addon.slash("accent d9a441");
+  expect(addon.eval(`return ns.Theme.Hex("onAccent") == ns.Theme.Hex("void")`), "on brass it stays void").toBe(true);
+  addon.slash("variant contrast");
+  expect(addon.eval(`local T = ns.Theme return T.Contrast({ T.RGB("accentText") }, { T.RGB("controlHover") }) >= 4.5`), "the floor follows the look's controlHover").toBe(true);
+});
+
 it("accent variants (#230): accentText and accentDim are made from any accent in OKLCH and follow /vg accent", () => {
   const addon = loggedIn();
   expect([hexOf(addon, "accent"), hexOf(addon, "accentText"), hexOf(addon, "accentDim")], "brass: fill, a lighter text, a darker dim").toEqual(["d9a441", "e6b45b", "8a6a2f"]);
   addon.slash("accent 5aa2f0");
   expect([hexOf(addon, "accentText"), hexOf(addon, "accentDim")], "a new accent gives new variants at once").toEqual(["6eb1fb", "386493"]);
   addon.slash("accent ff0000");
-  expect([hexOf(addon, "accentText"), hexOf(addon, "accentDim")], "a variant outside the screen's colours is clamped").toEqual(["ff3c2e", "950000"]);
+  expect([hexOf(addon, "accentText"), hexOf(addon, "accentDim")], "a variant outside the screen's colours is clamped, accentText then lifted to its 4.5:1 floor").toEqual(["ff6854", "950000"]);
   addon.slash("accent ffffff");
   expect(hexOf(addon, "accentText"), "white can't get lighter").toBe("ffffff");
   expect(contrast(addon, "accentText") > contrast(addon, "accent") || hexOf(addon, "accent") === "ffffff", "text is never dimmer than the fill").toBe(true);
@@ -994,7 +1041,7 @@ const lines = (addon, lua) => addon.eval(`local f, px = ${lua}, ns.Theme.Pixel($
   table.sort(out, function(a, b) return a[1] .. a[2] < b[1] .. b[2] end)
   return out`);
 
-it("inner bevel (#234): buttons and raised panels get a borderHi line inside the top and a dark one inside the bottom; the sheen moves one row down", () => {
+it("inner bevel (#234): raised panels get a borderHi line inside the top and a dark one inside the bottom, the sheen one row down; a button is lifted by its fill alone", () => {
   const addon = loggedIn();
   // Whether colour c is the token `name` at alpha a.
   const near = (c, name, a) => isTok(addon, c, name) && Math.abs(c[3] - a) < 1e-6;
@@ -1002,7 +1049,9 @@ it("inner bevel (#234): buttons and raised panels get a borderHi line inside the
   addon.eval('__raised = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { raised = true })');
   addon.eval('__flat = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent))');
   addon.eval('__slot = ns.Theme.Slot(CreateFrame("Frame", nil, UIParent))');
-  for (const which of ["__btn", "__raised"]) {
+  const btn = lines(addon, "__btn").filter((x) => x[1] !== 0);
+  expect(btn.some((x) => near(x[2], "borderHi", 0.35) || near(x[2], "shade", 0.35) || isTok(addon, x[2], "sheen")), "a button (style guide review decision 6): no bevel, foot shade or sheen").toBe(false);
+  for (const which of ["__raised"]) {
     const l = lines(addon, which);
     const bottom = l.find((x) => x[0] === "BOTTOMLEFT" && x[1] === 1), top = l.find((x) => x[0] === "TOPLEFT" && x[1] === -1 && near(x[2], "borderHi", 0.35)), sheen = l.find((x) => x[0] === "TOPLEFT" && x[1] === -2);
     expect([bottom?.[1], near(bottom?.[2], "shade", 0.35), top !== undefined, isTok(addon, sheen?.[2], "sheen")], `${which}: bottom line on the first row up, dark at 35%; top line on the first row down in borderHi at 35%; the sheen on the second row`).toEqual([1, true, true, true]);
@@ -1355,12 +1404,14 @@ it("a removed variant (Frost): /vg variant frost is refused, and a profile that 
   expect(addon.eval("return ns.Theme.VARIANT_ORDER")).toEqual(["default", "contrast", "vellum", "classic", "midnight", "obsidian", "moss", "ember"]);
 });
 
-it("rounded corners: on by default at the style guide's radius scale (8 on a window, 6 on a card, 4 on a button), the fill and lines pulled in; /vg corners square hides it all and rounded brings it back", () => {
+// The harness draws 1.41 screen pixels a unit, so the radius scale in units (8 a window, 6 a card, 4 a control; style
+// guide review finding 4) lands on the 12, 8 and 6 px bakes.
+it("rounded corners: on by default at the style guide's radius scale in units (8 on a window, 6 on a card, 4 on a button), the fill and lines pulled in; /vg corners square hides it all and rounded brings it back", () => {
   const addon = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { raised = true }) __btn = ns.Theme.Button(CreateFrame("Button", nil, UIParent)) __bar = ns.Theme.Panel(CreateFrame("StatusBar", nil, UIParent)) __bare = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { noBorder = true }) __icon = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { noBg = true, size = "square" })');
-  const r = addon.eval("return 8 * ns.Theme.Pixel(__win)");
-  expect([addon.eval("return ns.Theme.Settings().corners"), artCount(addon, "__win", "CornerLine8"), artCount(addon, "__win", "CornerFill")], "rounded by default: four 8 px arcs and four discs on a window").toEqual(["rounded", 4, 4]);
-  expect([artCount(addon, "__card", "CornerLine6"), artCount(addon, "__btn", "CornerLine"), artCount(addon, "__bar", "CornerLine"), artCount(addon, "__bare", "CornerLine"), artCount(addon, "__bare", "CornerFill"), artCount(addon, "__icon", "CornerLine")], "a card's 6 px arcs, a button's 4; a status bar and an icon's edge stay square; a borderless panel rounds only its fill").toEqual([4, 4, 0, 0, 4, 0]);
-  expect([addon.eval('return ns.Theme.CornerAt(__card, "TOPLEFT") / ns.Theme.Pixel(__card)'), addon.eval('return ns.Theme.CornerAt(__btn, "TOPLEFT") / ns.Theme.Pixel(__btn)')], "6 and 4 screen pixels").toEqual([6, 4]);
+  const r = addon.eval("return 12 * ns.Theme.Pixel(__win)");
+  expect([addon.eval("return ns.Theme.Settings().corners"), artCount(addon, "__win", "CornerLine12"), artCount(addon, "__win", "CornerFill")], "rounded by default: four 12 px arcs (8 units) and four discs on a window").toEqual(["rounded", 4, 4]);
+  expect([artCount(addon, "__card", "CornerLine8"), artCount(addon, "__btn", "CornerLine6"), artCount(addon, "__bar", "CornerLine"), artCount(addon, "__bare", "CornerLine"), artCount(addon, "__bare", "CornerFill"), artCount(addon, "__icon", "CornerLine")], "a card's 8 px arcs (6 units), a button's 6 (4 units); a status bar and an icon's edge stay square; a borderless panel rounds only its fill").toEqual([4, 4, 0, 0, 4, 0]);
+  expect([addon.eval('return ns.Theme.CornerAt(__card, "TOPLEFT") / ns.Theme.Pixel(__card)'), addon.eval('return ns.Theme.CornerAt(__btn, "TOPLEFT") / ns.Theme.Pixel(__btn)')], "8 and 6 screen pixels").toEqual([8, 6]);
   const corner = addon.eval(`for _, t in ipairs({ __win:GetRegions() }) do if tostring(t.__texture):find("CornerLine") and t.__points.TOPRIGHT then return { t:GetWidth(), t.__texCoord } end end`);
   expect(corner, "an r square, flipped for its corner").toEqual([r, [1, 0, 0, 1]]);
   const top = addon.eval(`for _, t in ipairs({ __win:GetRegions() }) do if t.__layer == "BORDER" and t.__points.TOPLEFT and t.__points.TOPRIGHT and t:GetHeight() == ns.Theme.Pixel(__win) then return { t.__points.TOPLEFT.x, t.__points.TOPRIGHT.x } end end`);
@@ -1377,7 +1428,7 @@ it("rounded corners: on by default at the style guide's radius scale (8 on a win
   expect([artCount(addon, "__win", "CornerLine"), artCount(addon, "__win", "CornerFill"), artCount(addon, "__btn", "CornerLine"), addon.eval("local f = __win for _, t in ipairs({ f:GetRegions() }) do if t.__layer == 'BACKGROUND' and t.__texture == ns.Theme.WHITE and t.__points.BOTTOMRIGHT then return t.__points.TOPLEFT.x end end")], "square: the panels' art hidden and the fill back to the corners; a button, a control, keeps its 4 px arcs").toEqual([0, 0, 4, 0]);
   expect(addon.eval("return VanguardDB.profiles.Default.theme.corners"), "kept in the profile").toBe("square");
   addon.slash("corners rounded");
-  expect([artCount(addon, "__win", "CornerLine8"), chatHas(addon, /Corners: rounded/)], "rounded again").toEqual([4, true]);
+  expect([artCount(addon, "__win", "CornerLine12"), chatHas(addon, /Corners: rounded/)], "rounded again").toEqual([4, true]);
 });
 
 it("rounded corners: a profile saved before the move holds square, and comes over to rounded once; a Square picked after stays", () => {
@@ -1390,11 +1441,11 @@ it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns 
   const addon = loggedIn('__box = ns.Theme.EditBox(CreateFrame("EditBox", nil, UIParent)) __box:SetSize(120, 20)');
   // The box's top-left corner look and its bottom-right corner's size.
   const looks = () => addon.eval('return { tostring(ns.Theme.CornerLook(__box, "TOPLEFT")), ns.Theme.CornerAt(__box, "BOTTOMRIGHT") }');
-  const arc = ["rounded", addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__box)")];
-  expect(looks(), "a four-pixel arc on every corner with the panels square (the default)").toEqual(arc);
+  const arc = ["rounded", addon.eval("return ns.Theme.ControlRadius(__box)")];
+  expect(looks(), "a control's arc (4 units at the nearest bake) on every corner with the panels square (the default)").toEqual(arc);
   addon.slash("corners rounded");
   expect(looks(), "and with them rounded").toEqual(arc);
-  expect(isTok(addon, borderOf(addon, "__box"), "softEdge"), "a control's soft edge: the softEdge tint, not the black edge").toBe(true);
+  expect(isTok(addon, borderOf(addon, "__box"), "borderHi"), "an input's edge: borderHi (style guide review finding 1), not the black edge").toBe(true);
 });
 
 it("H66-v-14 rounded corners: a panel's opts.square corners (and the ends of its open sides) stay square; the others round", () => {
@@ -1450,7 +1501,7 @@ it("rounded corners: High contrast's 2 px ring rounds at twice the radius, and a
   addon.slash("corners rounded");
   addon.slash("variant contrast");
   const px = addon.eval("return ns.Theme.Pixel(__ring)");
-  expect(addon.eval(`for _, t in ipairs({ __ring:GetRegions() }) do if tostring(t.__texture):find("CornerLine") then return t:GetWidth() end end`) / px, "12 px arcs: a card's 6, twice").toBe(12);
+  expect(addon.eval(`for _, t in ipairs({ __ring:GetRegions() }) do if tostring(t.__texture):find("CornerLine") then return t:GetWidth() end end`) / px, "16 px arcs: a card's 8 at the harness's scale (6 units), twice").toBe(16);
   addon.slash("corners square");
   addon.slash("theme reset");
   expect(addon.eval("return ns.Theme.Settings().corners"), "reset gives rounded corners, the default").toBe("rounded");
@@ -1544,20 +1595,20 @@ it("theme: a game check button becomes a 16 px inset box with the Check glyph in
   addon.eval('TEST_Check:SetChecked(true) TEST_Check:GetScript("OnClick")(TEST_Check)');
   expect(state()[2], "a click (the client flips the state first): the mark is back").toBe(true);
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check)');
-  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "borderHi"), "under the mouse the box's border is borderHi").toBe(true);
+  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "text2"), "under the mouse the box's border is text2").toBe(true);
   addon.eval('TEST_Check:GetScript("OnLeave")(TEST_Check)');
-  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge"), "and back to a control's soft edge (softEdge)").toBe(true);
+  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "borderHi"), "and back to the input edge (borderHi)").toBe(true);
   addon.eval('TEST_Check:GetScript("OnMouseDown")(TEST_Check)');
   expect([state()[5], addon.eval("return select(5, TEST_Check.text:GetPoint(1))"), addon.eval("return { ns.Theme.PressOverlay(TEST_Check):GetDrawLayer() }")], "held: the shade shows above the fill and under the border, the label stays put").toEqual([true, 0, ["BACKGROUND", 2]]);
   addon.eval('TEST_Check:GetScript("OnMouseUp")(TEST_Check)');
   expect(state()[5], "let go: it hides").toBe(false);
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check) TEST_Check:Disable()');
   s = state();
-  expect([isTok(addon, s[3], "disabled"), isTok(addon, s[8], "disabled"), isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge")], "disabled under the mouse: the mark and the label in the disabled tier, the hover border let go").toEqual([true, true, true]);
+  expect([isTok(addon, s[3], "disabled"), isTok(addon, s[8], "disabled"), isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "borderHi")], "disabled under the mouse: the mark and the label in the disabled tier, the hover border let go").toEqual([true, true, true]);
   addon.eval("TEST_Check:Enable()");
   expect(isTok(addon, state()[3], "accentText"), "enabled: the mark's colour back").toBe(true);
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check) TEST_Check:GetScript("OnHide")(TEST_Check)');
-  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge"), "hidden under the mouse: the hover border let go").toBe(true);
+  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "borderHi"), "hidden under the mouse: the hover border let go").toBe(true);
   const n = state()[7];
   addon.eval("ns.Theme.CheckBox(TEST_Check)");
   expect(state()[7], "painting again adds nothing").toBe(n);
@@ -1590,20 +1641,20 @@ it("theme: a game radio button becomes a dark 16 px ring with an accentText dot 
   const state = () => addon.eval(`local r = ns.Theme.CheckParts(TEST_Radio)
     return { TEST_Radio.Art.__alpha, r.ring:GetWidth(), r.mark:IsShown(), r.mark.__vertexColor, r.ring.__vertexColor, ns.Theme.PressOverlay(TEST_Radio):IsShown(), select("#", r.holder:GetRegions()), TEST_Radio.text.__textColor or false, r.well:GetWidth() }`);
   let s = state();
-  expect([s[0], s[1], s[8], s[2], isTok(addon, s[3], "accentText"), isTok(addon, s[4], "softEdge"), s[5]], "art faded; a soft (softEdge) ring 16 px round a 14 px well; the dot in accentText; no press").toEqual([0, px(addon, 16, true), px(addon, 14, true), true, true, true, false]);
+  expect([s[0], s[1], s[8], s[2], isTok(addon, s[3], "accentText"), isTok(addon, s[4], "borderHi"), s[5]], "art faded; a borderHi ring 16 px round a 14 px well; the dot in accentText; no press").toEqual([0, px(addon, 16, true), px(addon, 14, true), true, true, true, false]);
   expect(addon.eval('return ns.Theme.CheckParts(TEST_Radio).ring.__texture == ns.Theme.Texture("Knob")'), "the ring is the round Knob art").toBe(true);
   addon.eval("TEST_Radio:SetChecked(false)");
   expect(state()[2], "SetChecked(false): the dot goes").toBe(false);
   addon.eval('TEST_Radio:GetScript("OnEnter")(TEST_Radio)');
-  expect(isTok(addon, state()[4], "borderHi"), "under the mouse the ring is borderHi").toBe(true);
+  expect(isTok(addon, state()[4], "text2"), "under the mouse the ring is text2").toBe(true);
   addon.eval('TEST_Radio:GetScript("OnMouseDown")(TEST_Radio)');
   expect(state()[5], "held: the shade shows").toBe(true);
   addon.eval('TEST_Radio:GetScript("OnMouseUp")(TEST_Radio) TEST_Radio:SetChecked(true) TEST_Radio:Disable()');
   s = state();
-  expect([s[5], isTok(addon, s[3], "disabled"), isTok(addon, s[7], "disabled"), isTok(addon, s[4], "softEdge")], "let go, then disabled under the mouse: the dot and label disabled, the ring back to its soft edge").toEqual([false, true, true, true]);
+  expect([s[5], isTok(addon, s[3], "disabled"), isTok(addon, s[7], "disabled"), isTok(addon, s[4], "borderHi")], "let go, then disabled under the mouse: the dot and label disabled, the ring back to the input edge").toEqual([false, true, true, true]);
   const n = state()[6];
   addon.eval("TEST_Radio:Enable()");
-  expect(isTok(addon, state()[4], "softEdge"), "enabled after the mouse left while it was disabled (no OnLeave): no stuck hover ring").toBe(true);
+  expect(isTok(addon, state()[4], "borderHi"), "enabled after the mouse left while it was disabled (no OnLeave): no stuck hover ring").toBe(true);
   addon.eval("ns.Theme.Radio(TEST_Radio)");
   s = state();
   expect([s[6], isTok(addon, s[3], "accentText")], "painting again adds nothing; enabled, the dot's colour is back").toEqual([n, true]);
@@ -1872,7 +1923,7 @@ it("panel texture (#647): flat by default; a pick draws its surface over floatin
   addon.eval('ns.Theme.Settings().panelTexture = "rock" ns.Theme.Refresh()');
   expect(surfaceOf(addon, "__win").slice(0, 2), "the game's rock, drawn faint").toEqual(["UI-Background-Rock", 0.25]);
   addon.slash("corners rounded");
-  expect(surfaceOf(addon, "__win")[2], "rounded: a window's 8 px corner pulls it in two screen pixels, so its square corner stays inside the arc (H66-v-12, H68-b-2)").toBe(2 * addon.eval("return ns.Theme.Pixel(__win)"));
+  expect(surfaceOf(addon, "__win")[2], "rounded: a window's 12 px corner (8 units here) pulls it in four screen pixels, so its square corner stays inside the arc (H66-v-12, H68-b-2)").toBe(4 * addon.eval("return ns.Theme.Pixel(__win)"));
   addon.slash("variant contrast");
   expect(surfaceOf(addon, "__win"), "High contrast keeps windows flat").toBe(false);
   addon.slash("variant default");
@@ -1880,7 +1931,7 @@ it("panel texture (#647): flat by default; a pick draws its surface over floatin
   expect([surfaceOf(addon, "__win"), addon.eval("return VanguardDB.profiles.Default.theme.panelTexture")], "Flat hides it again; the pick is kept in the profile").toEqual([false, "flat"]);
 });
 
-it("H68-b-2 a panel texture stops inside each rounded corner's arc: one pixel in at radius 4, two at 6 and 8", () => {
+it("H68-b-2 a panel texture stops inside each rounded corner's arc: two pixels in at radius 6 and 8, four at 12", () => {
   const addon = loggedIn(`ns.Theme.Settings().corners = "rounded" ns.Theme.Settings().panelTexture = "stone"
     for _, size in ipairs({ "control", "card", "window" }) do _G["__" .. size] = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { gradient = true, size = size }) end
     ns.Theme.Refresh()`);
@@ -1893,7 +1944,7 @@ it("H68-b-2 a panel texture stops inside each rounded corner's arc: one pixel in
       if x >= d and y >= d and math.sqrt((r - x - 0.5) ^ 2 + (r - y - 0.5) ^ 2) > r then outside = outside + 1 end
     end end
     return { r, d, outside }`);
-  expect([inset("__control"), inset("__card"), inset("__window")], "radius, inset and pixels past the arc").toEqual([[4, 1, 0], [6, 2, 0], [8, 2, 0]]);
+  expect([inset("__control"), inset("__card"), inset("__window")], "radius (4, 6 and 8 units at the harness's 1.41 px a unit), inset and pixels past the arc").toEqual([[6, 2, 0], [8, 2, 0], [12, 4, 0]]);
 });
 
 it("panel texture: never on the HUD: a HUD panel with Soft shadows under frames on, and a HUD slot, stay flat", () => {
@@ -1959,16 +2010,16 @@ it("a button disabled and enabled again keeps its colour token: its label follow
   expect(addon.eval("return ns.Theme.ColorToken(TEST_Plain.text)"), "the token is remembered again").toBe("text");
 });
 
-it("a selected row's rail is sized again after a UI scale change, two screen pixels wide (B1-4)", () => {
+it("a selected row's rail is sized again after a UI scale change: 1.5 units in whole screen pixels, two at least (B1-4, style guide review finding 4)", () => {
   const addon = loggedIn("GetPhysicalScreenSize = function() return 2560, 1440 end");
   addon.eval(`TEST_Row = ns.Widgets.Row(CreateFrame("Frame", nil, UIParent), nil, { width = 300 }) ns.Theme.SelectRow(TEST_Row, true)`);
   // The rail's width in screen pixels now.
   const railPixels = () => addon.eval("return ns.Theme.RowParts(TEST_Row).rail:GetWidth() * TEST_Row:GetEffectiveScale() * 1440 / 768");
-  expect(railPixels(), "two pixels at UI scale 1").toBeCloseTo(2, 9);
+  expect(railPixels(), "three pixels at UI scale 1 (1.5 units at 1.875 pixels a unit)").toBeCloseTo(3, 9);
   addon.eval("UIParent:SetScale(0.533)");
   addon.fire("UI_SCALE_CHANGED");
   addon.update(0.1);
-  expect(railPixels(), "still two pixels after the UI scale drops").toBeCloseTo(2, 9);
+  expect(railPixels(), "two after the UI scale drops to a pixel a unit (the floor)").toBeCloseTo(2, 9);
 });
 
 it("a disabled primary drops its accent fill and takes it back when enabled, through a theme refresh too (B1-1)", () => {
@@ -2161,5 +2212,5 @@ it("H68-b-5 a dropdown menu's rows sit 4 in from its edges (the style guide's pa
     d:GetScript("OnClick")(d)
     local p = Vanguard_Menu.items[1].__points.TOPLEFT
     return { p.x, p.y, Vanguard_Menu:GetHeight(), T.CornerAt(Vanguard_Menu, "TOPLEFT") / T.Pixel(Vanguard_Menu) }`);
-  expect(out, "rows 4 in, three rows of 20 and the padding top and bottom, a 6 px corner").toEqual([4, -4, 68, 6]);
+  expect(out, "rows 4 in, three rows of 20 and the padding top and bottom, a card's corner (8 px here: 6 units)").toEqual([4, -4, 68, 8]);
 });

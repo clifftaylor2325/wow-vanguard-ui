@@ -1083,7 +1083,7 @@ end
 
 -- A box on the filter dialog, its right edge level with the rows' switch and menu, in row n.
 local function filterBox(d, width, n)
-  local box = W.Input(d, width)
+  local box = W.CentreNumber(W.Input(d, width))
   box:SetPoint("RIGHT", d, "TOPRIGHT", -(T.SPACE.pad + T.SPACE.gap), -(rowTop(n) + T.ROW.height / 2))
   return box
 end
@@ -1095,7 +1095,7 @@ local function levelRow(d)
   local to = filterCaption(d, L["to"], 2)
   to:ClearAllPoints()
   to:SetPoint("RIGHT", d.maxLevel, "LEFT", -T.SPACE.gap, 0)
-  d.minLevel = W.Input(d, LEVEL_W)
+  d.minLevel = W.CentreNumber(W.Input(d, LEVEL_W))
   d.minLevel:SetPoint("RIGHT", to, "LEFT", -T.SPACE.gap, 0)
 end
 

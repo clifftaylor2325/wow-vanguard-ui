@@ -444,7 +444,7 @@ local function refreshChips(r)
   for _, s in ipairs(r.chips) do
     T.ShowFill(s.fill, set[s.key] == true)
     T.TintFill(s.fill, "accent")
-    T.Color(s.text, set[s.key] and "void" or "text2")
+    T.Color(s.text, set[s.key] and "onAccent" or "text2")
   end
 end
 

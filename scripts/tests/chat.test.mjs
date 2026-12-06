@@ -239,8 +239,8 @@ it("chat edit box: under the panel in the chat role, a rail in the channel's col
   expect(addon.eval("return { (select(2, ChatFrame1EditBoxHeader:GetFont())), (select(2, ChatFrame1EditBoxHeaderSuffix:GetFont())), select(1, ChatFrame1EditBoxHeader:GetFont()) == select(1, ChatFrame1EditBox:GetFont()) }"),
     "the channel header and its suffix are in the chat role (12) and the box's face, not the game's chat font").toEqual([12, 12, true]);
   // A window's edit box rail: its colour and width.
-  const rail = (i) => addon.eval(`local r = ns.FrameState("vgRail")[ChatFrame${i}EditBox] return { r.__vertexColor, r:GetWidth() == 2 * ns.Theme.Pixel(ChatFrame${i}EditBox) }`);
-  expect(rail(1), "the rail is two pixels wide in the header's colour (Say, white)").toEqual([[1, 1, 1, 1], true]);
+  const rail = (i) => addon.eval(`local r = ns.FrameState("vgRail")[ChatFrame${i}EditBox] return { r.__vertexColor, r:GetWidth() == ns.Theme.RailWidth(ChatFrame${i}EditBox) }`);
+  expect(rail(1), "the rail is a selected rail's width (1.5 units in whole pixels) in the header's colour (Say, white)").toEqual([[1, 1, 1, 1], true]);
   addon.eval('ChatFrame1EditBox:SetAttribute("chatType", "GUILD") ChatFrame1EditBox:UpdateHeader()');
   expect(rail(1)[0], "the game recolouring the header for /g recolours the rail").toEqual([0.25, 1, 0.25, 1]);
   expect(isTok(addon, rail(2)[0], "accent"), "a box with no header and no chat type: the accent").toBe(true);
@@ -260,8 +260,8 @@ it("chat edit box: under the panel in the chat role, a rail in the channel's col
   addon.eval("ns.Theme.Settings().reduceMotion = true ChatFrame1EditBox:GetScript('OnEditFocusLost')(ChatFrame1EditBox)");
   expect(alphaAfter(0), "Reduce motion: at once").toBe(0.35);
   addon.eval("ns.Theme.Settings().reduceMotion = false __wfgStub.setScreen(2560, 1440) ns.GetModule('Chat').Refresh()");
-  expect(rail(1)[1], "after a scale change the rail is two pixels again").toBe(true);
-  expect(addon.eval(`local box = ChatFrame1EditBox local p = ns.FrameState("vgRail")[box].__points local gap = ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(box)
+  expect(rail(1)[1], "after a scale change the rail is a selected rail's width again").toBe(true);
+  expect(addon.eval(`local box = ChatFrame1EditBox local p = ns.FrameState("vgRail")[box].__points local gap = ns.Theme.ControlRadius(box)
     return { p.TOPLEFT.y == -gap, p.BOTTOMLEFT.y == gap, p.TOPLEFT.x }`), "the rail stops a corner radius short of each end, inside the rounded box").toEqual([true, true, 0]);
   // The main edit box's anchors: what its top-left hangs from and where, and whether it has a top-right.
   const boxPoints = () => addon.eval(`local p = ChatFrame1EditBox.__points return { p.TOPLEFT and p.TOPLEFT.rel == ${F}.outline, p.TOPLEFT and p.TOPLEFT.relPoint, p.TOPLEFT and p.TOPLEFT.y, p.TOPRIGHT ~= nil }`);
@@ -282,7 +282,7 @@ it("H72-h-1 chat edit box: the black outer edge at rest, the accent edge while t
   expect(isTok(addon, edge("ChatFrame1EditBox"), "accentText"), "while typing: the accent edge").toBe(true);
   addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusLost')(ChatFrame1EditBox)");
   addon.eval("__box = CreateFrame('EditBox', nil, UIParent) __box:SetSize(120, 24) ns.Theme.EditBox(__box)");
-  expect(isTok(addon, edge("__box"), "softEdge"), "an edit box inside a window: the soft edge").toBe(true);
+  expect(isTok(addon, edge("__box"), "borderHi"), "an edit box inside a window: the input edge (borderHi)").toBe(true);
 });
 
 it("chat frame: with Chat switched off the Copy button keeps its old place over the window's top right", () => {
@@ -570,9 +570,9 @@ it("H69-m-4 chat scroll-to-bottom tile: its flash ring keeps the tile's arc unde
   // The ring's top-left corner, in pixels, and how it is drawn.
   const corner = () => addon.eval(`local T = ns.Theme local r = ns.FrameState("vgRing")[ChatFrame1.ScrollToBottomButton]
     return { T.CornerAt(r, "TOPLEFT") / T.Pixel(r), T.CornerLook(r, "TOPLEFT") }`);
-  expect(corner(), "rounded: the control's 4 px arc").toEqual([4, "rounded"]);
+  expect(corner(), "rounded: the control's arc (4 units: 6 px at the harness's scale)").toEqual([6, "rounded"]);
   addon.slash("corners square");
-  expect(corner(), "square: still the control's arc, round like the tile's art").toEqual([4, "rounded"]);
+  expect(corner(), "square: still the control's arc, round like the tile's art").toEqual([6, "rounded"]);
 });
 it("chat side buttons stack down from the bar's top, a step apart, closing up over a hidden one; they follow the game re-siding and re-anchoring them", () => {
   const addon = loggedIn(UI_ENV + CHAT_BUTTONS_ENV + CHAT_DOCK_ENV + "ChatAlertFrame = { UpdateAnchors = function() QuickJoinToastButton:ClearAllPoints() QuickJoinToastButton:SetPoint('CENTER', UIParent) end }");

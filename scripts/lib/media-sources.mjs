@@ -260,9 +260,14 @@ export const TEXTURES = {
   // Rounded corners (the corners setting): the border's arc, 8 of 32 wide (one pixel at T.CORNER_RADIUS 4 px), and the fill under it.
   CornerLine: () => corner(32, 8, true),
   // The same arc for the larger radii (T.CORNER_SIZES): one pixel wide drawn at 6 px (cards, menus, tooltips) and at
-  // 8 px (windows and dialogs).
+  // 8 px (windows and dialogs), and at 10 to 16 px, where a radius in units lands on a large screen (1440p, 4K) and a
+  // focus ring's concentric arcs go round it.
   CornerLine6: () => corner(32, 32 / 6, true),
   CornerLine8: () => corner(32, 4, true),
+  CornerLine10: () => corner(32, 32 / 10, true),
+  CornerLine12: () => corner(32, 32 / 12, true),
+  CornerLine14: () => corner(32, 32 / 14, true),
+  CornerLine16: () => corner(32, 2, true),
   // A window control's tile under the mouse (its fill and its one-pixel line, both tinted by the theme).
   ControlTile: () => controlTile(0),
   ControlTileLine: () => controlTile(4),

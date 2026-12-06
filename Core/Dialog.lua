@@ -30,8 +30,9 @@ local BUTTON_W = 120
 local TEXT_INSET = T.SPACE.gap
 
 -- The label of each button kind: { text role, colour token }. Secondary is the plain button; primary
--- is a SemiBold `void` label on the accent fill; danger is a secondary with a `bad` label.
-local KIND_LABELS = { secondary = { "label", "text" }, primary = { "name", "void" }, danger = { "label", "bad" } }
+-- is a SemiBold label on the accent fill in `onAccent` (void, or text on a dark accent); danger is a secondary with a
+-- `bad` label.
+local KIND_LABELS = { secondary = { "label", "text" }, primary = { "name", "onAccent" }, danger = { "label", "bad" } }
 
 -- A primary's accent fill, which goes while the button is disabled (its label can't read on it) and comes back enabled.
 local function primaryFill(b)

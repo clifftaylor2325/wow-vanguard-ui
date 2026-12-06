@@ -187,16 +187,18 @@ setmetatable(T.PRESETS, { __index = function(_, name) return ALIASES[name] and T
 -- Color assist on, `ring` is the accent focus ring in screen pixels, `flat` drops gradients.
 T.VARIANT_ORDER = { "default", "contrast", "vellum", "classic", "midnight", "obsidian", "moss", "ember" }
 T.VARIANTS = {
-  -- High Contrast: opaque near-black panels, white text, no sheen, full-saturation states.
+  -- High Contrast: opaque near-black panels, white text, no sheen, edges that clear 3:1 on panel, raised and control
+  -- (WCAG's bar for a control's edge), and the default look's state hues made lighter, off the red-green axis like
+  -- them (pure green and red sat 16 apart under deuteranopia).
   contrast = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
-      panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
+      panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "727a88",
       control = "1e2128", controlHover = "2a2f37",
-      wellEdge = "3a414c", softEdge = "3a414c", meterTrack = "22262d",
+      wellEdge = "6a7280", softEdge = "6a7280", meterTrack = "22262d",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
-      good = "00e060", warn = "ff9a1f", bad = "ff4040", info = "4da6ff",
+      good = "41ddb1", warn = "ffcb37", bad = "ff7647", info = "4da6ff",
     },
   },
   -- Classic (#218): dark leather and bronze, gold-cream text, a bronze border, the window ornaments on.
@@ -424,18 +426,72 @@ local function fromOklab(L, a, b)
     gamma(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
 end
 
--- Variant name -> { from = the accent's r, g, b it was made from, c = its colour }, so it's worked out once
--- per accent (compared channel by channel: no string is built on the colour lookups of every bar update).
+-- Variant name -> { from = the accent's r, g, b it was made from, under = the floor's surface, c = its colour }, so it's
+-- worked out once per accent and look (compared channel by channel: no string is built on the colour lookups of every
+-- bar update).
 local variants = {}
 
--- An accent variant's colour, made from accent `a` (the theme settings' own; cached until it changes).
+-- A contrast floor for an accent variant (style guide review, finding 6): accentText is made lighter until it reads at
+-- `ratio` on the `over` surface (a menu's current item, a selected row), for a class or custom accent as dark as the
+-- Shaman's 0070dd; `step` is the OKLCH lightness added each try. The five presets clear it unchanged.
+T.ACCENT_FLOOR = { accentText = { over = "controlHover", ratio = 4.5, step = 0.01 } }
+
+-- The WCAG relative luminance of an sRGB colour (0-1 channels).
+function T.Luminance(r, g, b)
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+end
+
+-- The WCAG contrast ratio of two colours, each { r, g, b } (1 to 21).
+function T.Contrast(c1, c2)
+  local l1, l2 = T.Luminance(c1[1], c1[2], c1[3]), T.Luminance(c2[1], c2[2], c2[3])
+  return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05)
+end
+
+-- An accent variant's OKLab lightness raised step by step until its colour clears the floor on `under` (or is white).
+function T.FloorLightness(L, A, B, floor, under)
+  local r, g, b = fromOklab(L, A, B)
+  while L < 1 and T.Contrast({ r, g, b }, under) < floor.ratio do
+    L = math.min(1, L + floor.step)
+    r, g, b = fromOklab(L, A, B)
+  end
+  return r, g, b
+end
+
+-- Whether a cached variant was made from accent `a` on the surface ur, ug, ub (nil when it has no floor); read with no
+-- table made, as this runs on colour lookups.
+function T.SameAccentSource(hit, a, ur, ug, ub)
+  if not (hit and hit.from[1] == a[1] and hit.from[2] == a[2] and hit.from[3] == a[3]) then return false end
+  return ur == nil or (hit.under[1] == ur and hit.under[2] == ug and hit.under[3] == ub)
+end
+
+-- An accent variant's colour, made from accent `a` (the theme settings' own; cached until it or the look changes),
+-- lifted to its contrast floor when it has one.
 local function accentVariant(name, a)
-  local v, hit = T.ACCENT_VARIANTS[name], variants[name]
-  if hit and hit.from[1] == a[1] and hit.from[2] == a[2] and hit.from[3] == a[3] then return hit.c end
+  local v, floor, hit, ur, ug, ub = T.ACCENT_VARIANTS[name], T.ACCENT_FLOOR[name], variants[name]
+  if floor then ur, ug, ub = T.RGB(floor.over) end
+  if T.SameAccentSource(hit, a, ur, ug, ub) then return hit.c end
   local L, A, B = toOklab(a[1], a[2], a[3])
-  local r, g, b = fromOklab(math.max(0, math.min(1, L + v[1])), A * v[2], B * v[2])
-  variants[name] = { from = { a[1], a[2], a[3] }, c = { r, g, b, 1 } }
+  L, A, B = math.max(0, math.min(1, L + v[1])), A * v[2], B * v[2]
+  local r, g, b = fromOklab(L, A, B)
+  if floor then r, g, b = T.FloorLightness(L, A, B, floor, { ur, ug, ub }) end
+  variants[name] = { from = { a[1], a[2], a[3] }, under = { ur, ug, ub }, c = { r, g, b, 1 } }
   return variants[name].c
+end
+
+-- The label colour on an accent fill (a primary button, a lit segment or chip; token "onAccent"): void or text,
+-- whichever reads better on the accent (style guide review, finding 6: a dark class colour such as the Shaman's
+-- gave void 4.04:1).
+T.ON_ACCENT = { "void", "text" }
+
+-- r, g, b, a of the T.ON_ACCENT colour with the most contrast on the accent now.
+function T.OnAccent()
+  local accent, best, most = { T.RGB("accent") }, nil, 0
+  for _, name in ipairs(T.ON_ACCENT) do
+    local c = { T.RGB(name) }
+    local ratio = T.Contrast(c, accent)
+    if ratio > most then best, most = c, ratio end
+  end
+  return best
 end
 
 -- Whether the game's own colour-blind mode (the colorblindMode CVar) is on; read once, then kept.
@@ -466,6 +522,7 @@ function T.RGB(name)
   local v = T.VARIANTS[s.variant]
   local c = v and v.tokens[name]
   if not c and T.ACCENT_VARIANTS[name] then c = accentVariant(name, s.accent) end
+  if not c and name == "onAccent" then c = T.OnAccent() end
   if not c and key then c = s[key] end
   if not c and T.ColorAssist(s) then c = T.ASSIST[name] end
   c = c or T.TOKENS[name]
@@ -875,14 +932,30 @@ local EDGE_POINTS = {
 -- (Media/Textures/CornerLine and CornerFill) is a quarter circle on a 32-pixel canvas with an
 -- 8-pixel stroke, so drawn at this radius the arc is one pixel wide, like the edges.
 T.CORNER_RADIUS = 4
--- The radius scale (the style guide): a rounded frame's corner size in screen pixels by its size class
--- (corner.sizeClass), and the arc baked one pixel wide at it. Controls, tabs and the HUD 4; cards, wells, menus and
--- tooltips 6; windows and dialogs 8. A frame of the "square" class (an icon's edge) never rounds.
-T.CORNER_SIZES = {
-  control = { size = T.CORNER_RADIUS, line = "CornerLine" },
-  card = { size = 6, line = "CornerLine6" },
-  window = { size = 8, line = "CornerLine8" },
+-- The radius scale (the style guide): a rounded frame's corner size in units by its size class (corner.sizeClass), so it
+-- grows with the screen (style guide review, finding 4: in screen pixels the three sizes read as one at 4K). Controls,
+-- tabs and the HUD 4; cards, wells, menus and tooltips 6; windows and dialogs 8. Each is drawn at the nearest radius in
+-- screen pixels that has a one-pixel arc baked (T.CORNER_BAKES). A frame of the "square" class (an icon's edge) never rounds.
+T.CORNER_SIZES = { control = { size = T.CORNER_RADIUS }, card = { size = 6 }, window = { size = 8 } }
+-- The one-pixel arcs baked (scripts/lib/media-sources.mjs), by their radius in screen pixels.
+T.CORNER_BAKES = {
+  [4] = "CornerLine", [6] = "CornerLine6", [8] = "CornerLine8", [10] = "CornerLine10", [12] = "CornerLine12",
+  [14] = "CornerLine14", [16] = "CornerLine16",
 }
+
+-- A rounded size class's radius on frame in screen pixels (T.CORNER_SIZES' units at the nearest bake), and its arc.
+function T.CornerPixels(frame, class)
+  return corner.nearestBake(T.CORNER_SIZES[class].size / T.Pixel(frame))
+end
+
+-- The baked radius in screen pixels nearest `pixels` (the smaller on a tie), and its arc.
+function corner.nearestBake(pixels)
+  local best
+  for r in pairs(T.CORNER_BAKES) do
+    if not best or math.abs(r - pixels) < math.abs(best - pixels) or (math.abs(r - pixels) == math.abs(best - pixels) and r < best) then best = r end
+  end
+  return best, T.CORNER_BAKES[best]
+end
 -- Shield corners (the shield setting, on the frames that ask for them): a 45-degree cut this many screen
 -- pixels across each corner (Media/Textures/CornerCutLine, CornerCutFill and the CornerCutMask images, one pixel wide at it).
 T.CORNER_CUT = 8
@@ -1203,6 +1276,7 @@ local function borderColor(entry)
   if own then return own[1], own[2], own[3], 1 end
   if entry.opts.accent then return T.Accent() end
   if entry.focused then return T.RGB("accentText") end
+  if entry.opts.input and not entry.opts.outer then return T.RGB(T.INPUT.rest) end
   if corner.softEdged(entry) then return T.RGB("softEdge") end
   return T.RGB("edge")
 end
@@ -1444,14 +1518,16 @@ end
 -- with its own border colour (a check box's hover, a slot well, a quality border). Edge width and corner size share it.
 function corner.ringed(entry) return entry.opts.accent end
 
--- One size and art on all four corners for a corner look: a rounded frame's radius by its size class (T.CORNER_SIZES),
--- with the arc baked for it (geo.line), else the look's own size; times the variant's ring on an accent-bordered frame.
+-- One size and art on all four corners for a corner look: a rounded frame's radius by its size class (T.CORNER_SIZES, in
+-- units), drawn at the nearest baked arc (geo.line), else the look's own size in screen pixels; times the variant's ring
+-- on an accent-bordered frame.
 function corner.lookGeometry(frame, entry, look)
-  local v = T.Variant()
+  local v, px = T.Variant(), T.Pixel(frame)
   local scale = corner.ringed(entry) and v and v.ring or 1
-  local art = look == "rounded" and T.CORNER_SIZES[corner.sizeClass(entry)] or T.CORNER_ART[look]
-  local geo = T.UniformCorners(art.size * T.Pixel(frame) * scale, look)
-  geo.line = art.line
+  if look ~= "rounded" then return T.UniformCorners(T.CORNER_ART[look].size * px * scale, look) end
+  local pixels, line = T.CornerPixels(frame, corner.sizeClass(entry))
+  local geo = T.UniformCorners(pixels * px * scale, look)
+  geo.line = line
   return geo
 end
 
@@ -2057,6 +2133,13 @@ function T.MouseIsOver(frame)
   return not frame.IsMouseOver or frame:IsMouseOver() == true
 end
 
+-- Lights a painted button under the mouse and clears it when the mouse leaves (hooks on OnEnter and OnLeave). Hook it
+-- again after the game sets either script: SetScript drops every hook (the game menu clears both each time it opens).
+function T.HookHover(button)
+  button:HookScript("OnEnter", ns.Guard("button hover", function(b) T.EaseHover(b, T.MouseIsOver(b)) end))
+  button:HookScript("OnLeave", ns.Guard("button hover", function(b) T.EaseHover(b, false) end))
+end
+
 -- A button's hover look (#257): a raisedHover fill (controlHover on a control) (T.FillParts, so it follows rounded corners) over its
 -- inset fill and a one-pixel borderHi line along its top, both clear until the mouse comes over it
 -- (T.EaseHover eases them).
@@ -2066,8 +2149,7 @@ local function hoverParts(button, entry)
   entry.parts.hoverLine, entry.paint = solid(button, "BORDER", 2, "border"), paintHoverLine
   entry.parts.hoverLine:SetAlpha(0)
   hoverOf[button] = { fill.bg, entry.parts.hoverLine, fill = fill }
-  button:HookScript("OnEnter", ns.Guard("button hover", function(b) T.EaseHover(b, T.MouseIsOver(b)) end))
-  button:HookScript("OnLeave", ns.Guard("button hover", function(b) T.EaseHover(b, false) end))
+  T.HookHover(button)
   button:HookScript("OnHide", ns.Guard("button hover", function(b) T.EaseHover(b, false, true) T.PressButton(b, false) end))
   button:HookScript("OnShow", ns.Guard("button hover", function(b) T.EaseHover(b, T.MouseIsOver(b), true) end))
 end
@@ -2107,9 +2189,12 @@ end
 -- A frame's focus ring parts, { gap = edges, ring = edges, arcs = { gap, ring } }, or nil before it ever had one.
 function T.FocusParts(frame) return focusOf[frame] end
 
--- The one-pixel arc baked for a focus ring's corner radius in screen pixels: the 6 and 8 px bakes, drawn up to a pixel
--- smaller (a stroke a little under one pixel). None past 8: there the ring stays square.
-corner.FOCUS_ARCS = { [5] = "CornerLine6", [6] = "CornerLine6", [7] = "CornerLine8", [8] = "CornerLine8" }
+-- The one-pixel arc baked for a focus ring's corner radius in screen pixels: the 6 to 16 px bakes, drawn up to a pixel
+-- smaller (a stroke a little under one pixel). None past 16: there the ring stays square.
+corner.FOCUS_ARCS = {
+  [5] = "CornerLine6", [6] = "CornerLine6", [7] = "CornerLine8", [8] = "CornerLine8", [9] = "CornerLine10", [10] = "CornerLine10",
+  [11] = "CornerLine12", [12] = "CornerLine12", [13] = "CornerLine14", [14] = "CornerLine14", [15] = "CornerLine16", [16] = "CornerLine16",
+}
 
 -- A focus ring set's corner geometry `pixels` out past a shaped frame: each rounded corner's radius grown by it (the
 -- concentric arc), with the arc baked for it; nil for a square frame, or one with a corner not rounded or past the bakes.
@@ -2152,18 +2237,37 @@ function corner.showFocusSet(f, key, frame, pixels, token, geo, on)
   for _, t in pairs(f[key]) do t:SetShown(on == true) end
 end
 
--- Shows (or hides) a keyboard focus ring around frame (#257): a one-pixel accentText ring outside a one-pixel black
--- gap, placed at the frame's pixel size each time, never animated. Around a rounded frame (a dialog's button, a card)
--- its corners follow the frame's arcs at their radius + 1 and + 2; around a square frame (an options row), or one
--- whose ring would be past the baked arcs (a window), it is square.
+-- How many screen pixels wide a keyboard focus ring is on frame: as wide as a selected rail (T.RailWidth: 1.5 units,
+-- 2 pixels at least), so it grows with the screen (style guide review, finding 4).
+function corner.focusWidth(frame)
+  return math.floor(T.RailWidth(frame) / T.Pixel(frame) + 0.5)
+end
+
+-- The ring set for a focus ring's i-th pixel out ("ring", then "ring2", ...), made the first time it is needed.
+function corner.focusRingKey(f, frame, i)
+  local key = i == 1 and "ring" or "ring" .. i
+  if not f[key] then
+    local layer, sub = edgeLayer(frame)
+    f[key], f.arcs[key] = edges(frame), cornerPieces(frame, "CornerLine6", layer, sub)
+  end
+  return key
+end
+
+-- Shows (or hides) a keyboard focus ring around frame (#257): an accentText ring corner.focusWidth pixels wide (one
+-- one-pixel ring set per pixel) outside a one-pixel black gap, placed at the frame's pixel size each time, never
+-- animated. Around a rounded frame (a dialog's button, a card) its corners follow the frame's arcs at their radius + 1,
+-- + 2 and on; around a square frame (an options row), or one whose ring would be past the baked arcs, it is square.
 function T.FocusRing(frame, on)
   if not focusOf[frame] and not on then return end
   local f = focusOf[frame] or corner.focusParts(frame)
   focusOf[frame] = f
-  local geo = painted[frame] and painted[frame].geo
-  local round = corner.focusGeo(frame, geo, 2) and geo or nil
+  local geo, width = painted[frame] and painted[frame].geo, corner.focusWidth(frame)
+  local round = corner.focusGeo(frame, geo, 1 + width) and geo or nil
   corner.showFocusSet(f, "gap", frame, 1, "edge", round, on)
-  corner.showFocusSet(f, "ring", frame, 2, "accentText", round, on)
+  for i = 1, math.max(width, f.rings or 1) do
+    corner.showFocusSet(f, corner.focusRingKey(f, frame, i), frame, 1 + i, "accentText", round, on and i <= width)
+  end
+  f.rings = math.max(width, f.rings or 1)
 end
 
 -- How a pressed button looks (#257): a shade overlay at T.PRESS.alpha over its fill (one step darker)
@@ -2350,16 +2454,21 @@ end
 -- mouse) with a bevel; the primary
 -- has no bevel or sheen (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are
 -- controls (round corners, the softEdge tint).
+-- A secondary (and a stacked one) is lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded
+-- foot (style guide review decision 6, the merchant button directions: three light lines a button was busy in a row).
 local BUTTON_KINDS = {
-  secondary = { fill = "control", bevel = true, control = true },
+  secondary = { fill = "control", noBevel = true, noSheen = true, control = true },
   primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
   -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
   -- control, so square with the edge every HUD frame has.
   icon = { inset = true, bevel = true, size = "square" },
+  -- A secondary in a column of buttons laid edge to edge (the game menu): drawn 2 units inside its frame, so raised
+  -- buttons stacked with no spacing still keep T.SPACE.tight apart.
+  stacked = { fill = "control", noBevel = true, noSheen = true, control = true, pad = -2 },
 }
 
--- A flat button of a kind ("secondary" unless given, "primary" or "icon"; read on the first call only): inset
--- panel with a bevel, template art faded, an eased hover (raisedHover and a borderHi top line), a press
+-- A flat button of a kind ("secondary" unless given, "primary", "icon" or "stacked"; read on the first call only): its
+-- panel (BUTTON_KINDS), template art faded, an eased hover (raisedHover and a borderHi top line), a press
 -- look, a disabled look, and a game button's label in the theme's text tiers.
 function T.Button(button, kind)
   local fresh = not painted[button]
@@ -2399,10 +2508,10 @@ local function watchFocus(box)
   source:HookScript("OnEditFocusLost", ns.Guard("edit focus", function() focusBox(box, false) end))
 end
 
--- A near-black input box with a border (accentText while it has the typing); template art faded.
+-- A near-black input box with the input edge (T.INPUT; accentText while it has the typing); template art faded.
 function T.EditBox(box)
   local fresh = not painted[box]
-  local entry = base(box, "editbox", { inset = true, control = true })
+  local entry = base(box, "editbox", { inset = true, control = true, input = true })
   if fresh then
     T.FadeRegions(box, { [entry.parts.bg] = true })
     watchFocus(box)
@@ -2559,7 +2668,7 @@ T.CHAT_SHADOW = 6
 -- The one selected look (docs/THEME.md, "Materials and states"): a `fill` pill (a lighter fill, not an accent wash, at
 -- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
 -- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
-T.SELECT = { rail = 2, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
+T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
@@ -2692,7 +2801,11 @@ end
 -- box stays `inset` and only the mark carries the accent, so many-of-many stays light). [DECIDE] 6.8
 -- there asks whether it becomes an `accent`-filled box with a `void` mark: fill = "accent", markColor = "void".
 -- partialColor: the mark while a check stands for only some of what it covers (T.CheckPartial).
-T.CHECK = { size = 16, mark = 12, markColor = "accentText", partialColor = "text2", hover = "borderHi", fill = nil }
+-- An input's edge (an edit box, a check box, a radio): borderHi at rest, about 2:1 on any surface in every look, where the
+-- soft edge all but vanished on a card (1.00:1); a button keeps the soft edge, its label and chevron say what it is.
+-- Under the mouse a toggle's edge goes to text2. (Style guide review, finding 1.)
+T.INPUT = { rest = "borderHi" }
+T.CHECK = { size = 16, mark = 12, markColor = "accentText", partialColor = "text2", hover = "text2", fill = nil }
 -- A slider's look, read by the options window's pill slider (and by the game's own sliders once they are skinned): the track's height and its
 -- colour with its outline, the fill under the thumb (`borderHi`, a quiet grey, so a page of sliders is not a row
 -- of brass bars: [DECIDE] 5a, Cliff 2026-10-17), the thumb's size and colour, the thumb's colour while the slider
@@ -2828,7 +2941,7 @@ end
 -- fill, so it follows the box's arcs; `row`: the label stays put) and the mark. The checked fill stays one plain
 -- texture: T.CHECK.fill names none, so it is never shown; make it a T.FillParts fill once a fill is named.
 local function checkParts(button)
-  local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true, control = true })
+  local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true, control = true, input = true })
   T.PixelSize(box, T.CHECK.size, T.CHECK.size, true)
   box:SetPoint("CENTER")
   local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.FillParts(box, "BACKGROUND", 2, T.PRESS.token, T.PRESS.alpha)
@@ -2904,7 +3017,7 @@ end
 
 -- One of the game's check buttons (UICheckButtonTemplate and kin) in the theme (DESIGN-PRINCIPLES
 -- 2.6): its art faded (its label kept), a T.CHECK.size inset box centred on it with the Check glyph in
--- accentText while checked, a borderHi border under the mouse, a shade while pressed, the disabled tier
+-- accentText while checked, a borderHi border (text2 under the mouse), a shade while pressed, the disabled tier
 -- while disabled. Follows the game's SetChecked and clicks. opts.mark: the texture a plain frame shows
 -- while checked (QuestLogTrackCheckboxTemplate's CheckMark), which the box then follows. Safe to run again.
 function T.CheckBox(button, opts)
@@ -2919,19 +3032,19 @@ end
 -- count of screen pixels), how thick its edge is, the dot's size and colour, the ring's colour under
 -- the mouse. The dot is accentText like the check box's mark, so a dark ring with a brass dot pairs
 -- with the dark box with a brass check.
-T.RADIO = { size = 16, ring = 1, dot = 6, dotColor = "accentText", hover = "borderHi" }
+T.RADIO = { size = 16, ring = 1, dot = 6, dotColor = "accentText", hover = "text2" }
 
 -- A disc of Media/Textures/Knob centred on frame, size units across (even pixels), on a layer, in a colour.
 local function disc(frame, layer, size, color)
   return T.Tint(centered(frame, layer, T.Texture("Knob"), size), color)
 end
 
--- Paints a radio for its state: the dot while checked, the ring borderHi under the mouse (else a control's soft edge), the
+-- Paints a radio for its state: the dot while checked, the ring text2 under the mouse (else the input edge), the
 -- disabled tier while disabled (its label too).
 local function paintRadio(button, r)
   local on, off = isChecked(button, r), not isEnabled(button)
   paintBoxMark(r, on, off, T.RADIO.dotColor)
-  T.Tint(r.ring, r.hover and not off and T.RADIO.hover or "softEdge")
+  T.Tint(r.ring, r.hover and not off and T.RADIO.hover or T.INPUT.rest)
   T.Tint(r.well, "inset")
   T.DisabledLook(button, off)
 end
@@ -2951,7 +3064,7 @@ local function radioParts(button)
 end
 
 -- One of the game's radio buttons (UIRadioButtonTemplate) in the theme: its art faded (its label
--- kept), a T.RADIO.size dark ring centred on it with an accentText dot while checked, a borderHi ring
+-- kept), a T.RADIO.size borderHi ring centred on it with an accentText dot while checked, a text2 ring
 -- under the mouse, a shade while pressed, the disabled tier while disabled. Follows the game's
 -- SetChecked and clicks like T.CheckBox. Safe to run again.
 function T.Radio(button)
@@ -3279,13 +3392,17 @@ end
 -- The parts of a tab's paint (a table, not locals: this file is close to Lua's limit on top-level locals).
 local tabPaint = {}
 
--- Sets the alpha of a flat tab's box: its raised fill, rounded pieces and four edges.
-function tabPaint.boxAlpha(p, a)
+-- Shows a flat tab's box at alpha a (1 selected, 0 not): its raised fill and rounded fill pieces by their alpha; its
+-- edges and corner lines by the alpha in their colour, times the border's own (the soft edge is white at 7 %). In the
+-- client a texture's SetAlpha and its colour's alpha are one value, so SetAlpha(1) on an edge would light it full white.
+function tabPaint.boxAlpha(entry, a)
+  local p, r, g, b, edgeAlpha = entry.parts, borderColor(entry)
   p.bg:SetAlpha(a)
-  for _, key in ipairs({ "roundSides", "roundFill", "roundLine" }) do
+  for _, key in ipairs({ "roundSides", "roundFill" }) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetAlpha(a) end
   end
-  for _, t in pairs(p.edges) do t:SetAlpha(a) end
+  colorEdges(p.roundLine or NO_PARTS, r, g, b, a * (edgeAlpha or 1))
+  colorEdges(p.edges, r, g, b, a * (edgeAlpha or 1))
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
@@ -3296,7 +3413,7 @@ end
 local function paintFlat(entry, frame, on)
   local p = entry.parts
   p.lit = p.lit or solid(frame, "BORDER", 1, "border")
-  tabPaint.boxAlpha(p, on and 1 or 0)
+  tabPaint.boxAlpha(entry, on and 1 or 0)
   T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
   p.lit:SetShown(on)
 end
@@ -3417,6 +3534,15 @@ function T.Tooltip(frame)
   return T.Panel(frame, { alpha = 0.94, shadow = true, size = "card" })
 end
 
+-- A menu that drops from a control (a dropdown's list, a right-click menu, a search preview): a tooltip panel
+-- (T.Tooltip) whose edge is the soft edge, not black, so the menu reads as part of the window it opened from; its
+-- shadow keeps it apart from the world. Safe to run again.
+function T.Menu(frame)
+  T.Tooltip(frame)
+  T.SetBorder(frame, "softEdge")
+  return frame
+end
+
 -- Rows -----------------------------------------------------------------------------------------
 
 -- Every row T.Row dressed (weak): row -> { hover, press, fill, rail (its textures), over, down, selected,
@@ -3434,13 +3560,26 @@ local function rowLayer(row, sublevel, token, alpha)
   return layer
 end
 
--- The selected look's rail: accent, T.SELECT.rail screen pixels wide down the pill's left edge (T.SELECT.pad in),
--- T.SELECT.railInset short of the row's top and bottom, hidden.
+-- A selected rail's width on frame, in units: T.SELECT.railUnits rounded to whole screen pixels, never under
+-- T.SELECT.rail pixels, so the mark grows with the screen (style guide review, finding 4) and stays crisp.
+function T.RailWidth(frame)
+  local px = T.Pixel(frame)
+  return math.max(T.SELECT.rail, math.floor(T.SELECT.railUnits / px + 0.5)) * px
+end
+
+-- A control's corner radius on frame, in units: T.CORNER_RADIUS units at the nearest baked arc (as a control's corners).
+function T.ControlRadius(frame)
+  return (T.CornerPixels(frame, "control")) * T.Pixel(frame)
+end
+
+-- The selected look's rail: accentText (floored at 4.5:1 on the pill, where a dark class accent fell to 2.71:1),
+-- T.RailWidth wide down the pill's left edge (T.SELECT.pad in), T.SELECT.railInset short of the row's top and bottom,
+-- hidden.
 local function rowRail(row)
-  local rail = T.Tint(solid(row, "ARTWORK", 3, "fill"), "accent")
+  local rail = T.Tint(solid(row, "ARTWORK", 3, "fill"), "accentText")
   rail:SetPoint("TOPLEFT", T.SELECT.pad, -T.SELECT.railInset)
   rail:SetPoint("BOTTOMLEFT", T.SELECT.pad, T.SELECT.railInset)
-  rail:SetWidth(T.SELECT.rail * T.Pixel(row))
+  rail:SetWidth(T.RailWidth(row))
   rail:Hide()
   return rail
 end
@@ -3463,10 +3602,10 @@ function corner.placePillSide(row, s, side, x, r)
   end
 end
 
--- Places a row's selected pill T.SELECT.pad in from its sides, its corners T.CORNER_RADIUS screen pixels at the
+-- Places a row's selected pill T.SELECT.pad in from its sides, its corners a control's (T.ControlRadius) at the
 -- row's scale now: the centre (the row's fill) between the corners, and each side.
 function corner.placePill(row, s)
-  local pad, r = T.SELECT.pad, T.CORNER_RADIUS * T.Pixel(row)
+  local pad, r = T.SELECT.pad, T.ControlRadius(row)
   s.fill:ClearAllPoints()
   s.fill:SetPoint("TOPLEFT", row, "TOPLEFT", pad + r, 0)
   s.fill:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -pad - r, 0)
@@ -3485,15 +3624,15 @@ function corner.pillParts(row, s)
   corner.placePill(row, s)
 end
 
--- Sizes one row's rail to T.SELECT.rail screen pixels at its scale now, and places its pill again; a row the client
--- has closed to addons is forgotten (T.Closed).
+-- Sizes one row's rail (T.RailWidth) at its scale now, and places its pill again; a row the client has closed to
+-- addons is forgotten (T.Closed).
 function T.SizeRail(row, s)
   if T.Closed(row) then rowOf[row] = nil return end
-  s.rail:SetWidth(T.SELECT.rail * T.Pixel(row))
+  s.rail:SetWidth(T.RailWidth(row))
   if s.pillLEFT then corner.placePill(row, s) end
 end
 
--- Sizes every row's rail to T.SELECT.rail screen pixels again (after a UI, screen or frame scale change), each on its own.
+-- Sizes every row's rail (T.RailWidth) again (after a UI, screen or frame scale change), each on its own.
 function T.SizeRails()
   T.EachTried("row rail", rowOf, T.SizeRail)
 end
@@ -4023,10 +4162,10 @@ do
   end
 end
 
--- The shadow under text coloured by token: none under the dark void text that sits on an accent fill
+-- The shadow under text coloured by token: none under the text that sits on an accent fill (void, onAccent)
 -- (a shadow only blurs it), the theme's back under styled text otherwise; other addons' text keeps its own.
 local function shadowFor(fs, token)
-  if token == "void" then fs:SetShadowColor(T.RGB("clear"))
+  if token == "void" or token == "onAccent" then fs:SetShadowColor(T.RGB("clear"))
   elseif styled[fs] then fs:SetShadowColor(T.RGB("textShadow")) end
 end
 

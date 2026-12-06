@@ -233,7 +233,7 @@ it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never 
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   expect(edge("MemberList"), "the well's edge is the soft edge, not the black edge").toEqual(token("softEdge"));
   addon.slash("variant contrast");
-  expect(edge("MemberList"), "High contrast: the divider, drawn under the column headers").toEqual(token("divider"));
+  expect(edge("MemberList"), "High contrast: its own soft edge, drawn under the column headers").toEqual(token("softEdge"));
   addon.eval("CommunitiesFrame:Hide() CommunitiesFrame:Show() CommunitiesFrame:SetDisplayMode(2)");
   expect(addon.eval("return { select('#', CommunitiesFrame.MemberList:GetChildren()) }"), "again makes no second fill").toEqual([4]);
 });
@@ -548,6 +548,17 @@ it("guild window: the chat box, jump button, dropdowns and bottom row of buttons
   "the bottom row flat, the calendar icon kept on a tile").toEqual([0, true, 0, true, 0, true, true, 1, true]);
   expect([isText(addon, "CommunitiesFrame.GuildLogButton:GetFontString()"), isText(addon, "CommunitiesFrame.InviteButton:GetFontString()")], "the bottom buttons' labels in the text colour, not the game's gold").toEqual([true, true]);
   expect([isText(addon, "CommunitiesFrame.AddToChatButton.Label"), windowErrors(addon), addon.eval("return #ns.errors")], "the Add to chat label in the text colour").toEqual([true, "none", 0]);
+});
+
+// Blizzard_Communities/CommunitiesFrame.xml hangs InviteButton (130 wide) at the window's BOTTOMRIGHT -5,5, lined up with
+// nothing; the member list's well ends 26 up and its scroll bar reaches 12 past it.
+it("guild window: Invite Member spans the member list's column on the footer row", () => {
+  const addon = loggedIn(COMMUNITIES_ENV);
+  addon.eval("CommunitiesFrame.InviteButton:SetPoint('BOTTOMRIGHT', CommunitiesFrame, 'BOTTOMRIGHT', -5, 5) CommunitiesFrame:Show()");
+  // The button's anchor n: { point, relative to the member list's well, relative point, x, y }.
+  const point = (n) => addon.eval(`local f = CommunitiesFrame local p, rel, rp, x, y = f.InviteButton:GetPoint(${n}) return { p, rel == f.MemberList.InsetFrame, rp, x, y }`);
+  expect([point(1), point(2), addon.eval("return CommunitiesFrame.InviteButton:GetNumPoints()")], "left on the well's left edge, right on the scroll bar's, 21 under the well")
+    .toEqual([["BOTTOMLEFT", true, "BOTTOMLEFT", 0, -21], ["BOTTOMRIGHT", true, "BOTTOMRIGHT", 12, -21], 2]);
 });
 
 it("guild window: with the group off the lists, roster and controls stay the game's; a window missing the new parts loads cleanly", () => {
@@ -1891,7 +1902,7 @@ it("H66-c-8/c-9 social window: the reward card and every raid group are wells wi
   raid.eval("RaidFrame:Show()");
   expect(borderOf(raid, "RaidGroup8"), "the old raid tab's group edge is the soft edge").toEqual(token(raid, "softEdge"));
   raid.slash("variant contrast");
-  expect(borderOf(raid, "RaidGroup8"), "High contrast: the divider").toEqual(token(raid, "divider"));
+  expect(borderOf(raid, "RaidGroup8"), "High contrast: its own soft edge").toEqual(token(raid, "softEdge"));
 });
 
 it("social window lists: with the group off they stay the game's; lists and side windows with parts missing or odd load cleanly", () => {

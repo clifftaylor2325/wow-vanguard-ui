@@ -322,11 +322,30 @@ local function tabJoin(button, window, side)
   return button.isTabOnTop == true and "top" or true
 end
 
+-- A side tab hung under the one above it (TOPLEFT on its BOTTOMLEFT) more than T.SPACE.tight below it moved up to
+-- that gap: the guild window's tabs keep 20 between them for the game's old 64-unit frame art, and on the flat theme
+-- tabs that reads as a column of loose squares. A tab hung any other way, or whose anchoring the client hides, keeps it.
+function GW.TightenSideTab(tab)
+  local point, rel, relPoint, x, y = ns.PlainPoint(tab, 1)
+  if point ~= "TOPLEFT" or relPoint ~= "BOTTOMLEFT" or type(rel) ~= "table" or x ~= 0 then return end
+  if not y or y >= -T.SPACE.tight then return end
+  tab:SetPoint(point, rel, relPoint, 0, -T.SPACE.tight)
+end
+
+-- The guild window's side tabs pulled together again after the game hangs its info tab under the roster tab (its
+-- UpdateCommunitiesTabs, for a guild without perks or reputation).
+local function tightenGuildTabs(window)
+  for _, key in ipairs(GW.SIDE_TABS) do
+    if type(window[key]) == "table" and window[key].SetPoint then GW.TightenSideTab(window[key]) end
+  end
+end
+
 -- One tab button of a window in the theme, whichever template it came from: out past the window's padding,
 -- a side tab's or icon tab's icon greyed while another is selected, and a bottom tab's label in its middle.
 local function dressTab(button, window, side)
   padAfterReanchor(button, window)
   GW.ClearPadding(button, window)
+  if side == true then GW.TightenSideTab(button) end
   fitIconTab(button)
   T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, window, side) })
   seedChecked(button)
@@ -388,6 +407,7 @@ function GW.DressTabs(frame)
   for _, button in ipairs(list) do ns.Try("tab button", dressTab, button, frame, list.side[button]) end
   dressBankTabs(frame)
   GW.FadeParts(frame, { "TabIndicators" })
+  GW.HookAfter(frame, "UpdateCommunitiesTabs", tightenGuildTabs)
 end
 
 -- Dresses the tabs a window's tab systems add later (they make their buttons as pages are set up).

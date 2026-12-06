@@ -491,14 +491,30 @@ it("A1-2: in a fight the Vanguard button on the game menu opens the options and 
   addon.world.combat(false);
   expect(click(), "out of a fight: the menu closes through the panel manager and the options open").toEqual([false, true]);
 });
-// TEST-ONLY the game menu's button pool (AddButton takes from it, Reset empties it; each button has template art)
-// and its header plate, as MainMenuFrameTemplates.lua and DialogHeaderTemplate make them.
+// TEST-ONLY the game menu's button pool (AddButton takes a released button from it or makes one, and sets its OnEnter
+// and OnLeave, nil for an enabled button; Reset releases them all; each button has template art) and its header
+// plate, as MainMenuFrameTemplates.lua and DialogHeaderTemplate make them.
 const MENU_POOL_ENV = `
-  GameMenuFrame.buttonPool = { __active = {} }
+  GameMenuFrame.buttonPool = { __active = {}, __free = {} }
   function GameMenuFrame.buttonPool:EnumerateActive() return next, self.__active end
   local add, reset = GameMenuFrame.AddButton, GameMenuFrame.Reset
-  function GameMenuFrame:AddButton(...) local b = add(self, ...) b.Left = b:CreateTexture(nil, "BACKGROUND") self.buttonPool.__active[b] = true return b end
-  function GameMenuFrame:Reset() reset(self) self.buttonPool.__active = {} end
+  function GameMenuFrame:AddButton(text, fn)
+    local pool = self.buttonPool
+    local b = table.remove(pool.__free)
+    if b then
+      b:SetText(text) b:SetScript("OnClick", fn) b.layoutIndex = self.nextLayoutIndex self.nextLayoutIndex = self.nextLayoutIndex + 1 b:Show()
+    else
+      b = add(self, text, fn) b.Left = b:CreateTexture(nil, "BACKGROUND")
+    end
+    b:SetScript("OnEnter", nil) b:SetScript("OnLeave", nil)
+    pool.__active[b] = true
+    return b
+  end
+  function GameMenuFrame:Reset()
+    reset(self)
+    for b in pairs(self.buttonPool.__active) do table.insert(self.buttonPool.__free, b) end
+    self.buttonPool.__active = {}
+  end
   local header = CreateFrame("Frame", nil, GameMenuFrame)
   header.LeftBG, header.RightBG, header.CenterBG = header:CreateTexture(), header:CreateTexture(), header:CreateTexture()
   header.Text = header:CreateFontString()
@@ -514,8 +530,8 @@ it("game menu: buttons made after the skin ran are skinned once, Vanguard's matc
   expect(borderOf(addon, "ns.gameMenuButton"), "Vanguard's button is painted like a pooled one").toEqual(borderOf(addon, "next(GameMenuFrame.buttonPool.__active)"));
   expect(look("next(GameMenuFrame.buttonPool.__active)"), "a pooled button's template art is faded").toEqual([0]);
   addon.eval("GameMenuFrame:Hide() GameMenuFrame:Show()");
-  expect(addon.eval("return __spy"), "the next open makes two new buttons: only those are skinned").toBe(5);
-  addon.eval("GameMenuFrame:Hide() GameMenuFrame.buttonPool.__active = {} GameMenuFrame:Show()");
+  expect(addon.eval("return __spy"), "the next open reuses the two pooled buttons: nothing is skinned again").toBe(3);
+  addon.eval("GameMenuFrame:Hide() GameMenuFrame.buttonPool.__active = {} GameMenuFrame.buttonPool.__free = {} GameMenuFrame:Show()");
   expect(addon.eval("local n = 0 for b in GameMenuFrame.buttonPool:EnumerateActive() do if ns.FrameState('vgMenuSkinned')[b] then n = n + 1 end end return n"), "every active button carries the skin").toBe(2);
   const head = addon.eval("local h = GameMenuFrame.Header local p = h.__points.TOP return { h.LeftBG.__alpha, h.RightBG.__alpha, h.CenterBG.__alpha, select(2, h.Text:GetFont()) == ns.Theme.RoleSize('heading'), h.Text.__textColor[1] == (ns.Theme.RGB('text')), p.rel == GameMenuFrame, p.y }");
   expect(head, "the header plate is faded, its title in the heading role (a game window's title) and the text colour, inside the panel").toEqual([0, 0, 0, true, true, true, -8]);
@@ -536,6 +552,15 @@ it("game menu: no button is lit on the first open, only the one under the mouse"
   expect(lit(first), "the mouse really over the button lights it").toEqual([1, 1]);
   addon.eval(`local b = ${first} b.__mouseOver = false b:GetScript("OnShow")(b)`);
   expect(lit(first), "shown again with the mouse gone, it is clear at once").toEqual([0, 0]);
+});
+it("game menu: a reused button lights under the mouse after the menu cleared its scripts, and stacked buttons keep a gap", () => {
+  const addon = loggedIn(FOREVER_MENU_ENV + MENU_POOL_ENV);
+  addon.eval("GameMenuFrame:Show() GameMenuFrame:Hide() GameMenuFrame:Show() GameMenuFrame:Hide() GameMenuFrame:Show()");
+  // Hovers a button with the mouse over it, then answers its hover fill's alpha; then leaves it and answers again.
+  const hover = (path) => addon.eval(`local b = ${path} b.__mouseOver = true b:GetScript("OnEnter")(b) local on = ns.Theme.HoverParts(b).fill.bg:GetAlpha() b.__mouseOver = false b:GetScript("OnLeave")(b) return { on, ns.Theme.HoverParts(b).fill.bg:GetAlpha() }`);
+  expect(hover("next(GameMenuFrame.buttonPool.__active)"), "a pooled button on its third open: lit under the mouse, clear after").toEqual([1, 0]);
+  expect(hover("ns.gameMenuButton"), "Vanguard's own button: the same").toEqual([1, 0]);
+  expect(addon.eval("return ns.Theme.Padding(next(GameMenuFrame.buttonPool.__active))"), "drawn 2 units inside its frame: two stacked buttons keep 4 apart").toBe(-2);
 });
 it("game menu button: falls back, or goes without what the menu lacks", () => {
   expectErrors(/^GameMenu: wow-world\.lua:\d+: CreateFrame: unknown template NoSuchTemplate$/);

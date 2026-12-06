@@ -247,9 +247,9 @@ it("a list row: T.ROW.height tall, and the one selected look (the accent rail ov
   const selected = addon.eval(`local r = __row
     return { r.selected, r.rail:IsShown(), r.wash:IsShown(), r.rail:GetWidth() / ns.Theme.Pixel(r), r.rail:GetLeft() - r:GetLeft(), r.rail:GetHeight() - r:GetHeight(), r.wash.__vertexColor[4] }`);
   expect(selected, "selected: a rail T.SELECT.rail screen pixels wide down the pill's left edge, T.SELECT.pad in and T.SELECT.railInset short of the top and bottom (H68-a-5), the fill opaque").toEqual([true, true, true, 2, 4, -10, 1]);
-  expect([isTok(addon, addon.frame("__row.rail").vertexColor, "accent"), isTok(addon, addon.frame("__row.wash").vertexColor, "controlHover")], "the rail in the accent, the fill in controlHover").toEqual([true, true]);
+  expect([isTok(addon, addon.frame("__row.rail").vertexColor, "accentText"), isTok(addon, addon.frame("__row.wash").vertexColor, "controlHover")], "the rail in accentText, the fill in controlHover").toEqual([true, true]);
   addon.slash("accent ff8000");
-  expect(isTok(addon, addon.frame("__row.rail").vertexColor, "accent"), "a new accent re-tints the rail (T.Tint remembers)").toBe(true);
+  expect(isTok(addon, addon.frame("__row.rail").vertexColor, "accentText"), "a new accent re-tints the rail (T.Tint remembers)").toBe(true);
   addon.eval("__row:SetSelected(false)");
   expect(addon.eval("return { __row.selected, __row.rail:IsShown(), __row.wash:IsShown() }"), "unselected again").toEqual([false, false, false]);
 });

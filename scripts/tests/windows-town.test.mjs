@@ -532,22 +532,22 @@ const smallLook = (addon, path) => addon.eval(`local f, T = ${path}, ns.Theme
   local edge for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor and not edge then edge = r.__vertexColor end end
   return { c, edge }`);
 
-// docs/design/STYLE-GUIDE.md Radius: anything up to 28 tall takes 4; an edit box is a well with the soft edge.
-it("H71-g-2 stack split: the field round the amount is a control's inset, 4 px corners and the soft edge", () => {
+// docs/design/STYLE-GUIDE.md, radius by size: a control takes a control's radius; an edit box is a well with the input edge.
+it("H71-g-2 stack split: the field round the amount is a control's inset, 4-unit corners and the soft edge", () => {
   const addon = loggedIn(DRESSUP_ENV);
   addon.eval("StackSplitFrame:Show()");
   const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
-  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]'), "a control's corners and edge").toEqual([[4, 4, 4, 4], soft]);
+  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]'), "a control's corners and edge").toEqual([[6, 6, 6, 6], soft]);
   addon.eval('ns.Theme.Settings().corners = "square" ns.Theme.Refresh()');
-  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]')[0], "round under Corners: Square, as every control").toEqual([4, 4, 4, 4]);
+  expect(smallLook(addon, 'ns.FrameState("vgAmountFields")[StackSplitFrame]')[0], "round under Corners: Square, as every control").toEqual([6, 6, 6, 6]);
 });
 
 // Interface/AddOns/Blizzard_FrameXML/Mainline/LootHistory.xml: the Timer is 238 x 13.
-it("H71-g-R2 loot history: the 13-tall roll countdown takes the small 4 px corners with the soft edge", () => {
+it("H71-g-R2 loot history: the 13-tall roll countdown takes the small 4-unit corners with the soft edge", () => {
   const addon = loggedIn(LOOT_ENV);
   addon.eval("GroupLootHistoryFrame.Timer:SetSize(238, 13) GroupLootHistoryFrame:Show()");
   const soft = addon.eval('return { ns.Theme.RGB("softEdge") }');
-  expect(smallLook(addon, "GroupLootHistoryFrame.Timer"), "4 px, not a card's 6, and the inner edge").toEqual([[4, 4, 4, 4], soft]);
+  expect(smallLook(addon, "GroupLootHistoryFrame.Timer"), "4 units, not a card's 6, and the inner edge").toEqual([[6, 6, 6, 6], soft]);
 });
 
 it("S2.5 loot dialogs: group off leaves them the game's; a window without its parts or the game's list call loads cleanly", () => {
@@ -807,7 +807,7 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   expect(addon.eval("return { MerchantFrame.FilterDropdown.Arrow.__alpha, ns.FrameState('vgDropArrow')[MerchantFrame.FilterDropdown] ~= nil }"), "the vendor's class filter keeps an arrow: the game's faded, the theme's made").toEqual([0, true]);
   expect([plateAlpha(addon, "MerchantRepairItemButton"), plateAlpha(addon, "MerchantSellAllJunkButton")], "the tiles' slot plates faded").toEqual([0, 0]);
   expect(alphas(addon, "MerchantPrevPageButton.up", "MerchantNextPageButton.off", "MerchantMoneyBg", "MerchantExtraCurrencyBg", "MerchantMoneyInset.NineSlice"), "the game's page arrow art faded under the theme arrows; the money plates and the insets' art faded").toEqual([0, 0, 0, 0, 0]);
-  expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { __lit(fs, 'label', 'text'), __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's caption and the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([true, true, true]);
+  expect(addon.eval("local fs for _, r in ipairs({ MerchantPrevPageButton:GetRegions() }) do if r:GetObjectType() == 'FontString' then fs = r end end return { fs.__alpha, __lit(MerchantPageText, 'label', 'text'), MerchantMoneyFrame.SilverButton.Text:GetFont() ~= nil }"), "the arrow's PREV caption (outside the button) faded, the page count in the label font and the text colour (not gold), the money line in the theme font").toEqual([0, true, true]);
   expect(arrowTurn(addon, "MerchantPrevPageButton", "MerchantNextPageButton"), "the page arrows are theme arrows pointing left and right").toEqual([[true, true, 1, 0], [true, true, 0, 1]]);
   expect(dressed(addon, "MerchantMoneyInset", "MerchantExtraCurrencyInset"), "no box of their own under the money and token lines: they sit on the window's panel").toEqual([false, false]);
   addon.eval("MerchantItem3.SlotTexture:SetAlpha(1) MerchantFrame_UpdateMerchantInfo()");
@@ -817,7 +817,7 @@ it("R1.3 the merchant: rows, buyback slot, repair tiles, page arrows and money l
   expect(windowState(addon, "MerchantFrame").painted, "showing and paging again paints nothing more").toBe(painted);
 });
 
-it("game window wells: a window's Inset draws the soft edge (a faint tint, no black line inside the window), High contrast a visible divider, on every variant", () => {
+it("game window wells: a window's Inset draws the soft edge (a faint tint, no black line inside the window), High contrast a visible 3:1 edge, on every variant", () => {
   const addon = loggedIn(MERCHANT_ENV);
   addon.eval("MerchantFrame:Show()");
   // The colour the merchant window's Inset edge is drawn in now.
@@ -827,7 +827,7 @@ it("game window wells: a window's Inset draws the soft edge (a faint tint, no bl
   expect(edge(), "default: the soft edge").toEqual(token("softEdge"));
   expect(borderOf(addon, "MerchantFrame"), "the window keeps its own edge").toEqual(token("edge"));
   addon.slash("variant contrast");
-  expect([edge(), token("softEdge")], "High contrast: its divider").toEqual([token("divider"), token("divider")]);
+  expect([edge(), token("softEdge")], "High contrast: its own soft edge, 6a7280, 3:1 on the window (style guide review finding 2)").toEqual([token("softEdge"), [0x6a / 255, 0x72 / 255, 0x80 / 255, 1]]);
   addon.slash("variant classic");
   expect(edge(), "Classic: the soft edge, followed live").toEqual(token("softEdge"));
 });

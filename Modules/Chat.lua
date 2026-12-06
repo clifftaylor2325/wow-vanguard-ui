@@ -605,14 +605,14 @@ local function tintRail(box)
   if rail then rail:SetVertexColor(railColor(box)) end
 end
 
--- Sizes an edit box's rail to T.SELECT.rail screen pixels down its left edge, T.CORNER_RADIUS pixels short of
--- each end so it stays inside the box's rounded corners (again after a scale change).
+-- Sizes an edit box's rail (T.RailWidth) down its left edge, a control's radius (T.ControlRadius) short of each end
+-- so it stays inside the box's rounded corners (again after a scale change).
 local function placeRail(rail, box)
-  local px = T.Pixel(box)
+  local r = T.ControlRadius(box)
   rail:ClearAllPoints()
-  rail:SetPoint("TOPLEFT", 0, -T.CORNER_RADIUS * px)
-  rail:SetPoint("BOTTOMLEFT", 0, T.CORNER_RADIUS * px)
-  rail:SetWidth(T.SELECT.rail * px)
+  rail:SetPoint("TOPLEFT", 0, -r)
+  rail:SetPoint("BOTTOMLEFT", 0, r)
+  rail:SetWidth(T.RailWidth(box))
 end
 
 -- One step of an edit box's focus fade: its alpha toward the target by the share of the time gone; at
@@ -1115,7 +1115,7 @@ function CH.SkinOverflow()
   T.WindowControl(arrow, "Down")
   arrow:ClearAllPoints()
   arrow:SetPoint("RIGHT", dock, "RIGHT")
-  if type(arrow.list) == "table" then T.Tooltip(arrow.list) end
+  if type(arrow.list) == "table" then T.Menu(arrow.list) end
 end
 
 -- The rows of the overflow list in the theme's label font after the game fills the list (its buttons

@@ -8431,6 +8431,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the druid mana strip runs the banner's full width, even at both ends; the stagger bar starts where the player frame's point ends, not past it, and follows the HUD look when it changes.
 - If it fails, paste: a screenshot of the strip and `/vg errors`
 
+### 33.1073 Lined up and spaced (WoW Forever and Retail)
+
+- Do: open the game menu (Escape) and move the mouse down its buttons; open the guild window on the roster and look at Invite Member and the side tabs; open talents and look at the search box and the arrow beside it, then open that arrow's menu; at a profession, change a recipe's count; at a merchant, page through the goods. [Client: Forever and Retail; talents and guild on both.]
+- Expect: every game menu button lights under the mouse like the Vanguard button, and the buttons have a small gap between them. Invite Member is as wide as the member list above it, its right edge in line with the list's scroll bar; the side tabs are evenly spaced. The talent search arrow sits right beside the box at the same height; its menu has a faint edge, not a black box. The recipe count is centred in its box. The page arrows have no PREV or NEXT words beside them.
+- If it fails, paste: a screenshot of each and `/vg errors`
+
+### 33.1074 Edges you can see, outlines you don't notice (WoW Forever and Retail)
+
+- Do: `/vg`, General, and look at an edit box, a check box and a radio (the game's options window has radios), then point at the check box and the radio; look at the options window's tab strip. [Client: Forever and Retail.]
+- Expect: an edit box, an empty check box and a radio have a visible grey edge at rest that turns lighter under the mouse; the box you type into turns brass. The shown options tab has a faint edge, no bright white outline.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1075 High contrast (WoW Forever and Retail)
+
+- Do: `/vg variant contrast`; open the options window, a bag, the guild roster and a merchant; get a debuff or look at a full bag. Then `/vg variant default`. [Client: Forever and Retail.]
+- Expect: card, list and control edges are clearly visible grey lines, not near-black. Good, warning and bad colours are a teal green, a yellow and an orange-red, not pure green and red, and each state shows its symbol or word.
+- If it fails, paste: screenshots and `/vg errors`
+
+### 33.1076 Dark accents and the keyboard (WoW Forever and Retail)
+
+- Do: on a Shaman (or `/vg accent 0070dd`), open `/vg`, look at the selected page in the list and a primary button; then press Tab a few times on General. `/vg accent brass` after. [Client: Forever and Retail.]
+- Expect: the selected page's rail and the menu's current item are a lighter blue that reads clearly; a primary button's label reads on its fill. Each row Tab lands on shows its tooltip (Safer colours shows its caption and hint), and the tooltip follows Tab to the next row. The ? after a caption is easy to see.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1077 Corners at a large resolution, and calmer buttons (WoW Forever and Retail)
+
+- Do: at 1440p or 4K (or a smaller UI scale), open `/vg`, a dialog and a game window; Tab to a dialog's button; look at a row of buttons in the merchant or the mail window. [Client: Forever and Retail.]
+- Expect: buttons, cards and windows have visibly different roundness (window roundest), larger than at 1080p; the selected rail and the keyboard ring are two or three pixels wide and the ring's corners follow the button's. Buttons are a flat, slightly lighter fill with a faint edge: no light line across the top or dark line along the foot.
+- If it fails, paste: a screenshot with your resolution and UI scale, and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

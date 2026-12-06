@@ -72,6 +72,10 @@ const openStockWindow = () => {
 // Types text into the first row's amount box as the player would.
 const typeAmount = (addon, text) => addon.eval(`local b = Vanguard_StockList.rows[1].amount b:SetText(${JSON.stringify(text)}) b.__scripts.OnTextChanged(b, true)`);
 
+it("a Keep stocked amount sits in the middle of its box, as every number alone in a box does", () => {
+  expect(openStockWindow().eval("return Vanguard_StockList.rows[1].amount.__justifyH"), "centred").toBe("CENTER");
+});
+
 it("H44-23-R1: an item's data arriving while you retype a Keep stocked amount leaves the box alone", () => {
   const addon = openStockWindow();
   typeAmount(addon, "");
