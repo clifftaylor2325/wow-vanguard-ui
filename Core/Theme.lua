@@ -1159,7 +1159,7 @@ end
 local ownScratch, regionScratch, NO_PARTS = {}, {}, {}
 
 -- The textures Vanguard painted on a frame (its panel, border, sheen,
--- shadow...), so fading the game's art again leaves them alone.
+-- shadow..., a window meter's track), so fading the game's art again leaves them alone.
 local function ownParts(frame)
   local entry = painted[frame]
   for _, part in pairs(entry and entry.parts or NO_PARTS) do
@@ -1167,6 +1167,7 @@ local function ownParts(frame)
     elseif type(part) == "table" then for _, p in pairs(part) do ownScratch[p] = true end end
   end
   for _, fill in ipairs(entry and entry.fills or NO_PARTS) do for _, t in ipairs(fill.textures) do ownScratch[t] = true end end
+  for _, t in ipairs((T.meters and T.meters[frame] or NO_PARTS).track or NO_PARTS) do ownScratch[t] = true end
   return ownScratch
 end
 

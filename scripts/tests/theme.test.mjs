@@ -2112,3 +2112,18 @@ it("a window meter sizes its track and round ends to its height, and again when 
   expect(ends(10), "a taller bar, wider ends").toEqual([5, 5]);
   expect(addon.eval("return ns.Theme.Meter(__meter) == __meter and ns.Theme.meters[__meter] ~= nil"), "made once, safe to run again").toBe(true);
 });
+
+it("H68-b-1 a window meter skinned again (a window shown a second time) keeps its capsule track", () => {
+  const addon = loggedIn();
+  // The alphas of the meter's three track parts after each skin; GW.SkinProgress fades the bar's regions every time.
+  const out = addon.eval(`local T, GW = ns.Theme, ns.GetModule("Windows")
+    local bar = CreateFrame("StatusBar", nil, UIParent)
+    bar:SetSize(200, 12)
+    bar:SetStatusBarTexture("TEST-ONLY-GAME-FILL")
+    local function alphas() local t = T.meters[bar].track return { t[1]:GetAlpha(), t[2]:GetAlpha(), t[3]:GetAlpha() } end
+    GW.SkinProgress(bar)
+    local first = alphas()
+    GW.SkinProgress(bar)
+    return { first, alphas(), bar:GetStatusBarTexture():GetAlpha() }`);
+  expect(out, "the track and the fill stay drawn after the second skin").toEqual([[1, 1, 1], [1, 1, 1], 1]);
+});
