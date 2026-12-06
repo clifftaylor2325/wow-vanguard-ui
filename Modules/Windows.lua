@@ -2859,36 +2859,55 @@ end
 -- windows that load later. Other groups register from Modules/Windows<Area>.lua.
 GW.Add("windows", GW.FRAMED, GW.SkinFramed)
 GW.Add("windows", { "LootFrame" }, GW.SkinLoot)
--- Whether a popup is stacked under another shown one: the game anchors each later popup's TOP to the previous
+-- The shown popup a popup is stacked under, or nil: the game anchors each later popup's TOP to the previous
 -- popup's BOTTOM with no gap (Blizzard_StaticPopup/StaticPopup.lua StaticPopup_SetUpPosition), and a hide re-anchors
 -- nothing, so a lower popup stays anchored under a hidden one.
-local function stackedUnder(frame)
+local function popupAbove(frame)
   local point, above, abovePoint = ns.PlainPoint(frame, 1)
-  if point ~= "TOP" or abovePoint ~= "BOTTOM" or type(above) ~= "table" then return false end
+  if point ~= "TOP" or abovePoint ~= "BOTTOM" or type(above) ~= "table" then return nil end
   local name = ns.PlainText(above.GetName and above:GetName())
-  return name ~= nil and GW.POPUP_SET[name] == true and ns.IsTrue(above:IsShown())
+  if name ~= nil and GW.POPUP_SET[name] == true and ns.IsTrue(above:IsShown()) then return above end
+end
+
+-- The popups a shown popup is stacked under, as a set: their panels meet the lower one's on one line.
+local function popupsOverOthers()
+  local over = {}
+  for _, name in ipairs(GW.POPUPS) do
+    local popup = _G[name]
+    local above = type(popup) == "table" and ns.IsTrue(popup:IsShown()) and popupAbove(popup)
+    if above then over[above] = true end
+  end
+  return over
+end
+
+-- The corners a popup's panel squares where it meets another (a set for T.SetSquare; nil for none): its top under the
+-- popup it is stacked under, its foot over a shown popup stacked under it.
+local function popupSeams(top, foot)
+  if not (top or foot) then return nil end
+  return { TOPLEFT = top or nil, TOPRIGHT = top or nil, BOTTOMLEFT = foot or nil, BOTTOMRIGHT = foot or nil }
 end
 
 -- Lays a popup's panel on its backdrop: the whole popup, or, under another shown popup, starting where the upper
--- panel ends (both reach GW.PAD past their frames, so the lower one's top goes 2 * GW.PAD down) instead of over it.
-local function fitPopupPanel(frame)
+-- panel ends (both reach GW.PAD past their frames, so the lower one's top goes 2 * GW.PAD down) instead of over it,
+-- with the corners on that line square on both (over: a shown popup is stacked under this one), so the two read as
+-- one panel.
+local function fitPopupPanel(frame, over)
   local back = GW.MadeBackdrop(frame)
   if not back then return end
+  local above = popupAbove(frame)
   back:ClearAllPoints()
-  if stackedUnder(frame) then
-    back:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -2 * GW.PAD)
-    back:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-  else
-    back:SetAllPoints(frame)
-  end
+  back:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, above and -2 * GW.PAD or 0)
+  back:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+  T.SetSquare(back, popupSeams(above ~= nil, over))
 end
 
 -- Refits each popup's panel after the game moves its shown popups to another top-level frame without showing them again
 -- (the report window's screenshot mode), which runs no OnShow, and each time the popups are stacked or one closes.
 local function refitPopups()
+  local over = popupsOverOthers()
   for _, name in ipairs(GW.POPUPS) do
     GW.FitBackdrop(_G[name])
-    fitPopupPanel(_G[name])
+    fitPopupPanel(_G[name], over[_G[name]] == true)
   end
 end
 GW.HookGlobalOnce("StaticPopup_ReparentDialogs", "popup panels", refitPopups)

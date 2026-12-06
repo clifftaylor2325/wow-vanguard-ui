@@ -1322,6 +1322,30 @@ it("popups: a popup stacked under a shown one has its panel start where the uppe
   expect(top(2), "the upper closed: the lower popup's panel is whole again").toEqual([0, true]);
 });
 
+// Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua StaticPopup_SetUpPosition (both clients): a later popup's TOP on
+// the previous popup's BOTTOM, 0 apart; the two panels meet on one line, so the four corners there are square.
+it("H71-w-R1 popups: two stacked popups square the corners where their panels meet, and round them again apart", () => {
+  const addon = loggedIn(LAYOUT_POPUP_ENV + `
+    __popup("StaticPopup2")
+    for _, n in ipairs({ "StaticPopup1", "StaticPopup2" }) do _G[n]:SetSize(320, 72) end
+    StaticPopup1:SetPoint("TOP", UIParent, "TOP", 0, -135)
+    function StaticPopup_SetUpPosition() StaticPopup2:ClearAllPoints() StaticPopup2:SetPoint("TOP", StaticPopup1, "BOTTOM", 0, 0) end`);
+  // Each popup panel's four corners in pixels (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT).
+  const corners = () => addon.eval(`local T, out = ns.Theme, {}
+    for _, n in ipairs({ "StaticPopup1", "StaticPopup2" }) do
+      local b, c = __panelHost(_G[n]), {}
+      for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do c[#c + 1] = math.floor(T.CornerAt(b, p) / T.Pixel(b) + 0.5) end
+      out[#out + 1] = c
+    end
+    return out`);
+  addon.eval("StaticPopup1:Show() StaticPopup_SetUpPosition() StaticPopup2:Show()");
+  expect(corners(), "the upper's foot and the lower's head square, the outer corners a window's 8").toEqual([[8, 8, 0, 0], [0, 0, 8, 8]]);
+  addon.eval("StaticPopup2:Hide()");
+  expect(corners()[0], "the lower closed: the upper is round all over again").toEqual([8, 8, 8, 8]);
+  addon.eval("StaticPopup2:Show() StaticPopup1:Hide()");
+  expect(corners()[1], "the upper closed: the lower is round all over again").toEqual([8, 8, 8, 8]);
+});
+
 // H47-22-51: the game positions a popup before it shows it (StaticPopup_Show: StaticPopup_SetUpPosition, then
 // dialog:Show()), and takes the first free dialog, so a new one in StaticPopup1 goes above a StaticPopup2 left open.
 it("popups: a new popup shown above one left open has the lower panel start where the upper ends (H47-22-51)", () => {

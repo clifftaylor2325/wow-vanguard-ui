@@ -1462,6 +1462,13 @@ function corner.squaredPoints(entry)
   return points
 end
 
+-- Whether two sets of corner points (tables keyed by point, or nil for none) name the same points.
+function corner.sameSet(a, b)
+  for point in pairs(a or NO_PARTS) do if not (b and b[point]) then return false end end
+  for point in pairs(b or NO_PARTS) do if not (a and a[point]) then return false end end
+  return true
+end
+
 -- A painted frame's corner geometry now: its look's (corner.shaped) with the corners it squares set to nothing; nil
 -- (square) stays nil.
 function corner.geometry(frame, entry)
@@ -1907,6 +1914,18 @@ function T.SetRound(frame, on)
   local entry = painted[frame]
   if not entry or entry.opts.round == (on or nil) then return end
   entry.opts.round = on or nil
+  repaint(frame, entry)
+end
+
+-- Squares the corners of a painted frame named in square (a set keyed by corner point, as opts.square), or gives them
+-- back to its look with nil; repaints only when the set changes. Two of the game's popups stacked edge to edge square
+-- the corners where they meet while they are stacked.
+---@param frame table a painted frame
+---@param square table|nil corner points ("TOPLEFT"...) as keys
+function T.SetSquare(frame, square)
+  local entry = painted[frame]
+  if not entry or corner.sameSet(entry.opts.square, square) then return end
+  entry.opts.square = square
   repaint(frame, entry)
 end
 
