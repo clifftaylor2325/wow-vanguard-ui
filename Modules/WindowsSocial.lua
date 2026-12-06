@@ -147,6 +147,15 @@ local function fadeFrameArt(frame)
   if type(frame.NineSlice) == "table" and frame.NineSlice.GetRegions then T.FadeRegions(frame.NineSlice) end
 end
 
+-- A pane's list kept above its fill: the game's ScrollBox clips its rows, and a clipping frame draws its rows at its own
+-- level. The communities list's box sits one level over its pane, which takes the window's level, so it was level with
+-- the fill and the fill was drawn over the community rows. Lifted one level above the fill; its rows go with it.
+local function listAbove(pane, level)
+  local box = pane.ScrollBox
+  if type(box) ~= "table" or type(box.SetFrameLevel) ~= "function" then return end
+  if (ns.PlainNumber(box:GetFrameLevel()) or 0) <= level then box:SetFrameLevel(level + 1) end
+end
+
 -- The fill behind a pane's content, for a pane whose InsetFrame is drawn above that content (the game puts the
 -- guild window's insets at frame levels 100 and 200, over the rows, for their border): a frame of its own at the
 -- pane's level, never under the window's own panel, filling the inset's rectangle as one well. It sits below the
@@ -159,6 +168,7 @@ local function insetFill(pane, inset)
     vgInsetFill[inset] = CreateFrame("Frame", nil, pane)
     vgInsetFill[inset]:SetAllPoints(inset)
     vgInsetFill[inset]:SetFrameLevel(level)
+    listAbove(pane, level)
   end
   T.Panel(vgInsetFill[inset], GW.WELL)
 end

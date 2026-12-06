@@ -634,13 +634,22 @@ function GW.SkinFilterReset(dropdown)
   for _, key in ipairs(GW.FILTER_RESETS) do GW.PlaceFilterReset(dropdown, dropdown[key]) end
 end
 
+-- A filter dropdown's label (WowStyle1FilterDropdownTemplate draws it gold) in the label role and the text colour. Only
+-- a dropdown with a clear cross is a filter: another's text may carry a meaning (the guild stream's colour), so it is kept.
+local function lightFilterLabel(dropdown)
+  for _, key in ipairs(GW.FILTER_RESETS) do
+    if type(dropdown[key]) == "table" then return GW.SkinText(dropdown.Text, "label", "text") end
+  end
+end
+
 -- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's, and its
--- clear cross (a filter dropdown's) in the theme.
+-- clear cross and label (a filter dropdown's) in the theme.
 function GW.SkinDropdown(dropdown)
   if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
   T.Button(dropdown)
   GW.DropArrow(dropdown, dropdown.Arrow)
   GW.SkinFilterReset(dropdown)
+  lightFilterLabel(dropdown)
 end
 
 -- A dropdown button's gold arrow box faded and a theme chevron (made once) in its place at the right edge.

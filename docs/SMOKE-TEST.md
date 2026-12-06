@@ -8281,6 +8281,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the chat panel, the bar backing, the meter and the bags and menu bar share one colour and darkness, and all four change together with the strength setting, at once; the menu bar is no longer near black; nothing else on screen changes darkness; `/vg errors` stays empty.
 - If it fails, paste: a screenshot of the bottom of the screen at each strength and `/vg errors`
 
+### 33.1043 The guild window's community list readable (WoW Forever and Retail)
+
+- Do: open the guild window (Guild & Communities) on the chat page. Look at the community list in the left column: your guild, any community and Join or Create Community. Click another entry, then your guild again, and point at each entry. [Client: Forever and Retail.]
+- Expect: every entry's emblem or icon and name read clearly in the light text colour on the column's dark recess, nothing dims them; the selected entry has its lighter fill and the accent bar down its left edge; hover lightens an entry; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the guild window and `/vg errors`
+
+### 33.1044 The profession Filter label in the theme (WoW Forever and Retail)
+
+- Do: open a profession window and look at the Filter button beside the search box. Set a filter, then clear it with its small cross. [Client: Forever and Retail.]
+- Expect: "Filter" reads in the light text colour, not gold, before and after a filter is set; the cross sits inside the button's right end; `/vg errors` stays empty.
+- If it fails, paste: a screenshot of the Filter button and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

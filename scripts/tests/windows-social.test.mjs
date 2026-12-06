@@ -200,11 +200,13 @@ it("guild window: panes faded and panelled, portrait art faded, dropdown and max
 
 // The guild window's panes with the game's levels: the window at 10, CommunitiesList at the same level (useParentLevel,
 // Blizzard_Communities/CommunitiesFrame.xml), the other panes one up, the rows two above their pane (a ScrollBox's
-// grandchildren) and the InsetFrame at 100 (CommunitiesMemberList.xml).
+// grandchildren) and the InsetFrame at 100 (CommunitiesMemberList.xml). The two lists' ScrollBox one above its pane: it
+// clips its rows, and a clipping frame draws its rows at its own level (the chat pane has none).
 const LEVELS = `CommunitiesFrame:SetFrameLevel(10)
   for _, key in ipairs({ "CommunitiesList", "MemberList", "Chat" }) do
     local pane = CommunitiesFrame[key] pane:SetFrameLevel(key == "CommunitiesList" and 10 or 11) pane.InsetFrame:SetFrameLevel(100)
     pane.Rows = CreateFrame("Frame", nil, pane) pane.Rows:SetFrameLevel(pane:GetFrameLevel() + 2)
+    if key ~= "Chat" then pane.ScrollBox = CreateFrame("Frame", nil, pane) pane.ScrollBox:SetFrameLevel(pane:GetFrameLevel() + 1) end
   end
 `;
 
@@ -219,6 +221,12 @@ it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never 
       out[#out + 1] = { fill:GetFrameLevel() > CommunitiesFrame:GetFrameLevel(), fill:GetFrameLevel() < pane.Rows:GetFrameLevel(), fill:GetParent() == pane, textures(pane.InsetFrame) }
     end
     return out`), "the fill above the window's level and below the rows, the inset with no visible texture").toEqual(Array(3).fill([true, true, true, 0]));
+  expect(addon.eval(`local out = {}
+    for _, key in ipairs({ "CommunitiesList", "MemberList" }) do
+      local pane = CommunitiesFrame[key]
+      out[#out + 1] = { ns.FrameState("vgInsetFill")[pane.InsetFrame]:GetFrameLevel(), pane.ScrollBox:GetFrameLevel() }
+    end
+    return out`), "each list's clipping box above its fill: the communities list's lifted one level (its rows drew under the fill), the roster's left").toEqual([[11, 12], [11, 12]]);
   // The border colour of the fill under one guild pane's inset frame.
   const edge = (key) => borderOf(addon, `ns.FrameState("vgInsetFill")[CommunitiesFrame.${key}.InsetFrame]`);
   // A theme token's colour now.
@@ -227,7 +235,7 @@ it("H66-c-1/c-2 guild window: one well per pane on a fill under the rows, never 
   addon.slash("variant contrast");
   expect(edge("MemberList"), "High contrast: the divider, drawn under the column headers").toEqual(token("divider"));
   addon.eval("CommunitiesFrame:Hide() CommunitiesFrame:Show() CommunitiesFrame:SetDisplayMode(2)");
-  expect(addon.eval("return { select('#', CommunitiesFrame.MemberList:GetChildren()) }"), "again makes no second fill").toEqual([3]);
+  expect(addon.eval("return { select('#', CommunitiesFrame.MemberList:GetChildren()) }"), "again makes no second fill").toEqual([4]);
 });
 
 it("H66-c-2 guild window: the window's own Inset is faded when maximised and kept, with the chat's fill hidden, when minimised", () => {
