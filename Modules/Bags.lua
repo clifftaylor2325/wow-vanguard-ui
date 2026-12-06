@@ -12,6 +12,7 @@ local L = ns.L
 -- Per-frame state kept off the game's frames (Core/Events.lua, ns.FrameState).
 local vgSkinned = ns.FrameState("vgSkinned")
 local vgBorder = ns.FrameState("vgBorder")
+local vgWell = ns.FrameState("vgBankWell")
 
 local T = ns.Theme
 
@@ -228,9 +229,51 @@ function BG.SkinBankItems()
   skinSearch("BankItemSearchBox")
 end
 
+-- The bank panel's own art on both clients (Mainline BankFrameTemplates.xml, BankPanelTemplate): the inset border round
+-- the slot grid (NineSlice) and the shadow painted inside it (EdgeShadows). The window skin fades only the window's.
+BG.BANK_ART = { "NineSlice", "EdgeShadows" }
+
+-- One recess of Vanguard's where the bank's border was, once, on a frame at the panel's level (so the slots, made at
+-- the levels above, draw over it), as the guild bank's grid has (GW.SkinBankGrid): the grid sits in a well with no
+-- line round it, and the window's edge is the only hard one.
+local function bankWell(panel)
+  local border = panel.NineSlice
+  if type(border) ~= "table" or vgWell[panel] then return end
+  local well = CreateFrame("Frame", nil, panel)
+  vgWell[panel] = well
+  local level = ns.PlainNumber(panel:GetFrameLevel())
+  if level then well:SetFrameLevel(level) end
+  well:SetAllPoints(border)
+  T.Panel(well, ns.GetModule("Windows").WELL)
+end
+
+-- A prompt the bank shows over its grid (a tab left to buy, a bank another character has open): its guild-bank
+-- corner art faded, so its words sit in the well, its title in heading text, and its purchase line in the theme.
+local function skinBankPrompt(prompt)
+  local GW, cost = ns.GetModule("Windows"), type(prompt) == "table" and prompt.TabCostFrame or {}
+  GW.FadeArt(prompt)
+  GW.SkinTitle(type(prompt) == "table" and prompt.Title or nil)
+  GW.SkinText(cost.TabCost, "label", "text")
+  GW.SkinMoney(cost.MoneyDisplay)
+  GW.SkinButton(cost.PurchaseButton)
+end
+
+-- The bank panel in the theme, once: its border and shadow faded for the well, the game's sort button on a control
+-- tile with its picture kept, and its prompts.
+function BG.SkinBankPanel(panel)
+  if type(panel) ~= "table" or vgSkinned[panel] then return end
+  vgSkinned[panel] = true
+  local GW = ns.GetModule("Windows")
+  GW.FadeParts(panel, BG.BANK_ART)
+  bankWell(panel)
+  GW.SkinPlate(panel.AutoSortButton)
+  for _, prompt in ipairs(type(panel.Prompts) == "table" and panel.Prompts or {}) do skinBankPrompt(prompt) end
+end
+
 -- Skins the bank window and its item slots as the window opens or shows another tab.
 local function skinBankWindow()
   ns.GetModule("Windows").Skin(_G.BankFrame)
+  BG.SkinBankPanel(_G.BankPanel)
   BG.SkinBankItems()
 end
 

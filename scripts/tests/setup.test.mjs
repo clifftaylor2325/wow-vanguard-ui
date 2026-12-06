@@ -388,7 +388,7 @@ it("setup look: accent swatches and the raid frame style apply at once", () => {
   expect(borderOf(addon, "Vanguard_Setup.pages.look.swatches[1]"), "the current accent (brass) is outlined").toEqual(tok(addon, "accent").slice(0, 3).concat(1));
   addon.eval("local s = Vanguard_Setup.pages.look.swatches[2] s:GetScript('OnClick')(s)");
   expect(addon.eval("return select(1, ns.Theme.Accent()) == ns.Theme.PRESETS.arcane[1]"), "the second swatch sets the arcane accent").toBe(true);
-  expect(borderOf(addon, "Vanguard_Setup.pages.look.swatches[1]"), "brass is no longer outlined").toEqual(tok(addon, "edge").slice(0, 4));
+  expect(borderOf(addon, "Vanguard_Setup.pages.look.swatches[1]"), "brass is no longer outlined").toEqual(tok(addon, "softEdge").slice(0, 4));
   expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.swatches[1].check:IsShown(), p.swatches[2].check:IsShown() }"), "the check moves to the chosen swatch").toEqual([false, true]);
   addon.eval("local b = Vanguard_Setup.pages.look.styles[2] b:GetScript('OnClick')(b)");
   expect(addon.eval("return ns.Settings('RaidFrames').look"), "a style button sets the raid frame style").toBe("dark");

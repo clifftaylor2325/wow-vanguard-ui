@@ -89,6 +89,10 @@ local TOKENS = {
   -- raisedHover (an opaque control under the mouse), divider, borderHi (inner bevel, focus base).
   void = "0b0d11", panel = { "13161c", 0.94 }, raised = "1b1f26", inset = { "0c0e13", 0.95 },
   raisedHover = "262a32", borderHi = "43484f",
+  -- A push button or dropdown, a step above the surface it sits on (inputs stay inset wells), and under the mouse;
+  -- the soft edge every control draws instead of the black one (a white tint, so one value reads on panel, raised and
+  -- inset alike; black stays on a window's, menu's and tooltip's outer edge and on the HUD).
+  control = "23272f", controlHover = "2c313a", softEdge = { "ffffff", 0.07 },
   edge = "000000", sheen = { "ffffff", 0.06 }, divider = "2f343d", shade = { "000000", 0.5 },
   hover = { "ffffff", 0.08 }, darkBar = "2a3039", checked = { "ffffff", 0.25 }, gridline = { "ffffff", 0.12 },
   textShadow = { "000000", 0.9 },
@@ -186,7 +190,7 @@ T.VARIANTS = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
       panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
-      wellEdge = "3a414c",
+      wellEdge = "3a414c", softEdge = "3a414c",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
       good = "00e060", warn = "ff9a1f", bad = "ff4040", info = "4da6ff",
@@ -253,6 +257,8 @@ for _, v in pairs(T.VARIANTS) do
   -- A well's edge (GW.WELL, the game windows' wells) is the variant's inset colour, so it draws no line, unless the
   -- variant names its own (High contrast keeps a visible one).
   v.tokens.wellEdge = v.tokens.wellEdge or v.tokens.inset
+  -- A lifted control is the variant's raised colour, and its own hover under the mouse, unless the variant names its own.
+  v.tokens.control, v.tokens.controlHover = v.tokens.control or v.tokens.raised, v.tokens.controlHover or v.tokens.raisedHover
 end
 
 local DEFAULTS = {
@@ -1172,6 +1178,7 @@ local function borderColor(entry)
   if own then return own[1], own[2], own[3], 1 end
   if entry.opts.accent then return T.Accent() end
   if entry.focused then return T.RGB("accentText") end
+  if entry.opts.control then return T.RGB("softEdge") end
   return T.RGB("edge")
 end
 
@@ -1202,14 +1209,15 @@ local function tintFills(p, r, g, b, a)
 end
 
 -- Colors a painted background: panel, inset or raised color (or the opts.fill
--- token), at opts.alpha if given, shaded top to bottom where shadeBg says (never while rounded:
+-- token), at opts.alpha if given (the HUD surface's strength for opts.surface), shaded top to bottom where shadeBg says (never while rounded:
 -- the corner pieces can't follow a gradient).
 local function paintBg(p, opts, rounded)
   local r, g, b, a = T.PanelColor(opts.inset)
   if opts.raised then r, g, b, a = T.RGB("raised") end
   if opts.fill then r, g, b, a = T.RGB(opts.fill) end
-  tintFills(p, r, g, b, opts.alpha or a)
-  if not rounded then shadeBg(p.bg, opts, r, g, b, opts.alpha or a) end
+  local alpha = opts.alpha or (opts.surface and T.SurfaceAlpha()) or a
+  tintFills(p, r, g, b, alpha)
+  if not rounded then shadeBg(p.bg, opts, r, g, b, alpha) end
 end
 
 -- Texcoords (left, right, top, bottom) flipping the corner art, drawn for the top left, to each corner.
@@ -1335,11 +1343,12 @@ end
 -- and buttons and edit boxes (inset panels). Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
 local ROUNDED_KINDS = { panel = true, button = true, editbox = true }
 
--- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck),
+-- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck; opts.control,
+-- a button, edit box or check box: one corner language for every control, whatever the panels' corners setting),
 -- "cut" for a shield frame (opts.shield) while the shield setting is on, else "rounded" with the corners
 -- setting on it, for a kind that rounds (never a status bar: its fill is square), else nil (square).
 function corner.look(frame, entry)
-  if entry.opts.round then return "rounded" end
+  if entry.opts.round or entry.opts.control then return "rounded" end
   if entry.opts.shield and T.Settings().shield then return "cut" end
   if T.Settings().corners ~= "rounded" or not ROUNDED_KINDS[entry.kind] or edgeLayer(frame) == "OVERLAY" then return nil end
   return "rounded"
@@ -1753,13 +1762,25 @@ end
 -- top. opts: inset (darker) or raised (lighter), accent (accent border),
 -- alpha (fill opacity), fill (a color name; an unknown one raises before anything is kept), shadow (soft drop shadow,
 -- for floating windows), pad (draw it all that many units out past the frame's edges: room around
--- a game window's contents), gradient (the panel gradient without a shadow), noBorder, noBg, noSheen,
+-- a game window's contents), gradient (the panel gradient without a shadow), surface (the fill at the HUD surface's
+-- strength, T.SurfaceAlpha), control (a control's look: round
+-- corners and the softEdge tint for its border, as buttons and edit boxes have), noBorder, noBg, noSheen,
 -- noSurface (never the panel texture: the HUD).
 function T.Panel(frame, opts)
   if opts and opts.fill ~= nil then T.RGB(opts.fill) end
   local entry = base(frame, "panel", opts)
   repaint(frame, entry)
   return frame
+end
+
+-- The HUD surface's strength: the panels of the HUD's bottom row (opts.surface: the bar backing, the meter, the bags
+-- and menu bar) are one material with the chat panel beside them, its colour at the Chat background strength
+-- (Modules/Chat.lua CH.Strength), so the row reads as one HUD rather than boxes of four darknesses; the Medium strength
+-- until the chat module has its settings.
+function T.SurfaceAlpha()
+  local chat = ns.GetModule("Chat")
+  if chat and chat.settings then return chat.Strength() end
+  return T.CHAT_BACKDROP.levels[2][1]
 end
 
 -- A panel for the HUD (unit frames, bars, the minimap...): T.Panel without
@@ -1868,11 +1889,11 @@ function T.MouseIsOver(frame)
   return not frame.IsMouseOver or frame:IsMouseOver() == true
 end
 
--- A button's hover look (#257): a raisedHover fill (T.FillParts, so it follows rounded corners) over its
+-- A button's hover look (#257): a raisedHover fill (controlHover on a control) (T.FillParts, so it follows rounded corners) over its
 -- inset fill and a one-pixel borderHi line along its top, both clear until the mouse comes over it
 -- (T.EaseHover eases them).
 local function hoverParts(button, entry)
-  local fill = T.FillParts(button, "BACKGROUND", entry.opts.hoverTo and 2 or 1, entry.opts.hoverTo or "raisedHover")
+  local fill = T.FillParts(button, "BACKGROUND", entry.opts.hoverTo and 2 or 1, entry.opts.hoverTo or (entry.opts.control and "controlHover") or "raisedHover")
   T.FillAlpha(fill, 0)
   entry.parts.hoverLine, entry.paint = solid(button, "BORDER", 2, "border"), paintHoverLine
   entry.parts.hoverLine:SetAlpha(0)
@@ -2111,14 +2132,19 @@ local function stateParts(button, kind)
   if kind ~= "primary" and T.WantsLabelFonts(button) then T.ButtonLabel(button) end
 end
 
--- The panel options of each button kind: the secondary is an inset panel with a bevel; the primary
--- has no bevel or sheen (ns.DialogButton lays its accent fill under the hover), and hovers to accentText.
+-- The panel options of each button kind: the secondary is a lifted control (the control colour, controlHover under the
+-- mouse) with a bevel; the primary
+-- has no bevel or sheen (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are
+-- controls (round corners, the softEdge tint).
 local BUTTON_KINDS = {
-  secondary = { inset = true, bevel = true },
-  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText" },
+  secondary = { fill = "control", bevel = true, control = true },
+  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
+  -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
+  -- control, so square with the edge every HUD frame has.
+  icon = { inset = true, bevel = true },
 }
 
--- A flat button of a kind ("secondary" unless given, or "primary"; read on the first call only): inset
+-- A flat button of a kind ("secondary" unless given, "primary" or "icon"; read on the first call only): inset
 -- panel with a bevel, template art faded, an eased hover (raisedHover and a borderHi top line), a press
 -- look, a disabled look, and a game button's label in the theme's text tiers.
 function T.Button(button, kind)
@@ -2162,7 +2188,7 @@ end
 -- A near-black input box with a border (accentText while it has the typing); template art faded.
 function T.EditBox(box)
   local fresh = not painted[box]
-  local entry = base(box, "editbox", { inset = true })
+  local entry = base(box, "editbox", { inset = true, control = true })
   if fresh then
     T.FadeRegions(box, { [entry.parts.bg] = true })
     watchFocus(box)
@@ -2546,7 +2572,7 @@ end
 -- shows checked, the press overlay above the fill and under the border (T.PressButton, as a button's;
 -- `row`: the label stays put) and the mark.
 local function checkParts(button)
-  local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true })
+  local box = T.Panel(CreateFrame("Frame", nil, button), { inset = true, noSheen = true, control = true })
   T.PixelSize(box, T.CHECK.size, T.CHECK.size, true)
   box:SetPoint("CENTER")
   local fill, press = solid(box, "BACKGROUND", 1, "fill"), T.Tint(solid(box, "BACKGROUND", 2, "fill"), T.PRESS.token, T.PRESS.alpha)
@@ -2645,12 +2671,12 @@ local function disc(frame, layer, size, color)
   return T.Tint(centered(frame, layer, T.Texture("Knob"), size), color)
 end
 
--- Paints a radio for its state: the dot while checked, the ring borderHi under the mouse, the
+-- Paints a radio for its state: the dot while checked, the ring borderHi under the mouse (else a control's soft edge), the
 -- disabled tier while disabled (its label too).
 local function paintRadio(button, r)
   local on, off = isChecked(button, r), not isEnabled(button)
   paintBoxMark(r, on, off, T.RADIO.dotColor)
-  T.Tint(r.ring, r.hover and not off and T.RADIO.hover or "edge")
+  T.Tint(r.ring, r.hover and not off and T.RADIO.hover or "softEdge")
   T.Tint(r.well, "inset")
   T.DisabledLook(button, off)
 end

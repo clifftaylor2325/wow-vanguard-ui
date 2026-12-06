@@ -634,13 +634,22 @@ function GW.SkinFilterReset(dropdown)
   for _, key in ipairs(GW.FILTER_RESETS) do GW.PlaceFilterReset(dropdown, dropdown[key]) end
 end
 
+-- A filter dropdown's label (WowStyle1FilterDropdownTemplate draws it gold) in the label role and the text colour. Only
+-- a dropdown with a clear cross is a filter: another's text may carry a meaning (the guild stream's colour), so it is kept.
+local function lightFilterLabel(dropdown)
+  for _, key in ipairs(GW.FILTER_RESETS) do
+    if type(dropdown[key]) == "table" then return GW.SkinText(dropdown.Text, "label", "text") end
+  end
+end
+
 -- A dropdown button (the game's DropdownButton) as a theme button with a theme arrow in place of the game's, and its
--- clear cross (a filter dropdown's) in the theme.
+-- clear cross and label (a filter dropdown's) in the theme.
 function GW.SkinDropdown(dropdown)
   if type(dropdown) ~= "table" or not dropdown.CreateTexture then return end
   T.Button(dropdown)
   GW.DropArrow(dropdown, dropdown.Arrow)
   GW.SkinFilterReset(dropdown)
+  lightFilterLabel(dropdown)
 end
 
 -- A dropdown button's gold arrow box faded and a theme chevron (made once) in its place at the right edge.
@@ -886,6 +895,21 @@ end
 -- An edit box (the game's input border and all) as a theme edit box; anything that is not one is skipped.
 function GW.SkinEditBox(box)
   if type(box) == "table" and box.SetText and box.GetRegions then T.EditBox(box) end
+end
+
+-- A number box's two steppers (NumericInputSpinnerTemplate, InputBoxTemplates.xml: the professions' quantity box), by
+-- key, with the way each arrow points.
+GW.SPINNER_ARROWS = { DecrementButton = "left", IncrementButton = "right" }
+
+-- A number box with a stepper each side as a theme edit box between two theme arrow buttons (the game's gold arrow
+-- squares gone); a box without steppers is only the edit box, and anything that is not one is skipped.
+function GW.SkinSpinner(box)
+  GW.SkinEditBox(box)
+  if type(box) ~= "table" then return end
+  for key, direction in pairs(GW.SPINNER_ARROWS) do
+    local button = box[key]
+    if type(button) == "table" and button.CreateTexture then T.ArrowButton(button, direction) end
+  end
 end
 
 -- An item button whose picture is its normal texture (a mail attachment's): the slot art faded, the border in the
@@ -1724,11 +1748,11 @@ function GW.SkinRecipeList(list)
   GW.WatchRows(list.ScrollBox, skinRecipeRow)
 end
 
--- The crafting page's controls: the skill bar, the quantity box, the push buttons, the link dropdown (a picture),
+-- The crafting page's controls: the skill bar, the quantity box and its steppers, the push buttons, the link dropdown (a picture),
 -- the eleven gear slots and the divider between them and the rest.
 local function skinCraftingControls(page)
   GW.SkinRankBar(page.RankBar)
-  GW.SkinEditBox(page.CreateMultipleInputBox)
+  GW.SkinSpinner(page.CreateMultipleInputBox)
   GW.SkinSearch(page.MinimizedSearchBox)
   GW.EachKey(page, GW.PROF_BUTTONS, GW.SkinButton)
   GW.SkinIconDropdown(page.LinkButton)

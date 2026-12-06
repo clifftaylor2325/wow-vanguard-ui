@@ -1373,15 +1373,15 @@ it("rounded corners: off by default; /vg corners rounded gives panels and button
   expect(addon.eval("return VanguardDB.profiles.Default.theme.corners"), "kept in the profile").toBe("square");
 });
 
-it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns beside it, and is square again with Square", () => {
+it("H66-v-13 rounded corners: an edit box rounds with the buttons and dropdowns beside it, whatever the panels' corners setting", () => {
   const addon = loggedIn('__box = ns.Theme.EditBox(CreateFrame("EditBox", nil, UIParent)) __box:SetSize(120, 20)');
   // The box's top-left corner look and its bottom-right corner's size.
   const looks = () => addon.eval('return { tostring(ns.Theme.CornerLook(__box, "TOPLEFT")), ns.Theme.CornerAt(__box, "BOTTOMRIGHT") }');
-  expect(looks(), "square by default").toEqual(["nil", 0]);
+  const arc = ["rounded", addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__box)")];
+  expect(looks(), "a four-pixel arc on every corner with the panels square (the default)").toEqual(arc);
   addon.slash("corners rounded");
-  expect(looks(), "rounded: a four-pixel arc on every corner").toEqual(["rounded", addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__box)")]);
-  addon.slash("corners square");
-  expect(looks()[0], "square again").toBe("nil");
+  expect(looks(), "and with them rounded").toEqual(arc);
+  expect(isTok(addon, borderOf(addon, "__box"), "softEdge"), "a control's soft edge: the softEdge tint, not the black edge").toBe(true);
 });
 
 it("H66-v-14 rounded corners: a panel's opts.square corners (and the ends of its open sides) stay square; the others round", () => {
@@ -1531,18 +1531,18 @@ it("theme: a game check button becomes a 16 px inset box with the Check glyph in
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check)');
   expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "borderHi"), "under the mouse the box's border is borderHi").toBe(true);
   addon.eval('TEST_Check:GetScript("OnLeave")(TEST_Check)');
-  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "edge"), "and back to edge").toBe(true);
+  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge"), "and back to a control's soft edge (softEdge)").toBe(true);
   addon.eval('TEST_Check:GetScript("OnMouseDown")(TEST_Check)');
   expect([state()[5], addon.eval("return select(5, TEST_Check.text:GetPoint(1))"), addon.eval("return { ns.Theme.PressOverlay(TEST_Check):GetDrawLayer() }")], "held: the shade shows above the fill and under the border, the label stays put").toEqual([true, 0, ["BACKGROUND", 2]]);
   addon.eval('TEST_Check:GetScript("OnMouseUp")(TEST_Check)');
   expect(state()[5], "let go: it hides").toBe(false);
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check) TEST_Check:Disable()');
   s = state();
-  expect([isTok(addon, s[3], "disabled"), isTok(addon, s[8], "disabled"), isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "edge")], "disabled under the mouse: the mark and the label in the disabled tier, the hover border let go").toEqual([true, true, true]);
+  expect([isTok(addon, s[3], "disabled"), isTok(addon, s[8], "disabled"), isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge")], "disabled under the mouse: the mark and the label in the disabled tier, the hover border let go").toEqual([true, true, true]);
   addon.eval("TEST_Check:Enable()");
   expect(isTok(addon, state()[3], "accentText"), "enabled: the mark's colour back").toBe(true);
   addon.eval('TEST_Check:GetScript("OnEnter")(TEST_Check) TEST_Check:GetScript("OnHide")(TEST_Check)');
-  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "edge"), "hidden under the mouse: the hover border let go").toBe(true);
+  expect(isTok(addon, borderOf(addon, "ns.Theme.CheckParts(TEST_Check).box"), "softEdge"), "hidden under the mouse: the hover border let go").toBe(true);
   const n = state()[7];
   addon.eval("ns.Theme.CheckBox(TEST_Check)");
   expect(state()[7], "painting again adds nothing").toBe(n);
@@ -1575,7 +1575,7 @@ it("theme: a game radio button becomes a dark 16 px ring with an accentText dot 
   const state = () => addon.eval(`local r = ns.Theme.CheckParts(TEST_Radio)
     return { TEST_Radio.Art.__alpha, r.ring:GetWidth(), r.mark:IsShown(), r.mark.__vertexColor, r.ring.__vertexColor, ns.Theme.PressOverlay(TEST_Radio):IsShown(), select("#", r.holder:GetRegions()), TEST_Radio.text.__textColor or false, r.well:GetWidth() }`);
   let s = state();
-  expect([s[0], s[1], s[8], s[2], isTok(addon, s[3], "accentText"), isTok(addon, s[4], "edge"), s[5]], "art faded; an edge ring 16 px round a 14 px well; the dot in accentText; no press").toEqual([0, px(addon, 16, true), px(addon, 14, true), true, true, true, false]);
+  expect([s[0], s[1], s[8], s[2], isTok(addon, s[3], "accentText"), isTok(addon, s[4], "softEdge"), s[5]], "art faded; a soft (softEdge) ring 16 px round a 14 px well; the dot in accentText; no press").toEqual([0, px(addon, 16, true), px(addon, 14, true), true, true, true, false]);
   expect(addon.eval('return ns.Theme.CheckParts(TEST_Radio).ring.__texture == ns.Theme.Texture("Knob")'), "the ring is the round Knob art").toBe(true);
   addon.eval("TEST_Radio:SetChecked(false)");
   expect(state()[2], "SetChecked(false): the dot goes").toBe(false);
@@ -1585,10 +1585,10 @@ it("theme: a game radio button becomes a dark 16 px ring with an accentText dot 
   expect(state()[5], "held: the shade shows").toBe(true);
   addon.eval('TEST_Radio:GetScript("OnMouseUp")(TEST_Radio) TEST_Radio:SetChecked(true) TEST_Radio:Disable()');
   s = state();
-  expect([s[5], isTok(addon, s[3], "disabled"), isTok(addon, s[7], "disabled"), isTok(addon, s[4], "edge")], "let go, then disabled under the mouse: the dot and label disabled, the ring back to edge").toEqual([false, true, true, true]);
+  expect([s[5], isTok(addon, s[3], "disabled"), isTok(addon, s[7], "disabled"), isTok(addon, s[4], "softEdge")], "let go, then disabled under the mouse: the dot and label disabled, the ring back to its soft edge").toEqual([false, true, true, true]);
   const n = state()[6];
   addon.eval("TEST_Radio:Enable()");
-  expect(isTok(addon, state()[4], "edge"), "enabled after the mouse left while it was disabled (no OnLeave): no stuck hover ring").toBe(true);
+  expect(isTok(addon, state()[4], "softEdge"), "enabled after the mouse left while it was disabled (no OnLeave): no stuck hover ring").toBe(true);
   addon.eval("ns.Theme.Radio(TEST_Radio)");
   s = state();
   expect([s[6], isTok(addon, s[3], "accentText")], "painting again adds nothing; enabled, the dot's colour is back").toEqual([n, true]);

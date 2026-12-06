@@ -775,7 +775,7 @@ local function createButton(bar, n, index, def)
   local name = string.format("Vanguard_Bar%dButton%d", n, index)
   local b = CreateFrame("CheckButton", name, bar, "SecureActionButtonTemplate")
   b.binding, b.vgBar = def.bind .. index, bar
-  if not ns.Masque.Group(AB.MASQUE) then T.Button(b) end
+  if not ns.Masque.Group(AB.MASQUE) then T.Button(b, "icon") end
   addRegions(b)
   addToMasque(b)
   wireButton(b, def.slot + index - 1, index)
@@ -1033,9 +1033,19 @@ local function hideBlizzard(name)
   ns.EditModeReplaced(f)
 end
 
--- Hides the game's bars (the buttons get their events from shared frames, which stay as they are).
-local function hideBlizzardBars()
+-- Whether Vanguard stands in for the game's vehicle bar (OverrideActionBar, shown in a vehicle or on an override bar
+-- with art of its own): bar 1 is on (it pages to the vehicle's abilities) and Vanguard's vehicle exit button is wanted
+-- (Modules/SpecialBars.lua), so hiding the game's bar never takes its Leave button away with nothing in its place.
+local function holdsVehicle(settings)
+  local exit = ns.ModuleWanted("SpecialBars") and ns.Settings("SpecialBars", ns.GetModule("SpecialBars").defaults).vehicleExit == true
+  return exit and settings.bars[1].enabled == true
+end
+
+-- Hides the game's bars (the buttons get their events from shared frames, which stay as they are), its vehicle bar
+-- too when Vanguard stands in for it.
+local function hideBlizzardBars(settings)
   for _, name in ipairs(BLIZZARD_BARS) do hideBlizzard(name) end
+  if holdsVehicle(settings) then hideBlizzard("OverrideActionBar") end
 end
 
 -- Events ------------------------------------------------------------------------------
@@ -1215,7 +1225,7 @@ local function build(settings)
     if barSettings and barSettings.enabled then createBar(n, def, buildPoint(n, settings)) end
   end
   AB.RestackMoved()
-  if settings.hideBlizzard then hideBlizzardBars() end
+  if settings.hideBlizzard then hideBlizzardBars(settings) end
   AB.ApplyBindings()
   each(AB.UpdateButton)
   AB.UpdateBackings()

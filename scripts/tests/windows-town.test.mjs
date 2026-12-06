@@ -692,6 +692,41 @@ it("S2.7 small dialogs: group off leaves them the game's; a client without the d
   expect([bare.eval("return ns.FrameState('vgWindow')[CurrencyTransferMenu]"), windowErrors(bare)], "an addon dialog without its box, a transfer window without content: skinned, no error").toEqual([true, "none"]);
 });
 
+// TEST-ONLY currency transfer log (Blizzard_TokenUI CurrencyTransferLogTemplate, a ButtonFrameTemplate window) on the
+// character pane's currency list (TokenFrame, set on CharacterFrame), 5 units right of it as the game sets it: its
+// "no transfers" line, a ScrollBox with one CurrencyTransferLogEntryTemplate line (two gold names and an amount) and
+// its scroll bar. The character pane is a bare frame with a 12 unit panel (its own skin is the windows group's, off).
+const LOG_ENV = `${TOWN_READERS}${SCROLL_ENV}
+  CharacterFrame = CreateFrame("Frame", "CharacterFrame", UIParent) ns.Theme.Panel(CharacterFrame, { pad = 12 })
+  TokenFrame = CreateFrame("Frame", "TokenFrame", CharacterFrame) TokenFrame:SetAllPoints(CharacterFrame)
+  local log = __window("CurrencyTransferLog") log:SetParent(TokenFrame) log:SetPoint("TOPLEFT", TokenFrame, "TOPRIGHT", 5, 0)
+  log.EmptyLogMessage = __text(log, "No transfers")
+  function __logEntry() local e = CreateFrame("Frame", nil, log) e.SourceName, e.DestinationName, e.CurrencyQuantity = __text(e, "Bob"), __text(e, "Ann"), __text(e, "50") return e end
+  log.ScrollBox, log.ScrollBar = __box({ __logEntry() }), __scrollBar(log)
+`;
+const LOG_OFF = "VanguardDB.profiles = { Default = { Windows = { windows = false } } }";
+
+it("currency transfer log: the window skin on a panel that hugs it, set out past the character pane's panel, its names light as the game adds lines", () => {
+  const addon = loggedIn(LOG_ENV, { savedVariables: LOG_OFF });
+  addon.eval("CurrencyTransferLog:Show()");
+  expect(windowState(addon, "CurrencyTransferLog"), "art faded, a panel, the theme title").toMatchObject({ art: 0, nine: 0, panel: true, title: true });
+  expect(addon.eval(`local p, rel, rp, x, y = CurrencyTransferLog:GetPoint(1) local GW = ns.GetModule("Windows")
+    return { p, rel == TokenFrame, rp, x == GW.TabPad(CharacterFrame), y, ns.Theme.Padding(CharacterFrame), ns.Theme.Padding(CurrencyTransferLog) }`),
+  "moved past the pane's 12 unit panel as a side pane is; its own panel hugs it").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 12, 0]);
+  addon.eval("local box = CurrencyTransferLog.ScrollBox local e = __logEntry() box.rows[2] = e for _, cb in ipairs(box.callbacks) do cb(e) end");
+  expect(addon.eval(`local rows = CurrencyTransferLog.ScrollBox.rows
+    return { __lit(CurrencyTransferLog.EmptyLogMessage, "label", "text2"), __lit(rows[1].SourceName, "label", "text"), __lit(rows[1].DestinationName, "label", "text"),
+      __lit(rows[2].SourceName, "label", "text"), __themed(rows[1].CurrencyQuantity) }`),
+  "the empty line quiet, both names light on a line now and on one the game adds later, the amount left to the game").toEqual([true, true, true, true, false]);
+  expect(windowErrors(addon)).toBe("none");
+});
+
+it("currency transfer log: one the game shows with no anchor and no lines is still skinned, with no error", () => {
+  const addon = loggedIn(`${WINDOWS_ENV} __window("CurrencyTransferLog")`);
+  addon.eval("CurrencyTransferLog:Show()");
+  expect([windowState(addon, "CurrencyTransferLog").panel, windowErrors(addon)]).toEqual([true, "none"]);
+});
+
 // TEST-ONLY merchant window inside (Blizzard_UIPanels_Game MerchantFrame.xml, on WINDOWS_ENV's MerchantFrame): twelve
 // rows and the buyback slot (a slot plate, a named name plate, the name, an item button, a money line, a token price),
 // the repair and sell-junk tiles, the page arrows with their captions, the page count, the money line, its plates and

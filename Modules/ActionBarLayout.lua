@@ -283,12 +283,13 @@ function AB.WantsBacking()
 end
 
 -- Makes a bar's backing: a flat panel in the HUD look a level under the buttons, taking no mouse; a tool of the
--- look, so under Shield its corners take the shield cuts. AB.PlaceBacking anchors it.
+-- look, so under Shield its corners take the shield cuts; the HUD surface, as the chat panel beside it. AB.PlaceBacking
+-- anchors it.
 local function makeBacking(bar)
   local f = CreateFrame("Frame", nil, bar)
   f:SetFrameLevel(math.max(0, bar:GetFrameLevel() - 1))
   f:SetAllPoints(bar)
-  T.HudPanel(f, { role = "tool" })
+  T.HudPanel(f, { role = "tool", surface = true })
   bar.vgBacking = f
   return f
 end

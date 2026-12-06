@@ -34,7 +34,7 @@ Panel texture (General → Look → Panel texture): Flat is the default. A textu
 
 ## Corners
 
-Corners (General → Look → Corners; `/vg corners`): Square is the default. Rounded gives every painted panel, HUD frame, tooltip, button and edit box (the search and number boxes) a four-pixel rounded corner (the arc is one pixel wide, like the border; a button's hover and pressed fills, an accent button's fill and a chosen segment's fill follow it, so none pokes out past the arc) on any theme; status bars, slots and tabs stay square, and a rounded window skips the panel gradient. Saved in the profile.
+Every control (buttons, dropdowns, edit boxes such as the search and number boxes, check boxes and radios, Vanguard's and the game windows' alike) has a four-pixel rounded corner and a soft edge (a faint light line; High contrast keeps a clearly visible one) instead of the black border, buttons and dropdowns sit a step lighter than the panel under them (edit boxes and check boxes stay sunk), whatever the Corners setting says, so a row of controls reads smooth rather than as black-edged blocks (a button's hover and pressed fills, an accent button's fill and a chosen segment's fill follow the arc, so none pokes out past it); the icon buttons on the HUD (action buttons, a flyout's spells, the vehicle exit, a quest item's button, the raid marks) are slots, square with the black border. Corners (General → Look → Corners; `/vg corners`): Square is the default. Rounded gives every painted panel, HUD frame and tooltip the same four-pixel rounded corner (the arc is one pixel wide, like the border) on any theme; status bars, slots and tabs stay square, and a rounded window skips the panel gradient. Saved in the profile.
 
 ## HUD look
 

@@ -146,7 +146,7 @@ end
 -- An icon button showing raid icon `index` (or the clear mark for nil). A secure one acts on the
 -- click's release whatever the key-down casting setting says, since it only listens for releases.
 local function iconButton(bar, template, index, tip)
-  local b = T.Button(CreateFrame("Button", nil, bar, template))
+  local b = T.Button(CreateFrame("Button", nil, bar, template), "icon")
   b:SetSize(RT.ICON, RT.ICON)
   b.icon = b:CreateTexture(nil, "OVERLAY")
   b.icon:SetPoint("TOPLEFT", 2, -2)
