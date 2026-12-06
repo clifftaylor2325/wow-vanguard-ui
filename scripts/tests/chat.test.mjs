@@ -3156,3 +3156,16 @@ it("H72-h-2 HUD surface: with Chat switched off the surface follows the saved st
     row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
   expect([picked !== 0.9, alpha()], "a click on the row steps the strength on and repaints the surface with Chat off").toEqual([true, picked]);
 });
+
+// Chat has no Disable (Modules/Chat.lua): switched off, it runs on until the reload, so its panels stay on screen and
+// must take the strength with the HUD surface beside them, as they did before H72-h-2.
+it("H72-G1 chat strength: with Chat switched off but still running until the reload, the row repaints the chat panels with the surface", () => {
+  const addon = loggedIn(UI_ENV + `__s = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent), { surface = true }) __s:SetSize(100, 40)`);
+  addon.eval('ns.Settings("modules").Chat = false');
+  expect(addon.eval('return ns.GetModule("Chat").enabled'), "the switch is off, the module still runs").toBe(true);
+  addon.eval('ns.Options.Show("chat")');
+  const picked = addon.eval(`local row for _, w in ipairs(__wfgStub.frames) do if w.caption == "Chat background strength" and ns.Options.RevealRow(w) then row = w end end
+    row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
+  const panel = addon.eval("return ns.GetModule('Chat').frames[ChatFrame1].fill.alpha");
+  expect([picked !== 0.75, panel, addon.eval("return ns.Theme.SurfaceAlpha()")], "the chat panel follows the pick as the surface does").toEqual([true, picked, picked]);
+});

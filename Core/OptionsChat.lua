@@ -15,16 +15,16 @@ local function chatLive(key, method)
   return liveSetting("Chat", key, function() local CH = ns.GetModule("Chat") if CH.settings then CH[method]() end end)
 end
 
--- get/set for the Chat background strength: while Chat runs the chat panels take it with the HUD surface beside them
--- (CH.ApplyStrength); with Chat off the surface (the bar backing, the meter, the bags and menu bar) still follows the
--- saved strength (T.SurfaceAlpha), so it is repainted alone.
+-- get/set for the Chat background strength: while Chat runs (switched off too, until the reload: it has no Disable) the
+-- chat panels take it with the HUD surface beside them (CH.ApplyStrength); with Chat not running the surface (the bar
+-- backing, the meter, the bags and menu bar) still follows the saved strength (T.SurfaceAlpha), so it is repainted alone.
 local function strengthSetting()
   local get, set, initial = setting("Chat", "backdrop")
   -- Saves the strength, then repaints what shows it.
   local function apply(v)
     set(v)
     local CH = ns.GetModule("Chat")
-    if CH.enabled == true and ns.ModuleEnabled("Chat") then CH.ApplyStrength() else ns.Theme.Repaint() end
+    if CH.enabled == true then CH.ApplyStrength() else ns.Theme.Repaint() end
   end
   return get, apply, initial
 end
