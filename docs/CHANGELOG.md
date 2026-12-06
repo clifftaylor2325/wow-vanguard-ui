@@ -4,6 +4,32 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.13
+
+<!-- SMOKE steps 33.1037 to 33.1044, steps 33.1050 to 33.1072 -->
+
+A softer, rounder look: rounded corners by default, soft edges inside windows, slim meters, controls that stand a step above their card, and options tabs on one row. Also the bank in one piece, the last game windows in the Vanguard look, and fixes for profiles, key setup and The keep. Most of this has not been checked in the game yet.
+
+### Look (0.9.13)
+
+- Corners are rounded by default, by size: windows round the most, cards and popups less, and buttons, dropdowns, edit boxes, check boxes and radios a little, whatever the Corners setting. Square is still under Look, and a profile that had picked square corners keeps them. The HUD keeps its own shapes: unit frames, raid tiles, cooldown icons, action buttons and class bars stay square.
+- Edges inside windows are soft and stay black outside, controls stand a step above their card in every look, a selected row is a rounded pill, and game window tabs are rounded where they hang and square where they meet the window.
+- Progress bars in windows (the quest log, reputation and skills, reading bars, the away screen's XP) are slim meters on a faint track.
+- The HUD's bottom row (the bar backing, the meter, and the bags and menu strip) takes the chat panel's colour and strength, so it reads as one surface.
+- Options pages keep their tabs on one row, the rest under More. Look is in groups, and a setting's hint shows when you point at its ?. A note that leads into the rows under it stays a line.
+- Look changes apply without a reload, a look that changes the minimap's shape offers the reload it needs, and Shield corners switched in a fight wait for the fight's end.
+
+### Windows (0.9.13)
+
+- The bank is in one piece, with the game's border, shadows and button art gone. The guild window's community list is readable again, and the profession Filter label uses the theme's text colour.
+- On Retail the dungeon finder's ready popup, the talent loadout dialogs and the hero talent choice take the Vanguard look. The currency transfer log sits beside the currency tab.
+- In a vehicle with its own bar, the game's vehicle bar stays hidden and bar 1 holds the vehicle's abilities, with Vanguard's exit button. With the exit button off, the game's bar comes back.
+
+### Fixes (0.9.13)
+
+- Profiles: a reload in a fight keeps the profile's Edit Mode layout, and a layout brought by a Layout string or Copy here is used at the next reload (one picked in Edit Mode meanwhile wins). Your own profile string from before 0.9.13 still matches the profile it came from, and a partial import upgrades the profile before merging into it.
+- The keep measures the bag and menu bar where they stand after a drag. Key setup gives a button past the bar's button count its own reason, and Officer loot's Clear forgets only the reserves its question counted.
+
 ## 0.9.12
 
 <!-- SMOKE steps 33.1020 to 33.1036 -->

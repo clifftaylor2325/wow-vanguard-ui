@@ -16,6 +16,13 @@ ns.WHATS_NEW = {
       { text = "Edges inside windows are soft, and progress bars in windows are slim meters." },
       { text = "Options pages keep their tabs on one row, the rest under More; Look is in groups, and a setting's hint shows when you point at its ?.", page = "general", row = "Safer colours" },
     } },
+    { module = "Windows", label = "Windows", items = {
+      { text = "The bank is in one piece, and the last game windows take the Vanguard look." },
+      { text = "In a vehicle, bar 1 holds the vehicle's abilities and the game's vehicle bar stays hidden." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "Profiles keep their Edit Mode layout through a reload in a fight, and old profile strings still match." },
+    } },
   } },
   { version = "0.9.12", groups = {
     { module = "Windows", label = "Windows", items = {
