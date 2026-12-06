@@ -803,9 +803,10 @@ local function resetPageRow(page, rows)
 end
 
 -- Whether a row is a hint: a note ({ "text", words, "note" }) under a setting (or under a hint folded into one), which
--- the setting's tooltip carries instead, a ? after its caption saying so.
+-- the setting's tooltip carries instead, a ? after its caption saying so. A note marked intro leads into the rows
+-- under it, so it stays a line.
 function O.IsHint(row, above)
-  return row[1] == "text" and row[3] == "note" and above ~= nil and setterOf(above) ~= nil
+  return row[1] == "text" and row[3] == "note" and not row.intro and above ~= nil and setterOf(above) ~= nil
 end
 
 -- Adds a note's words to the tip of the setting it stood under; several notes join, one per line.
