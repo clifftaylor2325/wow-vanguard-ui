@@ -98,12 +98,15 @@ local function isNote(row)
   return row ~= nil and row[1] == "text" and row[3] == "note"
 end
 
--- The words of row i's note: an intro note (row.intro) directly above it, which leads into the rows under it, else a
--- note under it that is not an intro (an intro note under a row belongs to the rows after it); nil with neither.
+-- The words of row i's notes: an intro note (row.intro) directly above it, which leads into the rows under it, and a
+-- note under it that is not an intro (an intro note under a row belongs to the rows after it), one per line when it
+-- has both; nil with neither.
 local function noteUnder(rows, i)
   local above, below = rows[i - 1], rows[i + 1]
-  if isNote(above) and above.intro then return above[2] end
-  return isNote(below) and not below.intro and below[2] or nil
+  local intro = isNote(above) and above.intro and above[2] or nil
+  local own = isNote(below) and not below.intro and below[2] or nil
+  if intro and own then return intro .. "\n" .. own end
+  return intro or own
 end
 
 -- Every setting that passes `wanted(row, note)`, page by page in the nav's order, up to MAX_HITS; then how many

@@ -444,6 +444,14 @@ it("options search: an intro note's words find the row it leads into, not the se
   expect(hits, "the raid indicators' note finds the first indicator row, not Show your HoTs").toEqual(["Right edge, top"]);
 });
 
+it("H72-CR-6 options search: a setting with an intro note above and its own note below is found by the words of both", () => {
+  const addon = loggedIn(CLICK_LUA);
+  // Whether the search lists the setting between an intro note and its own hint for this text.
+  const found = (text) => addon.eval(`local rows = { { "text", "Zebra leads in.", "note", intro = true }, { "check", "Caption" }, { "text", "Yak hint.", "note" } }
+    return ns.Options.RowMatches(rows, 2, "${text}")`);
+  expect([found("zebra"), found("yak"), found("zebra yak")], "the intro's words, the hint's and both together").toEqual([true, true, true]);
+});
+
 it("H45-7-2 options: a search for the words of a Reset this page row lights no page and says no setting matches; reset still finds General", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
