@@ -40,10 +40,28 @@ const chip = (addon, n, label) => addon.eval(`
   for _, w in ipairs(__wfgStub.frames) do
     if w.chips and w.acc.tbl() == VanguardDB.profiles.Default.ActionBars.bars[${n}] then
       for _, s in ipairs(w.chips) do if s.text:GetText() == "${label}" then s:GetScript("OnClick")(s) end end
-      local lit = {} for _, s in ipairs(w.chips) do if s.fill:IsShown() then lit[#lit + 1] = s.text:GetText() end end
+      local lit = {} for _, s in ipairs(w.chips) do if s.fill.shown then lit[#lit + 1] = s.text:GetText() end end
       return table.concat(lit, ",")
     end
   end`);
+
+// A chip is a secondary T.Button (a control: always rounded, 4 px); its lit fill must follow the arcs, as a primary
+// button's does (W.Primary: a T.FillParts fill), not cover them with a square.
+it("H72-h-R1 a lit Show when chip's accent fill follows the chip's rounded corners", () => {
+  const addon = loggedIn(ACTIONS_ENV);
+  addon.eval('ns.Options.Show("actionbars")');
+  chip(addon, 2, "Combat");
+  const out = addon.eval(`for _, w in ipairs(__wfgStub.frames) do
+    if w.chips and w.acc.tbl() == VanguardDB.profiles.Default.ActionBars.bars[2] then
+      for _, s in ipairs(w.chips) do if s.text:GetText() == "Combat" then
+        local T, f = ns.Theme, s.fill
+        local p = f.bg and f.bg.__points.TOPLEFT
+        return { T.CornerAt(s, "TOPLEFT") > 0, f.roundFill ~= nil, p and p.x > 0, f.roundFill and f.roundFill.TOPLEFT:IsShown() }
+      end end
+    end
+  end`);
+  expect(out, "the chip is rounded; its fill a centre pulled in by the arc with a quarter disc shown in each corner").toEqual([true, true, true, true]);
+});
 
 it("action bars: the checklist row in the options sets a bar's conditions, and the client's state drives it", () => {
   const addon = loggedIn(ACTIONS_ENV);

@@ -442,8 +442,8 @@ local function refreshChips(r)
   local t = r.acc.tbl()
   local set = V.Checked(t[r.acc.modeKey], t[r.acc.whenKey])
   for _, s in ipairs(r.chips) do
-    s.fill:SetShown(set[s.key] == true)
-    T.Tint(s.fill, "accent")
+    T.ShowFill(s.fill, set[s.key] == true)
+    T.TintFill(s.fill, "accent")
     T.Color(s.text, set[s.key] and "void" or "text2")
   end
 end
@@ -452,11 +452,11 @@ end
 -- right (the same 8 as every other row's control, so the last chip stays clear of the card's border).
 local CHIP = { h = 20, min = 44, air = 8, edge = 8 }
 
--- One condition's chip: its label, an accent fill while checked, as wide as its label as drawn; a click flips it.
+-- One condition's chip: its label, an accent fill while checked (T.FillParts: it follows the chip's rounded corners,
+-- as a primary button's does), as wide as its label as drawn; a click flips it.
 local function chip(r, c)
   local s = T.Button(CreateFrame("Button", nil, r))
-  s.key, s.fill = c[1], W.Flat(s, "ARTWORK", "accent")
-  s.fill:SetAllPoints()
+  s.key, s.fill = c[1], T.FillParts(s, "ARTWORK", 0, "accent")
   s.text = T.Text(s:CreateFontString(nil, "OVERLAY"), "small")
   s.text:SetPoint("CENTER")
   s.text:SetText(c[2])
