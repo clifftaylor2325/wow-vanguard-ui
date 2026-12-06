@@ -1382,12 +1382,13 @@ function corner.sizeClass(entry)
   return "card"
 end
 
--- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab, and a card or well
--- inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips; opts.outer: a frame on its
--- own over the world), on the HUD and on an icon's edge.
+-- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab inside a window or
+-- bar, and a card or well inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips;
+-- opts.outer: a frame on its own over the world; a tab hung outside its window, opts.joined: the window's outer
+-- silhouette), on the HUD and on an icon's edge.
 function corner.softEdged(entry)
   local o = entry.opts
-  if o.control or entry.kind == "tab" then return true end
+  if o.control or (entry.kind == "tab" and not o.joined) then return true end
   return entry.kind == "panel" and not o.shadow and not o.outer and corner.sizeClass(entry) == "card"
 end
 

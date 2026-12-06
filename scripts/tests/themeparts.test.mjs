@@ -183,3 +183,17 @@ it("H68-b-4 a tab's hover wash follows its rounded corners", () => {
     return { T.CornerAt(b, "BOTTOMLEFT") / T.Pixel(b), centre.__points.TOPLEFT.x / T.Pixel(b), parts }`);
   expect(out, "corner 4, the wash's centre pulled in by it, a centre, two strips and four quarter discs").toEqual([4, 4, 7]);
 });
+
+it("H68-a-4 a game window's tab hung below it keeps the black outer edge; a tab inside a bar keeps the soft tint", () => {
+  const addon = loggedIn();
+  // Whether a tab's straight edge is in softEdge, and its alpha.
+  const edge = (joined) => addon.eval(`local tab = CreateFrame("Button", nil, UIParent) tab:SetSize(80, 24) tab:SetText("Tab")
+    ns.Theme.Tab(tab, { joined = ${joined} })
+    for _, r in ipairs({ tab:GetRegions() }) do
+      if r.__layer == "BORDER" and not tostring(r.__texture or ""):find("Corner") then return r.__vertexColor end
+    end`);
+  const joined = edge("true");
+  const inside = edge("nil");
+  expect([isTok(addon, joined, "softEdge"), joined[3]], "joined: the black edge, opaque").toEqual([false, 1]);
+  expect(isTok(addon, inside, "softEdge"), "inside: the soft tint").toBe(true);
+});
