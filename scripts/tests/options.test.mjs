@@ -437,6 +437,13 @@ it("options: search finds buttons, choice names, the note under a setting and re
   expect(found("backup")[1], "eight or fewer: no last line").toBe("");
 });
 
+it("options search: an intro note's words find the row it leads into, not the setting above it (H70-p-4)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("raid")');
+  const hits = addon.eval(`local out = {} for i, h in ipairs(ns.Options.FindSettings("missing-buff")) do out[i] = h.caption end return out`);
+  expect(hits, "the raid indicators' note finds the first indicator row, not Show your HoTs").toEqual(["Right edge, top"]);
+});
+
 it("H45-7-2 options: a search for the words of a Reset this page row lights no page and says no setting matches; reset still finds General", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
