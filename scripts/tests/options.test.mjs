@@ -2039,6 +2039,11 @@ it("H69-m-2 picking the Classic look with Minimap shape on Follow the theme offe
   classic.eval('ns.Options.Show("general") __click("Theme variant")');
   expect([classic.eval("return ns.Theme.Settings().variant"), reloadNotice(classic)], "Classic to the next look in the row: the round map waits for a reload, and the notice says so").toEqual(["midnight", true]);
 });
+it("H72-CR-5 /vg variant that changes Safer colours and the minimap's shape at once offers one reload naming both", () => {
+  const addon = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }' });
+  addon.slash("variant contrast");
+  expect(addon.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()"), "Classic to High contrast: Safer colours on and the round map waits; both named").toBe("Safer colours and the minimap's shape changed with this look; the debuff type colours on aura icons and the minimap follow after a reload. Reload the UI now to apply it?");
+});
 it("H69-m-2 Reset theme from the Classic look shows the reload notice and /vg theme reset says to reload, since the map stays round until then", () => {
   const SAVED = 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }';
   const addon = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: SAVED });
