@@ -3226,7 +3226,7 @@ function tabPaint.boxAlpha(p, a)
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
--- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
+-- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
 -- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)

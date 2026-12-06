@@ -3082,7 +3082,7 @@ const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
 // Shows \`page\` on tab \`shown\` and reads the strip (see above).
 const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
 
-it("options tabs: the shown tab is a box raised in the well, the others no box; with room for all, no More", () => {
+it("options tabs: the shown tab is a box lifted in the well, the others no box; with room for all, no More", () => {
   const addon = loggedIn();
   addon.slash("");
   const second = stripTabsOf(addon, "profiles", 2);
@@ -3091,6 +3091,25 @@ it("options tabs: the shown tab is a box raised in the well, the others no box; 
   const first = stripTabsOf(addon, "profiles", 1);
   expect([first.tabs[0].box, first.tabs[1].box], "the box moves with the selection").toEqual([1, 0]);
   expect(first.tabs[1].mark, "a tab with no box draws no line along its foot").toBe(0);
+});
+
+// The colours of a tab's shown fill pieces (BACKGROUND textures at an alpha above 0), and controlHover's.
+const fillsOf = (addon, tab) => addon.eval(`${SHOWN_VIEW_LUA} local t, out = ${tab}, {}
+  for _, r in ipairs({ t:GetRegions() }) do
+    if r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" and r:IsShown() and r:GetAlpha() > 0 then out[#out + 1] = r.__vertexColor end
+  end
+  return { out, { ns.Theme.RGB("controlHover") } }`);
+// Whether every colour in a list is the wanted one (its red, green and blue).
+const allOf = (colours, wanted) => colours.length > 0 && colours.every((c) => [0, 1, 2].every((i) => Math.abs(c[i] - wanted[i]) < 1e-6));
+
+it("options tabs: the shown tab, and More wearing a held tab, are lifted on controlHover, as the style guide's page tabs (H70-o-2)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("profiles")');
+  const [shown, hover] = fillsOf(addon, "v.cards[v.tab].tab");
+  expect(allOf(shown, hover), "every shown fill piece of the shown tab is controlHover").toBe(true);
+  addon.eval(`ns.Options.Show("actionbars") ${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
+  const [more] = fillsOf(addon, "v.more");
+  expect(allOf(more, hover), "More, wearing the tab it holds, too").toBe(true);
 });
 
 it("options tabs: the More tab's changed dot shows while a tab it holds has a changed setting", () => {

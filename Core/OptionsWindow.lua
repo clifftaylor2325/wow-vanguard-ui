@@ -629,7 +629,8 @@ local function tabLabel(tab, name, inset)
 end
 
 -- One tab: the card's name (shrunk, then cut short, when it is wider than the strip), the flat tab look (T.Tab: the
--- shown one raised in the well), and a changed dot while a setting on its card differs from its default.
+-- shown one lifted in the well on controlHover, the style guide's page tabs), and a changed dot while a setting on its
+-- card differs from its default.
 local function addTab(view, card)
   local tab = CreateFrame("Button", nil, view.strip)
   tab:SetHeight(TAB.height)
@@ -637,7 +638,7 @@ local function addTab(view, card)
   tab.changed = changedDot(tab)
   tab.changed:SetPoint("RIGHT", -TAB.dot, 0)
   tab:SetScript("OnClick", ns.Guard("click options tab", function() T.Sound("page") showCard(view, card.index) end))
-  card.tab = T.Tab(tab, { flat = true })
+  card.tab = T.Tab(tab, { flat = true, fill = "controlHover" })
 end
 
 -- The room the More tab's name keeps each side: its arrow, the changed dot, the gap between them and their air.
@@ -665,7 +666,7 @@ function strip.wireMore(view, more)
   -- A pick from the menu shows that tab.
   more.set = function(index) T.Sound("page") showCard(view, index) end
   more:SetScript("OnClick", ns.Guard("click options more", W.ToggleMenu))
-  view.more = T.Tab(more, { flat = true })
+  view.more = T.Tab(more, { flat = true, fill = "controlHover" })
 end
 
 -- How many tabs, in order, fit on the strip's row within `room` units, each after the one before and its gap.
