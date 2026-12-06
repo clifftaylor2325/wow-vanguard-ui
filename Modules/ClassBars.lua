@@ -123,18 +123,22 @@ function CB.InForm()
   return kind ~= nil and kind ~= CB.MANA
 end
 
--- Pins the mana bar under the player frame, its outer end pulled in by the frame's outer bottom corner when that
--- corner is a point (the Shield look; a full-width bar would stand out past the point), flush under a rounded or cut
--- one. Out of combat: the player frame is a secure frame.
-function CB.PlaceMana()
-  local player, holder = UF.frames.player, CB.manaHolder
-  if not (player and holder) then return end
+-- Pins a thin strip (the druid mana bar, Retail's thin resource bars) offset under the player frame, its parent: its
+-- outer end pulled in by the frame's outer bottom corner when that corner is a point (the Shield look; a full-width
+-- strip would stand out past the point), flush under a rounded or cut one. Out of combat: the player frame is secure.
+function CB.PlaceUnder(holder, offset)
+  local player = holder:GetParent()
   local outer = player.outer or "LEFT"
   local corner = "BOTTOM" .. outer
   local pull = T.CornerLook(player, corner) == "point" and T.CornerAt(player, corner) or 0
   holder:ClearAllPoints()
-  holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", outer == "LEFT" and pull or 0, -CB.ROW_OFFSET)
-  holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", outer == "RIGHT" and -pull or 0, -CB.ROW_OFFSET)
+  holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", outer == "LEFT" and pull or 0, -offset)
+  holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", outer == "RIGHT" and -pull or 0, -offset)
+end
+
+-- Pins the mana bar under the player frame (CB.PlaceUnder).
+function CB.PlaceMana()
+  if CB.manaHolder then CB.PlaceUnder(CB.manaHolder, CB.ROW_OFFSET) end
 end
 
 -- Pins the mana bar again out of combat, for a look change (the corner it follows changes with the look).

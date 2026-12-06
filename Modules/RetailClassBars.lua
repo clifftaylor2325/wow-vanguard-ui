@@ -191,17 +191,30 @@ end
 
 -- Stagger ----------------------------------------------------------------------------------
 
+-- The thin bars built so far (stagger, soul fragments, Ebon Might), placed again on a look change.
+CB.thinBars = {}
+
 -- A thin bar just under the player frame, as thin as the druid mana bar, in a theme colour; the Versus deck's panel
 -- grows over it.
 local function thinBar(player, token)
   local holder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true, size = "square" })
-  holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", 0, -CB.PIP.barOffset)
-  holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", 0, -CB.PIP.barOffset)
+  CB.PlaceUnder(holder, CB.PIP.barOffset)
   holder:SetHeight(CB.PIP.staggerHeight)
   holder.bar = T.BarColor(T.StyleBar(CreateFrame("StatusBar", nil, holder)), token)
   T.PixelInset(holder.bar, holder)
   UF.RaiseDeckReach("ClassBars", "bottom", CB.PIP.barOffset + CB.PIP.staggerHeight)
+  CB.thinBars[#CB.thinBars + 1] = holder
   return holder
+end
+
+-- Pins each built thin bar again under the player frame (CB.PlaceUnder).
+local function placeThinBars()
+  for _, holder in ipairs(CB.thinBars) do CB.PlaceUnder(holder, CB.PIP.barOffset) end
+end
+
+-- Pins the thin bars again out of combat, for a look change (the corner they follow changes with the look).
+function CB.ReplaceThinBars()
+  ns.OutOfCombat(placeThinBars, "class thin bars")
 end
 
 -- The stagger bar's colour for the share of your health it holds (plain numbers only; else it keeps its colour).
@@ -366,6 +379,7 @@ function CB.EnableResources(class, scope)
   if not (CB.RESOURCE_KINDS[class] or CB.ALT_BARS[class]) then return end
   CB.class, CB.scope, CB.resourceFrames = class, scope, CB.resourceFrames or {}
   ns.OutOfCombat(CB.ShowResource)
+  scope:Gate("thin bar look", CB.ReplaceThinBars, T.OnChanged)
   scope:OnUnit(CB.RESOURCE_EVENTS, CB.UpdateResource, "player")
   scope:On("RUNE_POWER_UPDATE", CB.UpdateResource)
   scope:On("PLAYER_SPECIALIZATION_CHANGED", onSpec)
