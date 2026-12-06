@@ -316,14 +316,22 @@ local function liveThemeSetting(key)
   end, T.DEFAULTS[key]
 end
 
+-- Whether the minimap is built in another shape than its settings now ask for: the map's shape is fixed when it is
+-- built, so a variant that brings (or drops) the Classic look's round map shows on it only after a reload.
+function O.MapShapeWaits()
+  local MM = ns.GetModule("Minimap")
+  return MM ~= nil and MM.round ~= nil and ns.ModuleLive("Minimap") and MM.IsRound(MM.settings) ~= MM.round
+end
+
 -- get/set for the theme variant, applied at once; when it turns Safer colours on or off (High contrast does),
--- the aura icons' type colours settle only after a reload, so the options notice shows.
+-- the aura icons' type colours settle only after a reload, and when it changes the minimap's shape the map does,
+-- so the options notice shows.
 local function variantSetting()
   local get, set, initial = liveThemeSetting("variant")
   return get, function(v)
     local before = T.ColorAssist()
     set(v)
-    if T.ColorAssist() ~= before then O.NeedReload() end
+    if T.ColorAssist() ~= before or O.MapShapeWaits() then O.NeedReload() end
   end, initial
 end
 
@@ -473,12 +481,14 @@ end
 -- bars keep the Bar texture they were made with; sliced rings and sized icons are read as frames are built).
 O.RELOAD_THEME = { "colorAssist", "colorAssistGame", "hudShadow", "pixelScale", "barTexture", "sliceRings", "sizedIcons" }
 
--- The reload-only theme settings' values now, in O.RELOAD_THEME's order, then whether Safer colours apply
--- (a variant can turn them on, and Reset theme puts the variant back).
+-- The reload-only theme settings' values now, in O.RELOAD_THEME's order, then whether Safer colours apply and
+-- whether the minimap waits for a reload to take its shape (a variant can change both, and Reset theme puts the
+-- variant back).
 local function reloadThemeValues()
   local theme, out = T.Settings(), {}
   for i, key in ipairs(O.RELOAD_THEME) do out[i] = theme[key] end
   out[#out + 1] = T.ColorAssist()
+  out[#out + 1] = O.MapShapeWaits()
   return out
 end
 

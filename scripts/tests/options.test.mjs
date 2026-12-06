@@ -2004,7 +2004,8 @@ it("Reset theme from High contrast shows the reload notice, since its Safer colo
 });
 it("picking High contrast in the Theme variant row shows the reload notice; a variant that leaves Safer colours alone does not", () => {
   const addon = loggedIn(CLICK_LUA);
-  addon.eval('ns.Options.Show("general")');
+  // A square minimap whatever the look, so Classic's round map (H69-m-2) asks for no reload here.
+  addon.eval('ns.GetModule("Minimap").settings.shape = "square" ns.Options.Show("general")');
   addon.eval('__click("Theme variant")');
   expect([addon.eval("return ns.Theme.Settings().variant"), reloadNotice(addon)], "default to High contrast turns Safer colours on, after a reload").toEqual(["contrast", true]);
   addon.eval("Vanguard_Options.notice:Hide()");
@@ -2020,6 +2021,25 @@ it("/vg variant offers a reload only when the variant turns Safer colours on or 
   expect(addon.eval("return Vanguard_Reload == nil"), "Vellum leaves Safer colours alone: no reload dialog is even built").toBe(true);
   addon.slash("variant contrast");
   expect([addon.eval("return Vanguard_Reload:IsShown()"), addon.eval("return Vanguard_Reload.title:GetText()")], "High contrast turns them on: the reload is offered, with the reason").toEqual([true, "Safer colours changed with this look; the debuff type colours on aura icons follow after a reload. Reload the UI now to apply it?"]);
+});
+it("H69-m-2 picking the Classic look with Minimap shape on Follow the theme offers the reload the round map waits for, and picking another look from Classic does too", () => {
+  const addon = loggedIn(UI_ENV + CLICK_LUA);
+  // The minimap: built round, and whether its settings ask for round now.
+  const map = () => addon.eval('local MM = ns.GetModule("Minimap") return { MM.round, MM.IsRound(MM.settings) }');
+  addon.slash("variant classic");
+  expect([map(), addon.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()")], "/vg variant classic: built square, wanted round, the reload offered").toEqual([[false, true], "The minimap takes this look's shape after a reload. Reload the UI now to apply it?"]);
+  const classic = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }' });
+  classic.eval('ns.Options.Show("general") __click("Theme variant")');
+  expect([classic.eval("return ns.Theme.Settings().variant"), reloadNotice(classic)], "Classic to the next look in the row: the round map waits for a reload, and the notice says so").toEqual(["midnight", true]);
+});
+it("H69-m-2 Reset theme from the Classic look shows the reload notice and /vg theme reset says to reload, since the map stays round until then", () => {
+  const SAVED = 'VanguardDB.profiles.Default = { theme = { roundedDefault = true, variant = "classic" } }';
+  const addon = loggedIn(UI_ENV + CLICK_LUA, { savedVariables: SAVED });
+  addon.eval('ns.Options.Show("general") __click("Reset theme") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
+  expect([addon.eval("return ns.Theme.Settings().variant"), reloadNotice(addon)], "the button").toEqual(["default", true]);
+  const typed = loggedIn(UI_ENV, { savedVariables: SAVED });
+  typed.slash("theme reset");
+  expect(chatHas(typed, /Theme back to defaults \(reload to apply\)\./), "the command").toBe(true);
 });
 it("Reset theme with Pixel-perfect scale on shows the reload notice, since its scale stays until then", () => {
   const addon = loggedIn(CLICK_LUA);
