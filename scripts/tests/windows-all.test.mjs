@@ -156,3 +156,21 @@ it("a window whose part of the game loads later is checked then: a missing game 
   expect([results(addon, "map").CalendarFrame, addon.eval("return ns.notes")], "the calendar keeps the game's look").toEqual([
     { hooked: false, panel: false }, ["window CalendarFrame: skin left off, the game's window has no CalendarFrame_SetToday()"]]);
 });
+
+// Interface/AddOns/Blizzard_MirrorTimer/Mainline/MirrorTimer.xml (both clients): a 206 x 32 holder of a 195 x 13 bar,
+// placed by Edit Mode as a HUD bar (the container inherits EditModeTimerBarsSystemTemplate). The style guide gives
+// the HUD radius 4 and the black edge.
+it("H71-w-6 breath and fatigue bars: a HUD panel (4 px corners, black edge, opaque), not a window's 8 px", () => {
+  const addon = loggedIn(WINDOWS_ENV + `for _, t in ipairs({ MirrorTimerContainer:GetChildren() }) do t:SetSize(206, 32) end`);
+  addon.eval("MirrorTimerContainer:Show() MirrorTimerContainer:SetupTimer(1)");
+  const out = addon.eval(`local T, t = ns.Theme, (select(1, MirrorTimerContainer:GetChildren()))
+    local c = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do c[#c + 1] = math.floor(T.CornerAt(t, p) / T.Pixel(t) + 0.5) end
+    local edge, fill
+    for _, r in ipairs({ t:GetRegions() }) do
+      if r.__layer == "BORDER" and r.__vertexColor and not edge then edge = r.__vertexColor end
+      if r.__layer == "BACKGROUND" and r.__vertexColor and not fill then fill = r.__vertexColor[4] end
+    end
+    return { c, edge, fill, t.Border.__alpha }`);
+  const black = addon.eval('return { ns.Theme.RGB("edge") }');
+  expect(out, "corners 4, the black edge, an opaque fill, the game's frame art faded").toEqual([[4, 4, 4, 4], black, 1, 0]);
+});

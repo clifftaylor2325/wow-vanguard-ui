@@ -525,10 +525,12 @@ function GW.SkinMoneyDisplay(frame)
   GW.HookAfter(frame, "SetFontAndIconDisabled", skin)
 end
 
--- A breath or fatigue bar (MirrorTimerTemplate): the window skin hugging the bar (no room around it), its
--- StatusBar in the theme's bar texture and its caption in the small bar text.
+-- A breath or fatigue bar (MirrorTimerTemplate, placed by Edit Mode as a HUD bar): its frame art faded and an opaque
+-- HUD panel hugging the bar (the HUD's corners and black edge, no room around it), its StatusBar in the theme's bar
+-- texture and its caption in the small bar text.
 function GW.SkinTimer(frame)
-  GW.Skin(frame, 0)
+  GW.FadeWindowArt(frame)
+  T.HudPanel(frame, { alpha = 1 })
   local bar = frame.StatusBar
   if type(bar) == "table" and bar.SetStatusBarTexture then T.StyleBar(bar) end
   GW.SkinText(frame.Text, "barSmall", "text")
