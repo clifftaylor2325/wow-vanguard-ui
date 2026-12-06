@@ -1541,7 +1541,7 @@ it("options: the sample unit frame shows the player's own name, or You when the 
 // A font string's size and whether its colour is this token, as { size, color match }.
 const lookOf = (addon, expr, token) => [addon.eval(`return select(2, (${expr}):GetFont())`), isTok(addon, addon.eval(`return (${expr}).__textColor`), token)];
 
-it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accent) and the lighter fill (raisedHover), which move with the page, and no row is taller than T.ROW.height", () => {
+it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accent) and the lighter fill (controlHover), which move with the page, and no row is taller than T.ROW.height", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   // A nav row's kind, rail shown, wash shown, the wash's alpha, the rail's width, its colour and its height.
