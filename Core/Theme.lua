@@ -1511,23 +1511,29 @@ function corner.hideOpen(e, entry)
   for side in pairs(corner.openSides(entry)) do e[side]:Hide() end
 end
 
--- Stops a side edge one screen pixel short of a square corner, `out` units out past the frame, so the top or bottom
--- edge alone draws the corner pixel.
-function corner.trimEnd(t, frame, point, out)
+-- Stops a side edge `thick` units (the top and bottom edges' thickness) short of a square corner, `out` units out past
+-- the frame, so the top or bottom edge alone draws the corner's pixels.
+function corner.trimEnd(t, frame, point, out, thick)
   local x, y = outward(point, out)
-  local _, inY = outward(point, -T.Pixel(frame))
+  local _, inY = outward(point, -thick)
   t:SetPoint(point, frame, point, x, y + inY)
+end
+
+-- A painted frame's edge thickness: one screen pixel, times the variant's ring on an accent-bordered frame (sizeEdges).
+function corner.edgeThick(frame, entry)
+  local v = T.Variant()
+  return T.Pixel(frame) * (corner.ringed(entry) and v and v.ring or 1)
 end
 
 -- A see-through border (the soft tint, white at 7 %) laid twice on a square corner's pixel, by the top or bottom edge
 -- and the side edge, draws a brighter dot there: each side edge stops short of every square corner whose top or bottom
 -- edge is drawn (an open side's partner still runs into the corner).
 function corner.trimSquareEnds(e, frame, entry, geo)
-  local open, out = corner.openSides(entry), T.PixelRound(frame, entry.opts.pad or 0)
+  local open, out, thick = corner.openSides(entry), T.PixelRound(frame, entry.opts.pad or 0), corner.edgeThick(frame, entry)
   for _, side in ipairs({ "left", "right" }) do
     for _, point in ipairs(EDGE_POINTS[side]) do
       local across = point:find("TOP") and "top" or "bottom"
-      if corner.at(geo, point) == 0 and not open[across] then corner.trimEnd(e[side], frame, point, out) end
+      if corner.at(geo, point) == 0 and not open[across] then corner.trimEnd(e[side], frame, point, out, thick) end
     end
   end
 end

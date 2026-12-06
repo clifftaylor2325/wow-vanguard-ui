@@ -237,6 +237,14 @@ const WEDGES = (name) => `local T, f, out = ns.Theme, ${name}, {}
 // The wedges as a list (an empty Lua table comes back as an object).
 const listed = (addon, name) => Object.values(addon.eval(WEDGES(name)));
 
+it("H72-CR-8 a ringed see-through border (no frame has one today: High contrast makes the soft tints opaque) trims its square ends by the ring's thickness", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "square" ns.Theme.Settings().variant = "contrast"
+    __ring = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { accent = true, border = "shade" }) __ring:SetSize(120, 60)
+    ns.Theme.Refresh()`);
+  const [top, bottom, alpha] = addon.eval(LEFT_EDGE("__ring"));
+  expect([top, bottom, alpha < 1], "High contrast's 2 px ring: the side edges stop 2 px in at both ends").toEqual([-2, 2, true]);
+});
+
 it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; a square one and a sliced ring need none", () => {
   const addon = loggedIn('__w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) ns.Theme.Refresh()');
   // One wedge as listed: its corner, 8 px, on the shadow's layer.
