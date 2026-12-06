@@ -419,8 +419,8 @@ it("situations: the banner clears when the frames lock (by hand or for combat), 
 
 it("situations: while recording, a setting an override can't hold is dimmed and says so when you point at it", () => {
   const addon = situated("", ROW_LUA);
-  // The tooltip's first line while it shows, else false.
-  const tip = () => addon.eval("return GameTooltip ~= nil and GameTooltip:IsShown() and GameTooltip.__lines[1].text or false");
+  // The tooltip's last line while it shows (the note comes after a row's own tip), else false.
+  const tip = () => addon.eval("return GameTooltip ~= nil and GameTooltip:IsShown() and GameTooltip.__lines[#GameTooltip.__lines].text or false");
   // Points at a row, then away: [the tooltip it showed, whether its caption is muted].
   const point = (caption) => {
     addon.eval(`__point(${JSON.stringify(caption)})`);
@@ -452,6 +452,22 @@ it("situations: while recording, a setting an override can't hold is dimmed and 
   addon.eval("GameTooltip = nil");
   addon.slash("situation record raid");
   expect(point("Cast bar"), "without a tooltip the row is still dimmed").toEqual([false, true]);
+});
+
+it("situations: while recording, a dimmed row with a hint or a reload tip keeps that tip, the note added under it (H70-p-5)", () => {
+  const addon = situated("", ROW_LUA);
+  // Points at a row: the tooltip's lines.
+  const lines = (caption) => {
+    addon.eval(`__point(${JSON.stringify(caption)})`);
+    addon.hover("__hovered");
+    const out = addon.eval("local out = {} for i, l in ipairs(GameTooltip.__lines) do out[i] = l.text end return out");
+    addon.hover(null);
+    return out;
+  };
+  addon.slash("situation record raid");
+  addon.slash("");
+  expect(lines("Window ornaments"), "the caption, its hint, then the note").toEqual(["Window ornaments", "A brass rule or corners on large windows.", NOT_RECORDED]);
+  expect(lines("Soft shadows under frames"), "a reload tip, then the note").toEqual(["Takes effect after /reload.", NOT_RECORDED]);
 });
 
 it("situations: the page lists what an override can hold and says everything else changes the base profile", () => {

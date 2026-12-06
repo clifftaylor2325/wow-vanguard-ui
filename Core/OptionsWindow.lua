@@ -348,12 +348,18 @@ local function noteOf(row)
   return module and O.SettingNote and O.SettingNote(module, key) or nil
 end
 
--- Shows a row's note as its tooltip while it has one.
+-- Shows a row's note while it has one: as a further line under the row's own tip (a hint or the reload line, which
+-- showRowTip has shown first and which still holds, since the setting still changes the base profile), else as its
+-- tooltip.
 local function noteTooltip(w)
   local note = noteOf(w.row)
   if not note or not GameTooltip then return end
-  GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
-  GameTooltip:SetText(note)
+  if w.row.tip then
+    GameTooltip:AddLine(note, T.RGB("warn"))
+  else
+    GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
+    GameTooltip:SetText(note)
+  end
   GameTooltip:Show()
 end
 
@@ -449,7 +455,7 @@ do
 end
 
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
--- (a tagged setting; last, so it is the tooltip that shows). A choice row's dropdown widens into the caption's spare
+-- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown widens into the caption's spare
 -- room once the marks have taken their own.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
