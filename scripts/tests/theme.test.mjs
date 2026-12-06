@@ -1868,12 +1868,28 @@ it("panel texture (#647): flat by default; a pick draws its surface over floatin
   addon.eval('ns.Theme.Settings().panelTexture = "rock" ns.Theme.Refresh()');
   expect(surfaceOf(addon, "__win").slice(0, 2), "the game's rock, drawn faint").toEqual(["UI-Background-Rock", 0.25]);
   addon.slash("corners rounded");
-  expect(surfaceOf(addon, "__win")[2], "rounded: pulled in from the border by one screen pixel only, the corners' art covering the square corner pixel (H66-v-12)").toBe(addon.eval("return ns.Theme.Pixel(__win)"));
+  expect(surfaceOf(addon, "__win")[2], "rounded: a window's 8 px corner pulls it in two screen pixels, so its square corner stays inside the arc (H66-v-12, H68-b-2)").toBe(2 * addon.eval("return ns.Theme.Pixel(__win)"));
   addon.slash("variant contrast");
   expect(surfaceOf(addon, "__win"), "High contrast keeps windows flat").toBe(false);
   addon.slash("variant default");
   addon.eval('ns.Theme.Settings().panelTexture = "flat" ns.Theme.Refresh()');
   expect([surfaceOf(addon, "__win"), addon.eval("return VanguardDB.profiles.Default.theme.panelTexture")], "Flat hides it again; the pick is kept in the profile").toEqual([false, "flat"]);
+});
+
+it("H68-b-2 a panel texture stops inside each rounded corner's arc: one pixel in at radius 4, two at 6 and 8", () => {
+  const addon = loggedIn(`ns.Theme.Settings().corners = "rounded" ns.Theme.Settings().panelTexture = "stone"
+    for _, size in ipairs({ "control", "card", "window" }) do _G["__" .. size] = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { gradient = true, size = size }) end
+    ns.Theme.Refresh()`);
+  // Each panel's corner and its surface's inset, in screen pixels, and how many of the surface's pixels in the
+  // top-left corner square have their centres past the arc.
+  const inset = (name) => addon.eval(`local T, f = ns.Theme, ${name}
+    local px = T.Pixel(f) local r = T.CornerAt(f, "TOPLEFT") / px
+    local d, outside = ${surfaceOf(addon, name)[2]} / px, 0
+    for x = 0, r - 1 do for y = 0, r - 1 do
+      if x >= d and y >= d and math.sqrt((r - x - 0.5) ^ 2 + (r - y - 0.5) ^ 2) > r then outside = outside + 1 end
+    end end
+    return { r, d, outside }`);
+  expect([inset("__control"), inset("__card"), inset("__window")], "radius, inset and pixels past the arc").toEqual([[4, 1, 0], [6, 2, 0], [8, 2, 0]]);
 });
 
 it("panel texture: never on the HUD: a HUD panel with Soft shadows under frames on, and a HUD slot, stay flat", () => {
