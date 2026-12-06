@@ -239,6 +239,20 @@ it("H66-d-3 chat settings: the category list and the settings area are wells sha
   expect(anchor(), "a second show moves nothing").toEqual(["TOPLEFT", true, "TOPRIGHT", true, 0, 2]);
 });
 
+it("H71-w-4 chat settings: the category list and the settings area square the corners on the edge they share", () => {
+  const addon = loggedIn(CHAT_JOINED_ENV + `
+    ChatConfigCategoryFrame:SetPoint("TOPLEFT", ChatConfigFrame, "TOPLEFT", 12, -57)
+    ChatConfigCategoryFrame:SetPoint("BOTTOMRIGHT", ChatConfigFrame, "BOTTOMLEFT", 137, 35)`);
+  addon.eval("ChatConfigFrame:Show()");
+  const out = addon.eval(`local T, out = ns.Theme, {}
+    for _, f in ipairs({ ChatConfigCategoryFrame, ChatConfigBackgroundFrame }) do
+      local c = {} for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do c[#c + 1] = math.floor(T.CornerAt(f, p) / T.Pixel(f) + 0.5) end
+      out[#out + 1] = c
+    end
+    return out`);
+  expect(out, "the list's right corners and the area's left corners square, the outer ones a well's 6").toEqual([[6, 0, 6, 0], [0, 6, 0, 6]]);
+});
+
 it("chat settings: the outer window, its header plate, the boxes under it and the named buttons", () => {
   const addon = loggedIn(CHAT_ENV);
   addon.eval("ChatConfigFrame:Show()");

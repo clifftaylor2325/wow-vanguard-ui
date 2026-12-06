@@ -402,12 +402,20 @@ local function chatBoxHeads(box)
   if box.GetName and box:GetName() then GW.SkinSection(_G[box:GetName() .. "ColorHeader"]) end
 end
 
--- One box of the chat settings in the theme: its border art faded, an inset panel behind it, its heads, and the
--- rings round its rows faded.
+-- The corners each of the two joined chat settings boxes squares on the edge they share (joinChatBoxes; same top and
+-- bottom, Blizzard_ChatFrame ChatConfigFrame.xml), by global name.
+GW.CHAT_SEAMS = {
+  ChatConfigCategoryFrame = { TOPRIGHT = true, BOTTOMRIGHT = true },
+  ChatConfigBackgroundFrame = { TOPLEFT = true, BOTTOMLEFT = true },
+}
+
+-- One box of the chat settings in the theme: its border art faded, an inset panel behind it (the two joined boxes
+-- square where they meet), its heads, and the rings round its rows faded.
 local function skinChatBox(box)
   if type(box.NineSlice) == "table" then fadeRegions(box.NineSlice) end
   fadeRegions(box)
-  inset(box)
+  local seam = box.GetName and GW.CHAT_SEAMS[box:GetName() or ""]
+  T.Panel(box, seam and GW.JoinedWell(seam) or GW.WELL)
   chatBoxHeads(box)
   fadeRings(box, 2)
 end
