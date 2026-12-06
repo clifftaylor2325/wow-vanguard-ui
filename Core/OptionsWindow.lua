@@ -640,8 +640,8 @@ local function addTab(view, card)
   card.tab = T.Tab(tab, { flat = true })
 end
 
--- The room the More tab's name keeps each side: its arrow, the changed dot and their air.
-strip.MORE_INSET = TAB.dot + DOT + TAB.arrow
+-- The room the More tab's name keeps each side: its arrow, the changed dot, the gap between them and their air.
+strip.MORE_INSET = TAB.dot + DOT + TAB.gap + TAB.arrow
 
 -- The More tab at the strip's right end, for the tabs that don't fit on its row: a click opens their menu
 -- (W.ToggleMenu, its choices the tabs' places and names), a pick shows that tab. Its arrow at its right, the changed

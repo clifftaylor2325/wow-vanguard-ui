@@ -3104,6 +3104,30 @@ it("options tabs: the More tab's changed dot shows while a tab it holds has a ch
   expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.cards[#v.cards].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
 });
 
+// Shows the widest tab More holds and changes a switch on it, then reads More: whether it wears that tab's name and
+// shows its dot, where its drawn name ends and where the dot starts.
+const MORE_DOT_LUA = `${SHOWN_VIEW_LUA}
+  local wide, at = -1, nil
+  for i = v.fit + 1, #v.cards do local w = v.cards[i].tab:GetWidth() if w > wide then wide, at = w, i end end
+  ns.Options.ShowTab(at)
+  for _, row in ipairs(v.cards[at].rows) do if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
+  ns.Options.Refresh()
+  local m = v.more
+  local l, r = m.text:GetLeft(), m.text:GetRight()
+  local drawnRight = (l + r) / 2 + m.text:GetStringWidth() * m.text:GetTextScale() / 2
+  return { m.text:GetText() == v.cards[at].tabName, m.changed:IsShown(), drawnRight, m.changed:GetLeft() }`;
+
+it("options tabs: More wearing its widest held name with a changed dot keeps the name clear of the dot (H70-o-1)", () => {
+  for (const textFit of [false, true]) {
+    const addon = createAddon({ savedVariables: SETUP_DONE, textFit });
+    addon.login();
+    addon.eval('ns.Options.Show("actionbars")');
+    const [wears, dot, drawnRight, dotLeft] = addon.eval(MORE_DOT_LUA);
+    expect([wears, dot], "More wears the held tab's name, its dot shown").toEqual([true, true]);
+    expect(drawnRight - dotLeft, "the drawn name ends at or before the dot's left edge").toBeLessThanOrEqual(1e-6);
+  }
+});
+
 it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {
   const addon = loggedIn();
   addon.slash("");
