@@ -2101,3 +2101,14 @@ it("H48-5-1 the standard font list names the 15 point shadow font as the game do
   const names = addon.eval("return ns.Theme.FONT_OBJECTS.standard");
   expect([names.includes("Game15Font_Shadow"), names.includes("Game15FontShadow")], "the real name is listed, the misspelling is not").toEqual([true, false]);
 });
+
+it("a window meter sizes its track and round ends to its height, and again when its height changes", () => {
+  const addon = loggedIn();
+  // The meter's left and right end widths and its track's height, after sizing the bar to h.
+  const ends = (h) => addon.eval(`__meter:SetHeight(${h}) ns.Theme.PlaceMeter(__meter)
+    local m = ns.Theme.meters[__meter] return { m.left:GetWidth(), m.right:GetWidth() }`);
+  addon.eval('__meter = CreateFrame("StatusBar", nil, UIParent) __meter:SetSize(120, 6) ns.Theme.Meter(__meter)');
+  expect(ends(6), "each end half the height").toEqual([3, 3]);
+  expect(ends(10), "a taller bar, wider ends").toEqual([5, 5]);
+  expect(addon.eval("return ns.Theme.Meter(__meter) == __meter and ns.Theme.meters[__meter] ~= nil"), "made once, safe to run again").toBe(true);
+});
