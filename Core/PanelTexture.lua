@@ -11,8 +11,9 @@ local L = ns.L
 local T = ns.Theme
 
 -- Where the surface sits: over the fill (BACKGROUND 0) and under the sheen and border; how faint a
--- texture another addon shares is drawn.
-T.PANEL_SURFACE = { sublevel = 1, sharedAlpha = 0.25 }
+-- texture another addon shares is drawn; how far a pixel's centre on a square inset's corner lies inside a rounded
+-- corner's arc, as a share of its radius (arcGap, along the diagonal: 1 - 1/sqrt(2)).
+T.PANEL_SURFACE = { sublevel = 1, sharedAlpha = 0.25, arcGap = 1 - 1 / math.sqrt(2) }
 
 -- The built-in textures: setting value -> its path and the alpha it is drawn at. Vanguard's own are drawn
 -- whole (their art is already faint); the game's are drawn faint over the fill, each by how bright it is.
@@ -60,16 +61,12 @@ end
 -- Each painted window's surface texture (weak; kept off the frame, which may be one of the game's).
 local surfaceOf = setmetatable({}, { __mode = "k" })
 
--- How far a pixel's centre on a square inset's corner lies inside a rounded corner's arc, as a share of its radius
--- (along the diagonal: 1 - 1/sqrt(2)).
-local ARC_GAP = 1 - 1 / math.sqrt(2)
-
 -- How far in from a rounded panel's edge its surface starts (radius r, in units): whole screen pixels, one for the
 -- border, and as many as keep every pixel of the surface's square corner inside the arc (a pixel (d, d) in has its
--- centre inside when d >= r x ARC_GAP - 0.5): one at radius 4, two at 6 and 8.
+-- centre inside when d >= r x T.PANEL_SURFACE.arcGap - 0.5): one at radius 4, two at 6 and 8.
 local function cornerInset(frame, r)
   local px = T.Pixel(frame)
-  return px * math.max(1, math.ceil(math.floor(r / px + 0.5) * ARC_GAP - 0.5))
+  return px * math.max(1, math.ceil(math.floor(r / px + 0.5) * T.PANEL_SURFACE.arcGap - 0.5))
 end
 
 -- Places the surface over the fill, `pad` units out past the frame and, on a rounded panel (`r` above 0), pulled in
