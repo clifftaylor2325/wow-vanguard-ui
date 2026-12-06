@@ -3238,3 +3238,20 @@ it("options tabs: More keeps its wash while its menu is open, and lets it go whe
   addon.eval("Vanguard_Menu:Hide()");
   expect(addon.eval("return __locked"), "the menu closed: let go").toBe(false);
 });
+
+it("options Map page: the line saying where your buffs went stays a line, not the drawer switch's tooltip (H70-p-1)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("map")');
+  const words = "Your buffs and debuffs are on the Unit frames page.";
+  // The Map page's rows as the window uses them: whether one is a line with the words, and any tip holding them.
+  const out = addon.eval(`local line, tip = false, false
+    for _, p in ipairs(ns.Options.PAGES) do if p.key == "map" then
+      for _, r in ipairs(ns.Options.RowsOf(p)) do
+        if r[1] == "text" and r[2] == ${JSON.stringify(words)} then line = true end
+        if r.tip and r.tip:find(${JSON.stringify(words)}, 1, true) then tip = r[2] end
+      end
+    end end
+    local hits = {} for i, h in ipairs(ns.Options.FindSettings("debuffs are on")) do hits[i] = h.caption end
+    return { line, tip, hits }`);
+  expect(out, "a line on the page, in no setting's tooltip, and no Map setting found by its words").toEqual([true, false, {}]);
+});
