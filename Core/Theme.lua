@@ -192,6 +192,7 @@ T.VARIANTS = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
       panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
+      control = "1e2128", controlHover = "2a2f37",
       wellEdge = "3a414c", softEdge = "3a414c", meterTrack = "22262d",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
@@ -205,7 +206,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1c1610", 0.96 }, inset = { "120d09", 0.96 }, raised = "2b2117", divider = "4a3a24", edge = "6b5230",
       sheen = { "ffd27a", 0.08 }, text = "f2e2b6", text2 = "d4bf8c", muted = "a4926a",
-      raisedHover = "352b20", borderHi = "5c4f3e", darkBar = "3f3124",
+      raisedHover = "352b20", borderHi = "5c4f3e", darkBar = "3f3124", control = "32281d", controlHover = "3b3125",
     },
   },
   -- Vellum & Ink: a warm dark with cream text and brass.
@@ -214,7 +215,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1a1612", 0.94 }, inset = { "100d0a", 0.95 }, raised = "241f19", divider = "3a3226",
       text = "efe6d2", text2 = "d2c6ad", muted = "a29780",
-      raisedHover = "302a23", borderHi = "4d463c", darkBar = "363028",
+      raisedHover = "302a23", borderHi = "4d463c", darkBar = "363028", control = "2c2720", controlHover = "373029",
     },
   },
   -- Midnight: a cold navy-black with steel-blue dividers and ice-blue text.
@@ -223,7 +224,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "0d1220", 0.94 }, inset = { "080c16", 0.95 }, raised = "151c2e", divider = "2a3550",
       text = "e6eefc", text2 = "c3cfe6", muted = "9aa8c4",
-      raisedHover = "1f273b", borderHi = "40495f", darkBar = "232c44",
+      raisedHover = "1f273b", borderHi = "40495f", darkBar = "232c44", control = "1c2437", controlHover = "242d42",
     },
   },
   -- Obsidian: neutral charcoal with no warm or cold tint, light grey text and a thin silver edge.
@@ -232,7 +233,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "141414", 0.94 }, inset = { "0c0c0c", 0.95 }, raised = "1e1e1e", divider = "343434", edge = "5c5c5c",
       text = "ececec", text2 = "cfcfcf", muted = "a8a8a8",
-      raisedHover = "292929", borderHi = "484848", darkBar = "2f2f2f",
+      raisedHover = "292929", borderHi = "484848", darkBar = "2f2f2f", control = "262626", controlHover = "2f2f2f",
     },
   },
   -- Moss: a dark forest green with mossy dividers and pale sage text.
@@ -241,7 +242,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "101a14", 0.94 }, inset = { "0a110d", 0.95 }, raised = "18261d", divider = "2c4232",
       text = "e4eee6", text2 = "c3d4c7", muted = "98ad9e",
-      raisedHover = "223228", borderHi = "445548", darkBar = "26382c",
+      raisedHover = "223228", borderHi = "445548", darkBar = "26382c", control = "1f2e25", controlHover = "28392e",
     },
   },
   -- Ash and ember: smoky grey with a dim rust edge and dividers, warm grey text.
@@ -250,7 +251,7 @@ T.VARIANTS = {
     tokens = {
       panel = { "1a1718", 0.94 }, inset = { "110f10", 0.95 }, raised = "262223", divider = "4a2e2a", edge = "5a2c24",
       text = "ebe4e2", text2 = "cfc5c2", muted = "a89c98",
-      raisedHover = "322d2e", borderHi = "5b4440", darkBar = "383334",
+      raisedHover = "322d2e", borderHi = "5b4440", darkBar = "383334", control = "2e2a2b", controlHover = "393334",
     },
   },
 }
@@ -259,7 +260,9 @@ for _, v in pairs(T.VARIANTS) do
   -- A well's edge (GW.WELL, the game windows' wells) is the variant's inset colour, so it draws no line, unless the
   -- variant names its own (High contrast keeps a visible one).
   v.tokens.wellEdge = v.tokens.wellEdge or v.tokens.inset
-  -- A lifted control is the variant's raised colour, and its own hover under the mouse, unless the variant names its own.
+  -- A lifted control's fill and hover: each built-in variant names its own, a step above raised and above raisedHover
+  -- (raised < control < raisedHover < controlHover < divider); one another addon adds without them takes its raised
+  -- colour and hover.
   v.tokens.control, v.tokens.controlHover = v.tokens.control or v.tokens.raised, v.tokens.controlHover or v.tokens.raisedHover
 end
 

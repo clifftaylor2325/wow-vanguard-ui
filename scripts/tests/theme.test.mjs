@@ -1678,9 +1678,9 @@ const oklchL = ([r, g, b]) => {
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
 };
 
-it("surfaces keep their order in every variant: inset < panel < raised < raisedHover < divider < borderHi in OKLCH lightness (8.1)", () => {
+it("surfaces keep their order in every variant: inset < panel < raised < control < raisedHover < controlHover < divider < borderHi in OKLCH lightness (8.1, H68-a-1)", () => {
   const addon = loggedIn();
-  const order = ["inset", "panel", "raised", "raisedHover", "divider", "borderHi"];
+  const order = ["inset", "panel", "raised", "control", "raisedHover", "controlHover", "divider", "borderHi"];
   for (const name of addon.eval("return ns.Theme.VARIANT_ORDER")) {
     addon.slash(`variant ${name}`);
     const lightness = order.map((n) => oklchL(tok(addon, n)));
@@ -1741,8 +1741,12 @@ it("variants keep one hue: a variant with its own raised also has its own raised
     for (const tier of ["text", "text2", "muted"]) {
       if (contrastOf(tok(addon, tier), tok(addon, "raisedHover")) < 4.5) failures.push(`${name} ${tier} on raisedHover`);
     }
+    // A control's labels (a button's text, a dropdown's value) under the mouse, a step lighter (H68-a-1).
+    for (const tier of ["text", "text2"]) {
+      if (contrastOf(tok(addon, tier), tok(addon, "controlHover")) < 4.5) failures.push(`${name} ${tier} on controlHover`);
+    }
   }
-  expect(failures, "every named variant tints its hover fill, bevel line and well edge, and keeps its text readable on the hover fill").toEqual([]);
+  expect(failures, "every named variant tints its hover fill, bevel line and well edge, and keeps its text readable on the hover fills (a control's too, H68-a-1)").toEqual([]);
 });
 it("T.Slider: a game slider gets the pill look on its own geometry, a fill to the thumb, a knob on the thumb, a grey knob while disabled; vertical runs down; steppers become arrows", () => {
   const addon = loggedIn(`
