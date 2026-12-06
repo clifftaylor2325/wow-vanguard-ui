@@ -250,7 +250,7 @@ it("H71-w-4 chat settings: the category list and the settings area square the co
       out[#out + 1] = c
     end
     return out`);
-  expect(out, "the list's right corners and the area's left corners square, the outer ones a well's 6").toEqual([[8, 0, 8, 0], [0, 8, 0, 8]]);
+  expect(out, "the list's right corners and the area's left corners square, the outer ones a card's (6 units: the 8 px arc at the harness scale)").toEqual([[8, 0, 8, 0], [0, 8, 0, 8]]);
 });
 
 it("chat settings: the outer window, its header plate, the boxes under it and the named buttons", () => {

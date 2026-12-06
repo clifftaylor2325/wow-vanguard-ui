@@ -1222,10 +1222,11 @@ end
 local function setFocus(w)
   local old = window.focusRow
   if old then T.FocusRing(old, false) end
-  if old and old.tipRow then hideNote() end
+  if old and GameTooltip and GameTooltip:GetOwner() == old then hideNote() end
   window.focusRow = w
   if w then T.FocusRing(w, true) end
   if w and w.tipRow then showRowTip(w, w.tipRow) end
+  if w and w.row then noteTooltip(w) end
 end
 
 -- The keyboard's row while it is in sight; one a fold, a tab click or a rebuild hid is let go, so no key acts on a

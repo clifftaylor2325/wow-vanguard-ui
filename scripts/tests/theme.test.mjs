@@ -2214,3 +2214,47 @@ it("H68-b-5 a dropdown menu's rows sit 4 in from its edges (the style guide's pa
     return { p.x, p.y, Vanguard_Menu:GetHeight(), T.CornerAt(Vanguard_Menu, "TOPLEFT") / T.Pixel(Vanguard_Menu) }`);
   expect(out, "rows 4 in, three rows of 20 and the padding top and bottom, a card's corner (8 px here: 6 units)").toEqual([4, -4, 68, 8]);
 });
+
+// Cliff (2026-12-06): "make sure all buttons get those changes if applicable": the stacked gap, for every button the
+// game set flush against another (the mail window's Reply, Delete and Cancel: RIGHT on the next one's LEFT, 0, 0).
+it("theme: a button set flush against another stands T.SPACE.tight off it, in a row or a column; others keep their place", () => {
+  const addon = loggedIn();
+  const out = addon.eval(`
+    local T = ns.Theme
+    local cancel = CreateFrame("Button", nil, UIParent)
+    cancel:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10, 10)
+    local delete = CreateFrame("Button", nil, UIParent)
+    delete:SetPoint("RIGHT", cancel, "LEFT", 0, 0)
+    local below = CreateFrame("Button", nil, UIParent)
+    below:SetPoint("TOPLEFT", cancel, "BOTTOMLEFT", 0, -1)
+    below:SetPoint("TOPRIGHT", cancel, "BOTTOMRIGHT", 0, -1)
+    local apart = CreateFrame("Button", nil, UIParent)
+    apart:SetPoint("LEFT", cancel, "RIGHT", 6, 0)
+    local onText = CreateFrame("Button", nil, UIParent)
+    onText:SetPoint("LEFT", CreateFrame("Frame", nil, UIParent), "RIGHT", 0, 0)
+    local icon = CreateFrame("Button", nil, UIParent)
+    icon:SetPoint("LEFT", cancel, "RIGHT", 0, 0)
+    local protected = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    protected:SetPoint("LEFT", cancel, "RIGHT", 0, 0)
+    for _, b in ipairs({ cancel, delete, below, apart, onText, protected }) do T.Button(b) end
+    T.Button(icon, "icon")
+    local function at(b, i) local p, _, rp, x, y = b:GetPoint(i) return { p, rp, x, y } end
+    return { at(delete, 1), at(below, 1), at(below, 2), at(apart, 1), at(onText, 1), at(icon, 1), at(protected, 1), at(cancel, 1),
+      T.NeighbourShift(nil, cancel, "LEFT", 0, 0) == nil }`);
+  const tight = 4;
+  expect(out[0], "beside: moved left, a tight gap from the one it was flush against").toEqual(["RIGHT", "LEFT", -tight, 0]);
+  expect([out[1], out[2]], "under, by both top corners: moved down at both").toEqual([["TOPLEFT", "BOTTOMLEFT", 0, -tight], ["TOPRIGHT", "BOTTOMRIGHT", 0, -tight]]);
+  expect(out[3], "already apart: left where the game put it").toEqual(["LEFT", "RIGHT", 6, 0]);
+  expect(out[4], "flush against a frame that is no button: left alone").toEqual(["LEFT", "RIGHT", 0, 0]);
+  expect([out[5], out[6]], "a HUD icon and a protected button: never moved").toEqual([["LEFT", "RIGHT", 0, 0], ["LEFT", "RIGHT", 0, 0]]);
+  expect(out[7], "a button anchored to the screen keeps its place").toEqual(["BOTTOMRIGHT", "BOTTOMRIGHT", -10, 10]);
+  expect(out[8], "an anchor the client hides (a secret point) is no neighbour").toBe(true);
+});
+
+// Style guide review, a nit: the label colour on an accent is read without building tables, and names its token.
+it("theme: onAccent names the better of void and text on the accent", () => {
+  const addon = loggedIn();
+  expect(addon.eval(`return ns.Theme.OnAccent()`), "brass: void").toBe("void");
+  addon.slash("accent 203070");
+  expect(addon.eval(`return ns.Theme.OnAccent()`), "a dark blue: text").toBe("text");
+});

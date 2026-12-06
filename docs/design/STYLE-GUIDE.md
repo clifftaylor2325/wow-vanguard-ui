@@ -16,7 +16,7 @@ Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIG
 ## Principles
 
 1. **Proximity before lines.** Space inside a group is smaller than space between groups (4 to 8 inside a card, 12 between cards, 24 between sections). A divider only where space can't do it.
-2. **Depth by lightness.** Each layer is one step lighter than the one under it: well, window, card, control, hover. A shadow only under things that float. No bevel, sheen or shaded foot on a control.
+2. **Depth by lightness.** Each layer is one step lighter than the one under it: well, window, card, control, hover. A shadow only under things that float. No bevel, sheen or shaded foot on a control, or on a raised tile you click (a class count button, a role or category tile, a Legacy card).
 3. **One edge language.** A control never has a heavier edge than the card it sits on. Never two borders on one thing.
 4. **Concentric corners.** A child's radius is never larger than its parent's. The size classes nest by themselves (window 8, card 6, control 4).
 5. **Hierarchy by size and weight.** Five text roles in a window at most (display, title, heading, label, small). Colour separates the text tiers, never importance.
@@ -42,7 +42,7 @@ Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIG
 2. **Gutters.** Inside a window the gutters are the `T.SPACE` steps: `tight` 4 between a control and what belongs to it, `gap` 8 between controls, `col` 12 between cards, `pad` 16 from the window's edge, `section` 24 between titled sections. Nothing sits at an odd offset the game left behind.
 3. **A 4-unit grid.** Positions and sizes inside a window are multiples of 4 units where the game lets them be. Text in a row shares one baseline; a control in a row is centred on the row's text.
 4. **Footer row.** A window's bottom buttons sit on one row at one baseline, the primary at the right. A button belongs to the column above it: it lines up with that column's edges or is as wide as it. Page arrows say which way they go by their arrow; no caption beside them.
-5. **Stacked buttons keep a gap.** Raised buttons in a column never touch: `T.SPACE.tight` between them (the "stacked" button kind draws 2 units inside a frame the game lays edge to edge).
+5. **Buttons keep a gap.** Raised buttons never touch, in a column or a row: `T.SPACE.tight` between them. A button the game set flush against another (within a unit, on its facing edge) is moved that far off it as it is skinned (`T.SpaceFromNeighbour`); the "stacked" button kind draws 2 units inside a frame the game lays edge to edge by its own layout (the game menu).
 6. **Pairs read as one.** A control that belongs to the one before it (a search box's options arrow) takes its height and sits `T.SPACE.tight` after it, centred on it.
 7. **Numbers centred.** A box that holds a number (a quantity, a price, a level, a stepper's count) centres it (`W.CentreNumber`).
 
@@ -131,7 +131,7 @@ Every other value is in THEME.md. A test reads this table: change a number here 
 ### 2026-12-06, Cliff's in-game look
 
 - Selected tabs lose the bright outline (the soft edge keeps its own faint alpha when a tab's box fades in).
-- Stacked raised buttons keep a gap; the game menu's buttons light under the mouse.
+- Raised buttons keep a gap, stacked or side by side (Cliff: "make sure all buttons get those changes if applicable"); the game menu's buttons light under the mouse.
 - Dropdown menus take the soft edge; the talent search's arrow sits flush with its box.
 - Map zone tabs stay on the control shade.
 - Buttons are lifted by their fill alone (the merchant button directions, https://claude.ai/artifact/CgogXz7R2u6qzbRyGCnsJP: B, Flat lift, recommended and built while Cliff picks).

@@ -794,3 +794,19 @@ it("H67-l-2: a situation that turns a link round keeps the turned link, in eithe
   expect(turned("infostrip", "xpbar"), "A anchored to B, B on the screen, then the base's link back").toEqual(["xpbar", "nil", "infostrip"]);
   expect(turned("xpbar", "infostrip"), "the other way round").toEqual(["infostrip", "nil", "xpbar"]);
 });
+
+// Style guide review: keyboard focus shows what hover shows, a setting's note as well as its tip.
+it("situations: while recording, Tab onto a setting an override can't hold shows its note too", () => {
+  const addon = situated("", ROW_LUA);
+  addon.slash("situation record raid");
+  addon.slash("");
+  addon.eval('__point("Soft shadows under frames")');
+  let caption = null;
+  for (let i = 0; i < 80 && caption !== "Soft shadows under frames"; i++) {
+    addon.key("Vanguard_Options", "TAB");
+    caption = addon.eval("local w = Vanguard_Options.focusRow return w and w.label and w.label.__text or false");
+  }
+  expect(caption, "Tab reaches the row").toBe("Soft shadows under frames");
+  const tip = addon.eval("return { GameTooltip:IsShown(), GameTooltip:GetOwner() == Vanguard_Options.focusRow, GameTooltip.__lines[#GameTooltip.__lines].text }");
+  expect(tip, "its tooltip, owned by the row, ends with the note").toEqual([true, true, NOT_RECORDED]);
+});

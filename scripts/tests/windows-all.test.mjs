@@ -172,5 +172,5 @@ it("H71-w-6 breath and fatigue bars: a HUD panel (4-unit corners, black edge, op
     end
     return { c, edge, fill, t.Border.__alpha }`);
   const black = addon.eval('return { ns.Theme.RGB("edge") }');
-  expect(out, "corners 4, the black edge, an opaque fill, the game's frame art faded").toEqual([[6, 6, 6, 6], black, 1, 0]);
+  expect(out, "control corners (4 units: the 6 px arc at the harness scale), the black edge, an opaque fill, the game's frame art faded").toEqual([[6, 6, 6, 6], black, 1, 0]);
 });

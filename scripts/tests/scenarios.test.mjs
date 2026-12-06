@@ -133,6 +133,9 @@ const CHURN_LUA = `
     return __pool[i]
   end`;
 
+// The churn runs about 9 s, past 30 s under the coverage run's line hooks: it gets the fight matrix chains' 60 s.
+const CHURN_TIMEOUT = 60_000;
+
 it("churn: 37 raid members and 40 nameplates arriving and vanishing together, again and again, leave no errors or growth", () => {
   const addon = loggedIn(UNITS_ENV + PLATE_ENV + RAID_ENV + CHURN_LUA);
   for (let i = 0; i < 2; i++) {
@@ -151,4 +154,4 @@ it("churn: 37 raid members and 40 nameplates arriving and vanishing together, ag
   }
   expect(footprint(addon), "the third and later rounds build no frame or updater, say nothing and catch no error").toEqual(before);
   expect(addon.eval("return #ns.GetModule('Nameplates').pool"), "plates that come back take their own frame again: the pool stays as it was").toBe(poolBefore);
-});
+}, CHURN_TIMEOUT);

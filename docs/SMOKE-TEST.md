@@ -8461,6 +8461,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: buttons, cards and windows have visibly different roundness (window roundest), larger than at 1080p; the selected rail and the keyboard ring are two or three pixels wide and the ring's corners follow the button's. Buttons are a flat, slightly lighter fill with a faint edge: no light line across the top or dark line along the foot.
 - If it fails, paste: a screenshot with your resolution and UI scale, and `/vg errors`
 
+### 33.1078 Every button keeps its gap (WoW Forever and Retail)
+
+- Do: open a letter in the mailbox and look at Reply, Delete and Close; open the friends window's Who tab (Retail) or the add-on list at the character screen; open the raid tab of the friends window and the group finder's listing page (WoW Forever); open the Legacy window. [Client: Forever and Retail.]
+- Expect: buttons side by side stand a small even gap apart, never touching as one bar. The raid tab's class count buttons, the group finder's role and category tiles and the Legacy window's cards are flat tiles a step lighter than the panel, with no light line along their top or dark line along their foot.
+- If it fails, paste: a screenshot and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

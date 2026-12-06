@@ -1562,7 +1562,7 @@ local function dressRaidClassButton(i)
   local button = _G["RaidClassButton" .. i]
   if type(button) ~= "table" or not button.GetRegions then return end
   T.FadeRegions(button, GW.KeepAlso({}, _G["RaidClassButton" .. i .. "IconTexture"]))
-  T.Panel(button, { raised = true, noSheen = true })
+  T.Panel(button, { raised = true, noSheen = true, noBevel = true })
 end
 
 -- The old raid info pop-out's column headers (own frames with a three-piece tab) and the buttons it names.
@@ -1573,7 +1573,7 @@ GW.RAID_INFO_BUTTONS = { "RaidInfoExtendButton", "RaidInfoCancelButton" }
 local function dressRaidInfoHeader(header)
   if type(header) ~= "table" or not header.GetRegions then return end
   T.FadeRegions(header)
-  T.Panel(header, { raised = true, noSheen = true })
+  T.Panel(header, { raised = true, noSheen = true, noBevel = true })
 end
 
 -- The old raid tab's saved-instance pop-out (RaidInfoFrame, its close cross and buttons named, not keyed): the dialog skin, the

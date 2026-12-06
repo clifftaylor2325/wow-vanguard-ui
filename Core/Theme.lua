@@ -483,13 +483,13 @@ end
 -- gave void 4.04:1).
 T.ON_ACCENT = { "void", "text" }
 
--- r, g, b, a of the T.ON_ACCENT colour with the most contrast on the accent now.
+-- The name of the T.ON_ACCENT colour with the most contrast on the accent now (no tables: it runs on each label paint).
 function T.OnAccent()
-  local accent, best, most = { T.RGB("accent") }, nil, 0
+  local lit, best, most = T.Luminance(T.RGB("accent")), nil, 0
   for _, name in ipairs(T.ON_ACCENT) do
-    local c = { T.RGB(name) }
-    local ratio = T.Contrast(c, accent)
-    if ratio > most then best, most = c, ratio end
+    local l = T.Luminance(T.RGB(name))
+    local ratio = (math.max(l, lit) + 0.05) / (math.min(l, lit) + 0.05)
+    if ratio > most then best, most = name, ratio end
   end
   return best
 end
@@ -522,7 +522,7 @@ function T.RGB(name)
   local v = T.VARIANTS[s.variant]
   local c = v and v.tokens[name]
   if not c and T.ACCENT_VARIANTS[name] then c = accentVariant(name, s.accent) end
-  if not c and name == "onAccent" then c = T.OnAccent() end
+  if not c and name == "onAccent" then return T.RGB(T.OnAccent()) end
   if not c and key then c = s[key] end
   if not c and T.ColorAssist(s) then c = T.ASSIST[name] end
   c = c or T.TOKENS[name]
@@ -2264,10 +2264,10 @@ function T.FocusRing(frame, on)
   local geo, width = painted[frame] and painted[frame].geo, corner.focusWidth(frame)
   local round = corner.focusGeo(frame, geo, 1 + width) and geo or nil
   corner.showFocusSet(f, "gap", frame, 1, "edge", round, on)
-  for i = 1, math.max(width, f.rings or 1) do
+  f.rings = on and math.max(width, f.rings or 1) or f.rings or 1
+  for i = 1, f.rings do
     corner.showFocusSet(f, corner.focusRingKey(f, frame, i), frame, 1 + i, "accentText", round, on and i <= width)
   end
-  f.rings = math.max(width, f.rings or 1)
 end
 
 -- How a pressed button looks (#257): a shade overlay at T.PRESS.alpha over its fill (one step darker)
@@ -2438,7 +2438,8 @@ end
 -- corners), and hooks on the mouse and on its state (pcall: a widget without OnEnable/OnDisable can't
 -- have them hooked). A game button of kind "secondary" (Accept, Open All, Train) also gets the theme's label
 -- copies (T.ButtonLabel), in a fight too (its font object setters are no protected calls); a primary's label is its
--- own, and Vanguard's own have no font objects.
+-- own, and Vanguard's own have no font objects. A button that is not a HUD icon or a stacked one stands off a button
+-- it was set flush against (T.SpaceFromNeighbour).
 local function stateParts(button, kind)
   local fill = T.FillParts(button, "BACKGROUND", 3, T.PRESS.token, T.PRESS.alpha)
   T.ShowFill(fill, false)
@@ -2448,14 +2449,14 @@ local function stateParts(button, kind)
   pcall(button.HookScript, button, "OnDisable", ns.Guard("button state", function(b) T.DisabledLook(b, true) end))
   pcall(button.HookScript, button, "OnEnable", ns.Guard("button state", function(b) T.DisabledLook(b, false) end))
   if kind ~= "primary" and T.WantsLabelFonts(button) then T.ButtonLabel(button) end
+  if kind ~= "icon" and kind ~= "stacked" then T.SpaceFromNeighbour(button) end
 end
 
 -- The panel options of each button kind: the secondary is a lifted control (the control colour, controlHover under the
--- mouse) with a bevel; the primary
--- has no bevel or sheen (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are
--- controls (round corners, the softEdge tint).
--- A secondary (and a stacked one) is lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded
--- foot (style guide review decision 6, the merchant button directions: three light lines a button was busy in a row).
+-- mouse), lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded foot (style guide review
+-- decision 6, the merchant button directions: three light lines a button was busy in a row). The primary has no bevel
+-- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are controls
+-- (round corners, the softEdge tint).
 local BUTTON_KINDS = {
   secondary = { fill = "control", noBevel = true, noSheen = true, control = true },
   primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
@@ -2466,6 +2467,37 @@ local BUTTON_KINDS = {
   -- buttons stacked with no spacing still keep T.SPACE.tight apart.
   stacked = { fill = "control", noBevel = true, noSheen = true, control = true, pad = -2 },
 }
+
+-- Where a button flush against another moves: per side of its anchor point, the facing side of the other and which way
+-- (+1 right or up, -1 left or down) it moves to stand off it.
+T.NEIGHBOUR_SIDES = {
+  LEFT = { facing = "RIGHT", sign = 1 }, RIGHT = { facing = "LEFT", sign = -1 },
+  TOP = { facing = "BOTTOM", sign = -1 }, BOTTOM = { facing = "TOP", sign = 1 },
+}
+
+-- The offsets (x, y) that stand one anchor point T.SPACE.tight off the button it is set against, when it sits flush
+-- (within a unit) on that button's facing edge; nil for an anchor to anything else, or one already apart.
+function T.NeighbourShift(point, rel, relPoint, x, y)
+  if not (point and relPoint and x and y) or type(rel) ~= "table" or not rel.GetObjectType then return end
+  if rel:GetObjectType() ~= "Button" then return end
+  local h, v = point:match("LEFT") or point:match("RIGHT"), point:match("TOP") or point:match("BOTTOM")
+  local hs, vs = h and T.NEIGHBOUR_SIDES[h], v and T.NEIGHBOUR_SIDES[v]
+  if hs and relPoint:find(hs.facing) and math.abs(x) <= 1 then return hs.sign * T.SPACE.tight, y end
+  if vs and relPoint:find(vs.facing) and math.abs(y) <= 1 then return x, vs.sign * T.SPACE.tight end
+end
+
+-- A button the game set flush against another (its old art carried its own margin; on the flat lift two such buttons
+-- read as one bar) moved T.SPACE.tight off it. Not a protected one: moving it could be blocked in a fight.
+function T.SpaceFromNeighbour(button)
+  if not button.GetNumPoints or button:IsProtected() then return end
+  local moves = {}
+  for i = 1, button:GetNumPoints() do
+    local point, rel, relPoint, x, y = ns.PlainPoint(button, i)
+    local nx, ny = T.NeighbourShift(point, rel, relPoint, x, y)
+    if nx then moves[#moves + 1] = { point, rel, relPoint, nx, ny } end
+  end
+  for _, m in ipairs(moves) do button:SetPoint(m[1], m[2], m[3], m[4], m[5]) end
+end
 
 -- A flat button of a kind ("secondary" unless given, "primary", "icon" or "stacked"; read on the first call only): its
 -- panel (BUTTON_KINDS), template art faded, an eased hover (raisedHover and a borderHi top line), a press
