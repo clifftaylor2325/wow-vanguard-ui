@@ -133,6 +133,21 @@ it("retail delves: the companion window and the delve door's picker keep their p
   expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
 });
 
+// live Interface/AddOns/Blizzard_DelvesCompanionConfiguration/Blizzard_DelvesCompanionConfiguration.xml and
+// Blizzard_DelvesDifficultyPicker/Blizzard_DelvesDifficultyPicker.xml: both inherit InsetFrameTemplate, whose Bg is
+// setAllPoints (Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml): a square scene edge to edge, which four corner
+// masks could not round (a texture takes three masks).
+it("H71-g-5 retail delves: the scene windows keep square corners round their square scene", () => {
+  const addon = delves();
+  addon.eval("DelvesCompanionConfigurationFrame:Show() DelvesDifficultyPickerFrame:Show()");
+  const out = addon.eval(`local T, out = ns.Theme, {}
+    for _, f in ipairs({ DelvesCompanionConfigurationFrame, DelvesDifficultyPickerFrame }) do
+      for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = T.CornerAt(f, p) end
+    end
+    return out`);
+  expect(out, "no arc for the scene to show past").toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
 it("retail delves: the companion's ability list is a game window in the Vanguard look, and the two companion windows can be dragged", () => {
   const addon = delves();
   addon.eval("DelvesCompanionAbilityListFrame:Show() DelvesCompanionConfigurationFrame:Show()");

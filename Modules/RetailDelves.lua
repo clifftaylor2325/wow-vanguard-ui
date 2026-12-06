@@ -138,10 +138,11 @@ RD.SCENE_ART = { "Border", "NineSlice" }
 RD.SLOTS = { "CompanionCombatRoleSlot", "CompanionFlavorSlot", "CompanionCombatTrinketSlot", "CompanionUtilityTrinketSlot" }
 
 -- A window round a painted scene: its dialog border faded, the theme's edge with a shadow and corners round it (no
--- fill: the scene, and the game's dark fill where there is none, stay) and the close button in the theme.
+-- fill: the scene, and the game's dark fill where there is none, stay) and the close button in the theme. Square, as
+-- the scene is (InsetFrameTemplate's Bg fills the frame edge to edge; four corners can't be masked on one texture).
 function RD.SkinScene(frame)
   GW.FadeParts(frame, RD.SCENE_ART)
-  T.Panel(frame, { noBg = true, shadow = true })
+  T.Panel(frame, { noBg = true, shadow = true, size = "square" })
   T.Ornament(frame, "corners")
   GW.DressClose(frame, frame.CloseButton)
 end
