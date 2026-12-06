@@ -1080,3 +1080,13 @@ it("H45-6-R2 the catalog is rebuilt when a spell's text loads", () => {
   addon.fire("SPELL_TEXT_UPDATE", 9472);
   expect(addon.eval(`return #${CS}.Catalog().spells`)).toBe(0);
 });
+
+it("H70-p-R1 the Click casting page's sample tile is square with Corners rounded, as a raid tile is", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh() ns.Options.Show("clickcast")');
+  const out = addon.eval(`local T, tile = ns.Theme
+    for _, w in ipairs(__wfgStub.frames) do if w.tile and w.tile.bar and w.tile.result then tile = w.tile end end
+    local real = CreateFrame("Button", nil, UIParent) real:SetSize(100, 48) T.HudPanel(real, { size = "square" })
+    return { T.CornerAt(tile, "TOPLEFT"), T.CornerAt(real, "TOPLEFT") }`);
+  expect(out, "the sample tile's corner and a raid tile's (Modules/RaidFrames.lua paints tiles square): no arc").toEqual([0, 0]);
+});

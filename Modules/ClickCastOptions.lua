@@ -863,9 +863,10 @@ local function tileBar(tile)
   tile.name:SetPoint("TOP", 0, -4)
 end
 
--- A sample raid tile with a health bar and the player's name; insecure, so nothing is ever cast.
+-- A sample raid tile with a health bar and the player's name; insecure, so nothing is ever cast. Painted square as
+-- Modules/RaidFrames.lua paints a tile (no role: one would enter the sample in the HUD look's walks).
 local function sampleTile(parent)
-  local tile = T.Panel(CreateFrame("Button", nil, parent), { shadow = true })
+  local tile = T.HudPanel(CreateFrame("Button", nil, parent), { size = "square" })
   tile:SetSize(100, 48)
   tileBar(tile)
   return tile
