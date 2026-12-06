@@ -604,7 +604,7 @@ it("Stack, Max and the cost line sit on a panel under the quantity window, wide 
   addon.fire("MERCHANT_SHOW");
   addon.eval("StackSplitFrame:Show()");
   const place = addon.eval(`local e = ns.FrameState("vgSplitBulk")[StackSplitFrame] local d = e.drawer
-    return { d:GetParent() == StackSplitFrame, d:IsShown(), d:GetTop() == StackSplitFrame:GetBottom() - ns.Theme.Padding(StackSplitFrame) + ns.Theme.Pixel(StackSplitFrame), d:GetLeft() == StackSplitFrame:GetLeft() - ns.Theme.Padding(StackSplitFrame),
+    return { d:GetParent() == StackSplitFrame, d:IsShown(), d:GetTop() == StackSplitFrame:GetBottom() - ns.Theme.Padding(StackSplitFrame) + math.max(ns.Theme.CornerAt(StackSplitFrame, "BOTTOMLEFT"), ns.Theme.Pixel(StackSplitFrame)), d:GetLeft() == StackSplitFrame:GetLeft() - ns.Theme.Padding(StackSplitFrame),
       e.stack:GetParent() == d, e.max:GetParent() == d, e.stack:GetLeft() >= d:GetLeft(), e.max:GetRight() <= d:GetRight(), e.line:GetRight() <= d:GetRight(),
       e.line:GetBottom() >= d:GetBottom(), e.stack:GetTop() <= d:GetTop(), d:GetWidth() >= ns.GetModule("Merchant").DRAWER_W,
       e.line:GetTop() <= e.stack:GetBottom() - ns.Theme.SPACE.gap, e.line:GetTop() <= e.max:GetBottom() - ns.Theme.SPACE.gap }`);
@@ -619,9 +619,23 @@ it("H66-f-4 the drawer is the window's panel continued: sides on the panel's sid
   const addon = loggedIn(BUY_ENV + "ns.Theme.Panel(StackSplitFrame, { pad = 12, alpha = 1 }) StackSplitFrame:SetWidth(172)");
   addon.fire("MERCHANT_SHOW");
   addon.eval("StackSplitFrame:Show()");
-  const rect = addon.eval(`local w, d = StackSplitFrame, ns.FrameState("vgSplitBulk")[StackSplitFrame].drawer local px = ns.Theme.Pixel(w)
-    return { w:GetLeft() - d:GetLeft(), d:GetRight() - w:GetRight(), (w:GetBottom() - 12) - (d:GetTop() - px), d:GetWidth(), ns.Theme.Padding(w) }`);
-  expect(rect, "12 out on each side, the top one pixel over the window panel's bottom edge, the window and its padding wide").toEqual([12, 12, 0, 196, 12]);
+  const rect = addon.eval(`local w, d = StackSplitFrame, ns.FrameState("vgSplitBulk")[StackSplitFrame].drawer
+    return { w:GetLeft() - d:GetLeft(), d:GetRight() - w:GetRight(), (w:GetBottom() - 12) - (d:GetTop() - ns.Theme.CornerAt(w, "BOTTOMLEFT")), d:GetWidth(), ns.Theme.Padding(w) }`);
+  expect(rect, "12 out on each side, the top over the window panel's bottom edge by its corner (H71-g-1), the window and its padding wide").toEqual([12, 12, 0, 196, 12]);
+});
+
+// The quantity window is a window (Windows GW.Skin: a shadow, 8 px corners since rounded became the default). The drawer
+// is its child, so it draws over the window's panel: its square top, one window corner up, covers the window's two
+// rounded bottom corners and is the one line between them.
+it("H71-g-1 the drawer squares its top and covers the quantity window's rounded bottom corners", () => {
+  const addon = loggedIn(BUY_ENV + "ns.Theme.Panel(StackSplitFrame, { pad = 12, alpha = 1, shadow = true }) StackSplitFrame:SetWidth(172)");
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  const out = addon.eval(`local T, w, d = ns.Theme, StackSplitFrame, ns.FrameState("vgSplitBulk")[StackSplitFrame].drawer
+    local px = T.Pixel(w)
+    return { T.CornerAt(d, "TOPLEFT"), T.CornerAt(d, "TOPRIGHT"), math.floor(T.CornerAt(w, "BOTTOMLEFT") / px + 0.5),
+      d:GetTop() - (w:GetBottom() - 12) >= T.CornerAt(w, "BOTTOMLEFT") - 0.001, T.CornerAt(d, "BOTTOMLEFT") > 0 }`);
+  expect(out, "the drawer's top square, the window's corners 8, the drawer's top that far above the panel's bottom, its own foot round").toEqual([0, 0, 8, true, true]);
 });
 
 it("the cost line is a status on the drawer's panel: small text2, not the outlined bar role (H27-9-1)", () => {

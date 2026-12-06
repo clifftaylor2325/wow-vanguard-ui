@@ -496,21 +496,24 @@ local function costLine(entry, index)
 end
 
 -- Puts the drawer under the quantity window as the window's own panel continued: its sides on the window panel's
--- sides (the panel reaches T.Padding out past the window) and its top on that panel's bottom edge, one pixel over
--- it, so the two read as one panel with one edge. Done at every show, as the window's skin may come after the drawer.
+-- sides (the panel reaches T.Padding out past the window) and its square top over that panel's bottom edge by the
+-- window's corner (at least one pixel), so it covers the window's rounded bottom corners and the two read as one
+-- panel with one edge. Done at every show, as the window's skin may come after the drawer (and the Corners setting
+-- may have changed).
 local function placeDrawer(drawer, frame)
   local pad = T.Padding(frame)
+  local overlap = math.max(T.CornerAt(frame, "BOTTOMLEFT"), T.Pixel(frame))
   drawer:ClearAllPoints()
-  drawer:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -pad, -pad + T.Pixel(frame))
+  drawer:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -pad, -pad + overlap)
   drawer:SetWidth(math.max(frame:GetWidth() + 2 * pad, MC.DRAWER_W))
 end
 
 -- The drawer that holds Stack, Max and the cost line, hung under the quantity window: a panel the window's own
--- (not an inset box), so they read as part of the window and the cost line is not drawn bare over the merchant's
--- rows beneath. The game opens the window with its bottom left on the clicked item, so this covers the rows below
--- it; it takes their clicks too.
+-- (not an inset box), its top corners square where it joins the window (placeDrawer), so they read as part of the
+-- window and the cost line is not drawn bare over the merchant's rows beneath. The game opens the window with its
+-- bottom left on the clicked item, so this covers the rows below it; it takes their clicks too.
 local function makeDrawer(frame)
-  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { alpha = 1, outer = true })
+  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { alpha = 1, outer = true, square = { TOPLEFT = true, TOPRIGHT = true } })
   drawer:SetHeight(3 * T.SPACE.gap + T.BUTTON_H + math.ceil(T.RoleSize("small")) + T.SPACE.tight)
   drawer:EnableMouse(true)
   return drawer
