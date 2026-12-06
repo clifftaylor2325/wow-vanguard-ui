@@ -221,3 +221,29 @@ it("H68-a-R1 a soft-edged card with square corners draws each corner pixel once:
   addon.slash("corners rounded");
   expect(addon.eval(LEFT_EDGE("__card")).slice(0, 2), "rounded: the edge stops at the arc, as before").toEqual([-6, 6]);
 });
+
+// The shown CornerWedge pieces of a painted frame: each one's size in screen pixels, its layer and sublevel, and its
+// corner point.
+const WEDGES = (name) => `local T, f, out = ns.Theme, ${name}, {}
+  for _, r in ipairs({ f:GetRegions() }) do
+    if tostring(r.__texture or ""):find("CornerWedge$") and r:IsShown() then
+      local point = next(r.__points)
+      out[#out + 1] = { point, r:GetWidth() / T.Pixel(f), r.__layer, r.__sublevel }
+    end
+  end
+  table.sort(out, function(a, b) return a[1] < b[1] end)
+  return out`;
+
+// The wedges as a list (an empty Lua table comes back as an object).
+const listed = (addon, name) => Object.values(addon.eval(WEDGES(name)));
+
+it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; a square one and a sliced ring need none", () => {
+  const addon = loggedIn('__w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) ns.Theme.Refresh()');
+  const wedge = (point) => [point, 8, "BACKGROUND", -8];
+  expect(listed(addon, "__w"), "four wedges the window's 8 px corner big, on the shadow's layer").toEqual(["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map(wedge));
+  expect(listed(addon, "__card"), "a card with no shadow has none").toEqual([]);
+  addon.slash("corners square");
+  expect(listed(addon, "__w"), "square corners: hidden").toEqual([]);
+  const sliced = loggedIn('ns.Theme.Settings().sliceRings = true __w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) ns.Theme.Refresh()');
+  expect(listed(sliced, "__w"), "a sliced ring covers the whole frame: none").toEqual([]);
+});

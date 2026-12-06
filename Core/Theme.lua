@@ -889,7 +889,7 @@ T.CORNER_CUT = 8
 -- The corner looks (rounded, cut): the art of the border's corner piece (line), of the fill's (fill), and
 -- its size in screen pixels (size).
 T.CORNER_ART = {
-  rounded = { line = "CornerLine", fill = "CornerFill", size = T.CORNER_RADIUS },
+  rounded = { line = "CornerLine", fill = "CornerFill", wedge = "CornerWedge", size = T.CORNER_RADIUS },
   cut = { line = "CornerCutLine", fill = "CornerCutFill", size = T.CORNER_CUT },
   -- A shield point (the Shield HUD look, Core/HudLook.lua): its size is the frame's, and its line is baked per depth (T.PointLine).
   point = { line = "PointLine", fill = "PointFill" },
@@ -1279,12 +1279,14 @@ local function cornerPieces(frame, art, layer, sublevel)
 end
 
 -- Makes a frame's rounded-corner parts, once it is first painted rounded: the border arcs where
--- it has edges, and the fill's quarter discs and left and right strips where it has a background.
+-- it has edges, the fill's quarter discs and left and right strips where it has a background, and the shadow's
+-- wedges outside the arcs where it has a shadow (on the shadow's layer, under the fill).
 local function roundParts(frame, p)
   local layer, sub = edgeLayer(frame)
   p.roundLine = p.edges and cornerPieces(frame, T.CORNER_ART.rounded.line, layer, sub) or nil
   p.roundFill = p.bg and cornerPieces(frame, T.CORNER_ART.rounded.fill, "BACKGROUND") or nil
   p.roundSides = p.bg and { solid(frame, "BACKGROUND", nil, "fill"), solid(frame, "BACKGROUND", nil, "fill") } or nil
+  p.roundShadow = p.shadow and cornerPieces(frame, T.CORNER_ART.rounded.wedge, "BACKGROUND", -8) or nil
 end
 
 -- Places a set of corner pieces, each a square its corner's size at its corner, `out` past frame; a square corner's
@@ -1297,6 +1299,16 @@ local function placeCorners(set, frame, out, geo)
     t:SetSize(math.max(r, 1), math.max(r, 1))
     t:SetShown(r > 0)
   end
+end
+
+-- Places a shadowed frame's corner wedges (the shadow outside each rounded arc, inside the frame's square corner, where
+-- the shadow ring, which starts at the frame's edge, never reaches): shown at a rounded corner only, and never under a
+-- sliced ring, which covers the whole frame.
+function corner.placeWedges(p, frame, out, geo)
+  if not p.roundShadow then return end
+  placeCorners(p.roundShadow, frame, out, geo)
+  local whole = slicedRing[p.shadow[1]] == true
+  for point, t in pairs(p.roundShadow) do t:SetShown(not whole and corner.at(geo, point) > 0 and geo.art[point] == "rounded") end
 end
 
 -- Places one side strip ("LEFT" or "RIGHT") between that side's top and bottom corners, as wide as its larger corner;
@@ -1363,6 +1375,7 @@ local function paintRound(frame, entry, geo)
   if p.bg then placeSides(p, frame, out, geo) end
   placeCorners(p.roundLine, frame, out, geo)
   placeCorners(p.roundFill, frame, out, geo)
+  corner.placeWedges(p, frame, out, geo)
   if p.roundLine then colorEdges(p.roundLine, borderColor(entry)) end
 end
 
@@ -1763,9 +1776,9 @@ function corner.showPlate(p, shown)
   end
 end
 
--- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips and
--- border pieces.
-corner.PLATE_PIECES = { "edges", "roundFill", "roundSides", "roundLine" }
+-- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips,
+-- border pieces and shadow wedges.
+corner.PLATE_PIECES = { "edges", "roundFill", "roundSides", "roundLine", "roundShadow" }
 
 -- Whether a painted frame with a role is drawn bare (no plate) by the HUD look (T.HudBare), never one the deck rounds.
 function corner.bare(entry)
