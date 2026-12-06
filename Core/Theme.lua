@@ -2135,10 +2135,11 @@ function corner.focusParts(frame)
 end
 
 -- Places and shows (or hides) one focus ring set, its edges and corner arcs, `pixels` out past frame in a token: round
--- with a shaped frame's geometry (geo), else square.
+-- with a shaped frame's geometry (geo) grown by `pixels`, its edges ending at the arcs' tangent points, else square.
 function corner.showFocusSet(f, key, frame, pixels, token, geo, on)
-  ringAt(f[key], frame, pixels, token, geo)
-  corner.placeFocusArcs(f.arcs[key], frame, pixels, token, geo and corner.focusGeo(frame, geo, pixels), on)
+  local fgeo = corner.focusGeo(frame, geo, pixels)
+  ringAt(f[key], frame, pixels, token, fgeo)
+  corner.placeFocusArcs(f.arcs[key], frame, pixels, token, fgeo, on)
   for _, t in pairs(f[key]) do t:SetShown(on == true) end
 end
 

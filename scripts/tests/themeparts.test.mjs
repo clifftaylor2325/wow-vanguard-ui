@@ -256,7 +256,7 @@ const FOCUS = (name, key) => `local T, f = ns.Theme, ${name}
     if t:IsShown() then arcs[#arcs + 1] = { point, tostring(t.__texture):match("[^\\\\]+$"), t:GetWidth() / px } end
   end
   table.sort(arcs, function(a, b) return a[1] < b[1] end)
-  return { parts.${key}.top.__points.TOPLEFT.x / px, arcs }`;
+  return { math.floor(parts.${key}.top.__points.TOPLEFT.x / px + 0.5), arcs }`;
 
 it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square frame it stays square", () => {
   const addon = loggedIn('__b = ns.DialogButton(UIParent, "Go") __sq = CreateFrame("Button", nil, UIParent) __sq:SetSize(100, 20) ns.Theme.FocusRing(__b, true) ns.Theme.FocusRing(__sq, true)');
@@ -264,8 +264,8 @@ it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square
   const [gapX, gapArcs] = addon.eval(FOCUS("__b", "gap"));
   // Four CornerLine6 arcs of one size in pixels, as listed.
   const arcs = (size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, "CornerLine6", size]);
-  expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from the button's 4 px tangent point, four arcs of radius 6").toEqual([2, arcs(6)]);
-  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, four arcs of radius 5").toEqual([3, arcs(5)]);
+  expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from its arcs' tangent point 4 px in (radius 6 from 2 out), four arcs of radius 6").toEqual([4, arcs(6)]);
+  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, its top edge from the same tangent point, four arcs of radius 5").toEqual([4, arcs(5)]);
   const [sqX, sqArcs] = addon.eval(FOCUS("__sq", "ring"));
   expect([sqX, Object.values(sqArcs)], "a frame never painted: the square ring into its corners").toEqual([-2, []]);
   addon.eval("ns.Theme.FocusRing(__b, false)");
