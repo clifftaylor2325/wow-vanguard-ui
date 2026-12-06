@@ -93,7 +93,7 @@ it("windows-retail: the Adventure Guide is dressed when it loads; its tabs are t
   addon.eval(`function NavBar_AddButton(bar) local b = CreateFrame("Button", nil, bar) b.Art = b:CreateTexture() bar.navList = bar.navList or {} bar.navList[#bar.navList + 1] = b end
     __wfgRetailWindows.build("EncounterJournal") __wfgStub.fire("ADDON_LOADED", "Blizzard_EncounterJournal") EncounterJournal:Show()`);
   expect(windowState(addon, "EncounterJournal")).toMatchObject({ art: 0, nine: 0, panel: true, title: true });
-  expect(borderOf(addon, "EncounterJournal.navBar"), "H66-a-18: the breadcrumb bar is a well, as the map's").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
+  expect(borderOf(addon, "EncounterJournal.navBar"), "H66-a-18: the breadcrumb bar is a well, as the map's").toEqual(addon.eval('return { ns.Theme.RGB("softEdge") }'));
   expect(addon.eval(`local bar, other = EncounterJournal.navBar, CreateFrame("Frame", nil, UIParent)
     NavBar_AddButton(bar) NavBar_AddButton(other)
     return { __button(bar.navList[1]), __button(other.navList[1]) }`), "a crumb the game adds later is flat; another bar's is left alone").toEqual([true, false]);

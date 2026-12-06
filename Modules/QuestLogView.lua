@@ -61,14 +61,14 @@ local function detailText(child, role, color)
   return fs
 end
 
--- One objective row's label (between the mark and the count, on one line) and its thin progress bar along the bottom.
+-- One objective row's label (between the mark and the count, on one line) and its thin progress meter along the bottom.
 local function addObjectiveLabel(row)
   row.label = T.Text(row:CreateFontString(nil, "OVERLAY"), "label", "text")
   row.label:SetPoint("LEFT", row.mark, "RIGHT", T.SPACE.gap, 0)
   row.label:SetPoint("RIGHT", row.count, "LEFT", -T.SPACE.gap, 0)
   row.label:SetJustifyH("LEFT")
   row.label:SetWordWrap(false)
-  row.bar = T.BarColor(T.StyleBar(CreateFrame("StatusBar", nil, row)), "accent")
+  row.bar = T.BarColor(T.Meter(CreateFrame("StatusBar", nil, row)), "accent")
   row.bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
   row.bar:SetSize(DETAIL_W, OBJECTIVE_BAR)
   return row

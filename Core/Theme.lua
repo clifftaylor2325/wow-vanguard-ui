@@ -93,6 +93,8 @@ local TOKENS = {
   -- the soft edge every control draws instead of the black one (a white tint, so one value reads on panel, raised and
   -- inset alike; black stays on a window's, menu's and tooltip's outer edge and on the HUD).
   control = "23272f", controlHover = "2c313a", softEdge = { "ffffff", 0.07 },
+  -- A window meter's track (T.Meter): the same faint white, so it reads on any surface.
+  meterTrack = { "ffffff", 0.07 },
   edge = "000000", sheen = { "ffffff", 0.06 }, divider = "2f343d", shade = { "000000", 0.5 },
   hover = { "ffffff", 0.08 }, darkBar = "2a3039", checked = { "ffffff", 0.25 }, gridline = { "ffffff", 0.12 },
   textShadow = { "000000", 0.9 },
@@ -190,7 +192,7 @@ T.VARIANTS = {
     label = ns.L["High contrast"], assist = true, ring = 2, flat = true,
     tokens = {
       panel = "0a0b0e", inset = "050608", raised = "14161b", raisedHover = "22262d", divider = "3a414c", borderHi = "5a6270",
-      wellEdge = "3a414c", softEdge = "3a414c",
+      wellEdge = "3a414c", softEdge = "3a414c", meterTrack = "22262d",
       sheen = { "ffffff", 0 },
       text = "ffffff", text2 = "dfe3ea", muted = "b8bfca",
       good = "00e060", warn = "ff9a1f", bad = "ff4040", info = "4da6ff",
@@ -264,8 +266,9 @@ end
 local DEFAULTS = {
   -- A theme variant (#237, #218): "default", "contrast", "vellum", "classic", "midnight", "obsidian", "moss", "ember".
   variant = "default",
-  -- Panel corners: "square" (one border language, as always) or "rounded" (T.CORNER_RADIUS arcs).
-  corners = "square",
+  -- Panel corners: "rounded" (the style guide's radius scale, T.CORNER_SIZES) or "square" (one border language, as
+  -- before 0.9.13; theme.roundedDefault marks a profile moved to rounded once, see roundedByDefault below).
+  corners = "rounded",
   -- Shield corners: the frames that ask for them (the unit frames) get T.CORNER_CUT cuts; under the Shield HUD look,
   -- the tools (cast bars, the bar plinth) get them instead.
   shield = true,
@@ -352,6 +355,16 @@ local function renamedTheme(saved)
   if saved.variant ~= nil and not T.VARIANTS[saved.variant] and saved.variant ~= "default" then saved.variant = nil end
 end
 ns.Migrate("theme", renamedTheme)
+
+-- Rounded corners became the default in 0.9.13 (the style guide). Theme settings are saved whole, so every profile
+-- before it holds "square" whether the player picked it or not: once, it becomes rounded (What's new points to
+-- General -> Look -> Corners for anyone who wants square back); a Square picked after the move stays.
+local function roundedByDefault(saved)
+  if saved.roundedDefault then return end
+  if saved.corners == "square" then saved.corners = nil end
+  saved.roundedDefault = true
+end
+ns.Migrate("theme", roundedByDefault)
 
 -- r, g, b of the accent color.
 function T.Accent()
@@ -859,6 +872,14 @@ local EDGE_POINTS = {
 -- (Media/Textures/CornerLine and CornerFill) is a quarter circle on a 32-pixel canvas with an
 -- 8-pixel stroke, so drawn at this radius the arc is one pixel wide, like the edges.
 T.CORNER_RADIUS = 4
+-- The radius scale (the style guide): a rounded frame's corner size in screen pixels by its size class
+-- (corner.sizeClass), and the arc baked one pixel wide at it. Controls, tabs and the HUD 4; cards, wells, menus and
+-- tooltips 6; windows and dialogs 8. A frame of the "square" class (an icon's edge) never rounds.
+T.CORNER_SIZES = {
+  control = { size = T.CORNER_RADIUS, line = "CornerLine" },
+  card = { size = 6, line = "CornerLine6" },
+  window = { size = 8, line = "CornerLine8" },
+}
 -- Shield corners (the shield setting, on the frames that ask for them): a 45-degree cut this many screen
 -- pixels across each corner (Media/Textures/CornerCutLine, CornerCutFill and the CornerCutMask images, one pixel wide at it).
 T.CORNER_CUT = 8
@@ -1178,7 +1199,7 @@ local function borderColor(entry)
   if own then return own[1], own[2], own[3], 1 end
   if entry.opts.accent then return T.Accent() end
   if entry.focused then return T.RGB("accentText") end
-  if entry.opts.control then return T.RGB("softEdge") end
+  if corner.softEdged(entry) then return T.RGB("softEdge") end
   return T.RGB("edge")
 end
 
@@ -1298,10 +1319,12 @@ end
 -- The art each corner piece shows (weak): piece -> its image and tex coords as one key, so a texture is set only when it changes.
 corner.pieceArt = setmetatable({}, { __mode = "k" })
 
--- Gives one corner piece (kind "line" or "fill") the art of its corner's look, flipped to its corner: for a point's
--- line, the one baked for its depth in pixels, cropped to it (T.PointLine, Core/HudLook.lua).
-function corner.piece(t, frame, point, art, r, kind)
+-- Gives one corner piece (kind "line" or "fill") the art of its corner's look, flipped to its corner: for a rounded
+-- line, the arc baked for its geometry's radius (line, T.CORNER_SIZES); for a point's line, the one baked for its depth
+-- in pixels, cropped to it (T.PointLine, Core/HudLook.lua).
+function corner.piece(t, frame, point, art, r, kind, line)
   local name, tc = T.CORNER_ART[art][kind], CORNERS[point]
+  if art == "rounded" and kind == "line" and line then name = line end
   if art == "point" and kind == "line" then name, tc = T.PointLine(r / T.Pixel(frame), point) end
   local key = name .. table.concat(tc, ",")
   if corner.pieceArt[t] == key then return end
@@ -1314,7 +1337,7 @@ end
 function corner.art(set, frame, geo, kind)
   for point, t in pairs(set or NO_PARTS) do
     local r = corner.at(geo, point)
-    if r > 0 then corner.piece(t, frame, point, geo.art[point], r, kind) end
+    if r > 0 then corner.piece(t, frame, point, geo.art[point], r, kind, geo.line) end
   end
 end
 
@@ -1339,9 +1362,33 @@ local function paintRound(frame, entry, geo)
   if p.roundLine then colorEdges(p.roundLine, borderColor(entry)) end
 end
 
--- The painted kinds whose corners the corners setting rounds: panels (windows, HUD frames, tooltips)
--- and buttons and edit boxes (inset panels). Slots and tabs stay square (an icon fills a slot; a tab meets its panel).
-local ROUNDED_KINDS = { panel = true, button = true, editbox = true }
+-- The painted kinds whose corners the corners setting rounds: panels (windows, cards, wells, HUD frames, tooltips),
+-- buttons, edit boxes and tabs (a game window's bottom tab squares the corners where it meets its window). Slots stay
+-- square (an icon fills a slot).
+local ROUNDED_KINDS = { panel = true, button = true, editbox = true, tab = true }
+
+-- A painted frame's size class for its rounded corners (T.CORNER_SIZES): opts.size when it names one ("square": an
+-- icon's edge, never rounded); "square" too for a HUD frame with a role (a unit frame, a tool: its HUD look decides
+-- its shape, never the corners setting) unless the deck rounds it; "control" for a button, edit box, tab,
+-- always-round or other HUD frame; "window" for a floating panel (a shadow and not raised: a window or a dialog);
+-- "card" for any other panel (a card, a well, a menu).
+function corner.sizeClass(entry)
+  local o = entry.opts
+  if o.size then return o.size end
+  if o.role and not o.round then return "square" end
+  if entry.kind ~= "panel" or o.control or o.round or o.noSurface then return "control" end
+  if o.shadow and not o.raised then return "window" end
+  return "card"
+end
+
+-- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab, and a card or well
+-- inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips; opts.outer: a frame on its
+-- own over the world), on the HUD and on an icon's edge.
+function corner.softEdged(entry)
+  local o = entry.opts
+  if o.control or entry.kind == "tab" then return true end
+  return entry.kind == "panel" and not o.shadow and not o.outer and corner.sizeClass(entry) == "card"
+end
 
 -- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck; opts.control,
 -- a button, edit box or check box: one corner language for every control, whatever the panels' corners setting),
@@ -1351,12 +1398,24 @@ function corner.look(frame, entry)
   if entry.opts.round or entry.opts.control then return "rounded" end
   if entry.opts.shield and T.Settings().shield then return "cut" end
   if T.Settings().corners ~= "rounded" or not ROUNDED_KINDS[entry.kind] or edgeLayer(frame) == "OVERLAY" then return nil end
+  if corner.sizeClass(entry) == "square" then return nil end
   return "rounded"
 end
 
 -- Whether a painted frame wears the variant's thick ring (High contrast): only an accent-bordered frame does, never one
 -- with its own border colour (a check box's hover, a slot well, a quality border). Edge width and corner size share it.
 function corner.ringed(entry) return entry.opts.accent end
+
+-- One size and art on all four corners for a corner look: a rounded frame's radius by its size class (T.CORNER_SIZES),
+-- with the arc baked for it (geo.line), else the look's own size; times the variant's ring on an accent-bordered frame.
+function corner.lookGeometry(frame, entry, look)
+  local v = T.Variant()
+  local scale = corner.ringed(entry) and v and v.ring or 1
+  local art = look == "rounded" and T.CORNER_SIZES[corner.sizeClass(entry)] or T.CORNER_ART[look]
+  local geo = T.UniformCorners(art.size * T.Pixel(frame) * scale, look)
+  geo.line = art.line
+  return geo
+end
 
 -- A painted frame's corner geometry before any squaring (corner.geometry): the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
 -- false there is square whatever the settings say) unless the deck rounds it; else one size from its corner look, in
@@ -1367,10 +1426,9 @@ function corner.shaped(frame, entry)
     if geo then return corner.finish(geo) end
     if geo == false then return nil end
   end
-  local look, v = corner.look(frame, entry), T.Variant()
+  local look = corner.look(frame, entry)
   if not look then return nil end
-  local scale = corner.ringed(entry) and v and v.ring or 1
-  return T.UniformCorners(T.CORNER_ART[look].size * T.Pixel(frame) * scale, look)
+  return corner.lookGeometry(frame, entry, look)
 end
 
 -- The corner points a frame squares whatever its look: the corners opts.square names (the options window's header and
@@ -1379,6 +1437,7 @@ end
 function corner.squaredPoints(entry)
   local points = {}
   for point in pairs(entry.opts.square or NO_PARTS) do points[point] = true end
+  if entry.kind == "tab" and entry.opts.joined then points.TOPLEFT, points.TOPRIGHT = true, true end
   for side in pairs(entry.opts.open or NO_PARTS) do
     for _, point in ipairs(EDGE_POINTS[side] or NO_PARTS) do points[point] = true end
   end
@@ -1765,7 +1824,8 @@ end
 -- a game window's contents), gradient (the panel gradient without a shadow), surface (the fill at the HUD surface's
 -- strength, T.SurfaceAlpha), control (a control's look: round
 -- corners and the softEdge tint for its border, as buttons and edit boxes have), noBorder, noBg, noSheen,
--- noSurface (never the panel texture: the HUD).
+-- noSurface (never the panel texture: the HUD), size (its corner size class: "control", "card", "window" or "square",
+-- see corner.sizeClass), outer (a frame on its own that keeps the black edge without a shadow).
 function T.Panel(frame, opts)
   if opts and opts.fill ~= nil then T.RGB(opts.fill) end
   local entry = base(frame, "panel", opts)
@@ -2141,7 +2201,7 @@ local BUTTON_KINDS = {
   primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
   -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
   -- control, so square with the edge every HUD frame has.
-  icon = { inset = true, bevel = true },
+  icon = { inset = true, bevel = true, size = "square" },
 }
 
 -- A flat button of a kind ("secondary" unless given, "primary" or "icon"; read on the first call only): inset
@@ -2344,7 +2404,7 @@ T.CHAT_BUBBLE = { alpha = 0.94 }
 T.CHAT_SHADOW = 6
 -- The one selected look (docs/THEME.md, "Materials and states"): an accent rail down a row's left edge,
 -- `rail` screen pixels wide, over a `fill` (a lighter fill, not an accent wash) that sits under the text.
-T.SELECT = { rail = 2, fill = "raisedHover" }
+T.SELECT = { rail = 2, fill = "controlHover" }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
@@ -2528,6 +2588,46 @@ function T.Capsule(frame, height, tier, opts)
     T.PlaceCapsule(capsule.line, frame, height)
   end
   return capsule
+end
+
+-- Window meters (the style guide): progress inside a window drawn as a slim capsule, calmer than the HUD's bars (which
+-- keep T.StyleBar and the Bar texture setting). bar -> its track parts and its two end masks (weak).
+T.meters = setmetatable({}, { __mode = "k" })
+
+-- Sizes a window meter's track and round ends to its height now: each end half its height wide.
+---@param bar table a status bar made a meter by T.Meter
+function T.PlaceMeter(bar)
+  local m, h = T.meters[bar], bar:GetHeight()
+  if not m or h <= 0 then return end
+  T.PlaceCapsule(m.track, bar, h)
+  m.left:SetWidth(h / 2)
+  m.right:SetWidth(h / 2)
+end
+
+-- One round end of a window meter, on its side ("LEFT" or "RIGHT"): a mask on the bar's fill, clamped to white past
+-- its edges so only the end is cut (the fill rounds at the right only once it reaches it).
+function T.MeterCap(bar, fill, side)
+  local m = bar:CreateMaskTexture()
+  m:SetTexture(T.Texture(side == "LEFT" and "MeterCapLeft" or "MeterCapRight"), "CLAMPTOWHITE", "CLAMPTOWHITE")
+  m:SetPoint("TOP" .. side, bar, "TOP" .. side)
+  m:SetPoint("BOTTOM" .. side, bar, "BOTTOM" .. side)
+  fill:AddMaskTexture(m)
+  return m
+end
+
+-- A status bar as a window meter: a flat fill (the caller colours it, T.BarColor) with round ends, on a capsule track
+-- in the meterTrack tint, with no border and no gloss; it follows the bar's height. Safe to run again. Returns bar.
+---@param bar table a StatusBar
+---@return table bar
+function T.Meter(bar)
+  bar:SetStatusBarTexture(T.WHITE)
+  local fill = T.Snap(bar:GetStatusBarTexture(), "bar")
+  if T.meters[bar] then return bar end
+  local track = T.CapsuleArt(bar, "BACKGROUND", "Pill", "meterTrack")
+  T.meters[bar] = { track = track, left = T.MeterCap(bar, fill, "LEFT"), right = T.MeterCap(bar, fill, "RIGHT") }
+  bar:HookScript("OnSizeChanged", ns.Guard("meter size", T.PlaceMeter))
+  T.PlaceMeter(bar)
+  return bar
 end
 
 -- Check button and radio painting: only checkOf and hookShown are used outside this block.
@@ -3159,7 +3259,7 @@ end
 -- with a soft shadow, the game's NineSlice faded. Safe to run again.
 function T.Tooltip(frame)
   if type(frame.NineSlice) == "table" and frame.NineSlice.SetAlpha then frame.NineSlice:SetAlpha(0) end
-  return T.Panel(frame, { alpha = 0.94, shadow = true })
+  return T.Panel(frame, { alpha = 0.94, shadow = true, size = "card" })
 end
 
 -- Rows -----------------------------------------------------------------------------------------

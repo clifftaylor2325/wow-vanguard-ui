@@ -33,9 +33,9 @@ const barAnchors = (addon) => addon.eval(`local px, out = ns.Theme.Pixel(GameToo
 
 it("H66-h-4 the tooltip's health bar hangs flush under it, as wide as the tooltip, its top a pixel over the tooltip's bottom edge", () => {
   const addon = loggedIn(UNITS_ENV + TOOLTIP_ENV);
-  expect(barAnchors(addon), "flush: no side inset, one pixel up").toEqual([["TOPLEFT", "BOTTOMLEFT", 0, 1], ["TOPRIGHT", "BOTTOMRIGHT", 0, 1]]);
-  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
-  expect(barAnchors(addon), "rounded: kept clear of the tooltip's bottom arcs").toEqual([["TOPLEFT", "BOTTOMLEFT", 4, 1], ["TOPRIGHT", "BOTTOMRIGHT", -4, 1]]);
+  expect(barAnchors(addon), "rounded (the default): kept clear of the tooltip's bottom arcs, a card's 6 px, one pixel up").toEqual([["TOPLEFT", "BOTTOMLEFT", 6, 1], ["TOPRIGHT", "BOTTOMRIGHT", -6, 1]]);
+  addon.eval('ns.Theme.Settings().corners = "square" ns.Theme.Refresh()');
+  expect(barAnchors(addon), "square: flush, no side inset").toEqual([["TOPLEFT", "BOTTOMLEFT", 0, 1], ["TOPRIGHT", "BOTTOMRIGHT", 0, 1]]);
   addon.eval("UIParent:SetScale(0.6)");
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);

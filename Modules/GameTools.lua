@@ -186,7 +186,7 @@ end
 -- A square icon inset one pixel inside a thin theme border.
 local function frameIcon(item, icon)
   local px = T.Pixel(item)
-  T.HudPanel(item, { inset = true })
+  T.HudPanel(item, { inset = true, size = "square" })
   icon:ClearAllPoints()
   icon:SetPoint("TOPLEFT", item, "TOPLEFT", px, -px)
   icon:SetPoint("BOTTOMRIGHT", item, "BOTTOMRIGHT", -px, px)

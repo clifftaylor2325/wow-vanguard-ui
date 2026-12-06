@@ -14,7 +14,8 @@ it("options: a setting that applies on reload wears a tag, not (reload) in its c
   expect(tagged, "Safer colours has its tag and no suffix").toEqual([true, "reload", true]);
   const plain = addon.eval(`${FIND("Pixel-perfect scale")} return { w ~= nil, w.tag ~= nil }`);
   expect(plain, "a setting that applies at once has no tag").toEqual([true, false]);
-  const tip = addon.eval(`${FIND("Safer colours")} w.__scripts.OnEnter(w) local t = GameTooltip.__lines[1] and GameTooltip.__lines[1].text w.__scripts.OnLeave(w) return t`);
+  const tip = addon.eval(`${FIND("Safer colours")} w.__scripts.OnEnter(w) local out = {} for _, l in ipairs(GameTooltip.__lines) do out[#out + 1] = l.text end
+    w.__scripts.OnLeave(w) return table.concat(out, "\\n")`);
   expect(tip, "hovering the row says when it takes effect").toMatch(/Takes effect after \/reload\./);
   addon.eval('ns.Options.JumpTo("Safer colours (reload)")');
   expect(addon.eval("return Vanguard_Options.found:IsShown()"), "a link written with the old caption still finds the row").toBe(true);

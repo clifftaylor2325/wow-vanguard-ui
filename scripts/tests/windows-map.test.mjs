@@ -2,7 +2,7 @@
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
 import { expect, it } from "vitest";
-import { INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
+import { SQUARE_SAVED, INSIDES_LUA, WINDOWS_ENV, borderOf, isTok, loggedIn, setCombat, windowState } from "./helpers.mjs";
 
 // The switch off: the map group's windows stay the game's.
 const MAP_OFF = { savedVariables: "VanguardDB.profiles = { Default = { Windows = { map = false } } }" };
@@ -150,7 +150,7 @@ it("world map: the nav bar, its crumbs and the quest log toggle are dressed, and
     return { tex, (select(1, n.overlay:GetRegions())):GetAlpha(), (select(1, n.home:GetRegions())):GetAlpha(), (select(1, n.overflow:GetRegions())):GetAlpha(), #n.navList, flat }`);
   expect(nav(), "the strip, the overlay and the buttons' art are faded; the home button is flat").toEqual([0, 0, 0, 0, 1, 1]);
   expect(fills(addon, "WorldMapFrame.NavBar"), "the nav bar has an inset panel").toBe(1);
-  expect(borderOf(addon, "WorldMapFrame.NavBar"), "H66-d-1: a well, its edge the inset colour, not the black edge").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
+  expect(borderOf(addon, "WorldMapFrame.NavBar"), "H66-d-1: a well, its edge the soft edge, not the black edge").toEqual(addon.eval('return { ns.Theme.RGB("softEdge") }'));
   expect(addon.eval("local g = ns.FrameState('vgGlyph')[WorldMapFrame.NavBar.overflow] return g:GetText()"), "the overflow button gets a text glyph in place of its art").toBe("...");
   addon.eval("WorldMapFrame.NavBar:Refresh() WorldMapFrame.NavBar:Refresh()");
   expect(nav().slice(4), "two new crumbs, each a flat button as it is made").toEqual([3, 3]);
@@ -1264,7 +1264,8 @@ const calAlpha = (addon, expr) => addon.eval(`local p = ${expr} return p and p:G
 const closeSeal = (addon, name) => addon.eval(`for _, r in ipairs({ ${name}:GetRegions() }) do if (r.__texture or ""):find("CloseMark") and r:GetAlpha() ~= 0 then return true end end return false`);
 
 it("calendar: the window's art is faded but the weekday glow and last-day shadow, the month buttons and day grid are dressed, the event textures kept", () => {
-  const addon = loggedIn(CALENDAR_ENV);
+  // Square corners, so a day's fill is one texture whose inset the gutter check reads.
+  const addon = loggedIn(CALENDAR_ENV, { savedVariables: SQUARE_SAVED });
   addon.eval("__calendar()");
   addon.fire("ADDON_LOADED", "Blizzard_Calendar");
   addon.eval("CalendarFrame:Show()");
@@ -1294,7 +1295,7 @@ it("calendar: the window's art is faded but the weekday glow and last-day shadow
     end
     local tl, br, px = bg.__points.TOPLEFT, bg.__points.BOTTOMRIGHT, ns.Theme.Pixel(CalendarDayButton1)
     return { tl.x > 0, tl.y < 0, br.x < 0, br.y > 0, math.abs(tl.x - px) < 0.001, ns.Theme.Padding(CalendarDayButton1) }`), "the fill lies one pixel inside the cell on every side").toEqual([true, true, true, true, true, -1]);
-  expect(borderOf(addon, "CalendarDayButton1"), "its edge is the inset colour").toEqual(addon.eval('return { ns.Theme.RGB("wellEdge") }'));
+  expect(borderOf(addon, "CalendarDayButton1"), "its edge is the soft edge").toEqual(addon.eval('return { ns.Theme.RGB("softEdge") }'));
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarFrame:Hide() CalendarFrame:Show()");
   expect(addon.eval("return ns.Theme.PaintedCount()"), "showing it again paints nothing new").toBe(painted);
@@ -1321,7 +1322,7 @@ it("calendar: the seven dialogs are skinned, with their headers, buttons and tex
   const edgeOf = (n) => borderOf(addon, n);
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   expect([edgeOf("CalendarViewEventDescriptionContainer"), edgeOf("CalendarViewEventInviteList"), edgeOf("CalendarCreateEventInviteList"), edgeOf("CalendarCreateEventDescriptionContainer")],
-    "the read-only boxes draw the well edge, the one you type in the theme edge").toEqual([token("inset"), token("inset"), token("inset"), token("edge")]);
+    "every box draws the soft edge: the read-only ones as wells, the one you type in as the title box beside it").toEqual([token("softEdge"), token("softEdge"), token("softEdge"), token("softEdge")]);
   expect(["CalendarViewEventDivider", "CalendarCreateEventDivider"].map(n => [calAlpha(addon, `_G.${n}`), addon.eval(`return ns.Theme.DividerParts(_G.${n}) ~= nil`)]), "and their dividers are one pixel of divider in place of the faded art").toEqual([[0, true], [0, true]]);
   const painted = addon.eval("return ns.Theme.PaintedCount()");
   addon.eval("CalendarCreateEventFrame:Hide() CalendarCreateEventFrame:Show() CalendarViewHolidayFrame:Hide() CalendarViewHolidayFrame:Show()");
@@ -1354,7 +1355,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   const names = ["CalendarViewHolidayFrame", "CalendarViewRaidFrame", "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarMassInviteFrame", "CalendarEventPickerFrame", "CalendarTexturePickerFrame"];
   for (const name of names) addon.eval(`${name}:Show()`);
   expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => fills(addon, `${n}.ScrollingFont`)), "the holiday and raid text areas are inset panels").toEqual([1, 1]);
-  expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => borderOf(addon, `${n}.ScrollingFont`)), "H66-d-13: wells, not edged boxes").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
+  expect(["CalendarViewHolidayFrame", "CalendarViewRaidFrame"].map(n => borderOf(addon, `${n}.ScrollingFont`)), "H66-d-13: wells, not edged boxes").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("softEdge") }')));
   expect(addon.eval("return { __looks(CalendarViewEventTitle, 'name', 'text'), __looks(CalendarViewEventCommunityName, 'small', 'text2'), __looks(CalendarViewEventTypeName, 'small', 'text2'), __looks(CalendarViewEventCreatorName, 'small', 'text2') }"),
     "the event's name is a name in the text colour, the community, type and creator lines small and grey").toEqual([true, true, true, true]);
   expect(addon.eval("return { __looks(CalendarCreateEventCommunityName, 'small', 'text2'), __looks(CalendarCreateEventTextureName, 'small', 'text2'), __looks(CalendarCreateEventCreatorName, 'small', 'text2') }"), "the create dialog's labels beside the icon are small and grey").toEqual([true, true, true]);
@@ -1376,7 +1377,7 @@ it("calendar dialogs: the holiday and raid text areas are inset panels, the even
   addon.eval("CalendarViewEventInviteList.ScrollBox.items[2]:UnlockHighlight()");
   expect(invite("CalendarViewEventInviteList", 2)[4], "and not once the game lets it go").toBe(false);
   expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => fills(addon, `${n}.ScrollBox`)), "each picker's list sits on an inset panel").toEqual([1, 1]);
-  expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => borderOf(addon, `${n}.ScrollBox`)), "H66-d-13: a well, not an edged box").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("inset") }')));
+  expect(["CalendarEventPickerFrame", "CalendarTexturePickerFrame"].map(n => borderOf(addon, `${n}.ScrollBox`)), "H66-d-13: a well, not an edged box").toEqual(Array(2).fill(addon.eval('return { ns.Theme.RGB("softEdge") }')));
   addon.eval("__acquire(CalendarTexturePickerFrame.ScrollBox, __pickerRow(CalendarTexturePickerFrame.ScrollBox))");
   // A picker row (by dialog and position): a theme row, its bar faded, its picture kept, its title light, and whether its rail shows.
   const pick = (dialog, n) => addon.eval(`local r = ${dialog}.ScrollBox.items[${n}] return { ns.Theme.RowParts(r) ~= nil, r.Bar:GetAlpha(), r.Icon:GetAlpha(), __looks(r.Title, 'label', 'text'), ns.Theme.RowParts(r).rail:IsShown() }`);

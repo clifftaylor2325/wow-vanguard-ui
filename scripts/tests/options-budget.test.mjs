@@ -19,7 +19,8 @@ const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "option
 const BUDGET = 8;
 
 // Lua: one "page / tab = shown" line per tab, as the window opens it. A tab is a card (a header starts one; rows before
-// the first header make an untitled one); the shown rows are the card's after its fold (Core/OptionsFold.lua).
+// the first header make an untitled one); the shown rows are the card's after its fold (Core/OptionsFold.lua). A group
+// label is no row to read, so it isn't counted.
 const TABS = `
 local O = ns.Options
 local out = {}
@@ -33,7 +34,7 @@ for _, page in ipairs(O.PAGES) do
   for _, row in ipairs(O.RowsOf(page)) do
     if row.isReset then
     elseif row[1] == "header" then emit(page, title, rows) title, rows = ns.English(row[2]), {}
-    else rows[#rows + 1] = row end
+    elseif row[1] ~= "subhead" then rows[#rows + 1] = row end
   end
   emit(page, title, rows)
 end
@@ -82,7 +83,7 @@ const RAID = `
 it("options fold: Raid frames opens on its essential rows and a More settings line with the count", () => {
   const addon = loggedIn(CLICK_LUA);
   const state = addon.eval(`${RAID} return { card.fold.text.__text, card.fold.count.__text, #card.foldRows, visibleRows(), card.fold.collapsed, #card.rows }`);
-  expect(state, "the line, 15 rows folded away of 22, none showing").toEqual(["MORE SETTINGS", "15", 15, 0, true, 22]);
+  expect(state, "the line, 14 rows folded away of 21 (a hint is the tooltip of its setting), none showing").toEqual(["MORE SETTINGS", "14", 14, 0, true, 21]);
   const shown = addon.eval(`${RAID} local n = 0 for _, w in ipairs(__wfgStub.frames) do if w.card == card and not w.folded and w.source and w:IsVisible() then n = n + 1 end end return n`);
   expect(shown, "7 rows show").toBe(7);
 });
@@ -91,8 +92,8 @@ it("options fold: pressing the line opens the rest below it, and again folds it,
   const addon = loggedIn(CLICK_LUA);
   const closed = addon.eval(`${RAID} return card.height`);
   const opened = addon.eval(`${RAID} card.fold.__scripts.OnClick(card.fold, "LeftButton") return { visibleRows(), card.height, card.fold.collapsed, card:GetHeight() }`);
-  expect(opened.slice(0, 1).concat(opened[2]), "all 15 show and the chevron opens").toEqual([15, false]);
-  expect(opened[1], "the card is taller by the 15 rows").toBeGreaterThan(closed + 15 * 20);
+  expect(opened.slice(0, 1).concat(opened[2]), "all 14 show and the chevron opens").toEqual([14, false]);
+  expect(opened[1], "the card is taller by the 14 rows").toBeGreaterThan(closed + 14 * 20);
   expect(opened[3], "and the frame follows its height").toBe(opened[1]);
   const folded = addon.eval(`${RAID} card.fold.__scripts.OnClick(card.fold, "LeftButton") return { visibleRows(), card.height }`);
   expect(folded, "pressing again folds them and gives the height back").toEqual([0, closed]);
@@ -116,7 +117,7 @@ it("options fold: an opened card is kept for this character, so it opens the sam
   expect(kept, "the open card is noted in the character's saved variables").toBe(1);
   const saved = `VanguardCharDB = { openFolds = { ["raid\\nRaid frames"] = true } }`;
   const after = loggedIn(CLICK_LUA, { savedVariables: saved });
-  expect(after.eval(`${RAID} return { card.fold.collapsed, visibleRows() }`), "the next session opens it as it was left").toEqual([false, 15]);
+  expect(after.eval(`${RAID} return { card.fold.collapsed, visibleRows() }`), "the next session opens it as it was left").toEqual([false, 14]);
 });
 
 it("H24-2-1 options fold: folding the card with the mouse lets go of a keyboard row inside it, so Enter goes on to the game and the row is unchanged", () => {

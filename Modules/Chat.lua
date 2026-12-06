@@ -979,7 +979,7 @@ local function tileRing(button)
   local ring = CreateFrame("Frame", nil, button)
   ring:SetPoint("CENTER")
   T.PixelSize(ring, T.CONTROL.tile, T.CONTROL.tile, true)
-  T.Panel(ring, { noBg = true, noSheen = true })
+  T.Panel(ring, { noBg = true, noSheen = true, size = "control" })
   T.SetBorder(ring, "accentText")
   ring:Hide()
   return ring

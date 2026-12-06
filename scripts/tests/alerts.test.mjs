@@ -2,7 +2,7 @@
 
 import { expect, it } from "vitest";
 import { FOREVER_CLIENT, RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { CLICK_LUA, RAID_ENV, TIDY_ENV, TOOLS_ENV, UNITS_ENV, chatHas, expectErrors, gridLines, isTok, loggedIn, px, setCombat } from "./helpers.mjs";
+import { CLICK_LUA, RAID_ENV, SQUARE_SAVED, TIDY_ENV, TOOLS_ENV, UNITS_ENV, chatHas, expectErrors, gridLines, isTok, loggedIn, px, setCombat } from "./helpers.mjs";
 
 // TEST-ONLY extra windows: friends, a book (its page text records the colors it's given), and
 // the game's loss of control and talking head alerts with their parts.
@@ -99,7 +99,8 @@ it("game alerts: scaling the talking head or loss of control spot scales the gam
   expect(addon.eval("return TalkingHeadFrame:GetScale()"), "and gives it back").toBe(1);
 });
 it("game alerts: a scaled spot repaints the alert's panel border at the new pixel", () => {
-  const addon = loggedIn(ALERTS_ENV);
+  // Square corners, so the top edge runs the panel's whole width.
+  const addon = loggedIn(ALERTS_ENV, { savedVariables: SQUARE_SAVED });
   const edge = `local f = LossOfControlFrame local e
     for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r:GetWidth() == f:GetWidth() then e = e or r:GetHeight() end end
     return { ns.Theme.Pixel(f), e }`;

@@ -79,6 +79,18 @@ function roundMask(size, w, flipX, flipY) {
   });
 }
 
+// A window meter's round end, as a mask (T.Meter): the left or right half of a disc stretched over the whole canvas,
+// so drawn half the bar's height wide and the bar's height tall it is a semicircle; its flat side is white to the
+// canvas's edge, so the mask, clamped to white past its edges, leaves the rest of the fill whole.
+function meterCap(size, right) {
+  return fill(image(size, size), (x, y) => {
+    const dx = (right ? x + 0.5 : size - (x + 0.5)) / size;
+    const dy = (y + 0.5 - size / 2) / (size / 2);
+    const d = Math.hypot(dx, dy);
+    return [1, 1, 1, clamp01((1 - d) * size / 2 + 0.5)];
+  });
+}
+
 // A cut corner, drawn for a panel's top-left corner: the cut runs from the canvas's bottom-left to its top-right.
 // `s` counts the pixel diagonals inside the cut; drawn one texel to a screen pixel, so every texel is fully on or off
 // (a hard 45-degree staircase, no blur): "line" is the `w` diagonals along the cut, "fill" everything inside it,
@@ -237,6 +249,10 @@ export const TEXTURES = {
   ...ORNAMENT_ROUND,
   // Rounded corners (the corners setting): the border's arc, 8 of 32 wide (one pixel at T.CORNER_RADIUS 4 px), and the fill under it.
   CornerLine: () => corner(32, 8, true),
+  // The same arc for the larger radii (T.CORNER_SIZES): one pixel wide drawn at 6 px (cards, menus, tooltips) and at
+  // 8 px (windows and dialogs).
+  CornerLine6: () => corner(32, 32 / 6, true),
+  CornerLine8: () => corner(32, 4, true),
   // A window control's tile under the mouse (its fill and its one-pixel line, both tinted by the theme).
   ControlTile: () => controlTile(0),
   ControlTileLine: () => controlTile(4),
@@ -246,6 +262,9 @@ export const TEXTURES = {
   CornerRoundMaskTR: () => roundMask(32, 8, true, false),
   CornerRoundMaskBL: () => roundMask(32, 8, false, true),
   CornerRoundMaskBR: () => roundMask(32, 8, true, true),
+  // A window meter's round ends (T.Meter): masks on its fill, the left end and the right.
+  MeterCapLeft: () => meterCap(32, false),
+  MeterCapRight: () => meterCap(32, true),
   Fade: fade,
   Vignette: vignette,
   // The panel textures (scripts/lib/media-surfaces.mjs): faint white surfaces over a floating window's fill.

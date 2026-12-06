@@ -573,6 +573,13 @@ local function openMenu(d)
   showMenuUnder(d)
 end
 
+-- Opens the menu under a button that carries choices, get and set as a dropdown does (a dropdown, the options window's
+-- More tab), or closes it when it is that button's menu that is open.
+---@param owner table  the button the menu opens under
+function W.ToggleMenu(owner)
+  if menu and menu:IsShown() and menu.owner == owner then W.CloseMenu() else openMenu(owner) end
+end
+
 -- Shows the current choice's text.
 local function refreshDropdown(d)
   local choices = type(d.choices) == "function" and d.choices() or d.choices
@@ -602,7 +609,7 @@ function W.Dropdown(parent, choices, get, set, width)
   -- The caller's setter, then a redraw so the box shows what was picked.
   d.set = function(value) set(value) d:Refresh() end
   addDropdownText(d)
-  d:SetScript("OnClick", ns.Guard("click dropdown", function(self) if menu and menu:IsShown() and menu.owner == self then W.CloseMenu() else openMenu(self) end end))
+  d:SetScript("OnClick", ns.Guard("click dropdown", W.ToggleMenu))
   d:Refresh()
   return d
 end

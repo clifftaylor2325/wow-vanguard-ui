@@ -47,18 +47,22 @@ function leaves(value, at = "", out = new Map()) {
 // The settings today's addon drops on purpose: the retired modules' (Core/DB.lua RETIRED_MODULES), and the
 // count of sessions the bug log keeps (Core/BugLog.lua), which every login moves on.
 const DROPPED = /\.(PetStable|Legacy|BossDocks)(\.|$)|^\.db\.bugLog\.sessions$/;
+// Settings an upgrade changed on purpose: each profile's corners, square in every file saved before the style guide,
+// became rounded once (Core/Theme.lua roundedByDefault).
+const CHANGED = /\.theme\.corners$/;
 // Settings an upgrade moved, old path -> new path (Modules/Tooltips.lua: itemID became ids after 0.9.3).
 const MOVED = [[/\.Tooltips\.itemID$/, ".Tooltips.ids"]];
 
 // Where a leaf's value lives in today's file: its own path, or the one an upgrade moved it to.
 const movedTo = (at) => MOVED.reduce((to, [from, now]) => to.replace(from, now), at);
 
-// The leaves of `before` that `after` changed or dropped (a key `after` adds is a new default, not a loss). A
+// The leaves of `before` that `after` changed or dropped (a key `after` adds is a new default, not a loss; CHANGED is
+// changed on purpose). A
 // moved setting may still sit at its old path: a profile nobody has loaded since is upgraded when one does.
 function lost(before, after) {
   const now = leaves(after);
   // True when a leaf's value is at neither its own path nor the one it moved to, and its module is not retired.
-  const changed = ([at, v]) => !DROPPED.test(at) && now.get(at) !== v && now.get(movedTo(at)) !== v;
+  const changed = ([at, v]) => !DROPPED.test(at) && !CHANGED.test(at) && now.get(at) !== v && now.get(movedTo(at)) !== v;
   return [...leaves(before)].filter(changed).map(([at, v]) => `${at}: ${JSON.stringify(v)} -> ${JSON.stringify(now.get(movedTo(at)))}`);
 }
 

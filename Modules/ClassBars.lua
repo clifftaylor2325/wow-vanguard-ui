@@ -144,7 +144,7 @@ end
 
 -- The thin mana bar just under the player frame, in the mana color.
 local function buildMana(player, height)
-  CB.manaHolder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true })
+  CB.manaHolder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true, size = "square" })
   CB.PlaceMana()
   CB.manaHolder:SetHeight(height)
   UF.RaiseDeckReach("ClassBars", "bottom", CB.ROW_OFFSET + height)

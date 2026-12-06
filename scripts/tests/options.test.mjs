@@ -1269,8 +1269,8 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
   // Adding or removing a row (or a module, which adds a row under Modules) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|67", "modules|Modules|20|85", "unitframes|Unit frames|30|67", "raid|Raid frames|40|28",
-    "actionbars|Action bars|60|87", "quests|Quests|70|32", "bars|Bars and bags|80|17", "map|Map|81|36", "chat|Chat|82|82", "windows|Game windows|83|53", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|42", "town|Town and gear|85|59", "profiles|Profiles|90|22",
+    "general|General|10|71", "modules|Modules|20|85", "unitframes|Unit frames|30|67", "raid|Raid frames|40|28",
+    "actionbars|Action bars|60|87", "quests|Quests|70|32", "bars|Bars and bags|80|17", "map|Map|81|38", "chat|Chat|82|82", "windows|Game windows|83|53", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|42", "town|Town and gear|85|59", "profiles|Profiles|90|22",
     "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|27",
     "situations|Situations|86|17", "clickcast|Click casting|46|16",
   ]);
@@ -1395,7 +1395,7 @@ it("options: the Theme variant and Corners choices list every variant in T.VARIA
   const cycle = (caption, key, n) => Array.from({ length: n }, () => (addon.eval(`__click("${caption}") return ns.Theme.Settings().${key}`)));
   const order = addon.eval("return ns.Theme.VARIANT_ORDER");
   expect(cycle("Theme variant", "variant", order.length), "one click per variant goes round every one, back to the default").toEqual([...order.slice(1), order[0]]);
-  expect(cycle("Corners", "corners", 2), "corners cycle rounded then square").toEqual(["rounded", "square"]);
+  expect(cycle("Corners", "corners", 2), "corners cycle from rounded (the default, listed first) to square and back").toEqual(["square", "rounded"]);
 });
 
 it("options: choice segments are as wide as their labels and follow the text size, and the selected one draws no shadow under its dark text", () => {
@@ -1407,14 +1407,14 @@ it("options: choice segments are as wide as their labels and follow the text siz
   const before = segments();
   expect(before.map((s) => s.width >= s.label + 16), "8 px of air each side of every label").toEqual([true, true]);
   expect(before[0].left + before[0].width <= before[1].left + 1, "the segments sit side by side, overlapping only the shared 1 px edge").toBe(true);
-  expect(before.map((s) => s.shadow), "Square (selected, dark text on the accent) has no shadow; Rounded keeps the theme's").toEqual([0, 0.9]);
+  expect(before.map((s) => s.shadow), "Rounded (selected, dark text on the accent) has no shadow; Square keeps the theme's").toEqual([0, 0.9]);
   // The harness measures text at one size, so a longer label stands in for a larger text size.
-  addon.eval(`local r = ${rowNamed("Corners")} r.segments[2].text:SetText("Rounded corners") ns.Theme.Refresh()`);
+  addon.eval(`local r = ${rowNamed("Corners")} r.segments[2].text:SetText("Square corners") ns.Theme.Refresh()`);
   const after = segments();
   expect(after.map((s, i) => s.width >= before[i].width && s.width >= s.label + 16), "a theme refresh re-measures: the segments grow with their labels").toEqual([true, true]);
   expect(after[1].width > before[1].width && after[0].left + after[0].width <= after[1].left + 1, "and still don't overlap").toBe(true);
   addon.eval('__click("Corners")');
-  expect(segments().map((s) => s.shadow), "Rounded selected: the shadow moves with the selection").toEqual([0.9, 0]);
+  expect(segments().map((s) => s.shadow), "Square selected: the shadow moves with the selection").toEqual([0.9, 0]);
 });
 
 // A control's height and width, and (when it has a label or text) its font size and text colour.
@@ -1541,7 +1541,7 @@ it("options: the sample unit frame shows the player's own name, or You when the 
 // A font string's size and whether its colour is this token, as { size, color match }.
 const lookOf = (addon, expr, token) => [addon.eval(`return select(2, (${expr}):GetFont())`), isTok(addon, addon.eval(`return (${expr}).__textColor`), token)];
 
-it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accent) and the lighter fill (raisedHover), which move with the page, and no row is taller than T.ROW.height", () => {
+it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accent) and the lighter fill (controlHover), which move with the page, and no row is taller than T.ROW.height", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   // A nav row's kind, rail shown, wash shown, the wash's alpha, the rail's width, its colour and its height.
@@ -1585,28 +1585,49 @@ it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb
   expect(view()[2], "a page that fits has no thumb").toBe(false);
 });
 
-it("options: the General page's captions are nouns, with a note under the two that lost words; search finds a row by its new caption or its note, and the old captions are gone", () => {
+it("options: the General page's captions are nouns, with a hint in the tooltip of the two that lost words; search finds a row by its new caption or its hint, and the old captions are gone", () => {
   const addon = loggedIn(CLICK_LUA + FIND_LUA);
   addon.eval('ns.Options.Show("general")');
   // A caption's top and bottom edges on screen, or null when it isn't shown.
   const at = (text) => (addon.texts(text)[0] || {}).rect || null;
   for (const caption of ["Safer colours", "Faction look", "Theme variant", "Corners", "Window ornaments", "Pixel-perfect scale"]) expect(at(caption), caption + " is a caption on the page").not.toBeNull();
   for (const old of ["Color assist: friendly blue, neutral yellow, hostile vermilion", "Theme variant: surfaces and text", "Corners: square or rounded panels", "Window ornaments: a brass rule or corners on large windows", "Pixel perfect scale"]) expect(at(old), old + " is gone").toBeNull();
-  const notes = [["Safer colours", "Friendly blue, neutral yellow, hostile vermilion, and colours for Magic, Curse, Disease and Poison that stay apart."], ["Window ornaments", "A brass rule or corners on large windows."]];
-  for (const [caption, note] of notes) {
-    const row = at(caption), under = at(note);
-    expect(under.top < row.bottom && row.bottom - under.top <= 8, "the note sits right under " + caption).toBe(true);
-    expect(lookOf(addon, `__fontString(${JSON.stringify(note)})`, "muted"), "a note is small muted text").toEqual([addon.eval("return ns.Theme.RoleSize('small')"), true]);
+  const hints = [["Safer colours", "Friendly blue, neutral yellow, hostile vermilion, and colours for Magic, Curse, Disease and Poison that stay apart."], ["Window ornaments", "A brass rule or corners on large windows."]];
+  for (const [caption, hint] of hints) {
+    expect(at(hint), "the hint under " + caption + " is no line on the page").toBeNull();
+    const tip = addon.eval(`for _, w in ipairs(__wfgStub.frames) do
+      if w.label and w.label.__text == "${caption}" and w.card then w:GetScript("OnEnter")(w)
+        local out = {} for _, l in ipairs(GameTooltip.__lines) do out[#out + 1] = l.text end return { w.hintMark ~= nil and w.hintMark:IsShown(), out[1], out[2]:sub(1, ${hint.length}) } end end`);
+    expect(tip, "a ? after " + caption + ", whose tooltip is its caption, then the hint").toEqual([true, caption, hint]);
   }
   addon.eval('ns.Options.Search("faction look")');
   expect(addon.eval("return Vanguard_Options.nav.general:GetAlpha()"), "search finds General by the row's caption").toBe(1);
   addon.eval('ns.Options.Search("hostile vermilion")');
-  expect(addon.eval("return Vanguard_Options.nav.general:GetAlpha() == 1 and Vanguard_Options.nav.raid:GetAlpha() < 1"), "and by the words in its note").toBe(true);
+  expect(addon.eval("return Vanguard_Options.nav.general:GetAlpha() == 1 and Vanguard_Options.nav.raid:GetAlpha() < 1"), "and by the words of its hint").toBe(true);
   addon.eval('ns.Options.JumpTo("Window ornaments")');
   expect(addon.eval("return Vanguard_Options.found ~= nil and Vanguard_Options.found:IsShown()"), "a jump to the new caption marks its row").toBe(true);
-  addon.eval('ns.Options.JumpTo("hostile vermilion")');
-  expect(addon.eval(`local f, n = Vanguard_Options.found, __fontString("Friendly blue, neutral yellow, hostile vermilion, and colours for Magic, Curse, Disease and Poison that stay apart.")
-    return { f:IsShown(), f:GetParent() == n:GetParent(), f:GetTop() == n:GetTop(), f:GetBottom() == n:GetBottom() }`), "a jump to a note marks it through its card (a font string holds no texture), over the note's text").toEqual([true, true, true, true]);
+});
+
+it("options: the Look card is in four groups under small labels, a soft line over each but the first; the keyboard skips them", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general") ns.Options.ShowTab(1)');
+  // Each group label on the Look card: its text, whether it has its line, whether the keyboard could press it, its height.
+  const labels = addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do
+      if w.source and w.source[1] == "subhead" and w:IsVisible() then
+        out[#out + 1] = { w.text:GetText(), w.rule ~= nil, w:IsEnabled(), w:GetHeight() } end end
+    return out`);
+  expect(labels.map((l) => l[0]), "Colour, Type, Shape and Screen, in capitals").toEqual(["COLOUR", "TYPE", "SHAPE", "SCREEN"]);
+  expect([labels.every((l) => l[1]), labels.every((l) => l[2] === false), labels[0][3]], "the sample sits above the first, so each has its line; none can be pressed; a text line and its air tall").toEqual([true, true, 32]);
+});
+
+it("options: a row's ? comes before its reload tag, and its tooltip ends with the reload line", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general") ns.Options.ShowTab(1)');
+  const marks = addon.eval(`for _, w in ipairs(__wfgStub.frames) do
+      if w.label and w.label.__text == "Safer colours" and w.card then w:GetScript("OnEnter")(w)
+        local lines = {} for _, l in ipairs(GameTooltip.__lines) do lines[#lines + 1] = l.text end
+        return { w.hintMark.__points.LEFT.x < w.tag.__points.LEFT.x, w.hintMark.__points.LEFT.rel == w.label, lines[#lines]:match("[^\\n]+$") } end end`);
+  expect(marks, "the ? first, both after the caption; the tooltip ends with the reload's line").toEqual([true, true, "Takes effect after /reload."]);
 });
 
 it("options: the hero header: 48 tall, the painted crest at T.LOGO.header, the wordmark in the brand's serif face and gold beside it, the close at the window offset, the opaque alpha", () => {
@@ -2300,19 +2321,38 @@ it("options tabs: a page of one card has no tabs and keeps its card's title; a h
   expect([names.includes("Buffs to watch"), names[0], names[1], names[names.length - 1]], "Healing: a tab per class, the typed list on its own last tab (H47-2-104)").toEqual([true, "On the raid frames", "Mage", "Buffs to watch"]);
 });
 
-it("options tabs: the tabs wrap onto a new line where the next would run past the page, and the page's view starts under them", () => {
+// The shown options page's view (its scroll frame), for the strip tests.
+const SHOWN_VIEW_LUA = "local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end";
+
+it("options tabs: the tabs sit on one row in a well, the ones that don't fit go under More at its end, and the view starts a gap under the strip", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("actionbars")');
-  // Each tab's top-left offset in the strip and its width; the strip's height; the view's top below the strip's bottom.
-  const layout = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-    local out = {} for _, card in ipairs(v.cards) do local p = card.tab.__points.TOPLEFT out[#out + 1] = { p.x, -p.y, card.tab:GetWidth() } end
-    return { out, v.strip:GetHeight(), v:GetTop() == v.strip:GetBottom() }`);
-  const [tabs, height, under] = layout;
-  const lines = new Set(tabs.map((t) => t[1]));
-  expect([lines.size, height, under], "Action bars' ten tabs take two lines: the strip is two tabs and a gap tall, the view right under it").toEqual([2, 2 * addon.eval("return ns.Theme.CONTROL_H + 4") + 2, true]);
-  expect(tabs.every((t) => t[0] + t[2] <= 568), "no tab runs past the page's width").toBe(true);
-  const firstOnTwo = tabs.findIndex((t) => t[1] > 0);
-  expect([tabs[firstOnTwo][0], tabs[firstOnTwo - 1][0] + tabs[firstOnTwo - 1][2] + 2 + tabs[firstOnTwo][2] > 568], "a new line starts at the left, where the tab and its gap would not fit on the line above").toEqual([0, true]);
+  // Each tab's top-left offset in the strip, its width and whether it shows; the More tab's left offset and its
+  // choices; the strip's height; the gap between the strip's bottom and the view's top.
+  const layout = addon.eval(`${SHOWN_VIEW_LUA}
+    local out = {} for _, card in ipairs(v.cards) do local p = card.tab.__points.TOPLEFT out[#out + 1] = { p.x, -p.y, card.tab:GetWidth(), card.tab:IsShown() } end
+    local names = {} for _, c in ipairs(v.more.choices) do names[#names + 1] = c[2] end
+    return { out, v.more:IsShown(), v.more:GetLeft() - v.strip:GetLeft(), names, v.strip:GetHeight(), v.strip:GetBottom() - v:GetTop(), v.fit }`);
+  const [tabs, moreShown, moreLeft, names, height, gap, fit] = layout;
+  const shown = tabs.filter((t) => t[3]);
+  expect([new Set(shown.map((t) => t[1])).size, shown[0][1], height, gap], "one row 2 in from the well's top; the well a tab and 2 each side tall; the view a gap under it").toEqual([1, 2, addon.eval("return ns.Theme.CONTROL_H + 4") + 4, addon.eval("return ns.Theme.SPACE.gap")]);
+  expect([moreShown, shown.length, fit, shown.every((t) => t[0] + t[2] <= moreLeft)], "Action bars' ten tabs don't all fit: the shown ones stop short of More").toEqual([true, fit, fit, true]);
+  expect([fit < 10, names.length, names[0]], "More holds the rest, in order").toEqual([true, 10 - fit, addon.eval(`${SHOWN_VIEW_LUA} return v.cards[${fit + 1}].tabName`)]);
+});
+
+it("options tabs: More's menu shows a tab that didn't fit, and More then wears its name, selected; a tab on the row takes it back", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("actionbars")');
+  addon.eval(`${SHOWN_VIEW_LUA} v.more:GetScript("OnClick")(v.more)`);
+  const items = addon.eval(`${SHOWN_VIEW_LUA} local out = {} for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then out[#out + 1] = b.text:GetText() end end return { Vanguard_Menu:IsShown(), out, #v.more.choices }`);
+  expect([items[0], items[1].length], "a click opens the menu, an item per tab under More").toEqual([true, items[2]]);
+  addon.click("Vanguard_Menu.items[1]");
+  const picked = addon.eval(`${SHOWN_VIEW_LUA} local card = v.cards[v.fit + 1] return { card:IsShown(), v.more.text:GetText() == card.tabName, ns.Theme.IsChecked(v.more), Vanguard_Menu:IsShown() }`);
+  expect(picked, "the pick shows its card; More wears its name and is the selected tab; the menu closes").toEqual([true, true, true, false]);
+  addon.eval("ns.Options.ShowTab(1)");
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.more.text:GetText(), ns.Theme.IsChecked(v.more) }`), "back on the first tab: More again, not selected").toEqual(["More", false]);
+  addon.eval(`${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.text:GetText() == v.cards[#v.cards].tabName`), "a tab shown another way (search, the last one shown) wears it too").toBe(true);
 });
 
 it("options tabs: the Modules page keeps what off means and its Show choice above the tabs, whichever tab shows", () => {
@@ -2448,21 +2488,22 @@ it("type scale: a page's name is in the display tier, above its cards' section h
   expect([sizes[3], sizes[5]], "display is 18 at Text size 100%, three above the title role").toEqual([18, 15]);
 });
 
-it("options tabs: a Text size change sizes the open page's tabs to their names again, and they wrap to fit the strip", () => {
+it("options tabs: a Text size change sizes the open page's tabs to their names again, and fewer fit on the row", () => {
   // Font metrics, so a name's width follows its font size (the rough metrics count characters).
   const addon = createAddon({ savedVariables: SETUP_DONE, textFit: true });
   addon.login();
   addon.eval('ns.Options.Show("modules")');
-  // The open page's tabs as { tab width, name width at full size, tab's right edge past the strip's left } each.
-  const tabs = () => addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+  // The open page's shown tabs as { tab width, name width at full size, tab's right edge past the strip's left } each;
+  // the strip's width; how many tabs show.
+  const tabs = () => addon.eval(`${SHOWN_VIEW_LUA}
     local out = {} for _, card in ipairs(v.cards) do local t = card.tab
-      out[#out + 1] = { t:GetWidth(), math.ceil(ns.Theme.FullWidth(t.text)), t:GetRight() - v.strip:GetLeft() } end
-    return { out, v.strip:GetWidth(), v.strip:GetHeight() }`);
-  const [before, , rowsBefore] = tabs();
+      if t:IsShown() then out[#out + 1] = { t:GetWidth(), math.ceil(ns.Theme.FullWidth(t.text)), t:GetRight() - v.strip:GetLeft() } end end
+    return { out, v.strip:GetWidth(), v.fit, v.more:IsShown() and v.more:GetRight() - v.strip:GetLeft() or 0 }`);
+  const [before, , fitBefore] = tabs();
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
-  const [after, strip, rowsAfter] = tabs();
+  const [after, strip, fitAfter, moreRight] = tabs();
   expect(after.map(([width, name]) => width - name), "each tab is its name and 12 of air each side again").toEqual(after.map(() => 24));
-  expect([after[0][0] > before[0][0], after.every((t) => t[2] <= strip), rowsAfter > rowsBefore], "wider names, none past the strip, more lines").toEqual([true, true, true]);
+  expect([after[0][0] > before[0][0], after.every((t) => t[2] <= strip), moreRight <= strip, fitAfter < fitBefore], "wider names, none past the strip, More inside it, fewer on the row").toEqual([true, true, true, true]);
 });
 
 it("options search on a Russian client finds a page by its title and a setting by its first word, typed in small letters", () => {
@@ -3003,56 +3044,44 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
 });
 
 // The options window's tab strips (H66-v-1, H66-v-2). `stripTabsOf` shows a page on a tab and lists each tab as
-// { box: its fill's alpha, edge: one-pixel lines shown along its foot, mark: those drawn (alpha above 0) }.
-const STRIP_TABS_LUA = `local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-  local out = { wrapped = v.wrapped, tabs = {} }
+// { box: its fill's alpha, mark: one-pixel lines along its foot drawn (alpha above 0) }, with how many fit and whether
+// More shows.
+const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
+  local out = { fit = v.fit, more = v.more:IsShown(), tabs = {} }
   for i, card in ipairs(v.cards) do
     local t, px = card.tab, ns.Theme.Pixel(card.tab)
-    local row = { box = 0, edge = 0, mark = 0 }
+    local row = { box = 0, mark = 0 }
     for _, r in ipairs({ t:GetRegions() }) do
       local _, b, _, h = r:GetRect()
-      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 then
-        if math.abs(b - t:GetBottom()) < 0.01 then row.edge = row.edge + 1 row.mark = row.mark + (r:GetAlpha() > 0 and 1 or 0)  end
+      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 and math.abs(b - t:GetBottom()) < 0.01 and r:GetAlpha() > 0 then row.mark = row.mark + 1
       elseif r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" then row.box = r:GetAlpha() end
     end
     out.tabs[i] = row
   end
   return out`;
-// Shows `page` on tab `shown` and reads the strip (see above).
+// Shows \`page\` on tab \`shown\` and reads the strip (see above).
 const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}") ns.Options.ShowTab(${shown})\n${STRIP_TABS_LUA}`);
 
-it("options tabs: on a strip of one line the shown tab is open at its foot, so its card's top edge is the one line there", () => {
+it("options tabs: the shown tab is a box raised in the well, the others no box; with room for all, no More", () => {
   const addon = loggedIn();
   addon.slash("");
   const second = stripTabsOf(addon, "profiles", 2);
-  expect(second.wrapped, "the Profiles page's tabs fit on one line").toBe(false);
-  expect(second.tabs[1], "the shown tab is a raised box with no foot edge").toEqual({ box: 1, edge: 0, mark: 0 });
-  expect(second.tabs[0], "another tab keeps its foot edge, unseen while it has no box").toEqual({ box: 0, edge: 1, mark: 0 });
+  expect([second.more, second.fit], "the Profiles page's tabs all fit").toEqual([false, second.tabs.length]);
+  expect([second.tabs[1].box, second.tabs[0].box], "the shown tab is a box, the other none").toEqual([1, 0]);
   const first = stripTabsOf(addon, "profiles", 1);
-  expect([first.tabs[0].edge, first.tabs[1].edge], "showing the first tab opens its foot and gives the second its edge back").toEqual([0, 1]);
+  expect([first.tabs[0].box, first.tabs[1].box], "the box moves with the selection").toEqual([1, 0]);
+  expect(first.tabs[1].mark, "a tab with no box draws no line along its foot").toBe(0);
 });
 
-it("options tabs: on a strip of several lines no tab is a box and the shown one is marked by an accent line", () => {
+it("options tabs: the More tab's changed dot shows while a tab it holds has a changed setting", () => {
   const addon = loggedIn();
-  addon.slash("");
-  const first = stripTabsOf(addon, "modules", 1);
-  expect(first.wrapped, "the Modules page's tabs wrap to several lines").toBe(true);
-  expect(first.tabs.map((t) => t.box).filter((a) => a > 0), "no tab draws a box").toEqual([]);
-  expect([first.tabs[0].mark, first.tabs[1].mark], "the shown tab has its mark").toEqual([1, 0]);
-  const second = stripTabsOf(addon, "modules", 2);
-  expect([second.tabs[0].mark, second.tabs[1].mark], "the mark moves with the selection").toEqual([0, 1]);
-});
-
-it("options tabs: a Text size that wraps a one-line strip takes the box from its shown tab", () => {
-  const addon = loggedIn();
-  addon.slash("");
-  expect(stripTabsOf(addon, "profiles", 2).tabs[1].box, "one line: the shown tab is a box").toBe(1);
-  addon.eval("__fullWidth = ns.Theme.FullWidth ns.Theme.FullWidth = function() return 200 end ns.Theme.Refresh()");
-  const wide = stripTabsOf(addon, "profiles", 2);
-  expect([wide.wrapped, wide.tabs[1].box, wide.tabs[1].mark], "wrapped: no box, marked by the line").toEqual([true, 0, 1]);
-  addon.eval("ns.Theme.FullWidth = __fullWidth ns.Theme.Refresh()");
-  const narrow = stripTabsOf(addon, "profiles", 2).tabs[1];
-  expect([narrow.box, narrow.mark], "one line again: a box, no mark").toEqual([1, 0]);
+  addon.eval('ns.Options.Show("actionbars")');
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.changed:IsShown()`), "nothing changed yet").toBe(false);
+  // Turns over the first switch on the last tab (one under More), then refreshes the window.
+  addon.eval(`${SHOWN_VIEW_LUA} for _, row in ipairs(v.cards[#v.cards].rows) do
+      if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
+    ns.Options.Refresh()`);
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.cards[#v.cards].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
 });
 
 it("options window nav: the shade starts one pixel in from the window's left edge, and follows a scale change (H66-v-4)", () => {

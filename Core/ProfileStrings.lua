@@ -369,12 +369,14 @@ local function same(a, b)
 end
 
 -- Gives a profile's top-level copy a copy of its theme carrying the payload's pixel-perfect switch and multiple
--- (an import keeps this player's own, ownPixelScale, so they say nothing of which profile it matches).
--- The saved theme is never written.
+-- (an import keeps this player's own, ownPixelScale, so they say nothing of which profile it matches), upgraded as the
+-- payload's theme was (ns.MigrateTable: a profile not used since an upgrade still matches the string it was exported
+-- to). The saved theme is never written.
 local function withPayloadScale(carried, data)
   if type(carried.theme) ~= "table" or type(data.theme) ~= "table" then return end
   local theme = {}
   for k, v in pairs(carried.theme) do theme[k] = v end
+  ns.MigrateTable("theme", theme)
   theme.pixelScale, theme.pixelMultiple = data.theme.pixelScale, data.theme.pixelMultiple
   carried.theme = theme
 end

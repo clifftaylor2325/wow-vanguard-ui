@@ -8317,6 +8317,48 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: only Vanguard's bar 1 shows, holding the vehicle's abilities, with Vanguard's exit button beside it; the game's own vehicle bar with its stone art (and its aim buttons and the vehicle's health and power gauges) does not appear. Your keys use the vehicle's abilities. Then untick the vehicle exit button under Action bars, reload and get in again: the game's vehicle bar shows, with its own Leave button.
 - If it fails, paste: a screenshot, `/dump OverrideActionBar:IsVisible()` and `/vg errors`
 
+### 33.1054 Rounded corners by default, by size (WoW Forever and Retail)
+
+- Do: on a character whose profile was last used before this version, open `/vg`, then a game window (the character pane), a dropdown menu and a tooltip; then General → Look → Corners. Pick Square, look again, then pick Rounded. [Client: Forever and Retail.]
+- Expect: Corners reads Rounded without you picking it. The options window and the game windows round at their four corners with a larger arc (8 px) than the cards inside them (6 px), and buttons, dropdowns, edit boxes and tabs have the small arc (4 px); a menu and a tooltip match the cards; every arc is one pixel wide, like the edges, with no gap or step where it meets them. Square squares the windows, cards and tabs at once (buttons and edit boxes keep their small arc); Rounded brings them back. After a reload your pick stays.
+- If it fails, paste: a screenshot of the options window and a game window, and `/vg errors`
+
+### 33.1055 Soft edges inside windows, black outside (WoW Forever and Retail)
+
+- Do: open `/vg` and the character pane, the merchant (or mailbox) and the calendar; look at the cards, the sunk areas behind lists, the tabs and the calendar's days. Then General → Look → Theme variant: High contrast, and look again; set it back. [Client: Forever and Retail.]
+- Expect: inside each window the cards, the sunk areas, the tabs and the days are outlined by a faint light line, not black, so nothing reads as a box inside a box; only each window's own outer edge, menus and tooltips keep the black edge. The selected page in the options list is lit a step lighter under its accent bar. High contrast draws those inner lines clearly visible.
+- If it fails, paste: screenshots and `/vg errors`
+
+### 33.1056 Game window tabs: rounded where they hang, square where they meet the window (WoW Forever and Retail)
+
+- Do: open the character pane, the spellbook and the guild bank (or bank on Forever) and look at the tabs along the bottom and down the side. Click through them. [Client: Forever and Retail.]
+- Expect: a bottom tab's two lower corners have the small arc and its top corners stay square where it meets the window; the selected one still reads as part of the window with its accent line along the foot. Side tabs round on all four corners. No tab shows a gap, a sliver of black or a doubled line at a corner.
+- If it fails, paste: a screenshot of each window's tabs and `/vg errors`
+
+### 33.1057 Window meters: slim capsules on a faint track (WoW Forever and Retail)
+
+- Do: open Vanguard's quest log on a quest with counted objectives; open the reputation tab (and the skills tab on Forever); read a book or a letter with pages, and stand still until the AFK screen comes up (or `/afk`). [Client: Forever and Retail.]
+- Expect: each progress bar is a flat fill with round ends on a faint pale track, no black border and no shine along the top; the reputation bars keep their standing colours and their text reads on them as before; the AFK screen's XP bar is slim (6 px) and round-ended. The unit frames, cast bars and the XP bar on the HUD are unchanged.
+- If it fails, paste: screenshots and `/vg errors`
+
+### 33.1058 The HUD keeps its own shapes (WoW Forever and Retail)
+
+- Do: with Corners on Rounded, look over the HUD: unit frames (on the Plain HUD look too), raid tiles in a group, the Cooldown Manager icons, the action buttons, the class bars and combo points, the chat panel and the minimap. [Client: Forever and Retail.]
+- Expect: unit frames take only their HUD look's shape (Plain: square; Shield: points), raid tiles, cooldown icons, action buttons and the class bars stay square with the black edge; the chat panel, the bar backing and the minimap's box keep their small 4 px arc. Nothing on the HUD changes to the soft edge.
+- If it fails, paste: a screenshot of the HUD and `/vg errors`
+
+### 33.1059 Options tabs on one row, with More (WoW Forever and Retail)
+
+- Do: `/vg`, open General, Modules and Action bars in turn; on a page with More at the right end of its tabs, click More and pick a tab from its menu, then click the first tab; set Text size to its largest and open Action bars again. [Client: Forever and Retail.]
+- Expect: each page's tabs sit on one row in a sunk, rounded bar with the tab you are on raised in it; no tab drops onto a second line. Where they don't all fit, More sits at the right end; its menu lists the rest, and a pick shows that card with More wearing its name, raised. The first tab takes the raise back and More reads "More" again. At the largest Text size fewer tabs fit and More holds more; no tab name runs past the bar.
+- If it fails, paste: a screenshot of the options window and `/vg errors`
+
+### 33.1060 Look in groups, hints in tooltips (WoW Forever and Retail)
+
+- Do: `/vg`, General, Look; point at Safer colours, Window ornaments and AFK scene; then type "hostile vermilion" in the search box. [Client: Forever and Retail.]
+- Expect: the Look card has four small capital labels, Colour, Type, Shape and Screen, a faint line over each, under the sample. No grey hint line sits under a setting: Safer colours, Follow the game's colour-blind mode, Window ornaments and AFK scene have a small ? after their caption (Safer colours: the ?, then its reload tag), and pointing at one shows its caption, then the hint (and "Takes effect after /reload." where it has the tag). The search lists Safer colours.
+- If it fails, paste: a screenshot of the Look card with the tooltip showing and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

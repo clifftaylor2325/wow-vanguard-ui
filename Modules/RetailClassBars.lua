@@ -71,7 +71,7 @@ end
 
 -- One pip: a small inset panel and a status bar holding point i, in the resource's colour.
 local function pip(row, i, token)
-  local p = T.HudPanel(CreateFrame("Frame", nil, row), { inset = true })
+  local p = T.HudPanel(CreateFrame("Frame", nil, row), { inset = true, size = "square" })
   p:SetSize(CB.PIP.size, math.floor(CB.PIP.size / 2))
   p:SetPoint("LEFT", row, "LEFT", (i - 1) * (CB.PIP.size + CB.PIP.gap), 0)
   p.bar = T.BarColor(T.StyleBar(CreateFrame("StatusBar", nil, p)), token)
@@ -194,7 +194,7 @@ end
 -- A thin bar just under the player frame, as thin as the druid mana bar, in a theme colour; the Versus deck's panel
 -- grows over it.
 local function thinBar(player, token)
-  local holder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true })
+  local holder = T.HudPanel(CreateFrame("Frame", nil, player), { inset = true, size = "square" })
   holder:SetPoint("TOPLEFT", player, "BOTTOMLEFT", 0, -CB.PIP.barOffset)
   holder:SetPoint("TOPRIGHT", player, "BOTTOMRIGHT", 0, -CB.PIP.barOffset)
   holder:SetHeight(CB.PIP.staggerHeight)

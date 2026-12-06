@@ -1151,8 +1151,8 @@ for name, list in pairs(GW.CALENDAR_BUTTONS) do GW.AddButtons(name, list) end
 
 -- A day cell's panel: a well one unit inside its cell. The game lays the 91 x 91 cells edge to edge (Blizzard_Calendar.lua
 -- CalendarFrame_InitDay), so cells with an edge each drew a 2-pixel line between days against the grid's 1-pixel outside;
--- as wells one unit in they read as dark tiles with even 2-unit gutters (High contrast outlines each tile).
-GW.CELL = { inset = true, noSheen = true, border = "wellEdge", pad = -1 }
+-- as wells one unit in, each with the soft edge, they read as dark tiles with even 2-unit gutters.
+GW.CELL = { inset = true, noSheen = true, border = "softEdge", pad = -1 }
 
 -- One day of the grid: the parchment on its normal texture faded (the event icons, the date, the highlight and
 -- the shadow stay), and a well tile behind them.

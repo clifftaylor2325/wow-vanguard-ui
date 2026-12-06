@@ -10,6 +10,13 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.13", groups = {
+    { module = "Other", label = "Look", items = {
+      { text = "Corners are rounded by default, larger on windows than on cards and controls. Square is still under Look.", page = "general", row = "Corners" },
+      { text = "Edges inside windows are soft, and progress bars in windows are slim meters." },
+      { text = "Options pages keep their tabs on one row, the rest under More; Look is in groups, and a setting's hint shows when you point at its ?.", page = "general", row = "Safer colours" },
+    } },
+  } },
   { version = "0.9.12", groups = {
     { module = "Windows", label = "Windows", items = {
       { text = "Game windows and Vanguard's own read as one window each, with the seams between their parts closed." },

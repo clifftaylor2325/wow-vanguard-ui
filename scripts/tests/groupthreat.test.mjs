@@ -180,11 +180,11 @@ it("group threat: T.SPACE.gap in from the panel's edge on every side (a HUD card
 
 it("the threat panel is a HUD card: no sheen, and no shadow while Soft shadows under frames is off", () => {
   const addon = party();
-  // The panel's shadow pieces and its sheen (a BORDER texture one pixel inside its top edge).
+  // The panel's shadow pieces and its sheen (a BORDER texture across the panel one pixel inside its top edge; not a rounded corner's arc).
   const parts = addon.eval(`local f, out = ns.GetModule("GroupThreat").panel, { shadow = 0, sheen = 0 }
     for _, w in ipairs(__wfgStub.frames) do
       if w.__parent == f and w.__texture and w.__texture:find("Shadow") then out.shadow = out.shadow + 1 end
-      if w.__parent == f and w.__layer == "BORDER" and w.__points.TOPLEFT and w.__points.TOPLEFT.y ~= 0 then out.sheen = out.sheen + 1 end
+      if w.__parent == f and w.__layer == "BORDER" and w.__points.TOPLEFT and w.__points.TOPLEFT.y ~= 0 and w.__points.TOPRIGHT and not tostring(w.__texture):find("Corner") then out.sheen = out.sheen + 1 end
     end
     return out`);
   expect(parts, "a floating window's sheen and forced shadow do not belong on a HUD list").toEqual({ shadow: 0, sheen: 0 });

@@ -38,12 +38,13 @@ The surfaces (`inset`, `panel`, `raised`, `raisedHover`, `divider`, `borderHi`) 
 | Surfaces | `void` | `0b0d11` | Near-black for text and marks drawn on an accent fill: a selected segment or condition, the setup wizard's check. |
 | | `raised` | `1b1f26` | The lighter fill of raised panels (`opts.raised`): dropdown menus, popovers, the spell picker, keybind mode. |
 | | `control`, `controlHover` | `23272f`, `2c313a` | A secondary push button's and a dropdown's fill, a step above the surface, and under the mouse (a variant's `raised` and `raisedHover` unless it names its own). |
-| | `softEdge` | `ffffff` at 0.07 | Every control's border (buttons, dropdowns, edit boxes, check boxes, radios) in place of `edge`; High contrast's is `3a414c`. |
+| | `softEdge` | `ffffff` at 0.07 | The edge of everything inside a window in place of `edge`: every control (buttons, dropdowns, edit boxes, check boxes, radios), tabs, cards (a panel with no shadow), wells (`GW.WELL`) and calendar days. Black (`edge`) stays on what floats (a shadow, or `opts.outer`), on the HUD and on icon edges. High contrast's is `3a414c`. |
+| | `meterTrack` | `ffffff` at 0.07 | A window meter's capsule track (`T.Meter`); High contrast's is `22262d`. |
 | | `raisedHover` | `262a32` | An opaque control under the mouse, in place of the `hover` wash. High contrast sets its own (`22262d`), as it does `divider` (`3a414c`) and `borderHi` (`5a6270`), so every variant keeps inset < panel < raised < raisedHover < divider < borderHi in lightness (a test checks it). |
 | | `borderHi` | `43484f` | A lighter line: the inner bevel, the base of a focus ring and the outline of a switch or slider track (`PillLine`, `SliderLine`) and a slider's fill under its thumb (`T.SLIDER`). |
 | | `sheen` | `ffffff` at 0.06 | The one-pixel light line inside a panel's top border. |
 | | `divider` | `2f343d` | Lines between sections (the options window). |
-| | `wellEdge` | the inset colour | The edge of a well inside a game window (`GW.WELL`): the inset colour (the saved one, or the variant's), so a well draws no line and the window's own edge is the only hard edge. High contrast sets its own (`3a414c`, its divider), so its wells keep a visible edge. |
+| | `wellEdge` | the inset colour | The flight map's rim (a recess with no line, the map showing through). Wells take `softEdge` since the style guide. High contrast sets its own (`3a414c`, its divider). |
 | | `shade` | `000000` at 0.5 | Dimming behind or under things: the options nav, unit frame bar backgrounds, the cast bar's latency zone, the AFK screen (0.75 alone, 0.45 over its scene), the shade under a switch knob or slider thumb (`KnobShade`), the backing under the debuff type badge, the backpack free count and the calendar invite count (none of the looks redefines it, so the small text on them keeps its contrast). |
 | | `clear` | `000000` at 0 | A fully see-through black: the shadow colour of text that wants none (the `void` text role). |
 | | `hover` | `ffffff` at 0.08 | The faint white wash under the mouse on rows, tabs, raid tiles and menu icons (see-through things; buttons ease to `raisedHover`). |

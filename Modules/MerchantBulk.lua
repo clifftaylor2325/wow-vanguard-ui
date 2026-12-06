@@ -510,7 +510,7 @@ end
 -- rows beneath. The game opens the window with its bottom left on the clicked item, so this covers the rows below
 -- it; it takes their clicks too.
 local function makeDrawer(frame)
-  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { alpha = 1 })
+  local drawer = T.Panel(CreateFrame("Frame", nil, frame), { alpha = 1, outer = true })
   drawer:SetHeight(3 * T.SPACE.gap + T.BUTTON_H + math.ceil(T.RoleSize("small")) + T.SPACE.tight)
   drawer:EnableMouse(true)
   return drawer

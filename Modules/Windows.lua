@@ -123,10 +123,10 @@ GW.CONTENT_ART = {
 -- What each window adds inside its frame, by name: function(frame), run by GW.SkinFramed after the window skin
 -- (the sections below fill it, each beside the window's other code).
 GW.INSIDES = {}
--- How a well inside a game window is painted (the sunk area behind a list, a model or a pane): a darker fill with its
--- edge in the well's own colour (the wellEdge token), so the window keeps one hard edge, its own, and its wells read as
--- recesses rather than boxes inside a box. High contrast draws the edge (its wellEdge is a visible divider).
-GW.WELL = { inset = true, noSheen = true, border = "wellEdge" }
+-- How a well inside a game window is painted (the sunk area behind a list, a model or a pane): a darker fill with the
+-- soft edge (the softEdge tint, the style guide), so the window keeps one hard edge, its own, and its wells read as
+-- recesses rather than boxes inside a box. High contrast draws a visible divider.
+GW.WELL = { inset = true, noSheen = true, border = "softEdge" }
 -- How far a window's panel reaches out past the window (units): the game's thick border art sat in
 -- that room; it is the contents' margin to the panel's edge on every side (art that fills the window
 -- edge to edge, like the spellbook's pages, included), and keeps the close button 12 in from the window.
@@ -765,7 +765,7 @@ function GW.DressIcon(button, alsoKeep)
   T.FadeRegions(button, keep)
   local icon = button.Icon or button.icon or button.texture
   if type(icon) == "table" and icon.SetTexCoord then T.Crop(icon) end
-  T.Panel(button, { inset = true, noBg = true })
+  T.Panel(button, { inset = true, noBg = true, size = "square" })
 end
 
 -- A model scene's control buttons (ModelSceneControlFrameTemplate: zoom, rotate, reset), by key on its ControlFrame.
@@ -849,13 +849,13 @@ function GW.SkinPlate(button)
   if type(button) == "table" and button.CreateTexture then T.ControlPlate(button) end
 end
 
--- A progress bar (a countdown, a reading bar) as a flat inset track with the theme's bar texture: the game's
--- frame and background faded, and the fill (which the fade reaches too) shown again; anything else is skipped.
+-- A progress bar (a countdown, a reading bar) as a window meter (T.Meter: a slim capsule, flat fill on a faint
+-- track): the game's frame and background faded, and the fill (which the fade reaches too) shown again; anything else
+-- is skipped.
 function GW.SkinProgress(bar)
   if type(bar) ~= "table" or not bar.SetStatusBarTexture then return end
   T.FadeRegions(bar)
-  T.StyleBar(bar)
-  T.Panel(bar, { inset = true, noSheen = true })
+  T.Meter(bar)
   GW.ShowTexture(bar:GetStatusBarTexture())
 end
 

@@ -35,7 +35,7 @@ end
 
 -- One pip: a small inset panel, and its fill in the bar texture, in the energy color.
 local function pip(bar, i, size)
-  local p = T.HudPanel(CreateFrame("Frame", nil, bar), { inset = true })
+  local p = T.HudPanel(CreateFrame("Frame", nil, bar), { inset = true, size = "square" })
   p:SetSize(size, math.floor(size / 2))
   p:SetPoint("LEFT", bar, "LEFT", (i - 1) * (size + 3), 0)
   p.fill = T.Tint(T.Snap(p:CreateTexture(nil, "ARTWORK"), "bar"), "energy")

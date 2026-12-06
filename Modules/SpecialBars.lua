@@ -73,7 +73,7 @@ function SB.Skin(b)
   local icon = iconOf(b)
   T.FadeRegions(b, SB.KeepSet(b))
   if icon and icon.SetTexCoord then T.Crop(icon) end
-  T.Panel(b, { noBg = true })
+  T.Panel(b, { noBg = true, size = "square" })
   themeTexts(b)
 end
 

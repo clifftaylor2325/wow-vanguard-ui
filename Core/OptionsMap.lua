@@ -41,15 +41,17 @@ local function supplyRows(key, label)
   return { check(label, stripSetting(key)) }
 end
 
--- The info strip under the minimap: one switch per block, then the auction sales.
+-- The info strip under the minimap: when it shows, then one switch per block in two groups (what it shows; the
+-- rates and fights), then the auction sales.
 local function stripRows()
   local stripVisibility, stripWhen = O.VisibilityRows(L["Strip visibility"], "InfoStrip", "visibility", "showWhen")
   local rows = { { "header", L["Strip under the minimap"] }, stripVisibility, stripWhen,
-    check(L["Durability"], stripSetting("durability")), check(L["Free bag slots"], stripSetting("bags")),
+    { "subhead", L["What it shows"] }, check(L["Durability"], stripSetting("durability")), check(L["Free bag slots"], stripSetting("bags")),
     check(L["Frame rate and latency"], stripSetting("system")), check(L["Gold"], stripSetting("gold")) }
   append(rows, supplyRows("ammo", L["Ammo (hunters, warriors, rogues)"]))
   append(append(rows, { check(L["Clock (reload)"], reloadSetting("InfoStrip", "clock")), check(L["Day, date and calendar button"], stripSetting("date")) }), supplyRows("shards", L["Soul shards (warlocks)"]))
-  return append(append(rows, { check(L["XP per hour this session"], stripSetting("xprate")),
+  return append(append(rows, { { "subhead", L["Rates and fights"] },
+    check(L["XP per hour this session"], stripSetting("xprate")),
     check(L["Time to the next level"], stripSetting("leveltime")), check(L["Gold per hour this session"], stripSetting("goldrate")),
     check(L["Your DPS in the last fight"], stripSetting("dps")), check(L["Your DPS place in the group"], stripSetting("rank")) }), ledgerRows())
 end

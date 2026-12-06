@@ -112,7 +112,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg cdmglow [on|off|<percent>]  glow a Cooldown Manager buff icon in its last part, 10 to 60 percent of it (off by default; also Cooldowns → Glow a buff near its end)
 /vg gaps [add <item>|remove <item>|spell add <spell>|spell remove <spell>|clear]   the Cooldown gaps row's chosen items (a Healthstone or a potion, say) and spells, shown beside trinkets, pet abilities and totems; no verb lists them (switch the row on under Cooldowns)
 /vg variant [default|contrast|vellum|classic|midnight|obsidian|moss|ember]   theme variant: Slate and brass, High contrast (opaque panels, white text, 2 px accent focus ring, Safer colours on), Vellum and ink (warm dark, cream text), Classic look, Midnight, Obsidian, Moss or Ash and ember; also General → Look → Theme variant
-/vg corners [square|rounded]     panel corners on every theme: square (default) or rounded (4 px arcs on panels, frames, tooltips and buttons); also General → Look → Corners
+/vg corners [square|rounded]     panel corners on every theme: rounded (default; 8 px arcs on windows, 6 on cards, menus and tooltips, 4 on controls, tabs and the HUD) or square; also General → Look → Corners
 /vg slug [on|off]               world text (nameplates, floating numbers) drawn with the SLUG font flag, at once (a side-by-side test, off by default)
 /vg framebuffer [on|off]        windows drawn through a frame buffer while they open and close, so inner borders don't ghost (a side-by-side test, off by default)
 /vg gradient [on|off]           windows' fills a shade lighter toward the top (off by default)
