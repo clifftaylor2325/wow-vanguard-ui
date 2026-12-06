@@ -3206,3 +3206,13 @@ it("options General page sample: the unit frame's bars and the button's icon sit
   addon.advance(0.1);
   expect(near(offsets()), "still one pixel after a UI scale change").toEqual([[1, -1], [1, 1], [1, -1]]);
 });
+
+it("options General page sample: the unit frame and the action button are square, as the HUD's slots and frames (H70-o-3)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
+  addon.eval('ns.Options.Show("general")');
+  const out = addon.eval(`local T = ns.Theme
+    local r for _, w in ipairs(__wfgStub.frames) do if w.unit and w.button and w.unit.health and w.button.glow then r = w end end
+    return { T.CornerAt(r.unit, "TOPLEFT"), T.CornerAt(r.button, "TOPLEFT"), T.CornerAt(Vanguard_Bar1Button1, "TOPLEFT") }`);
+  expect(out, "with Corners rounded: the sample's unit frame and button have no arc, as a real action button has none").toEqual([0, 0, 0]);
+});

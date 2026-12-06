@@ -119,9 +119,10 @@ local function pinBars(f)
   f.power:SetPoint("BOTTOMRIGHT", -px, px)
 end
 
--- The sample unit frame: health on top with the name and health text, power along the bottom.
+-- The sample unit frame: health on top with the name and health text, power along the bottom; square, as the style
+-- guide draws unit frames (no role: one would enter the sample in the HUD look's walks).
 local function sampleUnit(r)
-  local f = T.HudPanel(CreateFrame("Frame", nil, r))
+  local f = T.HudPanel(CreateFrame("Frame", nil, r), { size = "square" })
   f:SetSize(220, 36)
   f:SetPoint("LEFT", 8, 0)
   f.health, f.power = sampleBar(f, 26, 72), sampleBar(f, 7, 60)
@@ -138,9 +139,10 @@ local function sampleTexts(f)
   f.value:SetPoint("RIGHT", -4, 0)
 end
 
--- The sample action button: Vanguard's crest as its icon, a key and count, and an accent glow (a spell that procced).
+-- The sample action button: Vanguard's crest as its icon, a key and count, and an accent glow (a spell that procced);
+-- the icon kind, a square slot, as the action bars paint theirs.
 local function sampleButton(r)
-  local b = T.Button(CreateFrame("Button", nil, r))
+  local b = T.Button(CreateFrame("Button", nil, r), "icon")
   b:SetSize(36, 36)
   b:SetPoint("LEFT", r.unit, "RIGHT", 16, 0)
   b.icon = b:CreateTexture(nil, "ARTWORK")
