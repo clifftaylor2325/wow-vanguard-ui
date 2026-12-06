@@ -3133,32 +3133,16 @@ function tabPaint.boxAlpha(p, a)
   for _, t in pairs(p.edges) do t:SetAlpha(a) end
 end
 
--- A bare flat tab (opts.bare: a tab on a strip of several lines, which has no card under it to sit on) draws no box;
--- the selected one is marked by an accent line one pixel tall along its foot, made on first use.
-function tabPaint.mark(p, frame, on)
-  if not (on or p.mark) then return end
-  if not p.mark then
-    p.mark = T.Tint(solid(frame, "BORDER", 2, "divider"), "accent")
-    p.mark:SetPoint("BOTTOMLEFT")
-    p.mark:SetPoint("BOTTOMRIGHT")
-    T.PixelHeight(p.mark, frame)
-  end
-  p.mark:SetShown(on)
-end
-
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
 -- then its raised fill with a one-pixel borderHi line lit along its top edge (T.BEVEL's light line, at full
--- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are. A
--- bare one (opts.bare) is marked by an accent line instead of a box (tabPaint.mark).
+-- strength), so the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
-  local boxed = on and not entry.opts.bare
   p.lit = p.lit or solid(frame, "BORDER", 1, "border")
-  tabPaint.boxAlpha(p, boxed and 1 or 0)
+  tabPaint.boxAlpha(p, on and 1 or 0)
   T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
-  p.lit:SetShown(boxed)
-  tabPaint.mark(p, frame, on and entry.opts.bare == true)
+  p.lit:SetShown(on)
 end
 
 -- Sets the fill a tab takes for its state: the selected one raised, the others inset; a selected joined tab
