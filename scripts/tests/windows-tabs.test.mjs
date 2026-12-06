@@ -5,6 +5,11 @@ import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { expectErrors, isTok, loggedIn, px, WINDOWS_ENV } from "./helpers.mjs";
 
+// A painted frame's four corners in screen pixels (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT; 0 is square), as Lua.
+const CORNERS = `local function corners(f) local T, out = ns.Theme, {}
+  for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = math.floor(T.CornerAt(f, p) / T.Pixel(f) + 0.5) end
+  return out end `;
+
 // TEST-ONLY tab buttons shaped like the game's tab templates, and a reader for a tab's state:
 // art = the alpha of its Left texture (-1 while the game's own), raised = whether it is the
 // selected tab's raised (or joined) fill (the last BACKGROUND texture T.Tab tints), icon = whether its icon was left alone.
@@ -1111,6 +1116,20 @@ it("side panes: Retail's dialog panes (the reputation detail box, the currency o
     local _, r, _, rx, ry = ReputationFrame.ReputationDetailFrame:GetPointByName("TOPLEFT") local _, p, _, px, py = TokenFrame.Popup:GetPointByName("TOPLEFT")
     return { math.abs(rx - pad) < 0.001, math.abs(px - pad) < 0.001, ry, py, r == ReputationFrame, p == TokenFrame }`);
   expect(edge, "both boxes moved out to the window panel's edge (x = the tab pad, whatever the game set), y and anchor frame kept").toEqual([true, true, -28, -28, true, true]);
+});
+
+// Retail Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ReputationFrame.xml: ReputationDetailFrame TOPLEFT on
+// ReputationFrame's TOPRIGHT 0,-28, a DialogBorderTemplate Border; Blizzard_TokenUI.xml's Popup TOPLEFT on TokenFrame's
+// TOPRIGHT 3,-28: both stand outside the character window, over the world.
+it("H71-w-2 side panes: Retail's dialog panes float beside the window, so they keep the black outer edge", () => {
+  const addon = loggedIn(SIDE_PANE_ENV + `
+    local rep = ReputationFrame.ReputationDetailFrame
+    rep:SetPoint("TOPLEFT", ReputationFrame, "TOPRIGHT", 0, -28) rep:SetSize(212, 203)
+    rep.Border = __art(CreateFrame("Frame", nil, rep))`);
+  const edge = addon.eval(`for _, r in ipairs({ ReputationFrame.ReputationDetailFrame:GetRegions() }) do
+    if r.__layer == "BORDER" and r.__texture ~= "TEST-ONLY-ART" then return r.__vertexColor end end`);
+  expect(edge, "the outer edge, not the soft inner tint").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
+  expect(addon.eval(CORNERS + "return corners(ReputationFrame.ReputationDetailFrame)"), "a card's 6 px corners").toEqual([6, 6, 6, 6]);
 });
 
 it("side panes: a check box label the game paints gold turns light even when the pane's Refresh is never called (H7-1-4)", () => {

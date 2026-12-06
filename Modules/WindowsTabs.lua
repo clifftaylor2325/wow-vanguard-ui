@@ -731,14 +731,15 @@ local function keepCheckLabels(pane)
 end
 
 -- A side pane that floats as a dialog (Retail's reputation detail box and currency options: a DialogBorder frame, and
--- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it. Camelot's
--- panes have no Border and keep the look they have. The box is moved out past the window panel's padding, as a side
--- tab is, so its left edge meets the panel's edge instead of lying over it.
+-- for the first a parchment texture): the border and the pane's own textures faded, a flat panel behind it, with the
+-- black outer edge (it stands beside the window, over the world). Camelot's panes have no Border and keep the look
+-- they have. The box is moved out past the window panel's padding, as a side tab is, so its left edge meets the
+-- panel's edge instead of lying over it.
 local function dressDialogPane(pane)
   if type(pane.Border) ~= "table" then return end
   GW.FadeParts(pane, { "Border" })
   T.FadeRegions(pane)
-  T.Panel(pane, { noSheen = true })
+  T.Panel(pane, { noSheen = true, outer = true })
   local _, anchorFrame = ns.PlainPoint(pane, 1)
   if type(anchorFrame) == "table" and _G.CharacterFrame then GW.ClearPadding(pane, anchorFrame, GW.TabPad(_G.CharacterFrame)) end
 end
