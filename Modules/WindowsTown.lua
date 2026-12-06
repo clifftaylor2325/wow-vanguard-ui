@@ -311,7 +311,8 @@ end
 -- on the window, so a filled field would draw over it).
 local vgAmountFields = ns.FrameState("vgAmountFields")
 
--- The field the typed amount sits in, between a window's two arrows: a thin inset border, made once.
+-- The field the typed amount sits in, between a window's two arrows: a thin inset border in a control's look (its
+-- small corners and soft edge, round whatever the Corners setting says, as an edit box is), made once.
 local function amountField(frame, left, right)
   if type(left) ~= "table" or type(right) ~= "table" or not frame.CreateTexture then return end
   if vgAmountFields[frame] then return end
@@ -319,7 +320,7 @@ local function amountField(frame, left, right)
   field:SetPoint("LEFT", left, "RIGHT", 0, 0)
   field:SetPoint("RIGHT", right, "LEFT", 0, 0)
   field:SetHeight(TOWN.AMOUNT_FIELD_HEIGHT)
-  T.Panel(field, { inset = true, noBg = true, noSheen = true })
+  T.Panel(field, { inset = true, noBg = true, noSheen = true, control = true })
   vgAmountFields[frame] = field
 end
 
@@ -521,11 +522,12 @@ local function dressLootRow(row)
   for _, path in ipairs(LOOT_ROW_TEXTS) do GW.SkinText(GW.Part(row, path), "small", "text") end
 end
 
--- The roll countdown under the encounter picker: its track and frame art faded under a flat inset, the fill kept.
+-- The roll countdown under the encounter picker: its track and frame art faded under a flat inset (a small track: a
+-- control's corners, with a well's soft edge), the fill kept.
 local function styleLootTimer(timer)
   if type(timer) ~= "table" or not timer.GetRegions then return end
   T.FadeRegions(timer, GW.KeepKeys(timer, { "Fill" }))
-  T.Panel(timer, { inset = true, noSheen = true })
+  T.Panel(timer, { inset = true, noSheen = true, size = "control", border = "softEdge" })
 end
 
 -- The group loot history window: the window skin, its close button (named ClosePanelButton there), the encounter
