@@ -659,11 +659,13 @@ local function fontHeaders(box)
   end
 end
 
--- The edit box as part of the frame: a themed, rounded input under the panel in the chat text role,
--- with a channel-coloured rail down its left edge; the game's header ("Say:") keeps its colour.
+-- The edit box as part of the frame: a themed, rounded input under the panel in the chat text role, with the HUD's
+-- black edge (it stands over the world a gap under the panel; the accent edge while typing), with a channel-coloured
+-- rail down its left edge; the game's header ("Say:") keeps its colour.
 local function skinEditBox(box, outline)
   T.EditBox(box)
   T.SetRound(box, true)
+  T.SetOuter(box, true)
   T.Text(box, "chat")
   fontHeaders(box)
   placeEditBox(box, outline)

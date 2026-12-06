@@ -1419,12 +1419,13 @@ end
 
 -- Whether a painted frame's edge is the soft tint (softEdge) rather than black: a control, a tab inside a window or
 -- bar, and a card or well inside a window. Black stays on what floats (a shadow: windows, dialogs, menus, tooltips;
--- opts.outer: a frame on its own over the world; a tab hung outside its window, corner.hungOutside: the window's outer
--- silhouette), on the HUD and on an icon's edge.
+-- opts.outer: a frame on its own over the world, a control too, such as the chat typing box under its panel; a tab hung
+-- outside its window, corner.hungOutside: the window's outer silhouette), on the HUD and on an icon's edge.
 function corner.softEdged(entry)
   local o = entry.opts
+  if o.outer then return false end
   if o.control or (entry.kind == "tab" and not corner.hungOutside(entry)) then return true end
-  return entry.kind == "panel" and not o.shadow and not o.outer and corner.sizeClass(entry) == "card"
+  return entry.kind == "panel" and not o.shadow and corner.sizeClass(entry) == "card"
 end
 
 -- A painted frame's corner look: "rounded" for a frame that always rounds (opts.round, the Versus deck; opts.control,
@@ -1934,6 +1935,18 @@ function T.SetRound(frame, on)
   local entry = painted[frame]
   if not entry or entry.opts.round == (on or nil) then return end
   entry.opts.round = on or nil
+  repaint(frame, entry)
+end
+
+-- Gives a painted frame the black outer edge (on: it stands on its own over the world, a control too, such as the chat
+-- typing box under its panel), or gives it back its look's edge (off). The accent edge while an edit box has the
+-- typing still comes first.
+---@param frame table a painted frame
+---@param on boolean
+function T.SetOuter(frame, on)
+  local entry = painted[frame]
+  if not entry or entry.opts.outer == (on or nil) then return end
+  entry.opts.outer = on or nil
   repaint(frame, entry)
 end
 

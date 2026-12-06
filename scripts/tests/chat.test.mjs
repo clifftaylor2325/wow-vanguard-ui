@@ -271,6 +271,19 @@ it("chat edit box: under the panel in the chat role, a rail in the channel's col
   expect(boxPoints(), "a refresh puts it back under the panel").toEqual([true, "BOTTOMLEFT", -4, true]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
+// The chat typing box sits a gap under the chat panel (placeEditBox), over the world on all four sides; the style
+// guide's Edges table gives every HUD frame the black edge. An edit box in a window keeps the soft edge.
+it("H72-h-1 chat edit box: the black outer edge at rest, the accent edge while typing; an options edit box keeps the soft edge", () => {
+  const addon = loggedIn(UI_ENV + CHAT_EDIT_ENV);
+  const edge = (lua) => addon.eval(`local f = ${lua} for _, r in ipairs({ f:GetRegions() }) do if r.__layer == "BORDER" and r.__vertexColor and r.__texture and r.__texture:find("WHITE8X8") then return r.__vertexColor end end`);
+  expect(edge("ChatFrame1EditBox"), "at rest: black, as the chat panel above it").toEqual(addon.eval('return { ns.Theme.RGB("edge") }'));
+  addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusGained')(ChatFrame1EditBox)");
+  expect(isTok(addon, edge("ChatFrame1EditBox"), "accentText"), "while typing: the accent edge").toBe(true);
+  addon.eval("ChatFrame1EditBox:GetScript('OnEditFocusLost')(ChatFrame1EditBox)");
+  addon.eval("__box = CreateFrame('EditBox', nil, UIParent) __box:SetSize(120, 24) ns.Theme.EditBox(__box)");
+  expect(isTok(addon, edge("__box"), "softEdge"), "an edit box inside a window: the soft edge").toBe(true);
+});
+
 it("chat frame: with Chat switched off the Copy button keeps its old place over the window's top right", () => {
   const off = loggedIn(UI_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Chat = false } } }" });
   expect(off.eval("local p, rel, rp, x, y = ns.GetModule('ChatExtras').copyButton:GetPoint() return { p, rel == ChatFrame1, rp, x, y }"), "over the window's top right edge").toEqual(["BOTTOMRIGHT", true, "TOPRIGHT", 0, 4]);
