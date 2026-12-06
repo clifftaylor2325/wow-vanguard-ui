@@ -213,12 +213,12 @@ it("windows-retail: the dungeon finder's ready popup: both dialogs on a flat pan
       buttons = __button(LFGDungeonReadyDialogEnterDungeonButton) and __button(LFGDungeonReadyDialogLeaveQueueButton),
       kept = { d.background:GetAlpha(), LFGDungeonReadyDialogRoleIconTexture:GetAlpha(), LFGDungeonReadyStatusIndividualPlayer1Texture:GetAlpha() },
       faded = { d.bottomArt.__alpha, d.instanceInfo.underline.__alpha, __faded(d.randomInProgress) },
-      texts = { __looks(d.instanceInfo.name, "heading", "text"), __looks(LFGDungeonReadyDialogRoleLabel, "name", "text"),
+      texts = { __looks(d.label, "label", "text"), __looks(LFGDungeonReadyStatusLabel, "label", "text"), __looks(d.instanceInfo.name, "heading", "text"), __looks(LFGDungeonReadyDialogRoleLabel, "name", "text"),
         __looks(LFGDungeonReadyDialogYourRoleDescription, "small", "text2"), __looks(LFGDungeonReadyDialogRewardsFrameLabel, "small", "text2"),
         __looks(LFGDungeonReadyDialogRandomInProgressFrameStatusText, "label", "text") },
       errors = #ns.errors }`);
   expect(state).toEqual({ borders: [0, 0], panels: true, hide: ["Minimize", "Minimize"], buttons: true, kept: [1, 1, 1],
-    faded: [0, 0, true], texts: [true, true, true, true, true], errors: 0 });
+    faded: [0, 0, true], texts: [true, true, true, true, true, true, true], errors: 0 });
 });
 
 it("windows-retail: the talent loadout dialogs are dressed when the talents load: flat panel, title, buttons, name and import boxes, shared bars check box, light labels", () => {
@@ -248,6 +248,8 @@ it("windows-retail: the hero talent choice takes the window skin, its backdrop f
     end
     return { specs = out, backdrop = HeroTalentsSelectionDialog.Background.__alpha }`);
   expect(state).toEqual({ specs: [true, true], backdrop: 0 });
+  expect(addon.eval(`local f = HeroTalentsSelectionDialog f:ShowDialog() local spec = f.SpecContentFramePool.active[3]
+    return __button(spec.ActivateButton) and __looks(spec.Description, "label", "text")`), "a choice the game adds while the dialog is open is dressed too").toBe(true);
 });
 
 it("windows-retail: each client's frame lists: Retail drags its group finder and the Adventure Guide, WoW Forever's lists are today's", () => {

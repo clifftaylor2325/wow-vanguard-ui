@@ -331,6 +331,8 @@ local function heroTalents()
   f.SpecContentFramePool = pool(f, heroSpec)
   f.SpecContentFramePool:Acquire()
   f.SpecContentFramePool:Acquire()
+  -- The game's fill of the choices (HeroTalentsSelectionMixin:ShowDialog): here it adds one more and shows the dialog.
+  function f.ShowDialog(self) self.SpecContentFramePool:Acquire() self:Show() end
 end
 
 -- What a window has beyond its parts, by name.

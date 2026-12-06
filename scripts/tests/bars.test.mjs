@@ -29,10 +29,20 @@ it("action bars", () => {
   expect(["bar1", "bar2", "bar3"].every((k) => movers.includes(k)), "every bar is movable").toBeTruthy();
 });
 
-it("the game's vehicle bar is hidden with its other bars: bar 1 pages to its abilities and the exit button is Vanguard's", () => {
-  const addon = loggedIn(`${ACTIONS_ENV}\nOverrideActionBar = CreateFrame("Frame", "OverrideActionBar", UIParent)`);
-  expect(addon.eval("return { OverrideActionBar:GetParent() == MainMenuBar:GetParent(), OverrideActionBar:GetParent():IsShown() }"),
-    "parented to the same hidden frame as the main bar").toEqual([true, false]);
+// TEST-ONLY: the action bars' client with the game's vehicle bar (Blizzard_OverrideActionBar's OverrideActionBar).
+const VEHICLE_ENV = `${ACTIONS_ENV}\nOverrideActionBar = CreateFrame("Frame", "OverrideActionBar", UIParent)`;
+// Whether the game's vehicle bar sits on the hidden frame the main bar was put on.
+const vehicleBarHidden = (addon) => addon.eval("return OverrideActionBar:GetParent() == MainMenuBar:GetParent() and not OverrideActionBar:GetParent():IsShown()");
+
+it("the game's vehicle bar is hidden with its other bars while bar 1 and Vanguard's exit button stand in for it", () => {
+  expect(vehicleBarHidden(loggedIn(VEHICLE_ENV))).toBe(true);
+});
+
+it("the game's vehicle bar stays when Vanguard's exit button is off or bar 1 is off, so a vehicle keeps its abilities and a way out", () => {
+  const noExit = loggedIn(VEHICLE_ENV, { savedVariables: "VanguardDB.profiles = { Default = { SpecialBars = { vehicleExit = false } } }" });
+  const noBar1 = loggedIn(VEHICLE_ENV, { savedVariables: "VanguardDB.profiles = { Default = { ActionBars = { bars = { [1] = { enabled = false } } } } }" });
+  expect([noExit, noBar1].map((a) => a.eval("return MainMenuBar:GetParent() ~= UIParent")), "the game's main bar is still hidden").toEqual([true, true]);
+  expect([vehicleBarHidden(noExit), vehicleBarHidden(noBar1), noExit.eval("return OverrideActionBar:GetParent() == UIParent")], "its vehicle bar is left where the game put it").toEqual([false, false, true]);
 });
 
 // Each action bar's default y offset (bottom-center stack), bars 1-8; null when off or not stacked.

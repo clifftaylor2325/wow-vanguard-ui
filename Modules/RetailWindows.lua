@@ -317,9 +317,11 @@ GW.HIDE_BUTTONS.LFGDungeonReadyStatus = true
 GW.CONTENT_ART.LFGDungeonReadyDialog = { "background" }
 GW.AddButtons("LFGDungeonReadyDialog", { "LFGDungeonReadyDialogEnterDungeonButton", "LFGDungeonReadyDialogLeaveQueueButton" })
 
--- The texts the game draws in its gold, by global name, with the role and colour each takes: the role you are queued
--- as, the "Your role" caption over it, the rewards caption and the line a dungeon already under way shows.
+-- The popup's texts by global name, with the role and colour each takes: each dialog's heading line (the game's white),
+-- and in its gold the role you are queued as, the "Your role" caption over it, the rewards caption and the line a
+-- dungeon already under way shows.
 GW.DUNGEON_READY_TEXTS = {
+  { "LFGDungeonReadyDialogLabel", "label", "text" }, { "LFGDungeonReadyStatusLabel", "label", "text" },
   { "LFGDungeonReadyDialogRoleLabel", "name", "text" }, { "LFGDungeonReadyDialogYourRoleDescription", "small", "text2" },
   { "LFGDungeonReadyDialogRewardsFrameLabel", "small", "text2" },
   { "LFGDungeonReadyDialogRandomInProgressFrameStatusText", "label", "text" },
@@ -373,11 +375,17 @@ local function dressHeroSpec(spec)
   GW.SkinText(spec.Description, "label", "text")
 end
 
+-- Every hero talent choice the dialog shows now (each comes from its pool).
+local function dressHeroSpecs(frame)
+  GW.EachActive(frame.SpecContentFramePool, dressHeroSpec)
+end
+
 -- The hero talent choice (Retail's HeroTalentsSelectionDialog): the window skin (its painted backdrop faded with the
--- rest of its art) and each choice the game shows, as it shows them (a choice comes from the dialog's pool on each show).
+-- rest of its art) and its choices, now and each time the game fills it again (ShowDialog, also while it is open).
 function GW.SkinHeroTalents(frame)
   GW.Skin(frame)
-  GW.EachActive(frame.SpecContentFramePool, dressHeroSpec)
+  dressHeroSpecs(frame)
+  GW.HookAfter(frame, "ShowDialog", dressHeroSpecs)
 end
 
 GW.AddOnDemand("windows", "Blizzard_PlayerSpells", GW.LOADOUT_DIALOGS, GW.SkinLoadoutDialog)

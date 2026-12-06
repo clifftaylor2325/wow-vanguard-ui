@@ -119,7 +119,8 @@
       "reagent and item counts show even at 0 and 1",
       "the bars touch at a UI scale where a button rounds up to a whole pixel (the 1440p preset), and re-stack when the scale changes",
       "the bottom stack follows per-bar size and rows, live",
-      "the game's vehicle bar is hidden with its other bars: bar 1 pages to its abilities and the exit button is Vanguard's",
+      "the game's vehicle bar is hidden with its other bars while bar 1 and Vanguard's exit button stand in for it",
+      "the game's vehicle bar stays when Vanguard's exit button is off or bar 1 is off, so a vehicle keeps its abilities and a way out",
       "the mouseover fade still follows hovering an action button",
       "the right-edge bars start off and show on mouseover when turned on"
     ],

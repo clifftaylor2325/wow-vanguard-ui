@@ -8284,7 +8284,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1053 The game's vehicle bar stays hidden in a vehicle; bar 1 holds the vehicle's abilities (WoW Forever and Retail)
 
 - Do: get into a vehicle that has its own bar art (on Retail a world quest siege engine or a mount-up quest vehicle; Forever has almost none). [Client: Retail first; Forever if you find one.]
-- Expect: only Vanguard's bar 1 shows, holding the vehicle's abilities, with Vanguard's exit button beside it; the game's own vehicle bar with its stone art does not appear. Your keys use the vehicle's abilities.
+- Expect: only Vanguard's bar 1 shows, holding the vehicle's abilities, with Vanguard's exit button beside it; the game's own vehicle bar with its stone art (and its aim buttons and the vehicle's health and power gauges) does not appear. Your keys use the vehicle's abilities. Then untick the vehicle exit button under Action bars, reload and get in again: the game's vehicle bar shows, with its own Leave button.
 - If it fails, paste: a screenshot, `/dump OverrideActionBar:IsVisible()` and `/vg errors`
 
 ## 34. Retail
