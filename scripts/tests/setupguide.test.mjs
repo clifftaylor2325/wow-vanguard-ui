@@ -548,3 +548,48 @@ for (const [label, onRaid] of [["with no change on Raid", ""], ["after a change 
     expect(addon.eval("local c = VanguardDB.profiles['Default backup'] return { c.theme == nil or c.theme.reduceMotion ~= true, VanguardCharDB.setupBackup }"), "the copy holds Default as it was; this visit's change backed up elsewhere").toEqual([true, "Default backup 2"]);
   });
 }
+
+// Clicks Use recommended for my role on the layout step.
+const oneClick = (addon) => addon.eval("local b = Vanguard_Setup.pages.layout.oneClick b:GetScript('OnClick')(b, 'LeftButton')");
+
+it("1.0 one-click setup: Use recommended for my role applies your role's layout, your screen's sizes and every recommended switch, then shows All set", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ACTIONS_ENV + "__wfgStub.setScreen(2560, 1440) __wfgWorld.cvars.nameplateShowEnemies = '0'", { firstRun: true });
+  expect(addon.eval("local b = Vanguard_Setup.pages.layout.oneClick return { b.text:GetText(), b:IsVisible() }"), "the layout step shows the button").toEqual(["Use recommended for my role", true]);
+  oneClick(addon);
+  expect(addon.eval("return Vanguard_Setup.caption:GetText()"), "it goes straight to All set").toBe("Step 9 of 9 · All set");
+  expect(addon.eval("return { GetCVar('nameplateShowEnemies'), ns.Settings('Quiet').camera, ns.Theme.Settings().hudLook }"), "the game's rows and the Shield look are set").toEqual(["1", 2.6, "shield"]);
+  expect(applied(addon), "the recommended helpers and combat rows are on; the chat filter, quest automation and a damage dealer's threat panel stay off").toEqual([true, false, true, true, true, true, false, true, true, true, false, true, true]);
+  const [lines, undo] = allSet(addon);
+  expect(lines.slice(0, 3), "All set names the layout for your role and your screen's preset first").toEqual(["All set. Done closes setup. This run changed:", "Layout: Centered: damage", "Screen: 1440p"]);
+  expect([lines.includes("Enemy nameplates (the V key): On"), undo], "then the switches it turned on, with Undo setup").toEqual([true, true]);
+  expect(chatHas(addon, /as it was before setup is saved as profile Default backup/), "the profile was backed up first").toBe(true);
+  setupClick(addon, "next");
+  expect(addon.eval("return { VanguardDB.setupDone == true, ns.Setup.Step() or 0 }"), "Done ends setup").toEqual([true, 0]);
+});
+
+it("1.0 one-click setup: a tank gets the tanking layout and the threat panel, and Undo setup puts it all back", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + "\n__wfgWorld.spec = 1 GetSpecializationRole = function() return 'TANK' end", { firstRun: true });
+  oneClick(addon);
+  expect([allSet(addon)[0][1], ...addon.eval("return { ns.Settings('GroupThreat').show, ns.Settings('UnitFrames').targetHeight }")], "Centered: tanking (its 44 tall target frame), with the group threat panel").toEqual(["Layout: Centered: tanking", true, 44]);
+  addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b) Vanguard_Question.confirm:GetScript('OnClick')(Vanguard_Question.confirm)");
+  expect(addon.eval("return { ns.Settings('GroupThreat').show == true, ns.Settings('UnitFrames').targetHeight }"), "Undo takes the panel and the tall target frame (44) back to the default 36").toEqual([false, 36]);
+});
+
+it("1.0 one-click setup: a narrow screen gets Fit my screen, a small one keeps its sizes", () => {
+  const narrow = loggedIn(UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1229, 768)", { firstRun: true });
+  oneClick(narrow);
+  expect(allSet(narrow)[0][2], "Fit is the screen choice it takes").toBe("Screen: Fit my screen");
+  const small = loggedIn(UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1366, 768)", { firstRun: true });
+  oneClick(small);
+  expect(allSet(small)[0].some((l) => l.startsWith("Screen:")), "a screen too small for a preset, already wide enough, keeps its sizes").toBe(false);
+});
+
+it("1.0 one-click setup: the button stands a gap under the tallest layout hint and above the footer, inside the window", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV, { firstRun: true });
+  const room = addon.eval(`local f, page = Vanguard_Setup, Vanguard_Setup.pages.layout
+    local tallest = 0
+    for _, b in ipairs(page.choices) do page.hint:SetText(b.hint) tallest = math.max(tallest, page.hint:GetStringHeight()) end
+    local hintBottom = page.hint:GetTop() - tallest
+    return { hintBottom - page.oneClick:GetTop() >= ns.Theme.SPACE.gap - 0.5, page.oneClick:GetBottom() >= f.next:GetTop(), page.oneClick:GetLeft() >= f:GetLeft(), page.oneClick:GetRight() <= f:GetRight() }`);
+  expect(room, "under the tallest hint by a gap, over the footer, inside the window's sides").toEqual([true, true, true, true]);
+});

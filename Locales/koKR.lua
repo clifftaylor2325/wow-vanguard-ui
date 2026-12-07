@@ -2409,6 +2409,7 @@ L["Use /vg loot add <player> <item or item link>."] = "/vg loot add <player> <it
 L["Use /vg weights set <stat> <number>; stats: {stats}."] = "/vg weights set <stat> <number>을(를) 사용하세요. 능력치: {stats}."
 L["Use it"] = "사용"
 L["Use recommended"] = "추천 사용"
+L["Use recommended for my role"] = "내 역할에 맞는 추천 사용"
 L["Use suggested"] = "제안값 사용"
 L["Use the game's click bindings instead"] = "대신 게임의 클릭 지정 사용"
 L["Use the game's quest windows for now"] = "당분간 게임 퀘스트 창 사용"
