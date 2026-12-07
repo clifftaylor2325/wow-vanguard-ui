@@ -367,12 +367,14 @@ local function rowRefreshed(w)
   if w.card.child.resetButton then w.card.child.resetButton:Refresh() end
 end
 
--- Gives a row with a default its reset dot, shown while the setting differs from the default.
+-- Gives a row with a default its reset dot, shown while the setting differs from the default, and a slider its default
+-- tick.
 local function markChanges(w, row)
   local initial = defaultOf(row)
   if initial == nil then return end
   w.reset = resetDot(w, setterOf(row), initial)
   w.reset.defaultText = defaultText(w, row[1], initial)
+  if row[1] == "slider" then W.DefaultTick(w, initial) end
   local refresh = w.Refresh
   -- The row's own refresh, then the dot: shown while changed, in the current accent; then the page's dot.
   w.Refresh = function(self) refresh(self) self.reset:SetShown(rowChanged(row)) T.Tint(self.reset.mark, "accent") rowRefreshed(self) end

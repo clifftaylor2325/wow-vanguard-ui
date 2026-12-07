@@ -3375,3 +3375,23 @@ it("options: the header's picker is labelled as the profile, in small muted capi
   expect(head, "PROFILE, then the box with the bare name; the search box clear of the word").toEqual(["PROFILE", true, true, "Default"]);
   expect(isTok(addon, addon.eval("return Vanguard_Options.profileLabel.__textColor"), "muted"), "in the muted tier").toBe(true);
 });
+
+it("options: a click on a slider's value lets it be typed, Enter taking the nearest step, and a tick marks the default (C1)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const row = rowNamed("Text size");
+  const before = addon.eval(`local r = ${row} return { r.get(), r.typed:IsShown(), r.defaultTick ~= nil }`);
+  expect(before[1], "no box until the value is clicked").toBe(false);
+  expect(before[2], "the default tick is on the track").toBe(true);
+  addon.eval(`local r = ${row} r.valueHit:GetScript("OnClick")(r.valueHit)`);
+  expect(addon.eval(`local r = ${row} return { r.typed:IsShown(), r.typed:GetText() == r.value:GetText():match("%-?%d+") }`), "the box opens with the number shown").toEqual([true, true]);
+  addon.eval(`local r = ${row} r.typed:SetText("117") r.typed:GetScript("OnEnterPressed")(r.typed)`);
+  const after = addon.eval(`local r = ${row} return { r.get(), r.typed:IsShown() }`);
+  expect(after[1], "the box closes on Enter").toBe(false);
+  expect([after[0] !== before[0], addon.eval(`return ${row}.value:GetText()`)], "the value is the step nearest what was typed").toEqual([true, "115%"]);
+  addon.eval(`local r = ${row} r.valueHit:GetScript("OnClick")(r.valueHit) r.typed:SetText("lots") r.typed:GetScript("OnEnterPressed")(r.typed)`);
+  expect(addon.eval(`return ${row}.get()`), "text with no number changes nothing").toBe(after[0]);
+  const tick = addon.eval(`local r = ${row} r.reset:GetScript("OnClick")(r.reset)
+    local p = r.defaultTick.__points.CENTER return { p.rel == r.track, math.abs(p.x - r.track:GetWidth() * (r.get() - r.min) / (r.max - r.min)) < 0.01 }`);
+  expect(tick, "the tick sits where the reset dot puts the value back").toEqual([true, true]);
+});

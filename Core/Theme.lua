@@ -2843,7 +2843,7 @@ T.CHECK = { size = 16, mark = 12, markColor = "accentText", partialColor = "text
 -- of brass bars: [DECIDE] 5a, Cliff 2026-10-17), the thumb's size and colour, the thumb's colour while the slider
 -- is locked or disabled, and the shade under the thumb's lit edge.
 T.SLIDER = { height = 8, thumb = 12, track = "inset", line = "borderHi", fill = "borderHi", thumbColor = "white",
-  thumbOff = "disabled", shade = "shade" }
+  thumbOff = "disabled", shade = "shade", tick = "muted" }
 -- ---- Capsule kit (Phase 8.1): the one pill shape ----
 -- The three slices of the Pill textures (a round left end, a flat middle, a round right end), so a capsule
 -- stretches to any width and keeps its ends round.

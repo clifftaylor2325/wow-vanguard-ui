@@ -813,12 +813,77 @@ local function addValueText(r)
   r.value:SetPoint("RIGHT", -COLUMN_INSET, 0)
   r.value:SetWidth(W.VALUE_SLOT)
   r.value:SetJustifyH("RIGHT")
+  W.AddTypedValue(r)
+end
+
+-- A typed value (style guide C1): a click on a slider's value opens a small box over it; Enter takes the step whose
+-- shown number is nearest what was typed (so "50" on a slider shown in percent means 50%), Escape or a click away
+-- leaves the value as it was. A locked or greyed slider opens none.
+do
+  -- The number a slider's text shows for v (the first number in its format), or nil.
+  local function shownNumber(r, v)
+    return tonumber((r.format(v) or ""):match("%-?%d+%.?%d*"))
+  end
+
+  -- The step on the slider whose shown number is nearest n.
+  local function nearestStep(r, n)
+    local best, gap = r.min, math.huge
+    for i = 0, math.floor((r.max - r.min) / r.step + 0.5) do
+      local v = math.min(r.min + i * r.step, r.max)
+      local off = math.abs((shownNumber(r, v) or math.huge) - n)
+      if off < gap then best, gap = v, off end
+    end
+    return best
+  end
+
+  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number changes nothing.
+  local function applyTyped(box)
+    local r, n = box.slider, tonumber((box:GetText() or ""):match("%-?%d+%.?%d*"))
+    if n and not (r.locked and r.locked()) then r.set(nearestStep(r, n)) r:Refresh() end
+    box:ClearFocus()
+  end
+
+  -- Opens the box over the value with the number it shows, all of it selected, for typing over.
+  local function openBox(hit)
+    local r = hit.slider
+    if (r.locked and r.locked()) or not r:IsEnabled() then return end
+    r.typed:SetText(tostring(shownNumber(r, r.get()) or ""))
+    r.typed:Show()
+    r.typed:SetFocus()
+    r.typed:HighlightText()
+  end
+
+  -- The box over a slider's value (shown only while typing; it hides when it loses the typing) and the click target
+  -- over the value that opens it.
+  function W.AddTypedValue(r)
+    r.typed = W.CentreNumber(W.Input(r, W.VALUE_SLOT))
+    r.typed:SetPoint("RIGHT", -COLUMN_INSET + T.SPACE.tight, 0)
+    r.typed.slider = r
+    r.typed:SetScript("OnEnterPressed", ns.Guard("type a slider value", applyTyped))
+    r.typed:HookScript("OnEditFocusLost", function(box) box:Hide() end)
+    r.typed:Hide()
+    r.valueHit = CreateFrame("Button", nil, r)
+    r.valueHit:SetAllPoints(r.value)
+    r.valueHit.slider = r
+    r.valueHit:SetScript("OnClick", ns.Guard("open a slider value", openBox))
+  end
+end
+
+-- A faint tick on a slider's track where its default sits (style guide C1), so a value can be put back by eye.
+---@param r table  a row from W.Slider
+---@param v number  the default
+function W.DefaultTick(r, v)
+  local share = math.max(0, math.min(1, (v - r.min) / (r.max - r.min)))
+  r.defaultTick = T.Tint(r.track:CreateTexture(nil, "ARTWORK", nil, 7), T.SLIDER.tick)
+  r.defaultTick:SetTexture(T.WHITE)
+  r.defaultTick:SetSize(T.Pixel(r.track), SLIDER_HEIGHT + T.SPACE.tight)
+  r.defaultTick:SetPoint("CENTER", r.track, "LEFT", r.track:GetWidth() * share, 0)
 end
 
 -- A slider row for a number from min to max in steps; format(v) is its
 -- text. Clicking the caption steps up (wrapping to min); dragging along the
--- track sets it. The wheel over it scrolls the page, as over any row.
--- With opts.locked, it locks while that says why (see addLock).
+-- track sets it; a click on the value lets it be typed (W.AddTypedValue). The wheel over it scrolls the page, as over
+-- any row. With opts.locked, it locks while that says why (see addLock).
 function W.Slider(parent, caption, opts, get, set, width)
   local r = row(parent, caption, width)
   r.min, r.max, r.step, r.format = opts.min, opts.max, opts.step, opts.format or roundedText(opts.step)
