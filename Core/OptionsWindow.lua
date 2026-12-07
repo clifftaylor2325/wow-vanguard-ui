@@ -35,9 +35,11 @@ local AIR, LINE, JUMP_ABOVE = 6, 20, 40
 -- Height of each row kind (Core/OptionsPreview.lua and modules add theirs with O.AddRowKind): a check, cycle or
 -- slider row is a list row (T.ROW.height); a button row has a standalone button (T.BUTTON_H) with 3 units of air
 -- each side; a module row two lines, or taller when its name or description wraps further (see rowHeight); a group
--- label (subhead) a text line with air above and below.
+-- label (subhead) its small line with SUBHEAD.above over it and SUBHEAD.below under it (style guide A7: closer to its
+-- own rows than to the group above; SUBHEAD.first over one that opens its card, under the card's title).
+local SUBHEAD = { above = 20, first = T.SPACE.tight, line = 12, below = AIR }
 local ROW_HEIGHT = { check = T.ROW.height, cycle = T.ROW.height, slider = T.ROW.height, button = T.BUTTON_H + 6, text = LINE,
-  module = 54, subhead = LINE + 2 * AIR }
+  module = 54, subhead = SUBHEAD.first + SUBHEAD.line + SUBHEAD.below }
 -- Row kinds laid out edge to edge in a card (the rest are indented).
 local FULL_WIDTH = { check = true, cycle = true, slider = true, swatches = true, module = true, profile = true, newprofile = true }
 -- Row kinds that take the height of their wrapped caption (a module row, its description too).
@@ -239,13 +241,18 @@ do
     h.rule:SetHeight(T.Pixel(h))
   end
 
-  -- A group label inside a card { "subhead", words }: the card title's small muted capitals (W.SectionHeader), with a
-  -- soft line above it unless it opens the card. It does nothing when pressed, so the keyboard skips it.
+  -- A group label inside a card { "subhead", words }: small muted capitals (W.SectionHeader) at the foot of its row,
+  -- SUBHEAD.below over the first row of its group, with a soft line at the row's top unless it opens the card (that one
+  -- has only SUBHEAD.first over it). It does nothing when pressed, so the keyboard skips it.
   function BUILDERS.subhead(c, r)
     local h = W.SectionHeader(c, r[2], { width = INNER })
-    h:SetHeight(ROW_HEIGHT.subhead)
+    local opens = not (c.rows and c.rows[1] ~= r)
+    h.grownHeight = (opens and SUBHEAD.first or SUBHEAD.above) + SUBHEAD.line + SUBHEAD.below
+    h:SetHeight(h.grownHeight)
+    h.text:ClearAllPoints()
+    h.text:SetPoint("BOTTOMLEFT", 0, SUBHEAD.below)
     h:Disable()
-    if c.rows and c.rows[1] ~= r then subheadRule(h) end
+    if not opens then subheadRule(h) end
     return h
   end
 end
@@ -291,8 +298,9 @@ local function defaultText(w, kind, initial)
   return choiceLabel(w.choices, initial) or tostring(initial)
 end
 
--- The reset arrow's side, and its button's size: the arrow sits in the card's margin, left of the row's caption (pixels).
-O.RESET = { icon = 10, width = 14, height = 16, x = -5 }
+-- The reset arrow's side, and its button's size: the arrow sits in the card's margin, left of the row's caption (units,
+-- on the spacing scale: style guide A7).
+O.RESET = { icon = 10, width = 12, height = 16, x = -4 }
 
 -- The reset arrow itself, centered on its button, in the accent.
 local function resetMark(d)

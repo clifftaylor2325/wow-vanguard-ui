@@ -2700,7 +2700,7 @@ T.CHAT_SHADOW = 6
 -- The one selected look (docs/THEME.md, "Materials and states"): a `fill` pill (a lighter fill, not an accent wash, at
 -- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
 -- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
-T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
+T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = T.SPACE.tight }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }

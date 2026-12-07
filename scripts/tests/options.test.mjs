@@ -1645,7 +1645,7 @@ it("options: the Look card is in four groups under small labels, a soft line ove
         out[#out + 1] = { w.text:GetText(), w.rule ~= nil, w:IsEnabled(), w:GetHeight() } end end
     return out`);
   expect(labels.map((l) => l[0]), "Colour, Type, Shape and Screen, in capitals").toEqual(["COLOUR", "TYPE", "SHAPE", "SCREEN"]);
-  expect([labels.every((l) => l[1]), labels.every((l) => l[2] === false), labels[0][3]], "the sample sits above the first, so each has its line; none can be pressed; a text line and its air tall").toEqual([true, true, 32]);
+  expect([labels.every((l) => l[1]), labels.every((l) => l[2] === false), labels[0][3]], "the sample sits above the first, so each has its line; none can be pressed; 20 over the label, its line and 6 under it (style guide A7)").toEqual([true, true, 38]);
 });
 
 it("options: a row's ? sits just after its caption, its reload tag in the tag column a gap left of the control column, and its tooltip ends with the reload line (style guide A6)", () => {
@@ -2189,7 +2189,7 @@ it("options: a dropdown's menu widens to its longest choice and keeps the dropdo
       if has then d.__scripts.OnClick(d) return { Vanguard_Menu:GetWidth(), d:GetWidth(), longest } end
     end end`);
   const [wide, , longest] = open("Blizzard Dialog Background Dark");
-  expect(wide, "the texture list: the longest name, the menu's padding each side, its inset, the gap and the check mark").toBe(longest + 38);
+  expect(wide, "the texture list: the longest name, the menu's padding each side, its inset, the gap and the check mark").toBe(longest + 40);
   addon.eval("ns.Widgets.CloseMenu()");
   const [menu, dropdown] = open("Midnight");
   expect(menu, "a short list keeps the dropdown's width").toBe(dropdown);
@@ -3318,4 +3318,15 @@ it("options Map page: the line saying where your buffs went stays a line, not th
     local hits = {} for i, h in ipairs(ns.Options.FindSettings("debuffs are on")) do hits[i] = h.caption end
     return { line, tip, hits }`);
   expect(out, "a line on the page, in no setting's tooltip, and no Map setting found by its words").toEqual([true, false, {}]);
+});
+
+it("style guide A7: the options window's insets and gaps sit on the theme's spacing scale (4, 8, 12, 16, 24)", () => {
+  const addon = loggedIn();
+  // Each named inset or gap the window and its controls lay out by, with its name.
+  const values = addon.eval(`local W, T, O = ns.Widgets, ns.Theme, ns.Options
+    return { { "reset arrow width", O.RESET.width }, { "reset arrow inset", -O.RESET.x }, { "rail inset", T.SELECT.railInset }, { "selected pad", T.SELECT.pad },
+      { "menu check inset", W.MENU_ITEM.edge }, { "menu text inset", W.MENU_ITEM.text }, { "menu gap", W.MENU_ITEM.gap }, { "menu pad", W.MENU_ITEM.pad },
+      { "dropdown arrow inset", W.DROPDOWN_TEXT.edge }, { "dropdown text inset", W.DROPDOWN_TEXT.left }, { "dropdown gap", W.DROPDOWN_TEXT.gap }, { "control column inset", W.COLUMN_INSET } }`);
+  const scale = Object.values(addon.eval("return ns.Theme.SPACE"));
+  expect(values.filter(([, v]) => !scale.includes(v)), "every one is a step of T.SPACE").toEqual([]);
 });

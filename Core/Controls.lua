@@ -331,7 +331,8 @@ local function addSegments(r, choices, set)
 end
 
 -- A dropdown's text inset from its left, its arrow's size and inset from its right, and the gap between them (units).
-local DROPDOWN_TEXT = { left = 8, arrow = 12, edge = 6, gap = 4 }
+local DROPDOWN_TEXT = { left = 8, arrow = 12, edge = 8, gap = 4 }
+W.DROPDOWN_TEXT = DROPDOWN_TEXT
 -- What the text's room each side adds up to: everything in the box but the text.
 DROPDOWN_TEXT.room = DROPDOWN_TEXT.left + DROPDOWN_TEXT.gap + DROPDOWN_TEXT.arrow + DROPDOWN_TEXT.edge
 
@@ -414,7 +415,8 @@ local MENU_ROW = T.CONTROL_H
 -- A menu item's text inset from its left, the check mark's size and inset from its right, the gap kept between a
 -- label and the check, and the menu's padding round its rows (the style guide's 4, which keeps a row's hover wash
 -- inside the menu's rounded corners) (units).
-local MENU_ITEM = { text = 8, check = 12, edge = 6, gap = 4, pad = T.SPACE.tight }
+local MENU_ITEM = { text = 8, check = 12, edge = 8, gap = 4, pad = T.SPACE.tight }
+W.MENU_ITEM = MENU_ITEM
 
 -- Hides the open dropdown menu.
 function W.CloseMenu()
