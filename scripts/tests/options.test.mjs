@@ -1239,7 +1239,7 @@ it("a note row wraps to its card and the row grows to fit; a dropdown's choice s
   addon.slash("");
   addon.eval('ns.Options.Show("feedback")');
   const note = addon.eval(`local fs = __fontString("A bug or an idea?")
-    return { fs.__width, fs:GetStringHeight(), fs.__points.TOPLEFT.y, __fontString("Report a bug").__parent.__points.TOPLEFT.y, fs:GetParent():GetWidth(), fs.__points.TOPLEFT.x }`);
+    return { fs.__width, fs:GetStringHeight(), fs.__points.TOPLEFT.y, -__fontString("Report a bug").__parent.pageY, fs:GetParent():GetWidth(), fs.__points.TOPLEFT.x }`);
   expect(note.slice(4), "the card is 568 wide (the page is 12 in from the nav, its thumb 12 out and 12 in from the edge), the note starts 12 in").toEqual([568, 12]);
   expect(note[0], "the note is as wide as the card's inside: the card's 12 of padding kept on both sides").toBe(note[4] - 2 * 12);
   expect(note[1] > 20 && note[3] <= note[2] - note[1] - 6, "its text wraps to more than one line, and the next row starts under all of it").toBe(true);
@@ -1284,7 +1284,7 @@ it("options: the pages, their nav order and each page's row count stay as they w
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
     "general|General|10|77", "modules|Modules|20|85", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
-    "actionbars|Action bars|60|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|46", "town|Town and gear|85|65", "profiles|Profiles|90|22",
+    "actionbars|Action bars|60|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|46", "town|Town and gear|85|65", "profiles|Profiles|90|24",
     "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|29",
     "situations|Situations|86|17", "clickcast|Click casting|46|16",
   ]);
@@ -1675,16 +1675,19 @@ it("options: the hero header: 48 tall, the painted crest at T.LOGO.header, the w
   expect(alpha, "the window is T.ALPHA.opaque").toBe(addon.eval("return ns.Theme.ALPHA.opaque"));
 });
 
-it("options: the General page's buttons are T.BUTTON_H tall in a 32 high row, and a module's description is small muted text", () => {
+it("options: the General page's buttons are T.BUTTON_H tall on one line at the card's right, sized to their labels, and a module's description is small muted text (style guide A2, W2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
-  // The three buttons under the General page's Setup label: caption, height and how far down their rows start.
+  // The three buttons under the General page's Setup label: caption, height, top, right edge against the card's, width.
   const buttons = addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do if w.caption and w.__kind == "Button" and ns.Options.RevealRow(w) and w.card.sheet and w.card.sheet.tabName == "Layout"
-    and (w.caption == "Run setup" or w.caption == "What's new" or w.caption == "Reset all positions") then out[#out + 1] = { w.caption, w:GetHeight(), -w.__points.TOPLEFT.y } end end
-    table.sort(out, function(a, b) return a[3] < b[3] end) return out`);
-  const buttonH = addon.eval("return ns.Theme.BUTTON_H");
-  expect(buttons.map((b) => b[1]), "each is T.BUTTON_H tall, not 28").toEqual([buttonH, buttonH, buttonH]);
-  expect([buttons[1][2] - buttons[0][2], buttons[2][2] - buttons[1][2]], "and the rows stay 32 apart").toEqual([32, 32]);
+    and (w.caption == "Run setup" or w.caption == "What's new" or w.caption == "Reset all positions") then out[#out + 1] = { w.caption, w:GetHeight(), w.pageY, w.card:GetRight() - w:GetRight(), w:GetWidth(), w:GetLeft() } end end
+    table.sort(out, function(a, b) return a[6] < b[6] end) return out`);
+  const [buttonH, gap] = addon.eval("return { ns.Theme.BUTTON_H, ns.Theme.SPACE.gap }");
+  expect(buttons.map((b) => b[0]), "in the rows' order, left to right").toEqual(["Run setup", "What's new", "Reset all positions"]);
+  expect(buttons.map((b) => b[1]), "each is T.BUTTON_H tall").toEqual([buttonH, buttonH, buttonH]);
+  expect(new Set(buttons.map((b) => b[2])).size, "on one line").toBe(1);
+  expect([buttons[2][3], buttons[1][3] - buttons[2][3]], "the last at the card's inside right edge (its 12 of padding), each a gap and a width left of the next").toEqual([12, buttons[2][4] + gap]);
+  expect(buttons.every((b) => b[4] === buttons[0][4] && b[4] >= 96 && b[4] < 200), "one shared width, at least 96, well under the old 220").toBe(true);
   addon.eval('ns.Options.Show("modules")');
   const desc = addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.desc and w.label.__text == "Unit frames" and ns.Options.RevealRow(w) then return { select(2, w.desc:GetFont()), w.desc.__textColor } end end');
   expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is small and muted").toEqual([addon.eval("return ns.Theme.RoleSize('small')"), true]);
@@ -2151,26 +2154,26 @@ it("options: no text runs past the button, row or card it sits on, on any page",
   expect(spills, "every label fits inside its control").toEqual({});
 });
 
-it("options: a card's buttons share one width, wide enough for its longest label (the officer loot tools), else 220", () => {
+it("options: buttons on one line share one width, wide enough for the longest label, never past the 200 control column, at least 96 (style guide W2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("tools")');
-  // The width of the shown button whose label starts so, and its label's width as drawn.
+  // The width of the shown button whose label starts so, its label's width as drawn and its line's y.
   const width = (label) => addon.eval(`for _, w in ipairs(__wfgStub.frames) do
-    if w.text and w.card and ns.Options.RevealRow(w) and (w.text.__text or ""):sub(1, ${label.length}) == "${label}" then return { w:GetWidth(), w.text:GetUnboundedStringWidth() } end end`);
+    if w.text and w.card and ns.Options.RevealRow(w) and (w.text.__text or ""):sub(1, ${label.length}) == "${label}" then return { w:GetWidth(), w.text:GetUnboundedStringWidth(), w.pageY } end end`);
   const [party, partyText] = width("Put the list in the party chat box");
-  expect(party, "the longest loot label sets its card's width, with 12 of air each side").toBe(partyText + 24);
-  expect(width("Clear every reserve")[0], "the card's short labels take the same width").toBe(party);
-  expect(width("Report the meter's top lines")[0], "the meter's buttons fit in the usual 220").toBe(220);
+  expect([partyText + 24 > 200, party], "the longest loot label would need more than the column: its button stops at 200 and the label shrinks").toEqual([true, 200]);
+  const [report, reportText] = width("Report the meter's top lines");
+  expect(report >= Math.max(96, reportText + 24) && report <= 200, "the meter's button holds its label and 24 of air (its line may share a wider label's width), inside the column").toBe(true);
 });
 
-it("options: a button label too long for its card is held to the card's inside width and cut short there", () => {
+it("options: a button label too long for the control column is held to it and cut short there (style guide W2)", () => {
   const long = "A ".repeat(200);
   const addon = loggedIn(CLICK_LUA + `ns.Options.AddRows("tools", function() return { { "header", "TEST-ONLY" }, { "button", "${long}", function() end } } end)`);
   addon.eval('ns.Options.Show("tools")');
   const sized = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.card and w.text and w.text.__text == "${long}" then
     return { w:GetWidth(), w.text:GetWidth(), w.text.__noWrap, w.card:GetWidth(), w.text:GetTextScale() } end end`);
-  expect(sized, "the button spans the card less its inset each side; the label, 12 less each side, on one line, shrunk to the floor, then cut")
-    .toEqual([sized[3] - 2 * addon.eval("return ns.Theme.SPACE.col"), sized[0] - 24, true, sized[3], addon.eval("return ns.Theme.FIT_FLOOR")]);
+  expect(sized, "the button stops at the 200 control column; the label, 12 less each side, on one line, shrunk to the floor, then cut")
+    .toEqual([200, 176, true, sized[3], addon.eval("return ns.Theme.FIT_FLOOR")]);
 });
 
 it("options: a dropdown's menu widens to its longest choice and keeps the dropdown's width when every choice fits", () => {

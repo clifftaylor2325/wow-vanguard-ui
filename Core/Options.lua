@@ -965,16 +965,20 @@ local function startOver()
   end)
 end
 
--- Profiles, part one: which profile, export/import, reset.
+-- Profiles, part one: which profile, then actions grouped by what they cost (style guide G7): Share (export and import,
+-- which keep everything) and Start again (each throws the profile's settings away, so each sits alone at the card's
+-- left with the danger label, and asks first).
 local function currentProfileRows()
   return {
     { "header", L["Profile"] },
     { "text", currentProfileText },
+    { "header", L["Share"] },
     { "button", L["Export profile"], function() ns.ShowText(L["Vanguard export  Ctrl+C to copy"], ns.ExportProfile()) end },
     { "button", L["Choose what to export"], function() ns.ExportDialog() end },
     { "button", L["Import"], function() ns.ImportDialog() end },
-    { "button", L["Reset profile"], resetProfile },
-    { "button", L["Start over: reset and run setup"], startOver },
+    { "header", L["Start again"] },
+    { "button", L["Reset profile"], resetProfile, danger = true },
+    { "button", L["Start over: reset and run setup"], startOver, danger = true },
   }
 end
 

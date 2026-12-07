@@ -135,40 +135,54 @@ local function followEnabled(b)
   if b.enabled() == true then b:Enable() else b:Disable() end
 end
 
--- A button row's button width (units) unless a label in its card needs more, and the air a label keeps each side.
-local BUTTON = { width = 220, min = 96, air = 12 }
+-- A button's least width (units; style guide W2: as wide as its label and its air, at least this) and the air a label
+-- keeps each side.
+local BUTTON = { min = 96, air = 12 }
 
 -- The width a button's label takes as drawn (it follows the font and the text size), with its air each side.
 local function labelNeed(b)
   return math.ceil(T.FullWidth(b.text)) + 2 * BUTTON.air
 end
 
--- Gives every button row in a card one width: BUTTON.width (BUTTON.min where the card sizes them to their labels, the
--- footer's), or what its widest label needs, never past the card's inside width. Each label is fitted to its button
--- (T.FitText), so one too long even for that shrinks, then is cut short.
-local function fitCardButtons(card)
-  local width = card.toLabel and BUTTON.min or BUTTON.width
-  for _, b in ipairs(card.buttons) do width = math.max(width, labelNeed(b)) end
-  width = math.min(width, INNER)
-  for _, b in ipairs(card.buttons) do
+-- The width a line of buttons shares (style guide W2): its widest label's need, at least BUTTON.min and never past the
+-- control column (W.COLUMN).
+local function lineWidth(line)
+  local width = BUTTON.min
+  for _, b in ipairs(line) do width = math.max(width, labelNeed(b)) end
+  return math.min(width, W.COLUMN)
+end
+
+-- Lays a line of buttons (O.PlaceButton) on its card at its y, at the shared width, each label fitted to its button
+-- (T.FitText: one too long shrinks, then is cut short): right to left from the card's inside right edge, where the
+-- control column ends, so the last (the main action) sits at the edge; a danger line's one button at the card's left
+-- instead (style guide A2, G7).
+function O.LayoutLine(line)
+  local width, inset = lineWidth(line), line.card.buttonInset or PAD
+  for i, b in ipairs(line) do
     b:SetWidth(width)
     T.Refit(b.text)
+    b:ClearAllPoints()
+    local x = (#line - i) * (width + T.SPACE.gap)
+    if line.danger then b:SetPoint("TOPLEFT", line.card, "TOPLEFT", inset, -line.y) else b:SetPoint("TOPRIGHT", line.card, "TOPRIGHT", -inset - x, -line.y) end
   end
 end
 
--- A button row's refresh: the card's buttons fit their labels again, then the row follows its enabled() (if any),
--- read again each time.
+-- A button row's refresh: its line fits its labels again, then the row follows its enabled() (if any), read again
+-- each time.
 local function refitButton(b)
-  fitCardButtons(b.card)
+  if b.line then O.LayoutLine(b.line) end
   if b.enabled then followEnabled(b) end
 end
 
--- A button row: { "button", label, onClick, enabled }; enabled (optional) disables it while it says false. Its card
--- keeps its buttons, which share one width that fits their labels (each new one fits them all again).
+-- A button row: { "button", label, onClick, enabled, danger = true }; enabled (optional) disables it while it says
+-- false; a danger row's button (one that throws work away, and asks first itself) wears the danger label, a
+-- secondary's look with its label in bad. Placed on a line of buttons (O.PlaceButton), whose buttons share one width
+-- that fits their labels.
 local function buttonRow(c, r)
-  local b = W.Button(c, r[2], r[3], BUTTON.width)
+  local b = W.Button(c, r[2], r[3], BUTTON.min)
+  if r.danger then T.Color(b.text, "bad") end
   T.FitText(b.text, b, BUTTON.air)
-  b.card, b.enabled, b.Refresh = c, r[4], refitButton
+  b.card, b.enabled, b.danger, b.Refresh = c, r[4], r.danger, refitButton
   c.buttons = c.buttons or {}
   c.buttons[#c.buttons + 1] = b
   b:Refresh()
@@ -532,17 +546,40 @@ local function placeHeight(w, kind)
   return h
 end
 
+-- Puts a button on the line of buttons its card is filling (it then sits on that line's y; the line keeps its width
+-- shared) while the line still holds them all inside the card, else starts a line at y. A danger button starts a line
+-- of its own, which nothing joins. Returns the y below.
+function O.PlaceButton(card, b, y)
+  local line = card.line
+  if line and not (b.danger or line.danger) then
+    line[#line + 1] = b
+    if #line * lineWidth(line) + (#line - 1) * T.SPACE.gap <= INNER then b.line, b.pageY = line, line.y O.LayoutLine(line) return y end
+    line[#line] = nil
+  end
+  card.line = { card = card, y = y, danger = b.danger, b }
+  b.line = card.line
+  O.LayoutLine(card.line)
+  return y + placeHeight(b, "button")
+end
+
+-- Places one built row at y in its card (a full-width row at the card's tight inset, another at its pad; a button on
+-- a line of buttons, O.PlaceButton); returns the y below it.
+function O.PlaceRow(card, w, kind, y)
+  if kind == "button" then return O.PlaceButton(card, w, y) end
+  card.line = nil
+  w:SetPoint("TOPLEFT", card, "TOPLEFT", FULL_WIDTH[kind] and T.SPACE.tight or PAD, -y)
+  return y + placeHeight(w, kind)
+end
+
 -- Builds a card's rows top to bottom from y; returns the y below them. Each
 -- row keeps its card, its caption and where it sits in the card (for search and the keyboard).
 local function placeRows(card, rows, y)
   for _, row in ipairs(rows) do
-    local full = FULL_WIDTH[row[1]]
     local w = BUILDERS[row[1]](card, row, row.width or CARD_WIDTH - 2 * T.SPACE.tight)
     w.card, w.caption, w.pageY, w.source = card, row[2], y, row
     dressRow(w, row)
-    w:SetPoint("TOPLEFT", card, "TOPLEFT", full and T.SPACE.tight or PAD, -y)
     widgets[#widgets + 1] = w
-    y = y + placeHeight(w, row[1])
+    y = O.PlaceRow(card, w, row[1], y)
   end
   return y
 end
@@ -954,13 +991,11 @@ end
 -- frame (view.foot) shows with the page. Built after the cards, so it is the last row the keyboard's Tab reaches.
 local function addReset(view, reset)
   view.foot = CreateFrame("Frame", nil, window.footer)
-  view.foot.child, view.foot.toLabel = view.child, true
+  view.foot.child, view.foot.buttonInset = view.child, 0
   view.foot:SetSize(1, T.BUTTON_H)
   if not reset then return end
   placeRows(view.foot, { reset }, 0)
   view.foot.button = view.foot.buttons[1]
-  view.foot.button:ClearAllPoints()
-  view.foot.button:SetPoint("RIGHT", view.foot, "RIGHT")
   view.foot:SetWidth(view.foot.button:GetWidth())
   O.PlaceFoot(view)
 end
