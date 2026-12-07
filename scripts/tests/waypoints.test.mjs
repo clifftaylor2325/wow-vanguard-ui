@@ -241,6 +241,18 @@ it("waypoints: a waypoint cleared before the next frame does not turn the arrow 
   expect(addon.eval("return __tracked"), "no waypoint left to point at").toBe(false);
 });
 
+it("1.0 smoke 18.4b: a waypoint set from a plain position (OpenMap's map pin) is read from its x and y, not an error", () => {
+  const addon = loggedIn(MAP_ENV + POINT_ENV);
+  addon.eval("C_Map.GetUserWaypoint = function() return __point and { uiMapID = __point[1], position = { x = __point[2], y = __point[3] } } end");
+  click(addon, 10, 0.4, 0.6);
+  expect(addon.eval("return { ns.GetModule('Waypoints').Current() }"), "the map and the plain x and y").toEqual([10, 0.4, 0.6]);
+  expect(addon.eval("return ns.Settings('Waypoints', ns.GetModule('Waypoints').defaults).recent[1].x"), "remembered like a map click").toBe(0.4);
+  addon.eval("__point = { 10 }");
+  addon.fire("USER_WAYPOINT_UPDATED");
+  expect(addon.eval("return ns.GetModule('Waypoints').Current()"), "a position with neither gives no waypoint").toBe(null);
+  expect(addon.eval("return #ns.errors"), "no error caught").toBe(0);
+});
+
 it("waypoints: with the switch off a map click only remembers; a hidden position is not remembered", () => {
   const addon = loggedIn(MAP_ENV + POINT_ENV, { savedVariables: "VanguardDB.profiles = { Default = { Waypoints = { follow = false } } }" });
   click(addon, 10, 0.2, 0.3);
