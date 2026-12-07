@@ -10,7 +10,7 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
-  { version = "1.0.0-rc1", groups = {
+  { version = "0.9.14", groups = {
     { module = "Other", label = "Setup", items = {
       { text = "Setup's Use recommended for my role sets your role's layout, screen preset and switches in one click.", page = "general", row = "Run setup" },
     } },
