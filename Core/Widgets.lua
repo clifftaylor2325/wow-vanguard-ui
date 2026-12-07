@@ -206,6 +206,23 @@ function W.Input(parent, width)
   return e
 end
 
+-- Empty states (style guide C3) -----------------------------------------------------------------
+
+-- A list's line for when it holds nothing: what will show there, as a quiet line (body size, the muted tier) on the
+-- list's own left edge, `left` in and `top` down from its top-left, wrapped to the list's width less `left` each
+-- side. Every list in Vanguard's windows starts its empty state there, so it sits in the same place in each.
+---@param list table  the list's frame
+---@param left number  how far in from the list's left edge (and its right)
+---@param top number  how far down from its top
+---@return table note  a FontString
+function W.EmptyNote(list, left, top)
+  local note = T.Text(list:CreateFontString(nil, "OVERLAY"), "label", "muted")
+  note:SetPoint("TOPLEFT", list, "TOPLEFT", left, -top)
+  note:SetPoint("RIGHT", list, "RIGHT", -left, 0)
+  note:SetJustifyH("LEFT")
+  return note
+end
+
 -- A box that holds one number on its own (a quantity, an amount, a level) with the number in its middle (the style
 -- guide: a number alone in a box is centred, a number in a table column right-aligned); returns the box.
 function W.CentreNumber(box)

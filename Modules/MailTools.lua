@@ -650,8 +650,7 @@ end
 -- there are no presets (a note: small muted).
 local function heading(f)
   f.count = ns.WindowTitle(f, L["Find mail"], { kind = "card", count = "" }).count
-  f.empty = T.Text(f:CreateFontString(nil, "OVERLAY"), "label", "muted")
-  f.empty:SetPoint("TOP", 0, -ROWS_TOP - MT.ROW)
+  f.empty = ns.Widgets.EmptyNote(f, MT.PAD, ROWS_TOP)
   f.hint = T.Text(f:CreateFontString(nil, "OVERLAY"), "small", "muted")
   f.hint:SetWidth(MT.WIDTH - 2 * MT.PAD - PRESET_W - T.SPACE.gap)
   f.hint:SetJustifyH("LEFT")

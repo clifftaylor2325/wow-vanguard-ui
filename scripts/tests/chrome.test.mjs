@@ -347,3 +347,13 @@ it("T.ScrollBar: the game's thumb carries the one T.SCROLL line, lit while the m
   expect(addon.eval("local f = CreateFrame('Frame', nil, UIParent) f.Back = CreateFrame('Button', nil, f) ns.Theme.ScrollBar(f) return { f.Back:GetAlpha(), ns.FrameState('vgArrow')[f.Back] == nil }"), "a frame without a thumb is left alone").toEqual([1, true]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
+
+it("one empty state (C3): a quiet line in the muted tier on the list's own left edge, wrapped to its width, at its top", () => {
+  const addon = loggedIn();
+  const note = addon.eval(`local list = CreateFrame("Frame", nil, UIParent) list:SetSize(300, 200) list:SetPoint("CENTER")
+    local n = ns.Widgets.EmptyNote(list, 16, 12) n:SetText("TEST-ONLY nothing here yet")
+    local p = n.__points.TOPLEFT
+    return { p.rel == list, p.x, p.y, math.abs(n:GetWidth() - 268) < 1, n.__justifyH, (select(2, n:GetFont())) }`);
+  expect(note, "16 in, 12 down, as wide as the list less 16 each side, left-aligned, body size").toEqual([true, 16, -12, true, "LEFT", addon.eval("return ns.Theme.RoleSize('label')")]);
+  expect(isTok(addon, addon.eval("local f for _, t in ipairs(__wfgStub.frames) do if t.__text == 'TEST-ONLY nothing here yet' then f = t end end return f.__textColor"), "muted"), "in the muted tier").toBe(true);
+});
