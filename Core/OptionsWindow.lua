@@ -59,9 +59,10 @@ local quiet = false
 
 -- Rows ---------------------------------------------------------------------------------------
 
--- Under a module's name, what the module does, in small muted text.
+-- Under a module's name, what the module does: a sentence, so body size in the muted tier, never the small labels'
+-- size (style guide H5).
 local function addDescription(r, text, width)
-  r.desc = T.Text(r:CreateFontString(nil, "OVERLAY"), "small", "muted")
+  r.desc = T.Text(r:CreateFontString(nil, "OVERLAY"), "label", "muted")
   r.desc:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -T.SPACE.tight)
   r.desc:SetJustifyH("LEFT")
   r.desc:SetWidth(width - 62)
@@ -207,14 +208,13 @@ local function buttonRow(c, r)
   return b
 end
 
--- A text row { "text", words, tier }: a line in label text2 (a status line), with tier "note" a note in
--- small muted under the row it explains, or with tier "empty" an empty-state line in label muted (it says what
--- would fill the list); it wraps to the card's inside width, as far from the right edge as it
+-- A text row { "text", words, tier }: a line in label text2 (a status line), or with tier "note" (a note under the row
+-- it explains) or "empty" (an empty-state line: what would fill the list) in label muted, a sentence never being set
+-- in the small labels' size (style guide H5); it wraps to the card's inside width, as far from the right edge as it
 -- starts from the left (its row grows to fit; see rowHeight).
 local function textRow(c, r)
   local fs = W.Text(c, r[2])
-  if r[3] == "note" then T.Text(fs, "small", "muted") end
-  if r[3] == "empty" then T.Text(fs, "label", "muted") end
+  if r[3] == "note" or r[3] == "empty" then T.Text(fs, "label", "muted") end
   fs:SetWidth(INNER - O.Indent(r))
   return fs
 end
@@ -1244,12 +1244,21 @@ end
 -- The width of the header's search box (units).
 local SEARCH_WIDTH = 190
 
--- Search and profile, right of the title.
+-- The word that says the header's picker is the profile (style guide H4), in small muted capitals before its box, so
+-- the box keeps its whole width for the name.
+function O.AddProfileLabel(f)
+  f.profileLabel = T.Text(f.header:CreateFontString(nil, "OVERLAY"), "section", "muted")
+  f.profileLabel:SetPoint("RIGHT", f.profile, "LEFT", -T.SPACE.gap, 0)
+  T.SetText(f.profileLabel, L["Profile"])
+end
+
+-- Search and profile (its label before it), right of the title.
 local function addHeaderControls(f)
   f.profile = profileDropdown(f.header)
   f.profile:SetPoint("RIGHT", f.close, "LEFT", -T.SPACE.gap, 0)
+  O.AddProfileLabel(f)
   f.search = W.Search(f.header, SEARCH_WIDTH, L["Search settings"], function(text) O.Search(text) end)
-  f.search:SetPoint("RIGHT", f.profile, "LEFT", -T.SPACE.gap, 0)
+  f.search:SetPoint("RIGHT", f.profileLabel, "LEFT", -T.SPACE.col, 0)
   f.search:SetScript("OnEnterPressed", ns.Guard("search enter", searchEnter))
   f.search:HookScript("OnEscapePressed", ns.Guard("search escape", O.HideHits))
   T.Ornament(f, "rule", f.header)

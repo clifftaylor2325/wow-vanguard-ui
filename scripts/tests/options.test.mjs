@@ -1685,7 +1685,7 @@ it("options: the hero header: 48 tall, the painted crest at T.LOGO.header, the w
   expect(alpha, "the window is T.ALPHA.opaque").toBe(addon.eval("return ns.Theme.ALPHA.opaque"));
 });
 
-it("options: the General page's buttons are T.BUTTON_H tall on one line at the card's right, sized to their labels, and a module's description is small muted text (style guide A2, W2)", () => {
+it("options: the General page's buttons are T.BUTTON_H tall on one line at the card's right, sized to their labels, and a module's description is muted body text (style guide A2, W2, H5)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   // The three buttons under the General page's Setup label: caption, height, top, right edge against the card's, width.
@@ -1700,7 +1700,7 @@ it("options: the General page's buttons are T.BUTTON_H tall on one line at the c
   expect(buttons.every((b) => b[4] === buttons[0][4] && b[4] >= 96 && b[4] < 200), "one shared width, at least 96, well under the old 220").toBe(true);
   addon.eval('ns.Options.Show("modules")');
   const desc = addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.desc and w.label.__text == "Unit frames" and ns.Options.RevealRow(w) then return { select(2, w.desc:GetFont()), w.desc.__textColor } end end');
-  expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is small and muted").toEqual([addon.eval("return ns.Theme.RoleSize('small')"), true]);
+  expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is a sentence: body size, never the small labels' (H5), muted").toEqual([addon.eval("return ns.Theme.RoleSize('label')"), true]);
 });
 
 it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to accentText; danger a secondary with a bad label), and the control column is 200 wide", () => {
@@ -3365,4 +3365,13 @@ it("options: a dependent switch can lead rows of its own, greyed with it while t
   const before = state();
   addon.eval('ns.Options.Search("Keep chat history") __click("Keep chat history")');
   expect(state(), "a click on the switch flips both").toEqual(before.map((g) => !g));
+});
+
+it("options: the header's picker is labelled as the profile, in small muted capitals before its box, the search box ending before the word (H4)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.slash("");
+  const head = addon.eval(`local f = Vanguard_Options local l = f.profileLabel
+    return { l:GetText(), l:GetRight() <= f.profile:GetLeft(), f.search:GetRight() <= l:GetLeft(), f.profile.text:GetText() }`);
+  expect(head, "PROFILE, then the box with the bare name; the search box clear of the word").toEqual(["PROFILE", true, true, "Default"]);
+  expect(isTok(addon, addon.eval("return Vanguard_Options.profileLabel.__textColor"), "muted"), "in the muted tier").toBe(true);
 });
