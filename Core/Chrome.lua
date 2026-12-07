@@ -56,10 +56,13 @@ local function addTitle(frame, text, kind, align)
   return title
 end
 
--- The count or subtitle beside a title, in small text2: right of it, or under it when the title is centred.
-local function addCount(frame, title, text, align)
+-- The count or subtitle beside a title, in small text2: right of it, or under it (centred under a centred title, on
+-- its left edge under a left one) when the title is centred or the count is a line of its own (under).
+local function addCount(frame, title, text, align, under)
   local count = T.Text(frame:CreateFontString(nil, "OVERLAY"), "small", "text2")
-  if align == "center" then count:SetPoint("TOP", title, "BOTTOM", 0, -COUNT_DROP) else count:SetPoint("LEFT", title, "RIGHT", COUNT_GAP, 0) end
+  if align == "center" then count:SetPoint("TOP", title, "BOTTOM", 0, -COUNT_DROP)
+  elseif under then count:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -COUNT_DROP)
+  else count:SetPoint("LEFT", title, "RIGHT", COUNT_GAP, 0) end
   count:SetJustifyH(align == "center" and "CENTER" or "LEFT")
   count:SetText(text)
   return count
@@ -88,19 +91,19 @@ end
 
 -- A window's or card's title line. opts.kind: "window" (the default; the title role) or "card" (the heading
 -- role), both in the text colour. opts.align: "left" (the default) or "center". opts.count: a second string
--- (a quest count, a subtitle) beside the title. opts.onClose: a function; a close button is placed and its
+-- (a quest count, a subtitle) beside the title, or under it with opts.countUnder. opts.onClose: a function; a close button is placed and its
 -- click calls it with the frame. opts.escape: the frame (which must have a name) closes on Escape. A window (not a
 -- card) also gets its corner brackets (T.Ornament), shown while Window ornaments is on.
 -- Returns { title, count, close }, and sets frame.title and frame.close for the code that reads them.
 ---@param frame table  a frame Vanguard made
 ---@param text string
----@param opts table|nil  kind, align, count, onClose, escape
+---@param opts table|nil  kind, align, count, countUnder, onClose, escape
 ---@return table parts  { title, count, close }
 function ns.WindowTitle(frame, text, opts)
   opts = opts or {}
   local kind, align = opts.kind or "window", opts.align or "left"
   local parts = { title = addTitle(frame, text, kind, align) }
-  if opts.count then parts.count = addCount(frame, parts.title, opts.count, align) end
+  if opts.count then parts.count = addCount(frame, parts.title, opts.count, align, opts.countUnder) end
   if opts.onClose then parts.close = addClose(frame, text, kind, opts.onClose) end
   if opts.escape then ns.CloseOnEscape(frame) end
   if kind == "window" then T.Ornament(frame, "corners") end

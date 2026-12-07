@@ -1015,10 +1015,11 @@ local function movePage(page)
   end
 end
 
--- The title and the step caption under it, centred across the window (as the game's own titles are), with the
--- close button and Escape (ns.WindowTitle), and your faction's crest (T.CREST.title) just right of the title.
+-- The title and the step caption under it at the window's left margin (style guide W3: Vanguard's own windows put the
+-- title at the left; only the game's windows keep their centred one), with the close button and Escape
+-- (ns.WindowTitle), and your faction's crest (T.CREST.title) just right of the title.
 local function addTitle(f)
-  local parts = ns.WindowTitle(f, L["Set up Vanguard"], { align = "center", count = "", escape = true,
+  local parts = ns.WindowTitle(f, L["Set up Vanguard"], { count = "", countUnder = true, escape = true,
     onClose = function(window) window:Hide() end })
   f.caption = parts.count
   f.crest = T.Crest(f, T.CREST.title)
