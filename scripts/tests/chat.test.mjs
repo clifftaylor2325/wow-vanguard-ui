@@ -115,13 +115,13 @@ it("chat", () => {
   const raised = (n) => addon.eval(`local bg for _, r in ipairs({ ChatFrame${n}Tab:GetRegions() }) do if r.__layer == "BACKGROUND" and r.__vertexColor then bg = r end end
     local c, r, g, b = bg and bg.__vertexColor, ns.Theme.RGB("raised") return c ~= nil and c[1] == r and c[2] == g and c[3] == b`);
   expect([raised(2), raised(1)], "the game names the selected tab as it colours it (never disabling one): the selected tab is raised, the others inset").toEqual([true, false]);
-  // A flat chat tab's look: its fill's alpha, and whether its lit top line shows (and is borderHi).
+  // A flat chat tab's look: its fill's alpha, and whether its top rail shows (and is accentText).
   const flat = (n) => addon.eval(`local bg, lit for _, r in ipairs({ ChatFrame${n}Tab:GetRegions() }) do
     if r.__layer == "BACKGROUND" and r.__vertexColor then bg = r end
     if r.__layer == "BORDER" and r.__vertexColor and r:GetHeight() == ns.Theme.Pixel(ChatFrame${n}Tab) and r.__points.TOPLEFT and r.__points.TOPLEFT.y < 0 then lit = r end
   end return { bg:GetAlpha(), lit ~= nil and lit:IsShown(), lit and lit.__vertexColor }`);
   const [sel, other] = [flat(2), flat(1)];
-  expect([sel[0], sel[1], isTok(addon, sel[2], "borderHi"), other[0], other[1]], "the selected tab keeps its fill and a one-pixel borderHi line along its top; the other has no fill or border, just its name on the bar").toEqual([1, true, true, 0, false]);
+  expect([sel[0], sel[1], isTok(addon, sel[2], "accentText"), other[0], other[1]], "the selected tab keeps its fill and a one-pixel brass rail along its top (style guide H2); the other has no fill or border, just its name on the bar").toEqual([1, true, true, 0, false]);
   expect(addon.eval("local p = ns.Theme.PaintedCount() return p > 0"), "tabs are the theme's tabs").toBe(true);
 });
 it("chat tabs: the alert glow is the accent colour and keeps the game's own alpha; a tab without a glow is fine", () => {

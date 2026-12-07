@@ -392,7 +392,7 @@ it("setup look: accent swatches and the raid frame style apply at once", () => {
   expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.swatches[1].check:IsShown(), p.swatches[2].check:IsShown() }"), "the check moves to the chosen swatch").toEqual([false, true]);
   addon.eval("local b = Vanguard_Setup.pages.look.styles[2] b:GetScript('OnClick')(b)");
   expect(addon.eval("return ns.Settings('RaidFrames').look"), "a style button sets the raid frame style").toBe("dark");
-  expect(borderOf(addon, "Vanguard_Setup.pages.look.styles[2]"), "the chosen style is outlined").toEqual(tok(addon, "accent").slice(0, 3).concat(1));
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.styles[2].chosen.shown, p.styles[1].chosen.shown, p.styles[2].chosen.token }"), "the chosen style wears the selected grey fill, the others none (style guide H2)").toEqual([true, false, "controlHover"]);
   const captions = addon.eval("local out = {} for i, b in ipairs(Vanguard_Setup.pages.look.styles) do out[i] = { b.text:GetText(), b.text.__textColor } end return out");
   expect(captions.map(([t, c]) => [t, ...c.slice(0, 3)]), "each tile's short name under it, the chosen one in the accent's text colour")
     .toEqual([["Softened", ...tok(addon, "text").slice(0, 3)], ["Dark", ...tok(addon, "accentText").slice(0, 3)], ["Bright", ...tok(addon, "text").slice(0, 3)]]);
@@ -449,7 +449,7 @@ it("setup look: each raid frame style is a small raid tile drawn in that style, 
     [100, 48, soft, 0.75, "<name>", white], [100, 48, dark, 0.75, "<name>", mage], [100, 48, mage, 0.75, "<name>", white]]);
   expect(addon.eval("local p = Vanguard_Setup.pages.look local a, b = p.styles[1], p.styles[2] return { select(4, b:GetPoint(1)) - select(4, a:GetPoint(1)), a.text:GetText() }"), "side by side, 16 apart").toEqual([116, "Softened"]);
   addon.eval("local b = Vanguard_Setup.pages.look.styles[3] b:GetScript('OnClick')(b)");
-  expect([addon.eval("return ns.Settings('RaidFrames').look"), borderOf(addon, "Vanguard_Setup.pages.look.styles[3]")], "clicking the bright tile picks it").toEqual(["class", tok(addon, "accent").slice(0, 3).concat(1)]);
+  expect([addon.eval("return ns.Settings('RaidFrames').look"), addon.eval("return Vanguard_Setup.pages.look.styles[3].chosen.shown")], "clicking the bright tile picks it").toEqual(["class", true]);
   setupClick(addon, "next");
   expect(addon.eval("return Vanguard_Setup.caption:GetText()"), "then Comfort is step 4 of 9").toBe("Step 4 of 9 · Comfort");
 });

@@ -9,12 +9,14 @@ local L = ns.L
 
 local T, W, O = ns.Theme, ns.Widgets, ns.Options
 
--- The rows' heights.
-local SWATCHES_H, PREVIEW_H = 30, 52
+-- The rows' heights: the accent row is two lines (the swatches, then the colour code box), each SWATCHES_H / 2 tall.
+local SWATCHES_H, PREVIEW_H = 60, 52
 
--- The swatches before the hex box (units): a swatch's size, the step from one to the next, the gap between the last
--- one and the hex box, and the extra gap that sets the class swatch apart from the presets.
-local SWATCH = { size = 22, step = 26, gap = 12, apart = 8 }
+-- The swatches across the control column (style guide A1: it starts and ends where every other control does): a
+-- swatch's size, its inset from the row's right (a control's), and the step from one to the next, which spreads the
+-- class swatch and the presets evenly from the column's left edge to its right.
+local SWATCH = { size = 22, inset = 8 }
+SWATCH.step = (W.COLUMN - SWATCH.size) / #T.PRESET_ORDER
 
 -- The class swatch as the accent is now: your class colour, shown only while the client gives one, with the check
 -- while the accent follows your class.
@@ -43,26 +45,39 @@ local function applyHex(self)
   refreshAccent(self:GetParent())
 end
 
--- The accent row: a swatch per preset and a hex box (Enter applies).
+-- A caption at the left of one of the accent row's two lines (line 1 or 2), centred on it.
+local function lineCaption(r, line, words)
+  local fs = T.Text(r:CreateFontString(nil, "OVERLAY"), "label")
+  fs:SetPoint("LEFT", r, "TOPLEFT", SWATCH.inset, -(line - 0.5) * SWATCHES_H / 2)
+  fs:SetText(words)
+  return fs
+end
+
+-- The accent row: its swatches on the first line, then a box for a colour code (#rrggbb; Enter applies) on the second,
+-- the control column's width.
 local function accentRow(parent, width)
   local r = CreateFrame("Frame", nil, parent)
   r:SetSize(width, SWATCHES_H)
-  r.label = T.Text(r:CreateFontString(nil, "OVERLAY"), "label")
-  r.label:SetPoint("LEFT", 8, 0)
-  r.label:SetText(L["Accent"])
-  r.hex = W.Input(r, 74)
-  r.hex:SetPoint("RIGHT", -8, 0)
+  r.label = lineCaption(r, 1, L["Accent"])
+  r.codeLabel = lineCaption(r, 2, L["Colour code"])
+  r.hex = W.Input(r, W.COLUMN)
+  r.hex:SetPoint("RIGHT", r, "TOPRIGHT", -SWATCH.inset, -1.5 * SWATCHES_H / 2)
   r.hex:SetScript("OnEnterPressed", ns.Guard("apply the accent hex", applyHex))
   r.Refresh = refreshAccent
   return r
 end
 
--- One preset swatch, number i from the left: right to left before the hex box, with a void check for the chosen one.
+-- Puts a swatch `from` steps left of the column's right end, on the row's first line.
+local function placeSwatch(r, s, from)
+  s:SetSize(SWATCH.size, SWATCH.size)
+  s:SetPoint("RIGHT", r, "TOPRIGHT", -SWATCH.inset - from * SWATCH.step, -SWATCHES_H / 4)
+end
+
+-- One preset swatch, number i from the left, the last at the column's right end, with a void check for the chosen one.
 local function generalSwatch(r, i, name)
   local rgb = T.PRESETS[name]
   local s = W.Swatch(r, rgb, function() T.SetAccent(rgb[1], rgb[2], rgb[3]) end)
-  s:SetSize(SWATCH.size, SWATCH.size)
-  s:SetPoint("RIGHT", r.hex, "LEFT", -SWATCH.gap - (#T.PRESET_ORDER - i) * SWATCH.step, 0)
+  placeSwatch(r, s, #T.PRESET_ORDER - i)
   s.rgb = rgb
   s.check = W.IconTexture(s, "Check", 12, "void")
   s.check:SetPoint("CENTER")
@@ -78,12 +93,11 @@ local function classTip(s)
   GameTooltip:Show()
 end
 
--- The class swatch, left of the presets and set a little apart from them: a click makes the accent follow your class
--- colour (T.SetClassAccent); refreshClassSwatch gives it its colour and its check.
+-- The class swatch, left of the presets at the column's left edge: a click makes the accent follow your class colour
+-- (T.SetClassAccent); refreshClassSwatch gives it its colour and its check.
 local function addClassSwatch(r)
   local s = W.Swatch(r, T.PRESETS.brass, function() T.SetClassAccent() end)
-  s:SetSize(SWATCH.size, SWATCH.size)
-  s:SetPoint("RIGHT", r.hex, "LEFT", -SWATCH.gap - #T.PRESET_ORDER * SWATCH.step - SWATCH.apart, 0)
+  placeSwatch(r, s, #T.PRESET_ORDER)
   s.check = W.IconTexture(s, "Check", 12, "void")
   s.check:SetPoint("CENTER")
   s:HookScript("OnEnter", ns.Guard("class swatch tip", classTip))

@@ -225,58 +225,96 @@ local function fitsSegments(choices)
   return #choices <= 4 and chars <= 32
 end
 
--- A segment's width for its label as drawn (so it follows the font and the text size): 8 of air each side and at least
--- 44 wide, or, in a row too narrow for its caption and the segments at that size, 4 of air each side and no minimum.
+-- The control column's width in a row: W.COLUMN, or half the row in a row narrower than twice that (the caption
+-- keeps the other half).
+local function columnWidth(r)
+  return math.min(W.COLUMN, math.floor(r:GetWidth() / 2))
+end
+
+-- A segment's cell: the control column split into equal cells, T.SPACE.tight apart (style guide A1), a spare choice
+-- keeping its cell so a row with fewer choices lines up with the rows that have the full set.
+local function cellWidth(r)
+  local n = #r.segments
+  return math.floor((columnWidth(r) - (n - 1) * T.SPACE.tight) / n)
+end
+
+-- The least air a segment's label keeps each side of it in its cell (units).
+local SEGMENT_AIR = 4
+
+-- Whether every segment's label, as drawn (it follows the font and the text size), fits its cell with
+-- SEGMENT_AIR each side; one that does not makes the row a dropdown.
+local function labelsFit(r)
+  local cell = cellWidth(r)
+  for _, s in ipairs(r.segments) do
+    if math.ceil(s.text:GetStringWidth()) + 2 * SEGMENT_AIR > cell then return false end
+  end
+  return true
+end
+
+-- A packed segment's width for its label as drawn: 8 of air each side and at least 44 wide, or, in a row too narrow
+-- for its caption and the segments at that size, 4 of air each side and no minimum.
 local function segmentWidth(s, tight)
   local text = math.ceil(s.text:GetStringWidth())
   return tight and text + 8 or math.max(44, text + 16)
 end
 
--- Whether the row's segments at their usual widths (or packed tight) would run under its caption (8 of air before
--- the caption, a gap after).
+-- Whether the row's packed segments at their usual widths (or packed tight) would run under its caption (8 of air
+-- before the caption, a gap after).
 local function crampedAt(r, tight)
   local need = 0
   for _, s in ipairs(r.segments) do need = need + segmentWidth(s, tight) + T.SPACE.tight end
   return need + r.label:GetStringWidth() + 16 + T.SPACE.gap > r:GetWidth()
 end
 
--- Whether the row's segments at their usual widths would run under its caption.
-local function cramped(r)
-  return crampedAt(r, false)
+-- A segment's width: its equal cell of the control column, or, in a row whose cells are too small for its labels (a
+-- narrow row in a tool window), its label's own width (packed).
+local function widthOf(r, s)
+  return r.packed and segmentWidth(s, r.packed == "tight") or cellWidth(r)
 end
 
--- Sizes the segments to their labels and lays them right to left along the row's right edge, T.SPACE.tight apart,
--- tighter when the row is too narrow to keep them clear of its caption.
+-- Lays the segments right to left from the control column's right edge, where a dropdown's ends (COLUMN_INSET in),
+-- T.SPACE.tight apart: in equal cells, so every choice row in a card starts and ends on the same two lines, else packed.
 local function layoutSegments(r)
-  local x, tight = -8, cramped(r)
+  local x = -COLUMN_INSET
   for i = #r.segments, 1, -1 do
     local s = r.segments[i]
-    s:SetWidth(segmentWidth(s, tight))
+    s:SetWidth(widthOf(r, s))
     s:ClearAllPoints()
     s:SetPoint("RIGHT", x, 0)
     x = x - s:GetWidth() - T.SPACE.tight
   end
 end
 
--- Highlights the selected segment (accent fill, dark text), with the segments sized to their labels.
+-- How a row that has segments lays them: true when its labels fit equal cells (the caption then keeps the room left of
+-- the column); else packed to their labels ("tight" when the usual air would run under the caption), or false when
+-- even packed tight they would.
+local function segmentPlan(r, width)
+  if labelsFit(r) then fitCaption(r, width) return true end
+  if not crampedAt(r, false) then r.packed = "usual" return true end
+  r.packed = "tight"
+  return not crampedAt(r, true)
+end
+
+-- Marks the chosen segment with the "what you chose" look (style guide H2): the selected grey fill (T.SELECT.fill)
+-- under a label in accentText; the others' labels in text2 on nothing. The accent fill is kept for a window's main action.
 local function refreshSegments(r)
   layoutSegments(r)
   local current = r.get()
   for _, s in ipairs(r.segments) do
     local on = s.value == current
     T.ShowFill(s.fill, on)
-    T.TintFill(s.fill, "accent")
-    T.Color(s.text, on and "onAccent" or "text2")
+    T.TintFill(s.fill, T.SELECT.fill)
+    T.Color(s.text, on and "accentText" or "text2")
   end
 end
 
--- One segment button, T.CONTROL_H tall: its label, an accent fill when selected (T.FillParts, so it
--- follows rounded corners), set(value) on click.
+-- One segment button, T.CONTROL_H tall: its label, the selected grey fill when chosen (T.FillParts, so it follows
+-- rounded corners), set(value) on click.
 local function segment(r, choice, set)
   local s = T.Button(CreateFrame("Button", nil, r))
   s:SetSize(44, T.CONTROL_H)
   s.value = choice[1]
-  s.fill = T.FillParts(s, "ARTWORK", nil, "accent")
+  s.fill = T.FillParts(s, "ARTWORK", nil, T.SELECT.fill)
   s.text = T.Text(s:CreateFontString(nil, "OVERLAY"), "label")
   s.text:SetPoint("CENTER")
   s.text:SetText(choice[2])
@@ -285,7 +323,7 @@ local function segment(r, choice, set)
   return s
 end
 
--- One segment per choice, laid out along the row's right edge.
+-- One segment per choice, in equal cells across the control column.
 local function addSegments(r, choices, set)
   r.segments = {}
   for i, choice in ipairs(choices) do r.segments[i] = segment(r, choice, set) end
@@ -314,43 +352,16 @@ local function stepChoice(r, set)
   r:Refresh()
 end
 
--- A choice row's control: segments when the choices are few and short and, packed tight, they still clear the
--- caption (a translation often runs longer than the English); else a dropdown, the caption kept left of it.
+-- A choice row's control: segments when the choices are few and short and they fit (segmentPlan: in equal cells of the
+-- control column, else packed clear of the caption; a translation often runs longer than the English); else a dropdown,
+-- the caption kept left of it.
 local function addControl(r, choices, get, set, width)
   if fitsSegments(choices) then addSegments(r, choices, set) end
-  if r.segments and not crampedAt(r, true) then return end
+  if r.segments and segmentPlan(r, width) then layoutSegments(r) return end
   for _, s in ipairs(r.segments or {}) do s:Hide() end
   r.segments = nil
   addDropdown(r, withoutSpare(choices), get, set)
   fitCaption(r, width)
-end
-
--- The width the longest of a dropdown's choices takes at full size (each is set on its text in turn, then the
--- current one put back).
-local function longestChoice(d)
-  local choices = type(d.choices) == "function" and d.choices() or d.choices
-  local widest = 0
-  for _, c in ipairs(choices) do
-    d.text:SetText(c[2])
-    widest = math.max(widest, T.FullWidth(d.text))
-  end
-  d:Refresh()
-  return math.ceil(widest)
-end
-
--- Widens a choice row's dropdown to hold its longest choice at full size, as far as the room its caption leaves spare
--- (the caption keeps the width it draws at on one line; a caption that wraps already leaves none). Call it once the
--- caption's width is settled (the options window takes a reload tag's room first); a row with segments is left alone.
----@param r table  a row from W.Choice
----@return table r
-function W.WidenDropdown(r)
-  if not r.dropdown then return r end
-  local spare = r.label:GetWidth() - math.ceil(T.FullWidth(r.label))
-  local more = math.min(spare, longestChoice(r.dropdown) + DROPDOWN_TEXT.room - r.dropdown:GetWidth())
-  if more <= 0 then return r end
-  r.dropdown:SetWidth(r.dropdown:GetWidth() + more)
-  r.label:SetWidth(r.label:GetWidth() - more)
-  return r
 end
 
 -- A choice row: segments when they fit, else a dropdown. Clicking the caption steps to the next choice.

@@ -508,6 +508,7 @@ L["Close the game's Settings, Quick Keybind and Click Casting windows first."] =
 L["Close this tab"] = "Fechar esta aba"
 L["Collections"] = "Coleções"
 L["Colour"] = "Cor"
+L["Colour code"] = "Código de cor"
 L["Colour vision: Safer colours (colour blindness)"] = "Visão de cores: cores mais seguras (daltonismo)"
 L["Columns"] = "Colunas"
 L["Combat"] = "Combate"

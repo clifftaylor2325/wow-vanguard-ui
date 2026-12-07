@@ -27,8 +27,8 @@ function goodBug(addon) {
   addon.type("Vanguard_Feedback_happened", "The raid frames stayed empty until I left the group.");
 }
 
-// Which kind segments of the form's kind row wear the selected look (dark text on the accent fill).
-const litKinds = (addon) => addon.eval(`local T, out = ns.Theme, {} local x, y, z = T.RGB("void")
+// Which kind segments of the form's kind row wear the selected look (a brass label on the grey fill).
+const litKinds = (addon) => addon.eval(`local T, out = ns.Theme, {} local x, y, z = T.RGB("accentText")
   for _, s in ipairs(${BOX}.kindRow.segments) do
     local a, b, c = s.text:GetTextColor()
     if a == x and b == y and c == z then out[#out + 1] = s.value end

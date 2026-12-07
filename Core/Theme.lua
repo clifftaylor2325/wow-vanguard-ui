@@ -3438,15 +3438,15 @@ function tabPaint.boxAlpha(entry, a)
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
--- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel borderHi line lit
--- along its top edge (T.BEVEL's light line, at full strength), so the bar reads as one surface with one raised tab; the
--- hover wash and the label stay as they are.
+-- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel rail in accentText
+-- along its top edge, the "where you are" look of the page list's rows (style guide H2: grey fill and a brass rail), so
+-- the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
   p.lit = p.lit or solid(frame, "BORDER", 1, "border")
   tabPaint.boxAlpha(entry, on and 1 or 0)
-  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
+  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), "accentText")
   p.lit:SetShown(on)
 end
 

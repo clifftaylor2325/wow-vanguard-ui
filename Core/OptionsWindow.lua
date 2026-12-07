@@ -458,13 +458,12 @@ do
 end
 
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
--- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown widens into the caption's spare
--- room once the marks have taken their own.
+-- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown keeps the control column's width
+-- (style guide A1): a long choice is cut short in it, and its menu opens as wide as the longest.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
   markChanges(w, row)
   addMarks(w, row)
-  W.WidenDropdown(w)
   addTip(w, row)
   addNote(w, row)
 end

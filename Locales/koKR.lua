@@ -508,6 +508,7 @@ L["Close the game's Settings, Quick Keybind and Click Casting windows first."] =
 L["Close this tab"] = "이 탭 닫기"
 L["Collections"] = "수집품"
 L["Colour"] = "색상"
+L["Colour code"] = "색상 코드"
 L["Colour vision: Safer colours (colour blindness)"] = "색각: 더 안전한 색상 (색맹)"
 L["Columns"] = "열"
 L["Combat"] = "전투"

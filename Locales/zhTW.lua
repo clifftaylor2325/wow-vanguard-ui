@@ -508,6 +508,7 @@ L["Close the game's Settings, Quick Keybind and Click Casting windows first."] =
 L["Close this tab"] = "關閉此分頁"
 L["Collections"] = "收藏"
 L["Colour"] = "顏色"
+L["Colour code"] = "顏色代碼"
 L["Colour vision: Safer colours (colour blindness)"] = "色覺：更安全的顏色（色盲）"
 L["Columns"] = "欄數"
 L["Combat"] = "戰鬥"

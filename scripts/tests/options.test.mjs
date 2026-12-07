@@ -1412,23 +1412,22 @@ it("options: the Theme variant and Corners choices list every variant in T.VARIA
   expect(cycle("Corners", "corners", 2), "corners cycle from rounded (the default, listed first) to square and back").toEqual(["square", "rounded"]);
 });
 
-it("options: choice segments are as wide as their labels and follow the text size, and the selected one draws no shadow under its dark text", () => {
+it("options: choice segments split the 200 control column into equal cells, ending where a dropdown ends; the chosen one wears the grey fill and a brass label (style guide A1, H2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
-  // Each segment of the Corners row: its width, its label's width, its left edge and its text's shadow alpha.
+  // Each segment of the Corners row: its width, its label's width, its left and right edges and its text colour; and
+  // the row's right edge.
   const segments = () => addon.eval(`local r = ${rowNamed("Corners")} local out = {}
-    for i, s in ipairs(r.segments) do out[i] = { width = s:GetWidth(), label = s.text:GetStringWidth(), left = s:GetLeft(), shadow = s.text.__shadowColor[4] } end return out`);
-  const before = segments();
-  expect(before.map((s) => s.width >= s.label + 16), "8 px of air each side of every label").toEqual([true, true]);
-  expect(before[0].left + before[0].width <= before[1].left + 1, "the segments sit side by side, overlapping only the shared 1 px edge").toBe(true);
-  expect(before.map((s) => s.shadow), "Rounded (selected, dark text on the accent) has no shadow; Square keeps the theme's").toEqual([0, 0.9]);
-  // The harness measures text at one size, so a longer label stands in for a larger text size.
-  addon.eval(`local r = ${rowNamed("Corners")} r.segments[2].text:SetText("Square corners") ns.Theme.Refresh()`);
-  const after = segments();
-  expect(after.map((s, i) => s.width >= before[i].width && s.width >= s.label + 16), "a theme refresh re-measures: the segments grow with their labels").toEqual([true, true]);
-  expect(after[1].width > before[1].width && after[0].left + after[0].width <= after[1].left + 1, "and still don't overlap").toBe(true);
+    for i, s in ipairs(r.segments) do out[i] = { width = s:GetWidth(), label = s.text:GetStringWidth(), left = s:GetLeft(), right = s:GetRight(), color = s.text.__textColor, fill = s.fill.shown } end
+    return { out, r:GetRight() }`);
+  const [before, rowRight] = segments();
+  const tight = addon.eval("return ns.Theme.SPACE.tight");
+  expect(before.map((s) => s.width), "two equal cells across the column, a tight gap between").toEqual([(200 - tight) / 2, (200 - tight) / 2].map(Math.floor));
+  expect([rowRight - before[1].right, before[1].right - before[0].left], "the column ends 8 in from the row's right, and spans 200").toEqual([8, 200 - ((200 - tight) % 2)]);
+  expect([isTok(addon, before[0].color, "accentText"), isTok(addon, before[1].color, "text2"), before[0].fill, before[1].fill], "Rounded chosen: its label in brass on the grey fill; Square in text2 on nothing").toEqual([true, true, true, false]);
   addon.eval('__click("Corners")');
-  expect(segments().map((s) => s.shadow), "Square selected: the shadow moves with the selection").toEqual([0.9, 0]);
+  const [after] = segments();
+  expect([isTok(addon, after[1].color, "accentText"), after[1].fill, after[0].fill], "Square chosen: the look moves with the choice").toEqual([true, true, false]);
 });
 
 // A control's height and width, and (when it has a label or text) its font size and text colour.
@@ -1467,7 +1466,7 @@ it("controls: a segment row too narrow for its caption packs its segments tighte
   expect(narrowTotal, "and the caption and the segments fit the row").toBeLessThanOrEqual(240);
 });
 
-it("controls: a primary's accent fill and a selected segment's follow their rounded corners, in seven parts, whatever the panels' corners setting; only the chosen segment shows one", () => {
+it("controls: a primary's accent fill and a selected segment's grey fill follow their rounded corners, in seven parts, whatever the panels' corners setting; only the chosen segment shows one", () => {
   const addon = loggedIn();
   // How many of a fill's textures there are and how many show.
   const parts = (lua) => addon.eval(`local fill = ${lua} local shown = 0 for _, t in ipairs(fill.textures) do if t:IsShown() then shown = shown + 1 end end return { #fill.textures, shown }`);
@@ -1479,11 +1478,11 @@ it("controls: a primary's accent fill and a selected segment's follow their roun
   const r = addon.eval("return ns.Theme.ControlRadius(__p)");
   expect([parts("__p.fill"), parts("__r.segments[1].fill"), parts("__r.segments[2].fill")], "rounded: a centre, two strips and four discs, all shown on the primary and the chosen segment, none on the other").toEqual([[7, 7], [7, 7], [7, 0]]);
   expect(addon.eval("local p = __p.fill.bg.__points return { p.TOPLEFT.x + 0, p.BOTTOMRIGHT.x + 0, __p.fill.roundFill.TOPLEFT:GetWidth() }"), "the primary's centre is pulled in r on each side, with an r disc in each corner").toEqual([r, -r, r]);
-  expect(addon.eval("local out = {} for i, t in ipairs(__r.segments[1].fill.textures) do out[i] = t.__vertexColor end return out").every((c) => isTok(addon, c, "accent")), "every part of the chosen segment's fill is the accent").toBe(true);
+  expect(addon.eval("local out = {} for i, t in ipairs(__r.segments[1].fill.textures) do out[i] = t.__vertexColor end return out").every((c) => isTok(addon, c, "controlHover")), "every part of the chosen segment's fill is the selected grey (T.SELECT.fill), not the accent (style guide H2)").toBe(true);
   addon.eval('__r.segments[2]:GetScript("OnClick")(__r.segments[2])');
   expect([parts("__r.segments[1].fill"), parts("__r.segments[2].fill"), addon.eval("return __value")], "picking the other segment moves the whole fill").toEqual([[7, 0], [7, 7], "b"]);
   addon.slash("accent arcane");
-  expect(addon.eval("return { __p.fill.bg.__vertexColor, __r.segments[2].fill.roundFill.TOPLEFT.__vertexColor }").every((c) => isTok(addon, c, "accent")), "a new accent reaches the primary and the segment").toBe(true);
+  expect([isTok(addon, addon.eval("return __p.fill.bg.__vertexColor"), "accent"), isTok(addon, addon.eval("return __r.segments[2].text.__textColor"), "accentText")], "a new accent reaches the primary's fill and the chosen segment's label").toEqual([true, true]);
   addon.eval('ns.Theme.TintFill(__p.fill, "bad") __p:Refresh()');
   expect(addon.eval("local out = {} for i, t in ipairs(__p.fill.textures) do out[i] = t.__vertexColor end return out").every((c) => isTok(addon, c, "accent")), "a primary's Refresh puts every part back in the accent").toBe(true);
 });
@@ -2265,18 +2264,19 @@ it("options: in Russian a module's own-switch note ends before its switch, in on
   expect(tip, "the tooltip's second line is the whole note").toBe(true);
 });
 
-it("options: a choice row's dropdown widens into its caption's spare room to hold its longest choice (P2-8)", () => {
+it("options: a choice row's dropdown keeps the control column's 200 (style guide A1); a long choice fits in it or is cut, and its menu opens wide enough for it (P2-8)", () => {
   const addon = createAddon({ savedVariables: SETUP_DONE, textFit: true, client: '__wfgWorld.locale = "frFR"' });
   addon.login();
   addon.eval('ns.Options.Show("chat")');
   // The dropdown's width, the caption's right edge and the dropdown's left edge, for the shown choice row with this caption.
   const row = (caption) => addon.eval(`for _, w in ipairs(__wfgStub.frames) do
-    if w.dropdown and w.caption == ns.L["${caption}"] and ns.Options.RevealRow(w) then return { w.dropdown:GetWidth(), w.label:GetRight(), w.dropdown:GetLeft() } end end`);
-  const [wide, captionEnd, dropdownStart] = row("Class-colored names in chat (the game's setting)") || [];
-  expect(wide, "the French choice needs more than the 200 column").toBeGreaterThan(200);
-  expect(captionEnd, "the caption still ends before the dropdown").toBeLessThanOrEqual(dropdownStart);
-  const cut = addon.textFit("Vanguard_Options").filter((f) => f.text.startsWith("Selon le réglage"));
-  expect(cut, "the long choice is no longer cut").toEqual([]);
+    if w.dropdown and w.caption == ns.L["${caption}"] and ns.Options.RevealRow(w) then __d = w.dropdown return { w.dropdown:GetWidth(), w.label:GetRight(), w.dropdown:GetLeft() } end end`);
+  const [width, captionEnd, dropdownStart] = row("Class-colored names in chat (the game's setting)") || [];
+  expect(width, "the column's width, whatever the French choice needs").toBe(200);
+  expect(captionEnd, "the caption ends before the dropdown").toBeLessThanOrEqual(dropdownStart);
+  addon.eval("__d:GetScript('OnClick')(__d)");
+  const menu = addon.eval("local widest = 0 for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then widest = math.max(widest, b.text:GetStringWidth()) end end return { Vanguard_Menu:GetWidth(), widest }");
+  expect(menu[0] > 200 && menu[0] > menu[1], "the open menu is wider than its button and holds the longest choice").toBe(true);
 });
 
 // A client in this language, in the text-fit client with real font widths, logged in with the Text size set (1 = 100%).
@@ -2641,11 +2641,11 @@ it("options General: the class swatch, left of the presets, makes the accent fol
   const row = () => addon.eval(`local row for _, w in ipairs(__wfgStub.frames) do if w.swatches and w.hex then row = w end end
     local c, n = row.classSwatch, 0
     for _, s in ipairs(row.swatches) do if s.check:IsShown() then n = n + 1 end end
-    return { c:IsShown(), c.check:IsShown(), c.fill.__vertexColor, row.swatches[1].__points.RIGHT.x - c.__points.RIGHT.x, c:GetWidth(), n, ns.Theme.Settings().accentClass }`);
+    return { c:IsShown(), c.check:IsShown(), c.fill.__vertexColor, math.floor((row.swatches[1].__points.RIGHT.x - c.__points.RIGHT.x) * 10 + 0.5) / 10, c:GetWidth(), n, ns.Theme.Settings().accentClass }`);
   const mage = addon.eval("local c = RAID_CLASS_COLORS.MAGE return { c.r, c.g, c.b }");
   const before = row();
-  expect([before[0], before[1], before[2].slice(0, 3), before[3], before[4], before[5], before[6]], "shown in the mage's colour, unchecked, a step and a gap left of brass, the same size; brass is the checked one")
-    .toEqual([true, false, mage, 34, 22, 1, false]);
+  expect([before[0], before[1], before[2].slice(0, 3), before[3], before[4], before[5], before[6]], "shown in the mage's colour, unchecked, one even step left of brass (the six spread across the 200 column), the same size; brass is the checked one")
+    .toEqual([true, false, mage, (200 - 22) / 5, 22, 1, false]);
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.swatches and w.hex then local c = w.classSwatch c.__scripts.OnEnter(c) c.__scripts.OnClick(c) end end`);
   expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "its tooltip says what it does").toContain("The accent follows your class, on every character that uses this profile.");
   expect([row()[1], row()[5], row()[6], addon.eval("return { ns.Theme.Accent() }")], "clicked: the class swatch is the checked one, the setting is on, the accent is the class colour").toEqual([true, 0, true, mage]);
