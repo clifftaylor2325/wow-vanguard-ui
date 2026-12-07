@@ -53,7 +53,9 @@ function O.CalmRows()
   return {
     { "header", L["Calm HUD"] }, calmRow(),
     { "text", L["Out of combat each part dims, or hides until the mouse is over it. A fight or a living hostile target brings it all back. A part whose own Visibility isn't Always keeps that."], "note" },
+    { "subhead", L["Frames"] },
     part(L["Unit frames"], "calmFrames", CALM_FRAME_CHOICES), part(L["Action bars"], "calmBars"), part(L["Your buffs and debuffs"], "calmAuras"),
+    { "subhead", L["Around the screen"] },
     part(L["Info strip, menu bar and broker strip"], "calmStrips"), part(L["XP and rep bars"], "calmXP"),
     part(L["Damage meter and fight history"], "calmMeter"), part(L["Minimap"], "calmMinimap"),
   }
@@ -104,11 +106,12 @@ local TEXT_FORMATS = {
 -- The power text's choices: the same formats, and none (the default).
 local POWER_FORMAT_CHOICES = { { "none", L["Off"] }, TEXT_FORMATS[1], TEXT_FORMATS[2], TEXT_FORMATS[3], TEXT_FORMATS[4] }
 
--- The frames the sliders size, in the order the page lists them: the settings group (UF.FrameSize), its caption, and
--- whether its sliders show on the folded card (the frames a player resizes most; the rest sit under More settings).
+-- The frames the sliders size, in the order the page lists them: the settings group (UF.FrameSize) and its caption.
 local SIZED_FRAMES = {
-  { "player", L["Player"], true }, { "target", L["Target"], true }, { "targettarget", L["Target of target"] },
-  { "focus", L["Focus"] }, { "focustarget", L["Focus target"] }, { "pet", L["Pet"] }, { "party", L["Party"], true },
+  { L["You"], { "player", L["Player"] }, { "pet", L["Pet"] } },
+  { L["Target"], { "target", L["Target"] }, { "targettarget", L["Target of target"] } },
+  { L["Focus"], { "focus", L["Focus"] }, { "focustarget", L["Focus target"] } },
+  { L["Party"], { "party", L["Party"] } },
 }
 
 -- A width or height slider for one frame (range from UnitFrames.RANGES), applied at once, out of combat.
@@ -117,17 +120,16 @@ local function sizeSlider(frame, dimension)
   local label = dimension == "width" and L["{frame}: width"] or L["{frame}: height"]
   local key = group .. (dimension == "width" and "Width" or "Height")
   local range = ns.GetModule("UnitFrames").RANGES[dimension]
-  local row = { "slider", ns.Format(label, { frame = caption }), range, liveMethod("UnitFrames", key, "ApplySizes") }
-  row.essential = frame[3] == true
-  return row
+  return { "slider", ns.Format(label, { frame = caption }), range, liveMethod("UnitFrames", key, "ApplySizes") }
 end
 
--- The Frame sizes card: a width and a height slider for each frame (the target's height is the one setup's role layouts raise).
+-- The Frame sizes card: a width and a height slider for each frame, under a label per group of frames (the target's
+-- height is the one setup's role layouts raise).
 local function sizeRows()
   local rows = { { "header", L["Frame sizes"] } }
-  for _, frame in ipairs(SIZED_FRAMES) do
-    rows[#rows + 1] = sizeSlider(frame, "width")
-    rows[#rows + 1] = sizeSlider(frame, "height")
+  for _, group in ipairs(SIZED_FRAMES) do
+    rows[#rows + 1] = { "subhead", group[1] }
+    for i = 2, #group do append(rows, { sizeSlider(group[i], "width"), sizeSlider(group[i], "height") }) end
   end
   return rows
 end
@@ -178,12 +180,17 @@ end
 local function unitFrameRows()
   return append({
     { "header", L["Unit frames"] },
-    reloadRow(check(L["Replace the default unit frames"], reloadSetting("UnitFrames", "hideBlizzard"))), deckRow(), combatRow(),
-    check(L["Show health numbers"], unitFrameSetting("healthText")), check(L["Tag mark on your target"], unitFrameSetting("tagMark")),
-    { "cycle", L["Health as"], TEXT_FORMATS, unitFrameSetting("healthFormat") },
-    check(L["Show levels (reload)"], reloadSetting("UnitFrames", "showLevel")),
+    { "subhead", L["Frames"] },
+    reloadRow(check(L["Replace the default unit frames"], reloadSetting("UnitFrames", "hideBlizzard"))),
     check(L["Boss frames, top left (reload)"], reloadSetting("UnitFrames", "boss")), check(L["Party pets and targets, above the party (reload)"], O.RestartSetting("PartyExtras", "show")),
-    check(L["Group threat panel (reload)"], O.RestartSetting("GroupThreat", "show")), check(L["Shaman totems above the player frame (reload)"], O.RestartSetting("ClassBars", "totems")),
+    check(L["Group threat panel (reload)"], O.RestartSetting("GroupThreat", "show")),
+    { "subhead", L["Text"] },
+    check(L["Show health numbers"], unitFrameSetting("healthText")), { "cycle", L["Health as"], TEXT_FORMATS, unitFrameSetting("healthFormat") },
+    check(L["Show levels (reload)"], reloadSetting("UnitFrames", "showLevel")),
+    { "subhead", L["Marks"] },
+    deckRow(), combatRow(), check(L["Tag mark on your target"], unitFrameSetting("tagMark")),
+    { "subhead", L["Class"] },
+    check(L["Shaman totems above the player frame (reload)"], O.RestartSetting("ClassBars", "totems")),
     O.Renamed(check(O.MANA_BAR_NAME, O.RestartSetting("ClassBars", "druidMana")), O.MANA_BAR_LABEL),
   }, append(append(append(powerTextRows(), predictionRows()), portraitRows()), sizeRows()))
 end
@@ -280,18 +287,21 @@ local function layoutSetting(key)
   return get, function(v) set(v); ns.GetModule("RaidFrames").ApplyLayout(); ns.RaidPreview.Refresh() end, initial
 end
 
--- Raid frames: party coverage, sorting, size. The essential rows (Core/OptionsFold.lua) are the ones that lay the
--- whole feature out or replace the game's.
+-- Raid frames: sorting, look and size, then party coverage (folded). The essential rows (Core/OptionsFold.lua) are the
+-- ones that lay the whole feature out or replace the game's, under their own labels.
 local function raidRows()
   return {
     { "header", L["Raid frames"] },
-    reloadRow(check(L["Use them for your party too"], reloadSetting("RaidFrames", "showInParty"))), reloadRow(check(L["Include yourself (in a party)"], reloadSetting("RaidFrames", "showPlayer"))),
+    essential({ "subhead", L["Layout"] }),
     essential(check(L["Sort by role (tanks, healers, damage)"], layoutSetting("sortByRole"))),
     essential({ "cycle", L["Groups as"], { { "columns", L["Columns"] }, { "rows", L["Rows (wide, for big raids)"] } }, layoutSetting("layout") }),
     essential(check(L["Stack big raids at the left"], stackSetting())), essential(reloadRow(check(L["Hide the default raid frames"], reloadSetting("RaidFrames", "hideBlizzard")))),
+    essential({ "subhead", L["Look"] }),
     essential({ "cycle", L["Style"], { { "soft", L["Class colors, softened"] }, { "dark", L["Dark, class-colored names"] }, { "class", L["Class colors, bright"] } }, raidSetting("look") }),
     essential({ "slider", L["Width"], raidRange("width"), sizeSetting("width") }),
     essential({ "slider", L["Height"], raidRange("height"), sizeSetting("height") }),
+    { "subhead", L["Party"] },
+    reloadRow(check(L["Use them for your party too"], reloadSetting("RaidFrames", "showInParty"))), reloadRow(check(L["Include yourself (in a party)"], reloadSetting("RaidFrames", "showPlayer"))),
   }
 end
 
@@ -317,9 +327,11 @@ end
 -- then the three indicators under the note that leads into them (intro: it stays a line, not a tooltip).
 local function raidAuraRows()
   return {
+    { "subhead", L["Auras"] },
     dispelRow(),
     { "cycle", L["Debuff icons (reload)"], { { 0, L["None"] }, { 2, "2" }, { 3, "3" } }, O.RestartSetting("RaidAuras", "debuffs") },
     check(L["Show your HoTs (reload)"], O.RestartSetting("RaidAuras", "hots")),
+    { "subhead", L["Indicators"] },
     { "text", L["Small icons at each tile's right edge under the missing-buff mark; the second and third sit under the name, where they fit."], "note",
       intro = true },
     { "cycle", L["Right edge, top (reload)"], ns.GetModule("RaidAuras").SOURCE_CHOICES, O.RestartSetting("RaidAuras", "indicator1") },
@@ -348,11 +360,13 @@ end
 -- Raid frames plus their indicators.
 local function raidPageRows()
   return append(append(append(raidRows(), raidAuraRows()), {
-    check(L["Power bar"], raidSetting("showPower")),
+    { "subhead", L["Status"] },
     check(L["Fade players out of range"], statusSetting("rangeFade")),
-    check(L["Raid target icons"], raidIconSetting()),
     check(L["Ready check answers"], statusSetting("readyCheck")),
     check(L["Mark resurrections and summons"], statusSetting("resurrect")),
+    { "subhead", L["Marks"] },
+    check(L["Power bar"], raidSetting("showPower")),
+    check(L["Raid target icons"], raidIconSetting()),
     check(L["Leader and assistant marks"], statusSetting("leader")),
   }), raidPreviewRows())
 end

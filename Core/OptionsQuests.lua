@@ -64,7 +64,8 @@ local function wayRows()
       retail = L["The arrow on screen turns toward the nearest unfinished objective of the quests you watch, or the quest you track on the game's map. Move it with /vg unlock."],
     }) },
   }
-  rows = append(append(rows, ns.GetModule("QuestArrow").Rows()), O.ModuleRows("QuestGuide", ns.QuestGuide.Rows))
+  rows = append(append(rows, { { "subhead", L["The arrow"] } }), ns.GetModule("QuestArrow").Rows())
+  rows = append(append(rows, { { "subhead", L["Tracker and maps"] } }), O.ModuleRows("QuestGuide", ns.QuestGuide.Rows))
   return append(rows, ns.GetModule("QuestMinimap").Rows())
 end
 

@@ -42,11 +42,13 @@ local function timestampChoice(v) return v or "none" end
 local function chatTextRows()
   local CH = ns.GetModule("Chat")
   return {
+    { "subhead", L["Text"] },
     { "cycle", L["Chat text size (follows Text size)"], CH.SIZES, chatLive("textSize", "Refresh") },
     { "cycle", L["Chat text fades"], CH.LINE_FADES, chatLive("lineFade", "ApplyFades") },
+    check(L["Text-only bubbles (reload)"], reloadSetting("ChatBubbles", "textOnly")),
+    { "subhead", L["Tabs"] },
     check(L["Keep chat tabs visible"], chatLive("tabsVisible", "ApplyTabAlpha")),
     check(L["Hide the tab bar until hovered"], chatLive("barHover", "ApplyBarHover")),
-    check(L["Text-only bubbles (reload)"], reloadSetting("ChatBubbles", "textOnly")),
   }
 end
 
@@ -55,6 +57,7 @@ local function chatWindowRows()
   local CH = ns.GetModule("Chat")
   return append({
     { "header", L["Chat"] },
+    { "subhead", L["Window"] },
     O.ReloadRow(check(L["Chat background"], reloadSetting("Chat", "background"))),
     { "cycle", L["Chat background strength"], CH.BACKDROPS, strengthSetting() },
     check(L["Keep chat in its bottom-left spot (reload)"], reloadSetting("Chat", "place")),
@@ -76,9 +79,10 @@ end
 -- timestamp and class-color settings. Links and the buttons apply at once.
 local function chatRows()
   local CX = ns.GetModule("ChatExtras")
-  local rows = { { "header", L["Chat extras"] }, check(L["Clickable web links in chat"], setting("ChatExtras", "links")) }
+  local rows = { { "header", L["Chat extras"] }, { "subhead", L["Links, copy and find"] }, check(L["Clickable web links in chat"], setting("ChatExtras", "links")) }
   append(rows, copyFindRows(CX))
   return append(rows, {
+    { "subhead", L["Lines"] },
     check(L["Short channel names"], setting("ChatExtras", "shortChannels")),
     check(L["Ctrl + wheel jumps to top or bottom"], setting("ChatExtras", "ctrlScroll")),
     { "cycle", L["Chat timestamps (the game's setting)"], CX.TimestampChoices(), CX.CVarSetting("showTimestamps", timestampChoice) },
@@ -89,9 +93,11 @@ end
 -- Chat watch's switches: the channels it reads, its sound, its toast and the toast's auction price.
 local function chatWatchSwitches(CW)
   return {
-    check(L["Numbered channels (General, Trade, LFG)"], CW.ChannelSetting("channel")),
-    check(L["Say"], CW.ChannelSetting("say")), check(L["Yell"], CW.ChannelSetting("yell")), check(L["Guild"], CW.ChannelSetting("guild")),
+    { "subhead", L["Around you"] }, check(L["Numbered channels (General, Trade, LFG)"], CW.ChannelSetting("channel")),
+    check(L["Say"], CW.ChannelSetting("say")), check(L["Yell"], CW.ChannelSetting("yell")),
+    { "subhead", L["Guild, group and whispers"] }, check(L["Guild"], CW.ChannelSetting("guild")),
     check(L["Party and raid"], CW.ChannelSetting("party", "raid")), check(L["Whispers"], CW.ChannelSetting("whisper")),
+    { "subhead", L["How it tells you"] },
     check(L["Sound"], setting("ChatWatch", "sound")), check(L["Toast"], setting("ChatWatch", "toast")),
     check(L["Auction price on the toast"], setting("ChatWatch", "prices")),
   }
@@ -148,16 +154,18 @@ local function chatFilterCategoryRows(CF)
   return rows
 end
 
--- Chat filter: the switches, where caught lines go, what it caught (chatFilterStatusRows), then your words.
+-- Chat filter: the switches, where caught lines go, what it catches, what it caught (chatFilterStatusRows), then your
+-- words, each part under its label.
 local function chatFilterRows()
   local CF = ns.GetModule("ChatFilter")
   local changed = CF.Changed
   local rows = { { "header", L["Chat filter"] }, { "text", L["Spam in Trade and the other channels goes to a Filtered tab (click a sender there to let them through)."] },
     check(L["Filter chat"], liveSetting("ChatFilter", "on", changed)),
     { "cycle", L["Caught lines"], { { "tab", L["Go to the Filtered tab"] }, { "hide", L["Are hidden"] } }, liveSetting("ChatFilter", "mode", changed) } }
-  append(rows, chatFilterCategoryRows(CF))
-  rows[#rows + 1] = check(L["Same line again within a minute"], setting("ChatFilter", "repeats"))
-  return append(append(rows, chatFilterStatusRows(CF)), chatFilterWordRows(CF))
+  append(append(rows, { { "subhead", L["What it catches"] } }), chatFilterCategoryRows(CF))
+  append(rows, { check(L["Same line again within a minute"], setting("ChatFilter", "repeats")), { "subhead", L["Caught so far"] } })
+  append(append(rows, chatFilterStatusRows(CF)), { { "subhead", L["Your words"] } })
+  return append(rows, chatFilterWordRows(CF))
 end
 
 -- A width and a height slider for the main chat window and each floating window showing, added to rows.
@@ -181,6 +189,16 @@ local function chatWindowsRows()
   return chatSizeRows(CW, rows)
 end
 
+-- The Chat tabs card's Show switches, one per group of chat types, under a label where a set of them starts.
+function O.ChatShowRows(CW)
+  local rows = {}
+  for _, g in ipairs(CW.GROUPS) do
+    if g.label then rows[#rows + 1] = { "subhead", g.label } end
+    rows[#rows + 1] = check(ns.Format(L["Show {channel}"], { channel = g[2] }), CW.GroupSetting(g[1]))
+  end
+  return rows
+end
+
 -- Chat tabs: pick a tab, make, rename or close one, and choose what it shows.
 local function chatTabRows()
   local CW = ns.GetModule("ChatWindows")
@@ -189,8 +207,7 @@ local function chatTabRows()
     { "button", L["New chat tab"], CW.New },
     { "button", L["Rename this tab"], CW.AskRename },
     { "button", L["Close this tab"], CW.Close } }
-  for _, g in ipairs(CW.GROUPS) do rows[#rows + 1] = check(ns.Format(L["Show {channel}"], { channel = g[2] }), CW.GroupSetting(g[1])) end
-  return rows
+  return append(rows, O.ChatShowRows(CW))
 end
 
 -- Chat history: the switch, how much is kept, whispers and a Clear button.

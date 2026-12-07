@@ -1397,12 +1397,12 @@ end
 local function displayRows()
   return {
     { "header", L["Display"] },
+    { "subhead", L["Every plate"] },
     { "check", L["Levels, colored by difficulty"], setting("level", NP.RefreshAll) },
     { "check", L["Threat colors while you have aggro"], setting("threat", NP.RefreshAll) },
-    { "check", L["Mark your target's plate"], setting("targetBorder", NP.RefreshAll) },
     { "check", L["Cast bar"], setting("castBar", NP.ApplyLayout) },
-    { "check", L["A gold ! by units your quests need"], setting("questMarks", NP.RefreshAll) },
-    { "check", L["Tag marks"], setting("tagMarks", NP.RefreshAll) },
+    { "check", L["A gold ! by units your quests need"], setting("questMarks", NP.RefreshAll) }, { "check", L["Tag marks"], setting("tagMarks", NP.RefreshAll) },
+    { "subhead", L["Your target and friends"] }, { "check", L["Mark your target's plate"], setting("targetBorder", NP.RefreshAll) },
     { "check", L["Names only on friendly plates"], setting("friendlyNames", NP.RefreshAll) },
   }
 end

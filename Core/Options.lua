@@ -557,13 +557,21 @@ local function lookRows()
   return rows
 end
 
--- General, part two: setup again, and what's new in this version.
+-- Asks before every frame goes back to its default spot, size, scale and opacity (no copy is kept).
+local function askResetPositions()
+  local question = L["Put every frame back at its default spot? Saved positions, sizes and scales go, those of switched-off modules too. This can't be undone."]
+  O.AskForProfile(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, "danger")
+end
+
+-- General, part two: setup again, what's new in this version, and every frame back to its spot.
 local function setupRows()
   return {
     { "header", L["Layout"] },
+    { "subhead", L["Setup"] },
     { "text", L["Setup walks through layout, screen and look again; it starts on Keep, so it changes only what you pick (/vg setup)."] },
-    O.Essential({ "button", L["Run setup"], function() O.Hide(); ns.Setup.Open() end }),
-    O.Essential({ "button", L["What's new"], function() O.Hide(); ns.WhatsNew.Open() end }),
+    { "button", L["Run setup"], function() O.Hide(); ns.Setup.Open() end },
+    { "button", L["What's new"], function() O.Hide(); ns.WhatsNew.Open() end },
+    { "button", L["Reset all positions"], askResetPositions },
   }
 end
 
@@ -573,33 +581,29 @@ function O.MoveFramesRow()
   return { "button", L["Move frames"], function() ns.UnlockFromOptions(O.current) end }
 end
 
--- General, part three: moving frames, then the graphics check (folded: the tab shows the layout rows first).
+-- General, part three: moving frames, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
-    O.Essential(O.MoveFramesRow()),
-    O.Essential(check(L["Show a grid while moving"], gridSwitch())),
+    { "subhead", L["Moving frames"] },
+    O.MoveFramesRow(),
+    check(L["Show a grid while moving"], gridSwitch()),
     { "slider", L["Grid spacing"], GRID_SIZES, gridSpacing() },
-    O.Essential(check(L["Snap to other frames"], moverOption("snap"))),
+    check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
+    { "subhead", L["Graphics"] },
   }), ns.Graphics.Rows())
 end
 
--- Asks before every frame goes back to its default spot, size, scale and opacity (no copy is kept).
-local function askResetPositions()
-  local question = L["Put every frame back at its default spot? Saved positions, sizes and scales go, those of switched-off modules too. This can't be undone."]
-  O.AskForProfile(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, "danger")
-end
-
--- General, part four: one frame's scale, opacity and size, and resetting every frame.
+-- General, part four: one frame's scale, opacity and size.
 local function sizeRows()
   return {
+    { "subhead", L["One frame"] },
     { "cycle", L["Frame to size"], moverChoices(), pickMover() },
     { "slider", L["Its scale"], MOVER_SCALES, moverLook(1, ns.SetMoverScale) },
     { "slider", L["Its opacity"], MOVER_ALPHAS, moverLook(2, ns.SetMoverAlpha) },
     { "slider", L["Its width"], moverSizes("width", 1200, 2), moverSize("width") },
     { "slider", L["Its height"], moverSizes("height", 80, 1), moverSize("height") },
-    { "button", L["Reset all positions"], askResetPositions },
   }
 end
 

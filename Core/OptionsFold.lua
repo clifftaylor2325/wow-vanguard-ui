@@ -96,9 +96,18 @@ local function addDot(line)
   line.changed:SetPoint("RIGHT", -T.SPACE.tight, 0)
 end
 
+-- How many of the folded rows are rows to read (a group label is not one).
+local function rowCount(rows)
+  local n = 0
+  for _, row in ipairs(rows) do
+    if row[1] ~= "subhead" then n = n + 1 end
+  end
+  return n
+end
+
 -- The fold line's header options: collapsible, the count of folded rows, and a press that opens or folds the card.
-local function foldOptions(card, count)
-  return { collapsible = true, count = tostring(count), onToggle = function(collapsed) Fold.SetOpen(card, not collapsed) end }
+local function foldOptions(card, rows)
+  return { collapsible = true, count = tostring(rowCount(rows)), onToggle = function(collapsed) Fold.SetOpen(card, not collapsed) end }
 end
 
 -- The fold line: a collapsible section header, "More settings" and the count, across the card at y (units from its
@@ -106,7 +115,7 @@ end
 function Fold.Line(card, spec, y)
   local at = y + T.SPACE.gap
   card.foldTitle = spec.title
-  local line = W.SectionHeader(card, L["More settings"], foldOptions(card, #spec.folded))
+  local line = W.SectionHeader(card, L["More settings"], foldOptions(card, spec.folded))
   line:SetPoint("TOPLEFT", card, "TOPLEFT", T.SPACE.col, -at)
   line:SetPoint("RIGHT", card, "RIGHT", -T.SPACE.col, 0)
   addDot(line)

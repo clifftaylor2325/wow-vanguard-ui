@@ -411,7 +411,7 @@ local function press(action)
   end
 end
 
--- The General page's rows for /vg graphics, under the Layout tab's fold: Check graphics, Apply and Undo, which do
+-- The General page's rows for /vg graphics, under the Layout card's Graphics label: Check graphics, Apply and Undo, which do
 -- what the commands do (the result stays in chat; a fight refuses the change as the commands do). Apply waits for a
 -- finished check, Undo for a record.
 ---@return table[]

@@ -16,9 +16,9 @@ it("options window", () => {
   expect(addon.eval('return __click("Action bars")'), "the nav switches pages").toBeTruthy();
   expect(addon.eval('return __click("Show bar 6")') && addon.eval("return VanguardDB.profiles.Default.ActionBars.bars[6].enabled") === true, "check boxes change settings").toBeTruthy();
   expect(addon.eval("return Vanguard_Options.reload:IsShown()") === true, "a change that needs a reload shows the Reload button").toBeTruthy();
-  expect(addon.eval('return __click("Visibility")') && addon.eval("return VanguardDB.profiles.Default.ActionBars.bars[6].visibility") === "mouseover", "cycle buttons step through choices (on the Bar 6 tab, still showing)").toBeTruthy();
+  expect(addon.eval('return __click("Visibility")') && addon.eval("return VanguardDB.profiles.Default.ActionBars.bars[6].visibility") === "mouseover", "cycle buttons step through choices (on Bar 6's card, still showing)").toBeTruthy();
   expect(addon.eval('return __click("Bar backing") and VanguardDB.profiles.Default.ActionBars.backing'), "the Bar backing cycle steps from Follow the theme to Always").toBe("on");
-  expect(addon.eval('return __click("Button size")') && addon.eval("return VanguardDB.profiles.Default.ActionBars.bars[1].size") === 40, "a bar's size slider starts at the shared size and steps by 2").toBeTruthy();
+  expect(addon.eval('return __click("Button size")') && addon.eval("return VanguardDB.profiles.Default.ActionBars.bars[6].size") === 40, "the shown bar's size slider starts at the shared size and steps by 2").toBeTruthy();
   addon.eval('__click("Modules")');
   // The Modules page's row for unit frames: its description, and clicking it.
   const moduleRow = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.desc and w.label.__text == "Unit frames" and ns.Options.RevealRow(w) then
@@ -398,8 +398,8 @@ it("options: a search hit still opens its tab and marks its row after Text size 
   addon.eval(`for _, page in ipairs(ns.Options.NavOrder()) do if page.key == "general" then
     for _, row in ipairs(ns.Options.RowsOf(page)) do if row[2] == "Text size" then row[5](1.1) end end end end`);
   addon.eval('ns.Options.Search("reduce motion") ns.Options.OpenHit(ns.Options.hits[1])');
-  const tab = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.cards[v.tab].tabName`);
-  expect(tab, "the hit's tab shows").toBe("Motion and sound");
+  const tab = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.sheets[v.tab].tabName`);
+  expect(tab, "the hit's tab shows").toBe("Look");
   expect(addon.eval(`local hit = ns.Options.hits[1]
     for _, w in ipairs(__wfgStub.frames) do if w.found and w.found == Vanguard_Options.found and w.found:IsShown() and w.source and w.source[2] == hit.caption then return w.caption end end
     return false`), "the marked row is the hit's").toMatch(/^Reduce motion/);
@@ -411,8 +411,8 @@ it("options: a search hit whose caption the page no longer holds still marks the
   addon.eval(`ns.Options.Search("reduce motion")
     local hit = ns.Options.hits[1]
     ns.Options.OpenHit({ page = hit.page, title = hit.title, row = hit.row, caption = "a caption the page no longer holds", index = hit.index })`);
-  const tab = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.cards[v.tab].tabName`);
-  expect(tab, "the remembered row's tab shows").toBe("Motion and sound");
+  const tab = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.sheets[v.tab].tabName`);
+  expect(tab, "the remembered row's tab shows").toBe("Look");
   expect(addon.eval(`local hit = ns.Options.hits[1]
     for _, w in ipairs(__wfgStub.frames) do if w.found and w.found == Vanguard_Options.found and w.found:IsShown() and w.source == hit.row then return w.caption end end
     return false`), "the remembered row is marked").toMatch(/^Reduce motion/);
@@ -908,7 +908,7 @@ it("options: the mouse wheel over a slider, a choice or a switch scrolls the pag
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("actionbars") ns.Options.ShowTab("Bar 1")');
   // TEST-ONLY page taller than its view, so the wheel has somewhere to go.
-  addon.eval(`local v = ${PAGE_VIEW} v.__height, v.__scrollChild.__height = 200, 1200`);
+  addon.eval(`local v = ${PAGE_VIEW} v.__height, v.__scrollChild.__height = 200, 1200 v:ScrollTo(0)`);
   // Turns the wheel over a row; returns bar 1's buttons, buttons per row and visibility, and the page's scroll.
   const wheelOver = (caption, delta) => {
     addon.wheel(addon.eval(`return ${rowNamed(caption)}.__id`), delta);
@@ -964,7 +964,8 @@ const keyRow = (addon) => addon.eval(`local w, view = Vanguard_Options.focusRow
   for _, x in ipairs(__wfgStub.frames) do if x.fadeTop and x:IsVisible() then view = x end end
   if not w then return false end
   local top = view:GetVerticalScroll() or 0
-  return { w.caption, w.found:IsShown(), w.pageY >= top and w.pageY + w:GetHeight() <= top + view:GetHeight() }`);
+  local y = ns.Options.RowTop(w)
+  return { w.caption, w.found:IsShown(), y >= top and y + w:GetHeight() <= top + view:GetHeight() }`);
 
 it("options: Up and Down walk the pages, Tab the rows, Enter presses one; other keys and typing go on to the game", () => {
   const addon = loggedIn(CLICK_LUA);
@@ -991,7 +992,7 @@ it("options: Up and Down walk the pages, Tab the rows, Enter presses one; other 
   press(addon, "TAB");
   addon.keys({ shift: false });
   const last = keyRow(addon);
-  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works: the page's Reset this page is greyed out until something changed, so it is skipped").toEqual(["Reset theme", true, true]);
+  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed, so it is skipped").toEqual(["Interface sounds", true, true]);
   press(addon, "TAB");
   expect(keyRow(addon), "and Tab from the last wraps to the first, scrolled back up").toEqual(["Safer colours", true, true]);
   press(addon, "TAB");
@@ -1085,10 +1086,8 @@ it("options: Enter on a row that was disabled after it took the keyboard does no
 
 it("H24-2-1 options: a tab clicked with the mouse lets go of the keyboard row on the tab it hides, so Enter does not flip it", () => {
   const addon = loggedIn(CLICK_LUA);
-  const second = `local card for _, w in ipairs(__wfgStub.frames) do if w.foldRows and w:IsShown() then card = w end end
-    local tab for _, x in ipairs(__wfgStub.frames) do if x.tab and x ~= card and x.child == card.child and not x:IsShown() then tab = tab or x end end`;
-  addon.eval(`ns.Options.Show("raid") Vanguard_Options.__scripts.OnKeyDown(Vanguard_Options, "TAB") __row = Vanguard_Options.focusRow`);
-  addon.eval(`${second} tab.tab.__scripts.OnClick(tab.tab, "LeftButton")`);
+  addon.eval(`ns.Options.Show("chat") Vanguard_Options.__scripts.OnKeyDown(Vanguard_Options, "TAB") __row = Vanguard_Options.focusRow`);
+  clickTab(addon, "Chat watch");
   addon.key("Vanguard_Options", "ENTER");
   expect(addon.eval("return { __row:IsVisible(), ns.Options.RowChanged(__row.source), Vanguard_Options.focusRow == nil }"), "hidden, not flipped, let go").toEqual([false, false, true]);
 });
@@ -1285,7 +1284,7 @@ it("options: the pages, their nav order and each page's row count stay as they w
   // Adding or removing a row (or a module, which adds a row under Modules) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
     "general|General|10|71", "modules|Modules|20|85", "unitframes|Unit frames|30|67", "raid|Raid frames|40|28",
-    "actionbars|Action bars|60|87", "quests|Quests|70|32", "bars|Bars and bags|80|17", "map|Map|81|38", "chat|Chat|82|82", "windows|Game windows|83|53", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|42", "town|Town and gear|85|59", "profiles|Profiles|90|22",
+    "actionbars|Action bars|60|89", "quests|Quests|70|32", "bars|Bars and bags|80|17", "map|Map|81|38", "chat|Chat|82|82", "windows|Game windows|83|53", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|42", "town|Town and gear|85|59", "profiles|Profiles|90|22",
     "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|27",
     "situations|Situations|86|17", "clickcast|Click casting|46|16",
   ]);
@@ -1681,7 +1680,7 @@ it("options: the General page's buttons are T.BUTTON_H tall in a 32 high row, an
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   // The three buttons of the General page's Layout tab: caption, height and how far down their rows start.
-  const buttons = addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do if w.caption and w.__kind == "Button" and ns.Options.RevealRow(w) and w.card.tabName == "Layout"
+  const buttons = addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do if w.caption and w.__kind == "Button" and ns.Options.RevealRow(w) and w.card.sheet and w.card.sheet.tabName == "Layout"
     and (w.caption == "Run setup" or w.caption == "What's new" or w.caption == "Move frames") then out[#out + 1] = { w.caption, w:GetHeight(), -w.__points.TOPLEFT.y } end end
     table.sort(out, function(a, b) return a[3] < b[3] end) return out`);
   const buttonH = addon.eval("return ns.Theme.BUTTON_H");
@@ -2081,15 +2080,15 @@ it("Reset theme with Pixel-perfect scale on shows the reload notice, since its s
   addon.eval('ns.Theme.SetPixelScale(true) ns.Options.Show("general") __click("Reset theme") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
   expect([addon.eval("return ns.Theme.Settings().pixelScale"), reloadNotice(addon)]).toEqual([false, true]);
 });
-it("a page rebuilt while it shows (a module filter picked on the Modules page) keeps its tab and its scroll", () => {
+it("a page rebuilt while it shows (a module filter picked on the Modules page) keeps its scroll", () => {
   const addon = loggedIn(CLICK_LUA);
-  addon.eval('ns.Options.Show("modules") ns.Options.ShowTab("Town and gear")');
+  addon.eval('ns.Options.Show("modules")');
   const out = addon.eval(`
     local function view() for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.child and c.child.pageKey == "modules" and c:IsShown() then return c end end end
     local v = view() v:ScrollTo(200) local before = v:GetVerticalScroll()
     ns.Options.RebuildPage("modules")
-    return { before, view() ~= v, view():GetVerticalScroll(), view().cards[view().tab].tabName }`);
-  expect(out, "a new view, on the same tab at the old offset").toEqual([200, true, 200, "Town and gear"]);
+    return { before, view() ~= v, view():GetVerticalScroll(), view().sheets[view().tab].tabName }`);
+  expect(out, "a new view at the old offset (Modules is one scroll, no tabs)").toEqual([200, true, 200]);
 });
 it("Window ornaments applies at once and asks for no reload", () => {
   const addon = loggedIn(CLICK_LUA);
@@ -2343,37 +2342,45 @@ it("options: profile rows and the click casting rows sit inside their card by a 
 
 // The open page's tabs: { name, raised (checked), name colour is text } each, and the shown card's tab name.
 const tabsOf = (addon) => addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-  local out = {} for _, card in ipairs(v.cards) do if card.tab then out[#out + 1] = { card.tabName, ns.Theme.IsChecked(card.tab) == true, card:IsShown() } end end
-  return { out, v.cards[v.tab].tabName }`);
+  local out = {} for _, sheet in ipairs(v.sheets) do if sheet.tab then out[#out + 1] = { sheet.tabName, ns.Theme.IsChecked(sheet.tab) == true, sheet:IsShown() } end end
+  return { out, v.sheets[v.tab].tabName }`);
 // Clicks the open page's tab with this name, as a player would (CLICK_LUA's __click never picks a tab).
 const clickTab = (addon, name) => addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-  for _, card in ipairs(v.cards) do if card.tabName == "${name}" then card.tab:GetScript("OnClick")(card.tab, "LeftButton") return true end end return false`);
+  for _, sheet in ipairs(v.sheets) do if sheet.tabName == "${name}" then sheet.tab:GetScript("OnClick")(sheet.tab, "LeftButton") return true end end return false`);
 
-it("options tabs: a page of several cards shows one at a time under a tab per card; a click shows its card raised and the page opens on it again", () => {
+it("options tabs: a page's tabs each show a sheet of its cards stacked a gap apart; a click shows its sheet raised and the page opens on it again", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("chat")');
   const [tabs, shown] = tabsOf(addon);
-  expect(tabs.map((t) => t[0]), "a tab per card, in the page's order").toEqual(["Chat", "Chat tabs", "Chat extras", "Chat watch", "Chat filter", "Chat history", "Chat windows", "Group board"]);
-  expect([shown, tabs.filter((t) => t[1]).length, tabs.filter((t) => t[2]).length], "the first tab is the raised one, its card the only one shown").toEqual(["Chat", 1, 1]);
-  expect([clickTab(addon, "Chat history"), addon.eval("return ns.Options.current")], "clicking a tab keeps the page").toEqual([true, "chat"]);
-  expect(tabsOf(addon)[1], "and shows that card").toBe("Chat history");
-  expect(addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-    local tab = v.cards[v.tab].tab return tab.text.__textColor`), "the shown tab's name is in the text colour").toEqual(addon.eval("return { ns.Theme.RGB('text') }"));
+  expect(tabs.map((t) => t[0]), "a tab per mode, not per card (style guide G1)").toEqual(["Chat", "Chat extras", "Chat watch"]);
+  expect([shown, tabs.filter((t) => t[1]).length, tabs.filter((t) => t[2]).length], "the first tab is the raised one, its sheet the only one shown").toEqual(["Chat", 1, 1]);
+  // The shown sheet's cards: { title, where it starts, where the one before it ends plus the gap }.
+  const stack = addon.eval(`${SHOWN_VIEW_LUA} local s, out, y = v.sheets[v.tab], {}, 0
+    for _, card in ipairs(s.cards) do out[#out + 1] = { card.title:GetText(), card.top, y } y = y + card.height + ns.Theme.SPACE.gap end
+    return out`);
+  expect(stack.map((c) => c[0]), "the Chat tab's cards, each with its title, in the page's order").toEqual(["CHAT", "CHAT TABS", "CHAT HISTORY", "CHAT WINDOWS"]);
+  expect(stack.every((c) => c[1] === c[2]), "each a gap under the one before").toBe(true);
+  expect([clickTab(addon, "Chat watch"), addon.eval("return ns.Options.current")], "clicking a tab keeps the page").toEqual([true, "chat"]);
+  expect(tabsOf(addon)[1], "and shows that sheet").toBe("Chat watch");
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.sheets[v.tab].tab.text.__textColor`), "the shown tab's name is in the text colour").toEqual(addon.eval("return { ns.Theme.RGB('text') }"));
   addon.eval('ns.Options.Show("general") ns.Options.Show("chat")');
-  expect(tabsOf(addon)[1], "back on the page, the tab shown last").toBe("Chat history");
+  expect(tabsOf(addon)[1], "back on the page, the tab shown last").toBe("Chat watch");
   addon.eval('ns.Options.Hide() Vanguard_Options:Hide() ns.Options.Show("chat")');
-  expect(tabsOf(addon)[1], "and after the window closes and opens again").toBe("Chat history");
-  expect(addon.eval('return { ns.Options.ShowTab(1), ns.Options.ShowTab("Group board"), ns.Options.ShowTab(99), ns.Options.ShowTab("TEST-ONLY none") }'), "ShowTab takes a place or a name; false for a tab the page lacks").toEqual([true, true, false, false]);
+  expect(tabsOf(addon)[1], "and after the window closes and opens again").toBe("Chat watch");
+  expect(addon.eval('return { ns.Options.ShowTab(1), ns.Options.ShowTab("Chat extras"), ns.Options.ShowTab(99), ns.Options.ShowTab("TEST-ONLY none") }'), "ShowTab takes a place or a name; false for a tab the page lacks").toEqual([true, true, false, false]);
+  expect([addon.eval('return ns.Options.ShowTab("Chat history")'), tabsOf(addon)[1], addon.eval(`${SHOWN_VIEW_LUA} for _, c in ipairs(v.cards) do if c.title and c.title:GetText() == "CHAT HISTORY" then return v:GetVerticalScroll() == math.min(c.top, v:GetVerticalScrollRange()) end end`)], "or a card's title: its tab, scrolled to the card").toEqual([true, "Chat", true]);
 });
 
-it("options tabs: a page of one card has no tabs and keeps its card's title; a heading with no rows under it makes no tab", () => {
+it("options tabs: a page with no mode to pick has no tabs, its cards one scroll; a heading with no rows under it makes no card", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("talents")');
   expect([Object.keys(tabsOf(addon)[0]).length, addon.texts("TALENT PLANNER").length], "Talents: one card, its title in it, no tabs").toEqual([0, 1]);
   expect(addon.eval("return ns.Options.ShowTab(1)"), "so no tab to show").toBe(false);
+  addon.eval('ns.Options.Show("raid")');
+  expect(addon.eval(`${SHOWN_VIEW_LUA} local out = {} for _, c in ipairs(v.sheets[1].cards) do out[#out + 1] = c.title:GetText() end return { #v.sheets, out, v.strip:GetHeight() }`), "Raid frames: its three cards in one scroll, the strip a unit tall").toEqual([1, ["RAID FRAMES", "PREVIEW", "RAID ROSTER"], 1]);
   addon.eval('ns.Options.Show("healing")');
   const names = tabsOf(addon)[0].map((t) => t[0]);
-  expect([names.includes("Buffs to watch"), names[0], names[1], names[names.length - 1]], "Healing: a tab per class, the typed list on its own last tab (H47-2-104)").toEqual([true, "On the raid frames", "Mage", "Buffs to watch"]);
+  expect([names.includes("Buffs to watch"), names[0], names[1], names[names.length - 1]], "Healing: a tab per class (one class at a time is a mode), the typed list on the first tab").toEqual([false, "On the raid frames", "Mage", "Warlock"]);
 });
 
 // The shown options page's view (its scroll frame), for the strip tests.
@@ -2381,56 +2388,55 @@ const SHOWN_VIEW_LUA = "local v for _, c in ipairs({ Vanguard_Options:GetChildre
 
 it("options tabs: the tabs sit on one row in a well, the ones that don't fit go under More at its end, and the view starts a gap under the strip", () => {
   const addon = loggedIn(CLICK_LUA);
-  addon.eval('ns.Options.Show("actionbars")');
+  addon.eval('ns.Options.Show("healing")');
   // Each tab's top-left offset in the strip, its width and whether it shows; the More tab's left offset and its
   // choices; the strip's height; the gap between the strip's bottom and the view's top.
   const layout = addon.eval(`${SHOWN_VIEW_LUA}
-    local out = {} for _, card in ipairs(v.cards) do local p = card.tab.__points.TOPLEFT out[#out + 1] = { p.x, -p.y, card.tab:GetWidth(), card.tab:IsShown() } end
+    local out = {} for _, sheet in ipairs(v.sheets) do local p = sheet.tab.__points.TOPLEFT out[#out + 1] = { p.x, -p.y, sheet.tab:GetWidth(), sheet.tab:IsShown() } end
     local names = {} for _, c in ipairs(v.more.choices) do names[#names + 1] = c[2] end
-    return { out, v.more:IsShown(), v.more:GetLeft() - v.strip:GetLeft(), names, v.strip:GetHeight(), v.strip:GetBottom() - v:GetTop(), v.fit }`);
-  const [tabs, moreShown, moreLeft, names, height, gap, fit] = layout;
+    return { out, v.more:IsShown(), v.more:GetLeft() - v.strip:GetLeft(), names, v.strip:GetHeight(), v.strip:GetBottom() - v:GetTop(), v.fit, #v.sheets }`);
+  const [tabs, moreShown, moreLeft, names, height, gap, fit, count] = layout;
   const shown = tabs.filter((t) => t[3]);
   expect([new Set(shown.map((t) => t[1])).size, shown[0][1], height, gap], "one row 2 in from the well's top; the well a tab and 2 each side tall; the view a gap under it").toEqual([1, 2, addon.eval("return ns.Theme.CONTROL_H + 4") + 4, addon.eval("return ns.Theme.SPACE.gap")]);
-  expect([moreShown, shown.length, fit, shown.every((t) => t[0] + t[2] <= moreLeft)], "Action bars' ten tabs don't all fit: the shown ones stop short of More").toEqual([true, fit, fit, true]);
-  expect([fit < 10, names.length, names[0]], "More holds the rest, in order").toEqual([true, 10 - fit, addon.eval(`${SHOWN_VIEW_LUA} return v.cards[${fit + 1}].tabName`)]);
+  expect([moreShown, shown.length, fit, shown.every((t) => t[0] + t[2] <= moreLeft)], "Healing's tabs don't all fit: the shown ones stop short of More").toEqual([true, fit, fit, true]);
+  expect([fit < count, names.length, names[0]], "More holds the rest, in order").toEqual([true, count - fit, addon.eval(`${SHOWN_VIEW_LUA} return v.sheets[${fit + 1}].tabName`)]);
 });
 
 it("options tabs: More's menu shows a tab that didn't fit, and More then wears its name, selected; a tab on the row takes it back", () => {
   const addon = loggedIn(CLICK_LUA);
-  addon.eval('ns.Options.Show("actionbars")');
+  addon.eval('ns.Options.Show("healing")');
   addon.eval(`${SHOWN_VIEW_LUA} v.more:GetScript("OnClick")(v.more)`);
   const items = addon.eval(`${SHOWN_VIEW_LUA} local out = {} for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then out[#out + 1] = b.text:GetText() end end return { Vanguard_Menu:IsShown(), out, #v.more.choices }`);
   expect([items[0], items[1].length], "a click opens the menu, an item per tab under More").toEqual([true, items[2]]);
   addon.click("Vanguard_Menu.items[1]");
-  const picked = addon.eval(`${SHOWN_VIEW_LUA} local card = v.cards[v.fit + 1] return { card:IsShown(), v.more.text:GetText() == card.tabName, ns.Theme.IsChecked(v.more), Vanguard_Menu:IsShown() }`);
-  expect(picked, "the pick shows its card; More wears its name and is the selected tab; the menu closes").toEqual([true, true, true, false]);
+  const picked = addon.eval(`${SHOWN_VIEW_LUA} local sheet = v.sheets[v.fit + 1] return { sheet:IsShown(), v.more.text:GetText() == sheet.tabName, ns.Theme.IsChecked(v.more), Vanguard_Menu:IsShown() }`);
+  expect(picked, "the pick shows its sheet; More wears its name and is the selected tab; the menu closes").toEqual([true, true, true, false]);
   addon.eval("ns.Options.ShowTab(1)");
   expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.more.text:GetText(), ns.Theme.IsChecked(v.more) }`), "back on the first tab: More again, not selected").toEqual(["More", false]);
-  addon.eval(`${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
-  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.text:GetText() == v.cards[#v.cards].tabName`), "a tab shown another way (search, the last one shown) wears it too").toBe(true);
+  addon.eval(`${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.sheets)`);
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.text:GetText() == v.sheets[#v.sheets].tabName`), "a tab shown another way (search, the last one shown) wears it too").toBe(true);
 });
 
-it("options tabs: the Modules page keeps what off means and its Show choice above the tabs, whichever tab shows", () => {
+it("options tabs: the Modules page is one scroll, what off means and its Show choice at its top", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("modules")');
-  // Whether the Show choice and the note show, and the shown tab.
-  const lead = () => [addon.texts("A module that's off builds nothing and costs nothing.").length, addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return w:IsVisible() end end'), tabsOf(addon)[1]];
-  expect(lead(), "on the first tab, Unit frames").toEqual([1, true, "Unit frames"]);
-  addon.eval('ns.Options.ShowTab("Combat tools")');
-  expect(lead(), "and on Combat tools").toEqual([1, true, "Combat tools"]);
+  // Whether the note and the Show choice show, the page's sheets, and whether the Show row is in the scroll's first card.
+  const lead = () => [addon.texts("A module that's off builds nothing and costs nothing.").length, addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return w:IsVisible() end end'),
+    addon.eval(`${SHOWN_VIEW_LUA} if not v then return false end for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return { #v.sheets, w.card == v.sheets[1].cards[1] } end end`)];
+  expect(lead(), "the first card of the one sheet").toEqual([1, true, [1, true]]);
   addon.eval('ns.Options.Show("general")');
   expect(lead().slice(0, 2), "another page hides it with the Modules page").toEqual([0, false]);
 });
 
-it("options tabs: a tab wears the changed dot while a setting on its card differs from its default", () => {
+it("options tabs: a tab wears the changed dot while a setting on its sheet differs from its default", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("actionbars")');
   // Each tab's changed dot shown, by tab name.
-  const dots = () => Object.fromEntries(tabsOf(addon)[0].map((t) => [t[0], addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-    for _, card in ipairs(v.cards) do if card.tabName == "${t[0]}" then return card.tab.changed:IsShown() end end`)]));
-  expect([dots()["Bar 2"], dots()["Action bars"]], "nothing changed: no dots").toEqual([false, false]);
-  addon.eval('ns.Options.ShowTab("Bar 2") __click("Red when out of range")');
-  expect([dots()["Action bars"], dots()["Bar 2"], tabsOf(addon)[1]], "Red when out of range off: the Action bars tab has the dot").toEqual([true, false, "Action bars"]);
+  const dots = () => Object.fromEntries(tabsOf(addon)[0].map((t) => [t[0], addon.eval(`${SHOWN_VIEW_LUA}
+    for _, sheet in ipairs(v.sheets) do if sheet.tabName == "${t[0]}" then return sheet.tab.changed:IsShown() end end`)]));
+  expect([dots()["Your keys"], dots()["Action bars"]], "nothing changed: no dots").toEqual([false, false]);
+  addon.eval('ns.Options.ShowTab("Your keys") __click("Red when out of range")');
+  expect([dots()["Action bars"], dots()["Your keys"], tabsOf(addon)[1]], "Red when out of range off: the Action bars tab has the dot").toEqual([true, false, "Action bars"]);
   addon.eval('__click("Red when out of range")');
   expect(dots()["Action bars"], "back to the default: the dot goes").toBe(false);
 });
@@ -2438,11 +2444,11 @@ it("options tabs: a tab wears the changed dot while a setting on its card differ
 it("options tabs: search, What's new and Vanguard.OpenOptions show the tab that holds the row", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("chat")');
-  addon.eval('local s = Vanguard_Options.search s:SetText("keep chat history") s:GetScript("OnTextChanged")(s) s:GetScript("OnEnterPressed")(s)');
-  expect([addon.eval("return ns.Options.current"), tabsOf(addon)[1]], "Enter on a search: its page, on the tab holding the row").toEqual(["chat", "Chat history"]);
+  addon.eval('local s = Vanguard_Options.search s:SetText("caught lines") s:GetScript("OnTextChanged")(s) s:GetScript("OnEnterPressed")(s)');
+  expect([addon.eval("return ns.Options.current"), tabsOf(addon)[1]], "Enter on a search: its page, on the tab holding the row").toEqual(["chat", "Chat watch"]);
   addon.eval('Vanguard.OpenOptions("actionbars", "Restyle the pet")');
   expect([addon.eval("return ns.Options.current"), tabsOf(addon)[1]], "OpenOptions: the page and the row's tab").toEqual(["actionbars", "Action bars"]);
-  addon.eval('ns.Options.ShowTab("Bar 8") ns.Options.JumpTo("Hide the default bars")');
+  addon.eval('ns.Options.ShowTab("Your keys") ns.Options.JumpTo("Hide the default bars")');
   expect(tabsOf(addon)[1], "JumpTo from another tab").toBe("Action bars");
 });
 
@@ -2450,10 +2456,10 @@ it("options tabs: Left and Right step the tabs, wrapping, unless the keyboard's 
   const addon = loggedIn(CLICK_LUA);
   addon.eval("local f = Vanguard_Options or {} ns.Options.Show('chat') Vanguard_Options.SetPropagateKeyboardInput = function(self, v) self.__passed = v end");
   press(addon, "RIGHT");
-  expect([tabsOf(addon)[1], addon.eval("return Vanguard_Options.__passed")], "Right: the next tab, and the key stops there").toEqual(["Chat tabs", false]);
+  expect([tabsOf(addon)[1], addon.eval("return Vanguard_Options.__passed")], "Right: the next tab, and the key stops there").toEqual(["Chat extras", false]);
   press(addon, "LEFT");
   press(addon, "LEFT");
-  expect(tabsOf(addon)[1], "Left back, and from the first round to the last").toBe("Group board");
+  expect(tabsOf(addon)[1], "Left back, and from the first round to the last").toBe("Chat watch");
   addon.eval('ns.Options.Show("general") ns.Options.ShowTab("Look")');
   for (let i = 0; i < 4; i++) press(addon, "TAB");
   const size = addon.eval("return ns.Theme.Settings().textScale");
@@ -2461,6 +2467,22 @@ it("options tabs: Left and Right step the tabs, wrapping, unless the keyboard's 
   expect([tabsOf(addon)[1], addon.eval("return ns.Theme.Settings().textScale") !== size], "with the Text size slider under the keyboard, Right steps it and the tab stays").toEqual(["Look", true]);
   addon.eval('ns.Options.Show("talents")');
   expect(press(addon, "RIGHT"), "Talents has no tabs: Right goes on to the game").toEqual(["talents", true]);
+});
+
+it("options picks: Action bars' Each bar card picks which bar's card shows under it; a search or link to another bar's row picks that bar", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("actionbars")');
+  // The bar cards that show, by title, the picker's value and the sheet's height against its shown cards'.
+  const bars = () => addon.eval(`${SHOWN_VIEW_LUA} local out, h = {}, -ns.Theme.SPACE.gap
+    for _, c in ipairs(v.sheets[1].cards) do if c:IsShown() then h = h + c.height + ns.Theme.SPACE.gap if c.pick then out[#out + 1] = c.title:GetText() end end end
+    return { out, ns.Options.PICKED.bars or 1, v.sheets[1].height == h }`);
+  expect(bars(), "bar 1 at first, the sheet as tall as the cards it shows").toEqual([["BAR 1"], 1, true]);
+  expect(addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.caption == "Bar" and w.card and w.card.child.pageKey == "actionbars" and w:IsVisible() then w.source[5](5) return true end end'), "the Bar picker").toBe(true);
+  expect(bars(), "a pick shows that bar's card in its place").toEqual([["BAR 5, RIGHT EDGE"], 5, true]);
+  addon.eval('Vanguard.OpenOptions("actionbars", "Show bar 4")');
+  expect(bars(), "a link to bar 4's switch shows bar 4's card").toEqual([["BAR 4, RIGHT EDGE"], 4, true]);
+  addon.eval('ns.Options.Show("general") ns.Options.Show("actionbars")');
+  expect(bars()[1], "the pick stays while the game runs").toBe(4);
 });
 
 it("options tabs: Reset this page sits at the right of the page's bar, the page's title at its left; a page with nothing to reset has the title alone", () => {
@@ -2547,11 +2569,11 @@ it("options tabs: a Text size change sizes the open page's tabs to their names a
   // Font metrics, so a name's width follows its font size (the rough metrics count characters).
   const addon = createAddon({ savedVariables: SETUP_DONE, textFit: true });
   addon.login();
-  addon.eval('ns.Options.Show("modules")');
+  addon.eval('ns.Options.Show("healing")');
   // The open page's shown tabs as { tab width, name width at full size, tab's right edge past the strip's left } each;
   // the strip's width; how many tabs show.
   const tabs = () => addon.eval(`${SHOWN_VIEW_LUA}
-    local out = {} for _, card in ipairs(v.cards) do local t = card.tab
+    local out = {} for _, sheet in ipairs(v.sheets) do local t = sheet.tab
       if t:IsShown() then out[#out + 1] = { t:GetWidth(), math.ceil(ns.Theme.FullWidth(t.text)), t:GetRight() - v.strip:GetLeft() } end end
     return { out, v.strip:GetWidth(), v.fit, v.more:IsShown() and v.more:GetRight() - v.strip:GetLeft() or 0 }`);
   const [before, , fitBefore] = tabs();
@@ -2947,18 +2969,18 @@ it("options: pages built before a profile change are built again, so the Damage 
   expect([addon.eval('return __click("Remove: TEST-ONLY old phrase")'), addon.eval('return __click("Remove: TEST-ONLY new phrase")')], "the Chat page lists the new profile's phrase, not the old one").toEqual([false, true]);
 });
 
-// H46-40-301: the shown Modules page's view.
-const MODULES_VIEW = `local function view() for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.child and c.child.pageKey == "modules" and c:IsShown() then return c end end end`;
-// The Modules page scrolled to 200 on Town and gear, then `change` run: { scroll before, a new view, scroll after, tab }.
+// H46-40-301: the shown Town and gear page's view.
+const TOWN_VIEW = `local function view() for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.child and c.child.pageKey == "town" and c:IsShown() then return c end end end`;
+// The Town and gear page scrolled to 200 on its Gear tab, then `change` run: { scroll before, a new view, scroll after, tab }.
 const scrolledThrough = (addon, change) => {
-  addon.eval('ns.Options.Show("modules") ns.Options.ShowTab("Town and gear")');
-  return addon.eval(`${MODULES_VIEW}
+  addon.eval('ns.Options.Show("town") ns.Options.ShowTab("Gear")');
+  return addon.eval(`${TOWN_VIEW}
     local v = view() v:ScrollTo(200) local before = v:GetVerticalScroll()
     ${change}
-    return { before, view() ~= v, view():GetVerticalScroll(), view().cards[view().tab].tabName }`);
+    return { before, view() ~= v, view():GetVerticalScroll(), view().sheets[view().tab].tabName }`);
 };
 it("H46-40-301 a profile change while a page shows builds it again on its tab and at its scroll", () => {
-  expect(scrolledThrough(loggedIn(CLICK_LUA), "ns.ProfileChanged()"), "a new view, the same tab and offset").toEqual([200, true, 200, "Town and gear"]);
+  expect(scrolledThrough(loggedIn(CLICK_LUA), "ns.ProfileChanged()"), "a new view, the same tab and offset").toEqual([200, true, 200, "Gear"]);
 });
 it("H46-40-301 /vg profile applied at once keeps the shown page where it was", () => {
   const addon = createAddon({ savedVariables: `VanguardDB = { version = 2, setupDone = true, profiles = { Default = { modules = {} }, Raid = { modules = {} } } }\nVanguardCharDB = { profile = "Default", setupDone = true }` });
@@ -2968,7 +2990,7 @@ for _, name in ipairs(ns.ModuleNames()) do
 end`);
   addon.login();
   const out = scrolledThrough(addon, 'SlashCmdList.VANGUARD("profile Raid")');
-  expect([addon.eval("return ns.ProfileName()"), out], "Raid at once, the page where it was").toEqual(["Raid", [200, true, 200, "Town and gear"]]);
+  expect([addon.eval("return ns.ProfileName()"), out], "Raid at once, the page where it was").toEqual(["Raid", [200, true, 200, "Gear"]]);
 });
 
 it("H46-24-53: General has a Grid spacing slider, and the Modules page a switch per registered skin", () => {
@@ -3103,8 +3125,8 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
 // More shows. A line's alpha is its region alpha times its colour's (the client keeps one value for both; the harness two).
 const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
   local out = { fit = v.fit, more = v.more:IsShown(), tabs = {} }
-  for i, card in ipairs(v.cards) do
-    local t, px = card.tab, ns.Theme.Pixel(card.tab)
+  for i, sheet in ipairs(v.sheets) do
+    local t, px = sheet.tab, ns.Theme.Pixel(sheet.tab)
     local row = { box = 0, mark = 0 }
     for _, r in ipairs({ t:GetRegions() }) do
       local _, b, _, h = r:GetRect()
@@ -3120,10 +3142,10 @@ const stripTabsOf = (addon, page, shown) => addon.eval(`ns.Options.Show("${page}
 it("options tabs: the shown tab is a box lifted in the well, the others no box; with room for all, no More", () => {
   const addon = loggedIn();
   addon.slash("");
-  const second = stripTabsOf(addon, "profiles", 2);
-  expect([second.more, second.fit], "the Profiles page's tabs all fit").toEqual([false, second.tabs.length]);
+  const second = stripTabsOf(addon, "clickcast", 2);
+  expect([second.more, second.fit], "the Click casting page's tabs all fit").toEqual([false, second.tabs.length]);
   expect([second.tabs[1].box, second.tabs[0].box], "the shown tab is a box, the other none").toEqual([1, 0]);
-  const first = stripTabsOf(addon, "profiles", 1);
+  const first = stripTabsOf(addon, "clickcast", 1);
   expect([first.tabs[0].box, first.tabs[1].box], "the box moves with the selection").toEqual([1, 0]);
   expect(first.tabs[1].mark, "a tab with no box draws no line along its foot").toBe(0);
 });
@@ -3139,43 +3161,48 @@ const allOf = (colours, wanted) => colours.length > 0 && colours.every((c) => [0
 
 it("options tabs: the shown tab, and More wearing a held tab, are lifted on controlHover, as the style guide's page tabs (H70-o-2)", () => {
   const addon = loggedIn();
-  addon.eval('ns.Options.Show("profiles")');
-  const [shown, hover] = fillsOf(addon, "v.cards[v.tab].tab");
+  addon.eval('ns.Options.Show("clickcast")');
+  const [shown, hover] = fillsOf(addon, "v.sheets[v.tab].tab");
   expect(allOf(shown, hover), "every shown fill piece of the shown tab is controlHover").toBe(true);
-  addon.eval(`ns.Options.Show("actionbars") ${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.cards)`);
+  addon.eval(`ns.Options.Show("healing") ${SHOWN_VIEW_LUA} ns.Options.ShowTab(#v.sheets)`);
   const [more] = fillsOf(addon, "v.more");
   expect(allOf(more, hover), "More, wearing the tab it holds, too").toBe(true);
 });
 
+// TEST-ONLY: a tab per card on the Chat page (O.TAB_GROUPS' each), so its strip holds more tabs than fit and More
+// holds tabs with switches on them; and, in the shown page, the first switch with a default on a sheet (or nil).
+const CHAT_EACH_LUA = "ns.Options.TAB_GROUPS.chat = { each = true }";
+const FLIPPABLE_LUA = `local function flippable(sheet) for _, row in ipairs(sheet.rows) do if row[1] == "check" and row[5] ~= nil then return row end end end`;
+
 it("options tabs: the More tab's changed dot shows while a tab it holds has a changed setting", () => {
-  const addon = loggedIn();
-  addon.eval('ns.Options.Show("actionbars")');
-  expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.changed:IsShown()`), "nothing changed yet").toBe(false);
-  // Turns over the first switch on the last tab (one under More), then refreshes the window.
-  addon.eval(`${SHOWN_VIEW_LUA} for _, row in ipairs(v.cards[#v.cards].rows) do
-      if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
-    ns.Options.Refresh()`);
-  expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.cards[#v.cards].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
+  const addon = loggedIn(CHAT_EACH_LUA);
+  addon.eval('ns.Options.Show("chat")');
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.more:IsShown(), v.more.changed:IsShown() }`), "More shows; nothing changed yet").toEqual([true, false]);
+  // Turns over a switch on the last tab under More that has one, then refreshes the window.
+  addon.eval(`${SHOWN_VIEW_LUA} ${FLIPPABLE_LUA} __at = nil
+    for i = v.fit + 1, #v.sheets do local row = flippable(v.sheets[i]) if row then __at, __row = i, row end end
+    __row[4](not __row[5]) ns.Options.Refresh()`);
+  expect(addon.eval(`${SHOWN_VIEW_LUA} return { v.sheets[__at].tab.changed:IsShown(), v.more.changed:IsShown() }`), "its tab and More both show the dot").toEqual([true, true]);
 });
 
-// Shows the widest tab More holds and changes a switch on it, then reads More: whether it wears that tab's name and
-// shows its dot, where its drawn name ends and where the dot starts.
-const MORE_DOT_LUA = `${SHOWN_VIEW_LUA}
+// Shows the widest tab More holds that has a switch, and changes it, then reads More: whether it wears that tab's
+// name and shows its dot, where its drawn name ends and where the dot starts.
+const MORE_DOT_LUA = `${SHOWN_VIEW_LUA} ${FLIPPABLE_LUA}
   local wide, at = -1, nil
-  for i = v.fit + 1, #v.cards do local w = v.cards[i].tab:GetWidth() if w > wide then wide, at = w, i end end
+  for i = v.fit + 1, #v.sheets do local w = v.sheets[i].tab:GetWidth() if w > wide and flippable(v.sheets[i]) then wide, at = w, i end end
   ns.Options.ShowTab(at)
-  for _, row in ipairs(v.cards[at].rows) do if row[1] == "check" and row[5] ~= nil then row[4](not row[5]) break end end
+  local row = flippable(v.sheets[at]) row[4](not row[5])
   ns.Options.Refresh()
   local m = v.more
   local l, r = m.text:GetLeft(), m.text:GetRight()
   local drawnRight = (l + r) / 2 + m.text:GetStringWidth() * m.text:GetTextScale() / 2
-  return { m.text:GetText() == v.cards[at].tabName, m.changed:IsShown(), drawnRight, m.changed:GetLeft() }`;
+  return { m.text:GetText() == v.sheets[at].tabName, m.changed:IsShown(), drawnRight, m.changed:GetLeft() }`;
 
 it("options tabs: More wearing its widest held name with a changed dot keeps the name clear of the dot (H70-o-1)", () => {
   for (const textFit of [false, true]) {
     const addon = createAddon({ savedVariables: SETUP_DONE, textFit });
     addon.login();
-    addon.eval('ns.Options.Show("actionbars")');
+    addon.eval(`${CHAT_EACH_LUA} ns.Options.Show("chat")`);
     const [wears, dot, drawnRight, dotLeft] = addon.eval(MORE_DOT_LUA);
     expect([wears, dot], "More wears the held tab's name, its dot shown").toEqual([true, true]);
     expect(drawnRight - dotLeft, "the drawn name ends at or before the dot's left edge").toBeLessThanOrEqual(1e-6);

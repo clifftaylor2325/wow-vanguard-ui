@@ -475,7 +475,7 @@ it("click casting: See all your keys opens the Action bars page on its Your keys
   addon.eval('ns.Options.Show("clickcast") ns.Options.ShowTab("Keys while hovering a frame")');
   addon.eval('__click("See all your keys")');
   expect(addon.eval("return ns.Options.current"), "the Action bars page").toBe("actionbars");
-  expect(addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.cards[v.tab].tabName`), "on Your keys").toBe("Your keys");
+  expect(addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end return v.sheets[v.tab].tabName`), "on Your keys").toBe("Your keys");
 });
 
 it("H47-19-3 on Retail there is no See all your keys button, as there is no Your keys tab", () => {

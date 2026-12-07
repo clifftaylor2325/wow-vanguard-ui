@@ -82,6 +82,7 @@ Core/UnlockBar.lua
 Core/BossSpots.lua
 Core/Options.lua
 Core/OptionsFold.lua
+Core/OptionsTabs.lua
 Core/OptionsNames.lua
 Core/OptionsFrames.lua
 Core/OptionsBars.lua

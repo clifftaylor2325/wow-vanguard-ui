@@ -216,10 +216,11 @@ end
 
 -- The message groups a tab can show or hide: each row lists the game groups one switch stands for.
 CW.GROUPS = {
-  { { "SAY" }, L["Say"] }, { { "YELL" }, L["Yell"] }, { { "GUILD" }, L["Guild"] },
+  { { "SAY" }, L["Say"], label = L["Around you"] }, { { "YELL" }, L["Yell"] }, { { "WHISPER", "BN_WHISPER" }, L["Whispers"] },
+  { { "EMOTE" }, L["Emotes"] },
+  { { "GUILD" }, L["Guild"], label = L["Guild and group"] }, { { "OFFICER" }, L["Officer"] },
   { { "PARTY", "PARTY_LEADER" }, L["Party"] }, { { "RAID", "RAID_LEADER", "RAID_WARNING" }, L["Raid"] },
-  { { "WHISPER", "BN_WHISPER" }, L["Whispers"] }, { { "LOOT" }, L["Loot"] }, { { "SYSTEM" }, L["System messages"] },
-  { { "OFFICER" }, L["Officer"] }, { { "EMOTE" }, L["Emotes"] },
+  { { "LOOT" }, L["Loot"], label = L["The game"] }, { { "SYSTEM" }, L["System messages"] },
 }
 -- The longest tab name.
 CW.MAX_NAME = 16

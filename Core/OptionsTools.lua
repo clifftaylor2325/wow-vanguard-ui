@@ -14,12 +14,13 @@ local function applyVignette()
   ns.GetModule("GameAlerts").ApplyVignette()
 end
 
--- The game's alerts (Modules/GameAlerts.lua) and the low-health vignette.
+-- The game's alerts (Modules/GameAlerts.lua) in the Vanguard look, then the rare alert and the low-health vignette.
 local function alertRows()
   return {
     check(L["Loss of control in the Vanguard look (reload)"], reloadSetting("GameAlerts", "lossOfControl")),
     { "cycle", L["Talking head (reload)"], { { "move", L["Vanguard look, top left"] }, { "hide", L["Hidden"] }, { "game", L["The game's"] } }, reloadSetting("GameAlerts", "talkingHead") },
     check(L["Hardcore notices in the Vanguard look (reload)"], reloadSetting("GameAlerts", "hardcore")),
+    { "subhead", L["Alerts"] },
     check(L["Announce a rare nearby"], setting("GameAlerts", "rares")),
     check(L["Low health screen tint"], liveSetting("GameAlerts", "vignette", applyVignette)),
   }
@@ -30,6 +31,7 @@ local function gameToolRows()
   return append({
     { "header", L["The game's tools"] },
     { "text", L["The Cooldown Manager, the gaps row and the buff glow are on the Cooldowns page."], "note" },
+    { "subhead", L["The Vanguard look"] },
     check(L["Damage meter in the Vanguard look (reload)"], reloadSetting("GameTools", "meter")),
     check(L["Place them to fit the layout (reload)"], reloadSetting("GameTools", "place")),
   }, alertRows())
@@ -72,11 +74,11 @@ local function paint()
   if MT.enabled then MT.Refresh() end
 end
 
--- The meter's share switch and buttons: its chat report (greyed out while the module is off) and the reset of the game's segments (also /vg meter report and reset).
+-- The meter's report: where it goes, its chat report (greyed out while the module is off) and the reset of the game's segments (also /vg meter report and reset).
 local function meterButtons()
   local MT = ns.GetModule("Meter")
   return {
-    check(L["Show each line's share"], liveSetting("Meter", "percent", paint)),
+    { "subhead", L["Report"] },
     { "cycle", L["Report the meter to"], { { "chat", L["Your chat"] }, { "say", L["Say"] }, { "party", L["Party"] }, { "raid", L["Raid"] }, { "instance", L["Instance"] }, { "guild", L["Guild"] } }, liveSetting("Meter", "reportTo", paint) },
     { "button", L["Report the meter's top lines"], MT.ReportClick, function() return MT.enabled == true end, tip = L["The same as the Report button on the meter."] },
     { "button", L["Reset the game's damage meter"], MT.Reset },
@@ -90,10 +92,10 @@ local function meterRows()
   return {
     { "header", L["Vanguard meter"] },
     check(L["Vanguard's own meter"], liveSetting("Meter", "on", paint)),
-    meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint),
-    meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint),
+    meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint), meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint),
     { "slider", L["Lines in the meter"], { min = MT.MINROWS, max = MT.MAXROWS, step = 1 }, liveSetting("Meter", "rows", paint) },
-    meterVisibility, meterWhen,
+    check(L["Show each line's share"], liveSetting("Meter", "percent", paint)),
+    { "subhead", L["When it shows"] }, meterVisibility, meterWhen,
   }
 end
 
