@@ -453,12 +453,13 @@ end
 
 -- Applies the situation on the next frame (a burst of roster or zone events is one), out of combat, and updates the page.
 -- The page is built again only when the situation you're in is not the one its rows were built for (SI.pageFor): its
--- rows name that situation, and every other change to it rebuilds the page where it is made.
+-- rows name that situation (false: an old profile's), and every other change to it rebuilds the page where it is made.
+-- Rows never read (pageFor nil) have nothing to build again.
 function SI.Refresh()
   ns.Soon("situations", function()
     ns.OutOfCombat(SI.Apply, "situations")
     ns.Options.RefreshShown()
-    if SI.Where() ~= SI.pageFor then ns.Options.RebuildPage("situations") end
+    if SI.pageFor ~= nil and SI.Where() ~= SI.pageFor then ns.Options.RebuildPage("situations") end
   end)
 end
 
@@ -534,11 +535,13 @@ function SI.Logout()
 end
 
 -- The profile's tables were replaced (copied, reset, imported): the base goes back into the tables it came
--- from and is forgotten, a recording stops unsaved, and the profile's own override applies.
+-- from and is forgotten, a recording stops unsaved, and the profile's own override applies. A page whose rows were
+-- read is marked stale (pageFor false), so it is built again.
 function SI.ProfileChanged()
   SI.PutBack()
   if SI.recording then ns.SetMoverSuffix(nil) end
-  SI.base, SI.applied, SI.recording, SI.pageFor = nil, nil, nil, nil
+  SI.base, SI.applied, SI.recording = nil, nil, nil
+  if SI.pageFor ~= nil then SI.pageFor = false end
   if running() then SI.Refresh() end
 end
 ns.OnProfileChanged(SI.ProfileChanged)

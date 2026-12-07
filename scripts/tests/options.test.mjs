@@ -944,6 +944,7 @@ it("options: the page list carries no changed dots (G6), while a page still coun
   addon.slash("");
   expect(addon.eval("local n = 0 for _, b in pairs(Vanguard_Options.nav) do if b.changed then n = n + 1 end end return n"), "no nav entry has a dot").toBe(0);
   expect(changedPages(addon), "on opening, only the page with a saved change (a nameplate width) counts, though it isn't built yet").toEqual(["nameplates"]);
+  expect(addon.eval('return ns.Options.PageChanged("TEST-ONLY no such page")'), "a page that isn't there has nothing changed").toBe(false);
   addon.eval('__click("Unit frames") __click("Show health numbers")');
   expect(changedPages(addon), "changing a row counts at once").toEqual(["nameplates", "unitframes"]);
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.reset and w.reset:IsShown() and ns.Options.RevealRow(w) then __dot = w.reset end end __dot:GetScript("OnClick")(__dot)`);

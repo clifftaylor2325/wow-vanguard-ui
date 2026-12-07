@@ -196,7 +196,8 @@ end
 -- ns.OnModulesChanged, or a frame registered or let go on its own: ns.OnMoversChanged), so the Frame to size choice
 -- never offers a frame that is gone or misses a new one.
 do
-  local listed = ""
+  -- The frames the Frame to size choice was built with; nil until General is built (nothing to build again then).
+  local listed
 
   -- The movable frames' keys as one string.
   local function moverKeys()
@@ -208,10 +209,11 @@ do
   -- Records the frames the Frame to size choice was built with, so the first change is compared with them.
   function noteListed() listed = moverKeys() end
 
-  -- Builds the General page again when the frames you can move are not the ones it was built with.
+  -- Builds the General page again when the frames you can move are not the ones it was built with (a page never
+  -- built has nothing to build again: the page list no longer reads every page's rows on opening, G6).
   local function relist()
     local now = moverKeys()
-    if now == listed then return end
+    if listed == nil or now == listed then return end
     listed = now
     if O.Frame() then O.RebuildPage("general") end
   end

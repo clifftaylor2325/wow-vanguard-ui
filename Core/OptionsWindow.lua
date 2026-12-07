@@ -555,7 +555,7 @@ function O.RowParts(w)
 end
 
 -- Greys a dependent row while its switch is off (or itself greyed), frees it while on; its caption goes back to the
--- text tier, or the muted one of a locked slider.
+-- text tier, or the muted one of a locked slider or a setting with a note (a recording can't hold it).
 function O.ShowUnder(w)
   local parent = w.parent
   w.greyed = not (parent.get() and not parent.greyed)
@@ -564,7 +564,8 @@ function O.ShowUnder(w)
     part:SetAlpha(w.greyed and T.ALPHA.unavailable or T.ALPHA.opaque)
     if part.SetEnabled then part:SetEnabled(not w.greyed) part:EnableMouse(not w.greyed) end
   end
-  T.Color(w.label, w.greyed and "disabled" or (w.locked and w.locked() and "muted") or "text")
+  local hushed = (w.locked and w.locked()) or (w.row and noteOf(w.row))
+  T.Color(w.label, w.greyed and "disabled" or (hushed and "muted") or "text")
 end
 
 -- Lists a dependent row on its switch, whose refresh then refreshes it too (a click on the switch greys or frees it).
