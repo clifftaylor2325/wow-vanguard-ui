@@ -117,6 +117,15 @@ local function moduleSetter(row)
   end
 end
 
+-- How wide a row's control reaches in from the control column's right end: the column (W.COLUMN), or more where a
+-- dropdown widened to hold its longest choice or segments packed to their labels run past it.
+function O.ControlSpan(w)
+  local span, segments = W.COLUMN, -T.SPACE.tight
+  if w.dropdown then span = math.max(span, w.dropdown:GetWidth()) end
+  for _, s in ipairs(w.segments or {}) do segments = segments + s:GetWidth() + T.SPACE.tight end
+  return math.max(span, segments)
+end
+
 -- How far down a module row its name's first line is centred: the row's air, then half the name's line (style guide
 -- A6: the switch and the reload tag centre on it, not on the two-line row).
 function O.TitleLine(r)
@@ -151,12 +160,12 @@ local function labelNeed(b)
   return math.ceil(T.FullWidth(b.text)) + 2 * BUTTON.air
 end
 
--- The width a line of buttons shares (style guide W2): its widest label's need, at least BUTTON.min and never past the
--- control column (W.COLUMN).
+-- The width a line of buttons shares (style guide W2): its widest label's need, at least BUTTON.min. W2 keeps a button
+-- inside the control column, but the text-fit rule wins: a label that needs more takes it, up to the card's inside.
 local function lineWidth(line)
   local width = BUTTON.min
   for _, b in ipairs(line) do width = math.max(width, labelNeed(b)) end
-  return math.min(width, W.COLUMN)
+  return math.min(width, INNER)
 end
 
 -- Lays a line of buttons (O.PlaceButton) on its card at its y, at the shared width, each label fitted to its button
@@ -432,11 +441,10 @@ local RELOAD_TAG, RELOAD_TIP = { module = L["Reload to apply"], setting = L["rel
 
 local addMarks
 do
-  -- The marks of a row's caption: the hint mark's size, the air before each mark, and where a reload tag ends, in from
-  -- its row's right edge: a gap left of the control column (style guide A6), so a card's tags stand in one column,
-  -- right-aligned, and a caption keeps the room up to them.
+  -- The marks of a row's caption: the hint mark's size and the air before each mark. A reload tag ends a gap left of the
+  -- control column (style guide A6), so a card's tags stand in one column, right-aligned, and a caption keeps the room
+  -- up to them; a control wider than the column (O.ControlSpan) moves it left to clear it.
   local MARK = { hint = 10, gap = T.SPACE.gap }
-  MARK.tagEnd = W.COLUMN_INSET + W.COLUMN + MARK.gap
 
   -- A small ? after the caption of a row that keeps a hint in its tooltip (the note that stood under it).
   local function hintMark(w)
@@ -474,9 +482,10 @@ do
   -- Puts a row's reload tag in the tag column, on its caption's first line (O.TitleLine for a module row's name at its
   -- top; any other caption is centred on its row), and ends a caption of fixed width a gap before it.
   local function placeTag(w)
-    if w.desc then w.tag:SetPoint("RIGHT", w, "TOPRIGHT", -MARK.tagEnd, -O.TitleLine(w)) else w.tag:SetPoint("RIGHT", w, "RIGHT", -MARK.tagEnd, 0) end
+    local x = W.COLUMN_INSET + O.ControlSpan(w) + MARK.gap
+    if w.desc then w.tag:SetPoint("RIGHT", w, "TOPRIGHT", -x, -O.TitleLine(w)) else w.tag:SetPoint("RIGHT", w, "RIGHT", -x, 0) end
     local _, _, _, left = w.label:GetPoint(1)
-    local room = w:GetWidth() - (left or 0) - MARK.tagEnd - markWidth(w.tag) - MARK.gap
+    local room = w:GetWidth() - (left or 0) - x - markWidth(w.tag) - MARK.gap
     if w.fixedLabel then w.label:SetWidth(math.min(w.label:GetWidth(), room)) end
   end
 
@@ -491,10 +500,12 @@ end
 
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
 -- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown keeps the control column's width
--- (style guide A1): a long choice is cut short in it, and its menu opens as wide as the longest.
+-- (style guide A1) unless its longest choice would be cut there: then it widens into the caption's spare room first,
+-- and the marks take theirs from what is left.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
   markChanges(w, row)
+  W.WidenDropdown(w)
   addMarks(w, row)
   addTip(w, row)
   addNote(w, row)

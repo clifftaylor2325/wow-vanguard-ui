@@ -364,6 +364,34 @@ local function addControl(r, choices, get, set, width)
   fitCaption(r, width)
 end
 
+-- The width the longest of a dropdown's choices takes at full size (each is set on its text in turn, then the
+-- current one put back).
+local function longestChoice(d)
+  local choices = type(d.choices) == "function" and d.choices() or d.choices
+  local widest = 0
+  for _, c in ipairs(choices) do
+    d.text:SetText(c[2])
+    widest = math.max(widest, T.FullWidth(d.text))
+  end
+  d:Refresh()
+  return math.ceil(widest)
+end
+
+-- Widens a choice row's dropdown past the control column only to hold its longest choice at full size (the text-fit
+-- rule wins over style guide A1's one column), as far as the room its caption leaves spare (the caption keeps the
+-- width it draws at on one line; a caption that wraps already leaves none). A row with segments is left alone.
+---@param r table  a row from W.Choice
+---@return table r
+function W.WidenDropdown(r)
+  if not r.dropdown then return r end
+  local spare = r.label:GetWidth() - math.ceil(T.FullWidth(r.label))
+  local more = math.min(spare, longestChoice(r.dropdown) + DROPDOWN_TEXT.room - r.dropdown:GetWidth())
+  if more <= 0 then return r end
+  r.dropdown:SetWidth(r.dropdown:GetWidth() + more)
+  r.label:SetWidth(r.label:GetWidth() - more)
+  return r
+end
+
 -- A choice row: segments when they fit, else a dropdown. Clicking the caption steps to the next choice.
 function W.Choice(parent, caption, choices, get, set, width)
   local r = row(parent, caption, width)

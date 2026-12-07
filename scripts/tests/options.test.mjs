@@ -2155,26 +2155,27 @@ it("options: no text runs past the button, row or card it sits on, on any page",
   expect(spills, "every label fits inside its control").toEqual({});
 });
 
-it("options: buttons on one line share one width, wide enough for the longest label, never past the 200 control column, at least 96 (style guide W2)", () => {
+it("options: buttons on one line share one width, wide enough for the longest label, at least 96 (style guide W2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("tools")');
-  // The width of the shown button whose label starts so, its label's width as drawn and its line's y.
+  // The width of the shown button whose label starts so, and its label's width as drawn.
   const width = (label) => addon.eval(`for _, w in ipairs(__wfgStub.frames) do
     if w.text and w.card and ns.Options.RevealRow(w) and (w.text.__text or ""):sub(1, ${label.length}) == "${label}" then return { w:GetWidth(), w.text:GetUnboundedStringWidth(), w.pageY } end end`);
-  const [party, partyText] = width("Put the list in the party chat box");
-  expect([partyText + 24 > 200, party], "the longest loot label would need more than the column: its button stops at 200 and the label shrinks").toEqual([true, 200]);
+  const [party, partyText, partyY] = width("Put the list in the party chat box");
+  expect(party, "the longest loot label sets its line's width, with 12 of air each side").toBe(partyText + 24);
   const [report, reportText] = width("Report the meter's top lines");
-  expect(report >= Math.max(96, reportText + 24) && report <= 200, "the meter's button holds its label and 24 of air (its line may share a wider label's width), inside the column").toBe(true);
+  expect(report >= Math.max(96, reportText + 24), "the meter's button holds its label and 24 of air (its line may share a wider label's width)").toBe(true);
+  expect(width("Put the list in the raid chat box")[2], "a second loot button joins the line while both fit in the card").toBe(partyY);
 });
 
-it("options: a button label too long for the control column is held to it and cut short there (style guide W2)", () => {
+it("options: a button label too long for its card is held to the card's inside width and cut short there", () => {
   const long = "A ".repeat(200);
   const addon = loggedIn(CLICK_LUA + `ns.Options.AddRows("tools", function() return { { "header", "TEST-ONLY" }, { "button", "${long}", function() end } } end)`);
   addon.eval('ns.Options.Show("tools")');
   const sized = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.card and w.text and w.text.__text == "${long}" then
     return { w:GetWidth(), w.text:GetWidth(), w.text.__noWrap, w.card:GetWidth(), w.text:GetTextScale() } end end`);
-  expect(sized, "the button stops at the 200 control column; the label, 12 less each side, on one line, shrunk to the floor, then cut")
-    .toEqual([200, 176, true, sized[3], addon.eval("return ns.Theme.FIT_FLOOR")]);
+  expect(sized, "the button spans the card less its inset each side; the label, 12 less each side, on one line, shrunk to the floor, then cut")
+    .toEqual([sized[3] - 2 * addon.eval("return ns.Theme.SPACE.col"), sized[0] - 24, true, sized[3], addon.eval("return ns.Theme.FIT_FLOOR")]);
 });
 
 it("options: a dropdown's menu widens to its longest choice and keeps the dropdown's width when every choice fits", () => {
@@ -2268,19 +2269,18 @@ it("options: in Russian a module's own-switch note ends before its switch, in on
   expect(tip, "the tooltip's second line is the whole note").toBe(true);
 });
 
-it("options: a choice row's dropdown keeps the control column's 200 (style guide A1); a long choice fits in it or is cut, and its menu opens wide enough for it (P2-8)", () => {
+it("options: a choice row's dropdown widens into its caption's spare room to hold its longest choice (P2-8)", () => {
   const addon = createAddon({ savedVariables: SETUP_DONE, textFit: true, client: '__wfgWorld.locale = "frFR"' });
   addon.login();
   addon.eval('ns.Options.Show("chat")');
   // The dropdown's width, the caption's right edge and the dropdown's left edge, for the shown choice row with this caption.
   const row = (caption) => addon.eval(`for _, w in ipairs(__wfgStub.frames) do
-    if w.dropdown and w.caption == ns.L["${caption}"] and ns.Options.RevealRow(w) then __d = w.dropdown return { w.dropdown:GetWidth(), w.label:GetRight(), w.dropdown:GetLeft() } end end`);
-  const [width, captionEnd, dropdownStart] = row("Class-colored names in chat (the game's setting)") || [];
-  expect(width, "the column's width, whatever the French choice needs").toBe(200);
-  expect(captionEnd, "the caption ends before the dropdown").toBeLessThanOrEqual(dropdownStart);
-  addon.eval("__d:GetScript('OnClick')(__d)");
-  const menu = addon.eval("local widest = 0 for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then widest = math.max(widest, b.text:GetStringWidth()) end end return { Vanguard_Menu:GetWidth(), widest }");
-  expect(menu[0] > 200 && menu[0] > menu[1], "the open menu is wider than its button and holds the longest choice").toBe(true);
+    if w.dropdown and w.caption == ns.L["${caption}"] and ns.Options.RevealRow(w) then return { w.dropdown:GetWidth(), w.label:GetRight(), w.dropdown:GetLeft() } end end`);
+  const [wide, captionEnd, dropdownStart] = row("Class-colored names in chat (the game's setting)") || [];
+  expect(wide, "the French choice needs more than the 200 column").toBeGreaterThan(200);
+  expect(captionEnd, "the caption still ends before the dropdown").toBeLessThanOrEqual(dropdownStart);
+  const cut = addon.textFit("Vanguard_Options").filter((f) => f.text.startsWith("Selon le réglage"));
+  expect(cut, "the long choice is no longer cut").toEqual([]);
 });
 
 // A client in this language, in the text-fit client with real font widths, logged in with the Text size set (1 = 100%).
