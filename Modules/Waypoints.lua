@@ -143,12 +143,19 @@ WP.RECENT = 8
 
 -- Remembering waypoints ------------------------------------------------------------------------
 
+-- A waypoint's position as x and y: the game's vector answers GetXY; a position another addon set the waypoint from
+-- may be a plain table with x and y fields and no methods (OpenMap's map pin, 1.0 smoke 18.4b).
+local function positionXY(position)
+  if type(position.GetXY) == "function" then return position:GetXY() end
+  return position.x, position.y
+end
+
 -- The game's waypoint as mapID, x and y (0 to 1); nil when there is none or the client won't say.
 function WP.Current()
   if not (C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() and C_Map.GetUserWaypoint) then return nil end
   local point = C_Map.GetUserWaypoint()
   if type(point) ~= "table" or type(point.position) ~= "table" then return nil end
-  local x, y = point.position:GetXY()
+  local x, y = positionXY(point.position)
   local mapID = ns.PlainNumber(point.uiMapID)
   x, y = ns.PlainNumber(x), ns.PlainNumber(y)
   if mapID and x and y then return mapID, x, y end
