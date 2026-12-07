@@ -88,7 +88,8 @@ local function questHistoryRows()
   return {
     { "header", L["Quest history"] },
     trackRow(),
-    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn },
+    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn,
+      why = ns.Format(L["Turn on {name} to use this."], { name = L["Remember who finished each quest"] }) },
   }
 end
 

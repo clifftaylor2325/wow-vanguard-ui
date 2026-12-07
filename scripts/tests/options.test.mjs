@@ -3395,3 +3395,15 @@ it("options: a click on a slider's value lets it be typed, Enter taking the near
     local p = r.defaultTick.__points.CENTER return { p.rel == r.track, math.abs(p.x - r.track:GetWidth() * (r.get() - r.min) / (r.max - r.min)) < 0.01 }`);
   expect(tick, "the tick sits where the reset dot puts the value back").toEqual([true, true]);
 });
+
+it("options: a greyed button says why in its tooltip, to the mouse and the keyboard alike (C2)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const undo = `(function() for _, w in ipairs(__wfgStub.frames) do if w.text and w.text.__text == "Undo graphics" and ns.Options.RevealRow(w) then return w end end end)()`;
+  expect(addon.eval(`return ${undo}:IsEnabled()`), "Undo graphics waits for an Apply").toBe(false);
+  addon.eval(`local b = ${undo} b:GetScript("OnEnter")(b)`);
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "its tooltip says what frees it").toContain("Nothing to undo: Apply graphics first.");
+  expect(addon.eval(`local b = ${undo} return ns.Options.WhyGreyed(b) == nil and "free" or "greyed"`), "the reason is there while it is greyed").toBe("greyed");
+  addon.eval('ns.Options.Show("town")');
+  expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.source and w.source.why and type(w.source.why) == "function" then return w.source.why() end end`), "a button whose module is off names the module and the Modules page").toMatch(/^Turn on .+ on the Modules page to use this\.$/);
+});

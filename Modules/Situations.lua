@@ -681,7 +681,8 @@ function SI.Rows()
     { "check", L["Apply situation overrides"], function() return db().enabled end, function(v) db().enabled = v SI.Refresh() end, true },
     { "text", SI.StatusText },
     { "cycle", L["Record for"], SI.CHOICES, SI.GetRecording, SI.SetRecording, "off" },
-    { "button", L["Stop recording and save"], stop, function() return SI.recording ~= nil end },
+    { "button", L["Stop recording and save"], stop, function() return SI.recording ~= nil end,
+      why = L["Nothing is recording: pick a situation under Record for."] },
   }))
 end
 

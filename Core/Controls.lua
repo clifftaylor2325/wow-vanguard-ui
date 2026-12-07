@@ -860,7 +860,7 @@ do
     r.typed:SetPoint("RIGHT", -COLUMN_INSET + T.SPACE.tight, 0)
     r.typed.slider = r
     r.typed:SetScript("OnEnterPressed", ns.Guard("type a slider value", applyTyped))
-    r.typed:HookScript("OnEditFocusLost", function(box) box:Hide() end)
+    r.typed:HookScript("OnEditFocusLost", ns.Guard("close a slider value", function(box) box:Hide() end))
     r.typed:Hide()
     r.valueHit = CreateFrame("Button", nil, r)
     r.valueHit:SetAllPoints(r.value)

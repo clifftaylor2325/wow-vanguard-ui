@@ -762,6 +762,13 @@ function O.ModuleTitle(name)
   return (O.MODULE_INFO[name] or { name })[1]
 end
 
+-- A greyed button's reason (row.why, style guide C2) when the module it works through is off: where to turn it on.
+---@param name string  the module
+---@return function why
+function O.NeedsModule(name)
+  return function() return ns.Format(L["Turn on {name} on the Modules page to use this."], { name = O.ModuleTitle(name) }) end
+end
+
 -- Whether a module's row has a note beside its name: one with its own switch inside, one that goes on and off live
 -- (its switch can wait for a fight), and one that needs another module.
 function O.HasModuleNote(name)

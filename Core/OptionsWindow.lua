@@ -427,7 +427,7 @@ end
 -- short beside a long name, and here it reads in full.
 -- A row that keeps a hint (row.hint) shows its caption first, then the tip, as the note under it once read.
 local function showRowTip(w, row)
-  local note, why = w.ownSwitch and w.ownSwitch:GetText() or "", O.UnderWhy(w)
+  local note, why = w.ownSwitch and w.ownSwitch:GetText() or "", O.WhyGreyed(w)
   if not GameTooltip or not (row.tip or note ~= "" or why) then return end
   GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
   GameTooltip:SetText((row.hint or not row.tip) and row[2] or row.tip, nil, nil, nil, nil, true)
@@ -438,11 +438,11 @@ local function showRowTip(w, row)
 end
 
 -- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, a module row with a note beside its name
--- (a live module's has no reload tip) its name and the note in full, and a dependent row (O.Under) its caption and,
--- while greyed, the switch that frees it. The row is kept on the widget (w.tipRow) so keyboard focus shows the same
+-- (a live module's has no reload tip) its name and the note in full, and a dependent row (O.Under) or a button that
+-- can be disabled (row.why) its caption and, while greyed, why (O.WhyGreyed). The row is kept on the widget (w.tipRow) so keyboard focus shows the same
 -- tooltip (style guide review, finding 5: hints moved into tooltips).
 local function addTip(w, row)
-  if not (row.tip or w.ownSwitch or (row.under and w.label)) then return end
+  if not (row.tip or w.ownSwitch or row.why or (row.under and w.label)) then return end
   w.tipRow = row
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
@@ -536,10 +536,14 @@ function O.Indent(row)
   return (row and row.under or 0) * O.INDENT
 end
 
--- Why a dependent row is greyed, for its tooltip (the switch that frees it); nil while it is free.
-function O.UnderWhy(w)
-  if not w.greyed then return nil end
-  return ns.Format(L["Turn on {name} to change this."], { name = w.parent.caption })
+-- Why a row is greyed, for its tooltip (style guide C2: anything greyed says why, and what would free it): a dependent
+-- row names the switch that frees it, a disabled button row says its row.why (words, or a function giving them); nil
+-- while it is free.
+function O.WhyGreyed(w)
+  if w.greyed then return ns.Format(L["Turn on {name} to change this."], { name = w.parent.caption }) end
+  local why = w.enabled and not w:IsEnabled() and w.source.why
+  if type(why) == "function" then return why() end
+  return why or nil
 end
 
 -- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that

@@ -53,7 +53,8 @@ local function merchantRows()
     check(L["Sell gray items at a merchant"], setting("Merchant", "junk")),
     check(L["Offer to sell your sell list"], setting("Merchant", "listSell")),
     check(L["Stack and Max buttons at merchants"], setting("Merchant", "bulkBuy")),
-    { "button", L["List my sell list in chat"], function() ns.GetModule("Merchant").JunkCommand("") end, function() return ns.GetModule("Merchant").settings ~= nil end },
+    { "button", L["List my sell list in chat"], function() ns.GetModule("Merchant").JunkCommand("") end, function() return ns.GetModule("Merchant").settings ~= nil end,
+      why = O.NeedsModule("Merchant") },
     { "button", L["Forget every merchant..."], askForgetMerchants },
   }
 end
@@ -64,7 +65,8 @@ local function errandRows()
     { "header", L["Errands"] },
     check(L["Train all button at trainers"], liveMethod("Errands", "trainAll", "UpdateTrainButton")),
     check(L["Keep items stocked from merchants"], setting("Errands", "stock")),
-    { "button", L["Edit list..."], function() ns.GetModule("Errands").StockWindow.Open() end, function() return ns.GetModule("Errands").settings ~= nil end },
+    { "button", L["Edit list..."], function() ns.GetModule("Errands").StockWindow.Open() end, function() return ns.GetModule("Errands").settings ~= nil end,
+      why = O.NeedsModule("Errands") },
     check(L["Flight timer (reload)"], O.RestartSetting("Errands", "flightTimer")),
     check(L["Boat and zeppelin timer (reload)"], O.RestartSetting("Errands", "boatTimer")),
   }
@@ -128,7 +130,8 @@ local function prepBuffRows()
     O.Under(check(L["World buffs among them"], setting("InstancePrep", "worldBuffs"))),
     { "subhead", L["Supplies"] },
     check(L["Warn when a supply runs low"], setting("InstancePrep", "lowWarn")),
-    { "button", L["Set wanted amounts..."], function() ns.GetModule("InstancePrep").Wizard.Open() end, function() return ns.GetModule("InstancePrep").enabled == true end },
+    { "button", L["Set wanted amounts..."], function() ns.GetModule("InstancePrep").Wizard.Open() end, function() return ns.GetModule("InstancePrep").enabled == true end,
+      why = O.NeedsModule("InstancePrep") },
     { "text", L["Wanted amounts (food, bandages, potions, ammo, shards) are set in the window above or with /vg prep want <kind> <n>; items from /vg stock are checked too."] },
   })
 end
@@ -183,7 +186,8 @@ local function betaRows()
   return {
     { "header", L["Data from the beta"] },
     { "text", L["Prices, sales and characters saved before launch (4 November 2026) stay until you clear them. Vendors are the same in both and stay."] },
-    { "button", L["Clear data from before launch..."], function() ns.Home.AskClear() end, function() return ns.Home.Launched() end },
+    { "button", L["Clear data from before launch..."], function() ns.Home.AskClear() end, function() return ns.Home.Launched() end,
+      why = L["Opens once WoW Forever has launched."] },
   }
 end
 

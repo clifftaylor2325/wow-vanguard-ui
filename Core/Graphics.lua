@@ -418,8 +418,8 @@ end
 function G.Rows()
   return {
     { "button", L["Check graphics"], press(G.Check) },
-    { "button", L["Apply graphics"], press(G.Apply), function() return G.last ~= nil end },
-    { "button", L["Undo graphics"], press(G.Undo), G.CanUndo },
+    { "button", L["Apply graphics"], press(G.Apply), function() return G.last ~= nil end, why = L["Press Check graphics first."] },
+    { "button", L["Undo graphics"], press(G.Undo), G.CanUndo, why = L["Nothing to undo: Apply graphics first."] },
     { "text", L["Check measures your frame rate for 5 s (out of combat) and suggests settings; Apply sets them, Undo puts them back (/vg graphics)."], "note" },
   }
 end
