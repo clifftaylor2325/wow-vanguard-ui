@@ -171,24 +171,27 @@ local function note(f, text, role, x, y)
   return fs
 end
 
--- A column label over the rows in the section heading's look (W.SectionHeader's role and colour: muted capitals).
-local function columnLabel(f, text, x)
+-- A column label over the rows in the section heading's look (W.SectionHeader's role and colour: muted capitals), its
+-- `point` (TOPLEFT for a text column's left edge, TOP for the middle of a box whose number is centred) at x.
+local function columnLabel(f, text, x, point)
   local fs = T.Text(f:CreateFontString(nil, "OVERLAY"), "section", "muted")
-  fs:SetPoint("TOPLEFT", x, -f.top)
+  fs:SetPoint(point, f, "TOPLEFT", x, -f.top)
   T.SetText(fs, text)
   return fs
 end
 
 -- The note under the title and the Item and Carry column labels over the rows, under the note however many
--- lines it wraps to (a translation often runs longer): f.top is where the labels sit.
+-- lines it wraps to (a translation often runs longer): f.top is where the labels sit. Each label sits on its column's
+-- edge (style guide A8): Item on the list's left edge, over the icon and name it heads; Carry over the middle of the
+-- amount box, whose number is centred.
 local function labels(f)
   f.note = note(f, SW.NOTE, "label", SW.PAD, ns.DIALOG.head)
   f.note:SetWidth(SW.WIDTH - 2 * SW.PAD)
   f.note:SetJustifyH("LEFT")
   f.top = ns.DIALOG.head + math.max(SW.LINE_H, math.ceil(f.note:GetStringHeight()) + T.SPACE.tight)
-  columnLabel(f, L["Item"], SW.PAD + SW.ICON + T.SPACE.tight + T.SPACE.gap)
+  columnLabel(f, L["Item"], SW.PAD, "TOPLEFT")
   local carry = LIST_W - T.SPACE.tight - SW.REMOVE_W - T.SPACE.gap - SW.AMOUNT_W
-  columnLabel(f, L["Carry"], SW.PAD + carry)
+  columnLabel(f, L["Carry"], SW.PAD + carry + SW.AMOUNT_W / 2, "TOP")
 end
 
 -- The scrolling rows (made as they are needed) and the line an empty list shows instead.
