@@ -821,39 +821,51 @@ local function shownModule(name)
   return O.moduleFilter == "all" or (O.moduleFilter == "on") == ns.ModuleEnabled(name)
 end
 
--- The modules of a group that exist and pass the filter; `listed` is marked with each one.
+-- The modules of a group that exist and pass the filter, and every one of the group's that exists (for its count);
+-- `listed` is marked with each one.
 local function groupModules(names, listed)
-  local have, out = {}, {}
+  local have, out, all = {}, {}, {}
   for _, name in ipairs(ns.ModuleNames()) do have[name] = true end
   for _, name in ipairs(names) do
-    if have[name] and not listed[name] then listed[name] = true if shownModule(name) then out[#out + 1] = name end end
+    if have[name] and not listed[name] then listed[name] = true all[#all + 1] = name end
   end
-  return out
+  for _, name in ipairs(all) do if shownModule(name) then out[#out + 1] = name end end
+  return out, all
 end
 
--- A group's header and its modules' switches (nothing when none pass the filter).
-local function groupSection(title, names)
+-- "10 of 11 on": how many of a group's modules are on, read afresh each time the window refreshes (style guide G5).
+local function onCount(all)
+  return function()
+    local on = 0
+    for _, name in ipairs(all) do if ns.ModuleEnabled(name) then on = on + 1 end end
+    return ns.Format(L["{on} of {all} on"], { on = on, all = #all })
+  end
+end
+
+-- A group's header, with how many of its modules are on, and its modules' switches (nothing when none pass the filter).
+local function groupSection(title, names, all)
   local rows = {}
   if #names == 0 then return rows end
-  rows[1] = { "header", title }
+  rows[1] = { "header", title, count = onCount(all or names) }
   for _, name in ipairs(names) do rows[#rows + 1] = moduleRow(name) end
   return rows
 end
 
--- The modules in no group, in load order.
+-- The modules in no group, in load order: those that pass the filter, and all of them (for the count).
 local function otherModules(listed)
-  local out = {}
+  local all = {}
   for _, name in ipairs(ns.ModuleNames()) do
-    if not listed[name] and shownModule(name) then out[#out + 1] = name end
+    if not listed[name] then all[#all + 1] = name end
   end
-  return out
+  return groupModules(all, {})
 end
 
--- The top of the Modules page, above its tabs (no heading of its own): what off means, and the filter.
+-- The top of the Modules page (no heading of its own): what off means, and the filter, which sits in the page's bar
+-- beside its title (style guide G5).
 local function moduleTop()
   return {
     { "text", L["A module that's off builds nothing and costs nothing."] },
-    { "cycle", L["Show"], MODULE_FILTERS, function() return O.moduleFilter end, function(v) O.moduleFilter = v O.RebuildPage("modules") end },
+    { "cycle", L["Show"], MODULE_FILTERS, function() return O.moduleFilter end, function(v) O.moduleFilter = v O.RebuildPage("modules") end, bar = true },
   }
 end
 
@@ -891,7 +903,8 @@ local function moduleRows()
   local rows, listed = moduleTop(), {}
   local top = #rows
   for _, group in ipairs(O.MODULE_GROUPS) do rows = append(rows, groupSection(group[1], groupModules(group[2], listed))) end
-  rows = append(rows, groupSection(L["More"], otherModules(listed)))
+  local more, all = otherModules(listed)
+  rows = append(rows, groupSection(L["More"], more, all))
   return append(#rows > top and rows or append(rows, moduleEmptyRows()), skinRows())
 end
 

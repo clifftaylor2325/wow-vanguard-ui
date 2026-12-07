@@ -4015,6 +4015,8 @@ T.ROLES = {
   -- The display tier: a window's title and an options page's, a clear step above every other role.
   display = { size = 18, bold = true },
   title = { size = 15, bold = true }, heading = { size = 13, bold = true }, name = { size = 12, bold = true },
+  -- An options card's title: the type scale's step between a page title (display) and body text (style guide H1).
+  cardTitle = { size = 14, bold = true },
   cell = { size = 11, bold = true },
   -- No role is under 10 (#258) but badge, for a count or mark on a tiny badge, and auraCountSmall, a stack count on the smallest aura icons.
   label = { size = 12 }, number = { size = 12 }, small = { size = 10 }, tiny = { size = 10 }, badge = { size = 9 },

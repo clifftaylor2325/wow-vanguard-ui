@@ -136,17 +136,18 @@ local function followEnabled(b)
 end
 
 -- A button row's button width (units) unless a label in its card needs more, and the air a label keeps each side.
-local BUTTON = { width = 220, air = 12 }
+local BUTTON = { width = 220, min = 96, air = 12 }
 
 -- The width a button's label takes as drawn (it follows the font and the text size), with its air each side.
 local function labelNeed(b)
   return math.ceil(T.FullWidth(b.text)) + 2 * BUTTON.air
 end
 
--- Gives every button row in a card one width: BUTTON.width, or what its widest label needs, never past the card's
--- inside width. Each label is fitted to its button (T.FitText), so one too long even for that shrinks, then is cut short.
+-- Gives every button row in a card one width: BUTTON.width (BUTTON.min where the card sizes them to their labels, the
+-- footer's), or what its widest label needs, never past the card's inside width. Each label is fitted to its button
+-- (T.FitText), so one too long even for that shrinks, then is cut short.
 local function fitCardButtons(card)
-  local width = BUTTON.width
+  local width = card.toLabel and BUTTON.min or BUTTON.width
   for _, b in ipairs(card.buttons) do width = math.max(width, labelNeed(b)) end
   width = math.min(width, INNER)
   for _, b in ipairs(card.buttons) do
@@ -474,7 +475,8 @@ end
 -- shown one at a time, Core/OptionsTabs.lua) or for the rows before the first header (untitled).
 local function newCard(row)
   local header = row[1] == "header"
-  return { title = header and row[2] or nil, english = header and row.english or nil, pick = header and row.pick or nil, rows = {} }
+  return { title = header and row[2] or nil, english = header and row.english or nil, pick = header and row.pick or nil,
+    count = header and row.count or nil, rows = {} }
 end
 
 -- Adds a row to its card, listing the card with its first row (so a header with no rows under it, a heading over
@@ -485,12 +487,14 @@ local function addRow(cards, card, row)
 end
 
 -- Splits rows into cards: each header starts one; rows before the first header make an untitled card. The page's
--- reset row goes in cards.reset (the page bar holds it). A card with essential rows also gets them as card.shown and
--- the rest as card.folded (Core/OptionsFold.lua); card.rows stays whole, for the dots.
+-- reset row goes in cards.reset (the footer holds it), a row marked bar (the Modules page's Show choice) in cards.bar
+-- (the page bar holds it). A card with essential rows also gets them as card.shown and the rest as card.folded
+-- (Core/OptionsFold.lua); card.rows stays whole, for the dots.
 local function groupRows(rows)
   local cards, card = {}, nil
   for _, row in ipairs(rows) do
     if row.isReset then cards.reset = row
+    elseif row.bar then cards.bar = row
     elseif row[1] == "header" then card = newCard(row)
     else card = card or newCard(row) addRow(cards, card, row) end
   end
@@ -498,11 +502,15 @@ local function groupRows(rows)
   return cards
 end
 
--- The card's title: a section header (W.SectionHeader, small muted capitals) along its top; returns where rows start.
-local function addCardTitle(card, title)
-  card.header = W.SectionHeader(card, title, { width = INNER })
+-- The card's title along its top, in the type scale's card title step (T.ROLES.cardTitle, above the body text and the
+-- small capitals of its group labels), with a count after it when the card has one (count(), read again on each
+-- refresh: the Modules page's "10 of 11 on"); returns where rows start.
+local function addCardTitle(card, title, count)
+  card.header = W.SectionHeader(card, title, { width = INNER, count = count and count() or nil })
+  T.Text(card.header.text, "cardTitle", "text")
+  card.header:SetText(title)
   card.header:SetPoint("TOPLEFT", PAD, -PAD)
-  card.title = card.header.text
+  card.title, card.count = card.header.text, count
   return PAD + card.header:GetHeight()
 end
 
@@ -530,7 +538,7 @@ end
 local function placeRows(card, rows, y)
   for _, row in ipairs(rows) do
     local full = FULL_WIDTH[row[1]]
-    local w = BUILDERS[row[1]](card, row, CARD_WIDTH - 2 * T.SPACE.tight)
+    local w = BUILDERS[row[1]](card, row, row.width or CARD_WIDTH - 2 * T.SPACE.tight)
     w.card, w.caption, w.pageY, w.source = card, row[2], y, row
     dressRow(w, row)
     w:SetPoint("TOPLEFT", card, "TOPLEFT", full and T.SPACE.tight or PAD, -y)
@@ -577,7 +585,7 @@ end
 -- One card (a raised panel), its rows under its title (none on the untitled card that leads a page). Keeps its rows
 -- and height. Its essential rows come first, then the fold line over the rest.
 local function fillCard(card, spec)
-  local top = spec.title and addCardTitle(card, spec.title) or PAD
+  local top = spec.title and addCardTitle(card, spec.title, spec.count) or PAD
   local bottom = placeRows(card, spec.shown, top)
   card.height = (spec.folded and placeFold(card, spec, bottom) or bottom) + T.SPACE.gap
   card:SetHeight(card.height)
@@ -805,6 +813,7 @@ local function markTabs(view)
   end
   for _, card in ipairs(view.cards) do
     if card.fold then O.Fold.Refresh(card) end
+    if card.count then card.header.count:SetText(card.count()) end
   end
   if view.more then view.more.changed:SetShown(under) T.Tint(view.more.changed, "accent") end
 end
@@ -929,15 +938,32 @@ local function addPageBar(view, page)
   bar.title:SetText(page.title)
 end
 
--- The page's Reset this page button at the right of its bar, the title then cut short a gap before it. Built after
--- the cards, so it is the last row the keyboard's Tab reaches.
-local function addReset(bar, reset)
+-- A page-wide control at the right of the page's bar (the Modules page's Show choice), the title then cut short a gap
+-- before it.
+local function addBarRow(bar, row)
+  if not row then return end
+  row.width = math.floor(CARD_WIDTH / 2)
+  placeRows(bar, { row }, 0)
+  local w = widgets[#widgets]
+  w:ClearAllPoints()
+  w:SetPoint("RIGHT", bar, "RIGHT")
+  bar.title:SetPoint("RIGHT", w, "LEFT", -T.SPACE.gap, 0)
+end
+
+-- The page's Reset this page button: a quiet button sized to its label in the window's footer, at the right, left of
+-- where the Reload now button shows (style guide H4: rare and it throws work away, so not beside the page's name). Its
+-- frame (view.foot) shows with the page. Built after the cards, so it is the last row the keyboard's Tab reaches.
+local function addReset(view, reset)
+  view.foot = CreateFrame("Frame", nil, window.footer)
+  view.foot.child, view.foot.toLabel = view.child, true
+  view.foot:SetSize(1, T.BUTTON_H)
   if not reset then return end
-  placeRows(bar, { reset }, 0)
-  local button = bar.buttons[1]
-  button:ClearAllPoints()
-  button:SetPoint("RIGHT")
-  bar.title:SetPoint("RIGHT", button, "LEFT", -T.SPACE.gap, 0)
+  placeRows(view.foot, { reset }, 0)
+  view.foot.button = view.foot.buttons[1]
+  view.foot.button:ClearAllPoints()
+  view.foot.button:SetPoint("RIGHT", view.foot, "RIGHT")
+  view.foot:SetWidth(view.foot.button:GetWidth())
+  O.PlaceFoot(view)
 end
 
 -- The tab strip under the page bar: a well (a control's inset, rounded, with the soft edge) holding a
@@ -959,7 +985,8 @@ local function placePage(view, page, specs)
   addPageBar(view, page)
   local sheets = O.Sheets(page.key, specs)
   for i, spec in ipairs(sheets) do view.sheets[i] = O.BuildSheet(view, spec) view.sheets[i].index = i end
-  addReset(view.bar, specs.reset)
+  addBarRow(view.bar, specs.bar)
+  addReset(view, specs.reset)
   addTabStrip(view)
   markTabs(view)
 end
@@ -980,6 +1007,7 @@ local function showView(view, shown)
   view:SetShown(shown)
   view.bar:SetShown(shown)
   view.strip:SetShown(shown)
+  view.foot:SetShown(shown)
 end
 
 -- A page: the shared scroll view (ns.ScrollView: the T.SCROLL thumb, soft edges, the wheel) right of the nav, under
@@ -1096,12 +1124,26 @@ local function placeVersion(f)
   f.version:SetPoint("LEFT", f.footer, "LEFT", T.SPACE.pad + past, 0)
 end
 
+-- Puts a page's Reset this page button (view.foot) at the footer's right, left of the Reload now button while that
+-- shows (it is secure, so it never moves), and ends the notice a column left of whichever of the two comes first.
+function O.PlaceFoot(view)
+  local f, foot = window, view and view.foot
+  local reloading = f.reload:IsShown()
+  if foot then
+    foot:ClearAllPoints()
+    foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -T.SPACE.pad, 0)
+  end
+  f.noticeEdge = foot and foot.button and foot or f.reload
+  f.notice:ClearAllPoints()
+  f.notice:SetPoint("RIGHT", f.noticeEdge, "LEFT", -T.SPACE.col, 0)
+end
+
 -- The notice keeps its own width (0, the text's) while it fits with a column free on each side, between the version
--- line and the Reload now button; a longer one shrinks to T.FIT_FLOOR and only then ends in "...", so a cut notice
+-- line and the page's Reset this page button (or the Reload now button); a longer one shrinks to T.FIT_FLOOR and only then ends in "...", so a cut notice
 -- never starts against the version's last letter. The errors line keeps the room its count needs. Waits while either
 -- edge is unknown.
 function O.FitNotice(f)
-  local from, to = f.version:GetRight(), f.reload:GetLeft()
+  local from, to = f.version:GetRight(), (f.noticeEdge or f.reload):GetLeft()
   local room = from and to and math.floor(to - from - 2 * T.SPACE.col - ns.ErrorBadge.FooterRoom())
   local full = T.FullWidth(f.notice)
   local over = room and full > room
@@ -1256,7 +1298,7 @@ end
 
 -- Scrolls the current page just enough to show a row. The page bar's Reset this page sits outside the scrolling.
 local function scrollToRow(view, w)
-  if w.card == view.bar then return end
+  if w.card == view.bar or w.card == view.foot then return end
   local top, h = view:GetVerticalScroll() or 0, view:GetHeight()
   if O.RowTop(w) < top then view:ScrollTo(O.RowTop(w) - T.SPACE.gap) end
   if O.RowTop(w) + w:GetHeight() > top + h then view:ScrollTo(O.RowTop(w) + w:GetHeight() - h + T.SPACE.gap) end
@@ -1481,7 +1523,7 @@ end
 -- nothing on later theme changes.
 local function dropView(view)
   showView(view, false)
-  for _, part in ipairs({ view, view.bar, view.strip }) do T.Forget(part) end
+  for _, part in ipairs({ view, view.bar, view.strip, view.foot }) do T.Forget(part) end
 end
 
 -- True when a built page was laid out at the current Text size and font.
@@ -1544,6 +1586,7 @@ function O.ShowReloadNotice()
   window.reload:SetShown(text ~= nil)
   window.notice:SetShown(text ~= nil)
   window.notice:SetText(text or "")
+  O.PlaceFoot(pages[O.current])
   O.FitNotice(window)
 end
 

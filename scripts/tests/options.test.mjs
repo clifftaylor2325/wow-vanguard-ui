@@ -1281,11 +1281,11 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const addon = loggedIn(CLICK_LUA);
   // Every page in ns.Options.PAGES order: key, title, nav order and how many rows it builds.
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
-  // Adding or removing a row (or a module, which adds a row under Modules) changes these counts on purpose.
+  // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|71", "modules|Modules|20|85", "unitframes|Unit frames|30|67", "raid|Raid frames|40|28",
-    "actionbars|Action bars|60|89", "quests|Quests|70|32", "bars|Bars and bags|80|17", "map|Map|81|38", "chat|Chat|82|82", "windows|Game windows|83|53", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|42", "town|Town and gear|85|59", "profiles|Profiles|90|22",
-    "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|27",
+    "general|General|10|77", "modules|Modules|20|85", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
+    "actionbars|Action bars|60|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|46", "town|Town and gear|85|65", "profiles|Profiles|90|22",
+    "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|29",
     "situations|Situations|86|17", "clickcast|Click casting|46|16",
   ]);
   addon.eval('ns.Options.Show("general")');
@@ -1571,14 +1571,14 @@ it("options: the nav is a list of rows (T.ROW): the current page's row shows the
   expect(tallest <= height, "no nav row is taller than a list row").toBe(true);
 });
 
-it("options: a card's title (on a page of one card; tabs name the cards of the others) is a section header: capitals in small muted text, an 18 high band 12 in from the card's edge and as wide as the card's inside", () => {
+it("options: a card's title (on a page of one card; tabs name the cards of the others) is a header band in the card title step: an 18 high band 12 in from the card's edge and as wide as the card's inside (style guide H1)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("talents")');
-  const head = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.text and w.text.__text == "TALENT PLANNER" and ns.Options.RevealRow(w) then
+  const head = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.text and w.text.__text == "Talent planner" and ns.Options.RevealRow(w) then
     return { w.__kind, w:GetHeight(), w:GetWidth(), w.__points.TOPLEFT.x, w.__points.TOPLEFT.y, w.__parent:GetWidth() } end end`);
   expect(head, "a Button 18 tall, the card less its 12 of padding on both sides wide, at 12 across and 12 down in the card").toEqual(["Button", 18, 568 - 24, 12, -12, 568]);
-  const title = '(function() for _, w in ipairs(__wfgStub.frames) do if w.text and w.text.__text == "TALENT PLANNER" and ns.Options.RevealRow(w) then return w.text end end end)()';
-  expect(lookOf(addon, title, "muted"), "the title is small muted text, in capitals").toEqual([addon.eval("return ns.Theme.RoleSize('small')"), true]);
+  const title = '(function() for _, w in ipairs(__wfgStub.frames) do if w.text and w.text.__text == "Talent planner" and ns.Options.RevealRow(w) then return w.text end end end)()';
+  expect(lookOf(addon, title, "text"), "the title is card title text in the first tier, as written (no capitals)").toEqual([addon.eval("return ns.Theme.RoleSize('cardTitle')"), true]);
 });
 
 it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb wide at the rest alpha, 12 right of the view, the wheel moves it 40 and the thumb and top edge follow; a short page has no thumb", () => {
@@ -1679,9 +1679,9 @@ it("options: the hero header: 48 tall, the painted crest at T.LOGO.header, the w
 it("options: the General page's buttons are T.BUTTON_H tall in a 32 high row, and a module's description is small muted text", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
-  // The three buttons of the General page's Layout tab: caption, height and how far down their rows start.
+  // The three buttons under the General page's Setup label: caption, height and how far down their rows start.
   const buttons = addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do if w.caption and w.__kind == "Button" and ns.Options.RevealRow(w) and w.card.sheet and w.card.sheet.tabName == "Layout"
-    and (w.caption == "Run setup" or w.caption == "What's new" or w.caption == "Move frames") then out[#out + 1] = { w.caption, w:GetHeight(), -w.__points.TOPLEFT.y } end end
+    and (w.caption == "Run setup" or w.caption == "What's new" or w.caption == "Reset all positions") then out[#out + 1] = { w.caption, w:GetHeight(), -w.__points.TOPLEFT.y } end end
     table.sort(out, function(a, b) return a[3] < b[3] end) return out`);
   const buttonH = addon.eval("return ns.Theme.BUTTON_H");
   expect(buttons.map((b) => b[1]), "each is T.BUTTON_H tall, not 28").toEqual([buttonH, buttonH, buttonH]);
@@ -2358,7 +2358,7 @@ it("options tabs: a page's tabs each show a sheet of its cards stacked a gap apa
   const stack = addon.eval(`${SHOWN_VIEW_LUA} local s, out, y = v.sheets[v.tab], {}, 0
     for _, card in ipairs(s.cards) do out[#out + 1] = { card.title:GetText(), card.top, y } y = y + card.height + ns.Theme.SPACE.gap end
     return out`);
-  expect(stack.map((c) => c[0]), "the Chat tab's cards, each with its title, in the page's order").toEqual(["CHAT", "CHAT TABS", "CHAT HISTORY", "CHAT WINDOWS"]);
+  expect(stack.map((c) => c[0]), "the Chat tab's cards, each with its title, in the page's order").toEqual(["Chat", "Chat tabs", "Chat history", "Chat windows"]);
   expect(stack.every((c) => c[1] === c[2]), "each a gap under the one before").toBe(true);
   expect([clickTab(addon, "Chat watch"), addon.eval("return ns.Options.current")], "clicking a tab keeps the page").toEqual([true, "chat"]);
   expect(tabsOf(addon)[1], "and shows that sheet").toBe("Chat watch");
@@ -2368,16 +2368,16 @@ it("options tabs: a page's tabs each show a sheet of its cards stacked a gap apa
   addon.eval('ns.Options.Hide() Vanguard_Options:Hide() ns.Options.Show("chat")');
   expect(tabsOf(addon)[1], "and after the window closes and opens again").toBe("Chat watch");
   expect(addon.eval('return { ns.Options.ShowTab(1), ns.Options.ShowTab("Chat extras"), ns.Options.ShowTab(99), ns.Options.ShowTab("TEST-ONLY none") }'), "ShowTab takes a place or a name; false for a tab the page lacks").toEqual([true, true, false, false]);
-  expect([addon.eval('return ns.Options.ShowTab("Chat history")'), tabsOf(addon)[1], addon.eval(`${SHOWN_VIEW_LUA} for _, c in ipairs(v.cards) do if c.title and c.title:GetText() == "CHAT HISTORY" then return v:GetVerticalScroll() == math.min(c.top, v:GetVerticalScrollRange()) end end`)], "or a card's title: its tab, scrolled to the card").toEqual([true, "Chat", true]);
+  expect([addon.eval('return ns.Options.ShowTab("Chat history")'), tabsOf(addon)[1], addon.eval(`${SHOWN_VIEW_LUA} for _, c in ipairs(v.cards) do if c.title and c.title:GetText() == "Chat history" then return v:GetVerticalScroll() == math.min(c.top, v:GetVerticalScrollRange()) end end`)], "or a card's title: its tab, scrolled to the card").toEqual([true, "Chat", true]);
 });
 
 it("options tabs: a page with no mode to pick has no tabs, its cards one scroll; a heading with no rows under it makes no card", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("talents")');
-  expect([Object.keys(tabsOf(addon)[0]).length, addon.texts("TALENT PLANNER").length], "Talents: one card, its title in it, no tabs").toEqual([0, 1]);
+  expect([Object.keys(tabsOf(addon)[0]).length, addon.texts("Talent planner").length], "Talents: one card, its title in it, no tabs").toEqual([0, 1]);
   expect(addon.eval("return ns.Options.ShowTab(1)"), "so no tab to show").toBe(false);
   addon.eval('ns.Options.Show("raid")');
-  expect(addon.eval(`${SHOWN_VIEW_LUA} local out = {} for _, c in ipairs(v.sheets[1].cards) do out[#out + 1] = c.title:GetText() end return { #v.sheets, out, v.strip:GetHeight() }`), "Raid frames: its three cards in one scroll, the strip a unit tall").toEqual([1, ["RAID FRAMES", "PREVIEW", "RAID ROSTER"], 1]);
+  expect(addon.eval(`${SHOWN_VIEW_LUA} local out = {} for _, c in ipairs(v.sheets[1].cards) do out[#out + 1] = c.title:GetText() end return { #v.sheets, out, v.strip:GetHeight() }`), "Raid frames: its three cards in one scroll, the strip a unit tall").toEqual([1, ["Raid frames", "Preview", "Raid roster"], 1]);
   addon.eval('ns.Options.Show("healing")');
   const names = tabsOf(addon)[0].map((t) => t[0]);
   expect([names.includes("Buffs to watch"), names[0], names[1], names[names.length - 1]], "Healing: a tab per class (one class at a time is a mode), the typed list on the first tab").toEqual([false, "On the raid frames", "Mage", "Warlock"]);
@@ -2417,13 +2417,14 @@ it("options tabs: More's menu shows a tab that didn't fit, and More then wears i
   expect(addon.eval(`${SHOWN_VIEW_LUA} return v.more.text:GetText() == v.sheets[#v.sheets].tabName`), "a tab shown another way (search, the last one shown) wears it too").toBe(true);
 });
 
-it("options tabs: the Modules page is one scroll, what off means and its Show choice at its top", () => {
+it("options tabs: the Modules page is one scroll, what off means at its top and its Show choice in the page's bar beside the title (style guide G5)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("modules")');
-  // Whether the note and the Show choice show, the page's sheets, and whether the Show row is in the scroll's first card.
+  // Whether the note and the Show choice show, the page's sheets, whether the Show row sits in the page's bar at its
+  // right, and whether the title ends before it.
   const lead = () => [addon.texts("A module that's off builds nothing and costs nothing.").length, addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return w:IsVisible() end end'),
-    addon.eval(`${SHOWN_VIEW_LUA} if not v then return false end for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return { #v.sheets, w.card == v.sheets[1].cards[1] } end end`)];
-  expect(lead(), "the first card of the one sheet").toEqual([1, true, [1, true]]);
+    addon.eval(`${SHOWN_VIEW_LUA} if not v then return false end for _, w in ipairs(__wfgStub.frames) do if w.caption == "Show" and w.card and w.card.child.pageKey == "modules" then return { #v.sheets, w.card == v.bar, w.__points.RIGHT.rel == v.bar, v.bar.title.__points.RIGHT.rel == w } end end`)];
+  expect(lead(), "one sheet; Show in the bar, at its right, the title ending before it").toEqual([1, true, [1, true, true, true]]);
   addon.eval('ns.Options.Show("general")');
   expect(lead().slice(0, 2), "another page hides it with the Modules page").toEqual([0, false]);
 });
@@ -2476,26 +2477,30 @@ it("options picks: Action bars' Each bar card picks which bar's card shows under
   const bars = () => addon.eval(`${SHOWN_VIEW_LUA} local out, h = {}, -ns.Theme.SPACE.gap
     for _, c in ipairs(v.sheets[1].cards) do if c:IsShown() then h = h + c.height + ns.Theme.SPACE.gap if c.pick then out[#out + 1] = c.title:GetText() end end end
     return { out, ns.Options.PICKED.bars or 1, v.sheets[1].height == h }`);
-  expect(bars(), "bar 1 at first, the sheet as tall as the cards it shows").toEqual([["BAR 1"], 1, true]);
+  expect(bars(), "bar 1 at first, the sheet as tall as the cards it shows").toEqual([["Bar 1"], 1, true]);
   expect(addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.caption == "Bar" and w.card and w.card.child.pageKey == "actionbars" and w:IsVisible() then w.source[5](5) return true end end'), "the Bar picker").toBe(true);
-  expect(bars(), "a pick shows that bar's card in its place").toEqual([["BAR 5, RIGHT EDGE"], 5, true]);
+  expect(bars(), "a pick shows that bar's card in its place").toEqual([["Bar 5, right edge"], 5, true]);
   addon.eval('Vanguard.OpenOptions("actionbars", "Show bar 4")');
-  expect(bars(), "a link to bar 4's switch shows bar 4's card").toEqual([["BAR 4, RIGHT EDGE"], 4, true]);
+  expect(bars(), "a link to bar 4's switch shows bar 4's card").toEqual([["Bar 4, right edge"], 4, true]);
   addon.eval('ns.Options.Show("general") ns.Options.Show("actionbars")');
   expect(bars()[1], "the pick stays while the game runs").toBe(4);
 });
 
-it("options tabs: Reset this page sits at the right of the page's bar, the page's title at its left; a page with nothing to reset has the title alone", () => {
+it("options tabs: Reset this page is a quiet button sized to its label at the footer's right, left of Reload now while that shows; a page with nothing to reset has none (style guide H4)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("chat")');
-  // The open page's bar: its title, the title's right anchor, and the reset button's anchor (or false).
-  const bar = () => addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
-    local b = v.bar.buttons and v.bar.buttons[1]
-    return { v.bar.title:GetText(), v.bar.title.__points.RIGHT.rel == (b or v.bar), b and b.__points.RIGHT.point or false, b and b.text.__text or false }`);
-  expect(bar(), "Chat: the title, cut short before the button at the bar's right").toEqual(["Chat", true, "RIGHT", "Reset this page"]);
+  // The open page's footer button: shown, its text, its width against its label's need, where its frame sits, and
+  // what the notice ends against.
+  const foot = () => addon.eval(`local o, v = Vanguard_Options for _, c in ipairs({ o:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+    local b, p = v.foot.button, v.foot.__points.RIGHT
+    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b and v.foot or o.reload) }`);
+  const [shown, text, width, at, notice] = foot();
+  expect([shown, text, width >= 96 && width < 220, at, notice], "Chat: the button in the footer, at its right edge, 96 or more but under the old 220").toEqual([true, "Reset this page", true, "footer", true]);
   expect(addon.eval('return __click("Reset this page") and Vanguard_Question:IsShown()'), "and the button still asks first").toBe(true);
-  addon.eval('Vanguard_Question.no:GetScript("OnClick")(Vanguard_Question.no) ns.Options.Show("feedback")');
-  expect(bar(), "Feedback: no settings with defaults, so the title alone").toEqual(["Feedback", true, false, false]);
+  addon.eval('Vanguard_Question.no:GetScript("OnClick")(Vanguard_Question.no) ns.Options.NeedReload()');
+  expect(foot().slice(3), "a change waits for a reload: the button moves left of Reload now, the notice ends at the button").toEqual(["reload", true]);
+  addon.eval('ns.Options.Show("feedback")');
+  expect(foot().slice(1, 2).concat(foot()[4]), "Feedback: no settings with defaults, so no button; the notice ends at Reload now").toEqual([false, true]);
 });
 
 it("options: your faction's crest sits in the footer, left of the version line, and the line takes its place while no crest shows", () => {
@@ -2553,16 +2558,16 @@ it("options: a second close while the window fades out plays no second sound or 
   expect(addon.eval("return { Vanguard_Options:GetAlpha(), ns.Theme.FadingOut(Vanguard_Options) }"), "opened again during the close: opaque, no fade-out left").toEqual([1, false]);
 });
 
-it("type scale: a page's name is in the display tier, above its cards' section headings and its rows", () => {
+it("type scale: a page's name is in the display tier, above its cards' titles (the card title step) and its rows (style guide H1)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("talents")');
   // The open page's title, its card's heading and a row caption: each one's font size, then the roles' sizes.
   const sizes = addon.eval(`local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
     local card, T = v.cards[1], ns.Theme
     local function size(fs) return select(2, fs:GetFont()) end
-    return { size(v.bar.title), size(card.title), card.title:GetText() == T.Upper(card.title:GetText()), T.RoleSize("display"), T.RoleSize("section"), T.RoleSize("title") }`);
-  expect(sizes.slice(0, 3), "the page title in display, the card's heading in section capitals").toEqual([sizes[3], sizes[4], true]);
-  expect([sizes[3], sizes[5]], "display is 18 at Text size 100%, three above the title role").toEqual([18, 15]);
+    return { size(v.bar.title), size(card.title), card.title:GetText() == "Talent planner", T.RoleSize("display"), T.RoleSize("cardTitle"), T.RoleSize("title"), T.RoleSize("label"), T.RoleSize("small") }`);
+  expect(sizes.slice(0, 3), "the page title in display, the card's title in the card title step, as written").toEqual([sizes[3], sizes[4], true]);
+  expect([sizes[3], sizes[5], sizes[4], sizes[6], sizes[7]], "display is 18 at Text size 100%, then card title 14, body 12 and labels 10").toEqual([18, 15, 14, 12, 10]);
 });
 
 it("options tabs: a Text size change sizes the open page's tabs to their names again, and fewer fit on the row", () => {
