@@ -4,27 +4,33 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
-## 1.0.0-rc1
+## 0.9.14
 
-The release candidate for 1.0.0, on GitHub only: it never goes to CurseForge or Wago. One-click setup, the options window as cards in one column, and the style guide's review carried to every input, edge and button. None of it has been checked in the game yet; its in-game results are recorded against 1.0.0.
+<!-- SMOKE steps 33.1073 to 33.1085 -->
 
-### Setup (1.0.0-rc1)
+One-click setup, the options window as cards in one column, the style guide's review carried to every input, edge and button, and a fix for a world map waypoint error. Most of this has not been checked in the game yet.
+
+### Setup (0.9.14)
 
 - Setup's Layout step has **Use recommended for my role**. After backing up your profile it applies the layout marked for your role, your screen's preset (Fit my screen on a narrow screen) and every step's recommended switches, then shows All set with what changed and Undo setup.
 
-### Options (1.0.0-rc1)
+### Options (0.9.14)
 
 - Options pages are cards in one scrolling column, each with its title along its top. The page list is grouped under Combat and World, every control sits in one column, and Reset this page is in the footer. Modules is one list of cards, each saying how many of its modules are on, and Action bars shows one bar at a time, picked under Each bar.
 - A setting that only matters while a switch above it is on sits one step in under that switch and is greyed while it is off; pointing at it says which switch turns it on. A greyed button says why in its tooltip.
 - A click on a slider's value lets you type one (Enter takes the nearest step, Escape leaves it as it was), and a faint tick marks the slider's default.
 - With the keyboard, a setting shows its tooltip and note as Tab lands on it. A PROFILE label sits before the profile picker, and setup and What's new put their title on the left.
 
-### Look (1.0.0-rc1)
+### Look (0.9.14)
 
 - The unlock popover's Anchor, Side and Match lists open over the popover, so their choices show on their own backdrop and can be picked at any text size.
 - Edit boxes, check boxes and radios show their edge at rest, accent colours keep their text readable, and a state never stands on colour alone. High contrast gets stronger edges and states.
 - Buttons the game set flush against each other keep a small gap, buttons lift by their fill alone, and the raised tiles you click (the raid tab's class buttons, the group finder's role and category tiles) lose their bevel.
 - The game menu's buttons light under the mouse, the selected tab loses its white outline, dropdown menus take the soft edge, number boxes centre their figure, the guild's Invite Member spans the member list, and an empty list shows one muted line at its top.
+
+### Fixes (0.9.14)
+
+- A waypoint another map addon sets with a Ctrl-click on the world map no longer raises a Lua error on every coordinates update: Vanguard reads it from a plain map position.
 
 ## 0.9.13
 
