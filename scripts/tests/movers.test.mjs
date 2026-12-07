@@ -554,6 +554,20 @@ it("a canvas change while playing works the unsaved default spots out again, as 
   expect([left, bottom + height], "a spot you saved stays 50 in from the top left corner, not moved to a default").toEqual([50, 718]);
 });
 
+it("the Anchor list opens over every row and box of the position popover, even where the client's Raise leaves it low", () => {
+  const addon = loggedIn(BOX);
+  addon.slash("unlock");
+  addon.eval('ns.MoverPopover({ key = "box", label = "TEST-ONLY box" })');
+  // The client raised the menu only past the popover itself, not past its rows (seen at 130% text on 0.9.13).
+  addon.eval("ns.Widgets.ToggleMenu(Vanguard_MoverPopover.anchor) ns.Widgets.CloseMenu() Vanguard_Menu.Raise = function() end Vanguard_Menu:SetFrameLevel(2)");
+  addon.eval("ns.Widgets.ToggleMenu(Vanguard_MoverPopover.anchor)");
+  const deepest = "local function deep(f) local t = f:GetFrameLevel() for _, c in ipairs({ f:GetChildren() }) do t = math.max(t, deep(c)) end return t end";
+  const [menu, popover, thumb] = addon.eval(`${deepest} return { Vanguard_Menu:GetFrameLevel(), deep(Vanguard_MoverPopover), Vanguard_Menu.thumbHost:GetFrameLevel() }`);
+  expect(menu, "the menu sits over the popover's deepest frame, so its backdrop shows and its rows take the clicks").toBeGreaterThan(popover);
+  expect(thumb, "its scroll thumb stays over its items").toBeGreaterThan(menu);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+
 it("the position popover opens on the side of a handle that has room, so it never covers the handle it belongs to", () => {
   const addon = loggedIn("__wfgStub.setScreen(1365, 768)");
   addon.slash("unlock");

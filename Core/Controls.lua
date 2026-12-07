@@ -580,9 +580,36 @@ local function startOffset(choices, current)
   return 0
 end
 
--- Raises the menu over a dialog in the same strata (ns.Dialog's), whichever was made first, and its catcher to just under it.
+-- The highest frame level in a frame's tree: the frame and every frame under it.
+local function deepestLevel(f)
+  local top = f:GetFrameLevel()
+  for _, child in ipairs({ f:GetChildren() }) do top = math.max(top, deepestLevel(child)) end
+  return top
+end
+
+-- The window a dropdown sits in: its ancestor just under UIParent.
+local function windowOf(d)
+  local f = d
+  while f:GetParent() and f:GetParent() ~= UIParent do f = f:GetParent() end
+  return f
+end
+
+-- Lifts the menu over every frame of the window its dropdown sits in when that window shares the menu's strata (the
+-- position popover): the client's Raise can leave it between the window and the window's own rows, so its backdrop
+-- hides under the window, its labels mix with the rows' and the clicks go to the boxes under it.
+local function liftOverOwner()
+  local win = menu.owner and windowOf(menu.owner)
+  if not (win and win ~= menu.owner and win:GetFrameStrata() == menu:GetFrameStrata()) then return end
+  local floor = deepestLevel(win) + 1
+  if menu:GetFrameLevel() < floor then menu:SetFrameLevel(floor) end
+end
+
+-- Raises the menu over a dialog in the same strata (ns.Dialog's), whichever was made first, and over its own
+-- dropdown's window, with its scroll thumb over its items and its catcher just under it.
 local function raiseMenu()
   menu:Raise()
+  liftOverOwner()
+  menu.thumbHost:SetFrameLevel(menu:GetFrameLevel() + MENU_ROWS + 2)
   menu.catcher:SetFrameLevel(math.max(0, menu:GetFrameLevel() - 1))
 end
 
