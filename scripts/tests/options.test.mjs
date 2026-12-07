@@ -364,7 +364,7 @@ it("options: search reads each page's rows once per opening; a rebuilt page leav
   const rows = shown();
   addon.eval("__old = {} for _, w in ipairs(__wfgStub.frames) do if w.card and w.pageY and ns.Options.RevealRow(w) and w.Refresh then __old[#__old + 1] = w end end");
   for (const text of ["h", "he", "hea", "heal"]) addon.eval(`ns.Options.Search("${text}")`);
-  expect([reads(), addon.eval("return ns.Options.matched.profiles")], "opening the window read every page's rows once (for the nav's Changed dots), so four keystrokes read none, and still find a profile's name").toEqual([[0, 0], true]);
+  expect([reads(), addon.eval("return ns.Options.matched.profiles")], "the first keystroke reads a page not built yet once (the page list carries no dots to read them sooner); the next three read none, and still find a profile's name").toEqual([[1, 0], true]);
   addon.eval('ns.Options.RebuildPage("profiles")');
   expect([shown(), reads()], "a rebuilt page replaces its rows: the page shows as many, the profiles page read again to build it").toEqual([rows, [0, 1]]);
   const stale = addon.eval("local n = 0 for _, w in ipairs(__old) do w.Refresh = function() n = n + 1 end end ns.Options.Refresh() return { #__old > 0, n }");
@@ -641,14 +641,14 @@ it("options: General's look, motion and moving rows have their defaults: arrow, 
     ns.Theme.Refresh() ns.Options.Refresh()`);
   const captions = addon.eval('local out = {} for _, h in ipairs(ns.Options.FindSettings("changed")) do out[#out + 1] = h.caption end return out');
   expect(Object.values(captions), "'changed' lists them").toEqual(expect.arrayContaining(["Text size", "Font", "HUD look", "Theme variant", "Interface sounds", "Smooth health and power bars", "Snap to other frames"]));
-  expect(addon.eval("return Vanguard_Options.nav.general.changed:IsShown()"), "the General nav dot shows").toBe(true);
+  expect(addon.eval('return ns.Options.PageChanged("general")'), "General counts as changed").toBe(true);
   expect(resetDot(addon, "Text size"), "Text size shows its arrow").toEqual([true, true]);
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.reset and w.reset:IsShown() and w.label.__text == "Font" then w.reset:GetScript("OnClick")(w.reset) end end`);
   expect(addon.eval("return ns.Theme.Settings().font"), "the Font arrow puts the default back").toBe("");
   addon.eval('__click("Reset this page") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
   expect(addon.eval(`local s = ns.Theme.Settings() return { s.textScale, s.hudLook, s.variant, s.sounds, s.smoothBars, ns.MoverOptions().snap }`),
     "Reset this page puts every changed one back").toEqual([1, "shield", "default", true, true, true]);
-  expect(addon.eval("return Vanguard_Options.nav.general.changed:IsShown()"), "and the dot goes").toBe(false);
+  expect(addon.eval('return ns.Options.PageChanged("general")'), "and no longer").toBe(false);
   addon.eval("ns.Theme.Settings().textScale = 0.7 ns.Options.Refresh()");
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.label and w.label.__text == "Text size" and w.Step then w:Step(6) end end`);
   expect(resetDot(addon, "Text size"), "stepping the slider back to 100% lands on the default exactly: no arrow").toEqual([false, true]);
@@ -933,24 +933,33 @@ it("options: Bar 1's Show when chips sit inside the card, inset like every other
   expect(fit, "Resting, the last chip, ends 12 inside the card's edge (as the other rows' controls), and the first chip clears the caption").toEqual(["Resting", 12, true]);
 });
 
-// The nav entries whose "Changed" dot shows, sorted.
-const dotted = (addon) => {
-  const out = addon.eval("local out = {} for k, b in pairs(Vanguard_Options.nav) do if b.changed:IsShown() then out[#out + 1] = k end end table.sort(out) return out");
+// The pages with a setting off its default, sorted (the search's "changed").
+const changedPages = (addon) => {
+  const out = addon.eval("local out = {} for k in pairs(Vanguard_Options.nav) do if ns.Options.PageChanged(k) then out[#out + 1] = k end end table.sort(out) return out");
   return Array.isArray(out) ? out : [];
 };
 
-it("options: a dot on the nav marks each page with changed settings, as rows change and are put back", () => {
+it("options: the page list carries no changed dots (G6), while a page still counts as changed as rows change and are put back", () => {
   const addon = loggedIn(UNITS_ENV + CLICK_LUA, { savedVariables: "VanguardDB.profiles = { Default = { Nameplates = { width = 160 } } }" });
   addon.slash("");
-  expect(dotted(addon), "on opening, only the page with a saved change (a nameplate width) is marked, though it isn't built yet").toEqual(["nameplates"]);
-  expect(isTok(addon, addon.eval("return Vanguard_Options.nav.nameplates.changed.__vertexColor"), "accent"), "the dot is in the accent").toBe(true);
-  expect(addon.eval("return Vanguard_Options.nav.nameplates.changed.__texture:match('Textures\\\\(%a+)$')"), "a round dot").toBe("Dot");
+  expect(addon.eval("local n = 0 for _, b in pairs(Vanguard_Options.nav) do if b.changed then n = n + 1 end end return n"), "no nav entry has a dot").toBe(0);
+  expect(changedPages(addon), "on opening, only the page with a saved change (a nameplate width) counts, though it isn't built yet").toEqual(["nameplates"]);
   addon.eval('__click("Unit frames") __click("Show health numbers")');
-  expect(dotted(addon), "changing a row marks its page at once").toEqual(["nameplates", "unitframes"]);
+  expect(changedPages(addon), "changing a row counts at once").toEqual(["nameplates", "unitframes"]);
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.reset and w.reset:IsShown() and ns.Options.RevealRow(w) then __dot = w.reset end end __dot:GetScript("OnClick")(__dot)`);
-  expect(dotted(addon), "putting the row back with its own dot clears the page's").toEqual(["nameplates"]);
+  expect(changedPages(addon), "putting the row back with its own dot clears the page").toEqual(["nameplates"]);
   addon.eval(`__click("Nameplates") for _, w in ipairs(__wfgStub.frames) do if w.reset and w.reset:IsShown() and ns.Options.RevealRow(w) then __dot = w.reset end end __dot:GetScript("OnClick")(__dot)`);
-  expect([addon.eval("return ns.Settings('Nameplates').width"), dotted(addon)], "putting the width slider back at its default clears it too").toEqual([addon.eval("return ns.GetModule('Nameplates').defaults.width"), []]);
+  expect([addon.eval("return ns.Settings('Nameplates').width"), changedPages(addon)], "putting the width slider back at its default clears it too").toEqual([addon.eval("return ns.GetModule('Nameplates').defaults.width"), []]);
+});
+
+it("options: the page list is grouped, COMBAT and WORLD each wearing a small muted label over its pages (G6)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.slash("");
+  const labels = addon.eval(`local out = {} for _, fs in ipairs(Vanguard_Options.navLabels) do out[#out + 1] = fs:GetText() end return out`);
+  expect(labels, "two labels, in the small capitals of a section label").toEqual(["COMBAT", "WORLD"]);
+  const order = addon.eval(`local f = Vanguard_Options local c, w = f.navLabels[1], f.navLabels[2]
+    return { c:GetBottom() > f.nav.unitframes:GetTop() - 1, f.nav.healing:GetTop() < c:GetBottom() + 1, w:GetBottom() > f.nav.quests:GetTop() - 1, f.nav.situations:GetBottom() >= w:GetTop() }`);
+  expect(order, "COMBAT sits over Unit frames, WORLD between Situations and Quests").toEqual([true, true, true, true]);
 });
 
 // Presses a key on the options window: { the page shown, whether the key went on to the game }.
@@ -1284,16 +1293,16 @@ it("options: the pages, their nav order and each page's row count stay as they w
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
     "general|General|10|77", "modules|Modules|20|85", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
-    "actionbars|Action bars|60|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|83.5|13", "tools|Combat tools|84|46", "town|Town and gear|85|65", "profiles|Profiles|90|24",
-    "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|47|7", "nameplates|Nameplates|65|29",
-    "situations|Situations|86|17", "clickcast|Click casting|46|16",
+    "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|65", "profiles|Profiles|90|24",
+    "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
+    "situations|Situations|58|17", "clickcast|Click casting|46|16",
   ]);
   addon.eval('ns.Options.Show("general")');
   // The nav entries top to bottom, by each one's offset from the top of the nav.
   const nav = addon.eval("local list = {} for k, b in pairs(Vanguard_Options.nav) do local _, _, _, _, y = b:GetPoint() list[#list + 1] = { k, y } end table.sort(list, function(a, b) return a[2] > b[2] end) local out = {} for i, e in ipairs(list) do out[i] = e[1] end return out");
   expect(nav, "the nav lists the pages in the same order").toEqual([
-    "general", "modules", "unitframes", "raid", "healing", "clickcast", "talents", "actionbars",
-    "nameplates", "quests", "bars", "map", "chat", "windows", "cooldowns", "tools", "town", "situations", "profiles", "feedback",
+    "general", "modules", "unitframes", "raid", "healing", "clickcast", "nameplates", "actionbars",
+    "cooldowns", "tools", "situations", "quests", "bars", "map", "chat", "windows", "town", "talents", "profiles", "feedback",
   ]);
 });
 
@@ -1303,7 +1312,7 @@ it("options: every nav entry fits inside the nav, however many pages there are",
   // The foot of the lowest nav entry and the shortest entry, in px (the nav is 512 px tall: the window's 600 less its 48 header and 40 footer).
   const fit = addon.eval(`local foot, least = 0, 99 for _, b in pairs(Vanguard_Options.nav) do local _, _, _, _, y = b:GetPoint()
     foot, least = math.max(foot, -y + b:GetHeight()), math.min(least, b:GetHeight()) end return { foot, least }`);
-  expect(fit[0] <= 512 && fit[1] >= 24, "the last entry ends above the nav's foot and no entry is squeezed under 24 px").toBe(true);
+  expect(fit[0] <= 512 && fit[1] >= 23, "the last entry ends above the nav's foot and no entry is squeezed under 23 units (26 px at the smallest setup preset, over the 24 px target size)").toBe(true);
 });
 
 it("slider values show rounded, never as float noise", () => {
@@ -2242,15 +2251,15 @@ it("options: pages built at another Text size are built again the next time they
   expect(Object.values(crowded("modules")), "after a Font change too (the game's font is wider)").toEqual([]);
 });
 
-it("options: a nav entry's title sits in a box that stops short of the changed-setting dot and never wraps", () => {
+it("options: a nav entry's title sits in a box that ends at the entry's inset and never wraps", () => {
   const addon = fitOptions();
   addon.eval('ns.Options.Show("general")');
   const bad = addon.eval(`local out = {} for key, b in pairs(Vanguard_Options.nav) do
     local box = b.text.__points.RIGHT and b.text.__points.RIGHT.rel
     local p = box and box.__points and box.__points.RIGHT
-    if not (p and p.rel == b.changed and p.relPoint == "LEFT" and b.text.__noWrap and b.text:GetRight() <= b.changed:GetLeft()) then out[#out + 1] = key end
+    if not (p and p.rel == b and p.relPoint == "RIGHT" and b.text.__noWrap and b.text:GetRight() <= b:GetRight()) then out[#out + 1] = key end
   end return out`);
-  expect(Object.values(bad), "every title is bound on the right by the dot").toEqual([]);
+  expect(Object.values(bad), "every title is bound on the right by its entry").toEqual([]);
 });
 
 it("options: in Russian a module's own-switch note ends before its switch, in one line, and the tooltip says it in full (P2-4)", () => {
@@ -2743,12 +2752,12 @@ it("reload overlays: one that cannot let go at the start of a fight does not lea
   addon.eval("local n = #ns.errors for i = n, 1, -1 do if tostring(ns.errors[i].text):find('TEST%-ONLY locked') then table.remove(ns.errors, i) end end");
 });
 
-it("options: after Reset profile the nav keeps no changed dot from the old settings (H47-2-2)", () => {
+it("options: after Reset profile no page counts as changed from the old settings (H47-2-2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("chat") __click("Copy button in the chat\'s tab bar") ns.Options.Show("profiles")');
-  expect(addon.eval("return Vanguard_Options.nav.chat.changed:IsShown()"), "the changed Chat page has its dot").toBe(true);
+  expect(addon.eval('return ns.Options.PageChanged("chat")'), "the changed Chat page counts as changed").toBe(true);
   addon.eval('__click("Reset profile") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
-  expect(addon.eval("return Vanguard_Options.nav.chat.changed:IsShown()"), "the reset profile is all defaults").toBe(false);
+  expect(addon.eval('return ns.Options.PageChanged("chat")'), "the reset profile is all defaults").toBe(false);
 });
 
 it("options: Tab onto the page's Reset this page leaves the scrolled page where it is (H47-2-4)", () => {
@@ -2857,7 +2866,7 @@ it("options: a card whose rows fail to build is kept as far as it got, the page 
     return { ok, failed >= 1 }`);
   expect(out, "the page opens and the failure is kept").toEqual([true, true]);
   addon.eval('__dbg = __click("AFK scene")');
-  expect(addon.eval("return { __dbg, ns.Options.Frame().nav.general.changed:IsShown() }"), "a change afterwards still marks its page's dot").toEqual([true, true]);
+  expect(addon.eval('return { __dbg, ns.Options.PageChanged("general") }'), "a change afterwards still counts on its page").toEqual([true, true]);
   addon.eval("for i = #ns.errors, 1, -1 do if tostring(ns.errors[i].text):find('TEST%-ONLY card build') then table.remove(ns.errors, i) end end");
 });
 

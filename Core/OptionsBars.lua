@@ -221,4 +221,4 @@ local function actionBarPageRows()
   return append(rows, yourKeysRows())
 end
 
-O.AddPage({ key = "actionbars", title = L["Action bars"], icon = "NavActionBars", order = 60, rows = actionBarPageRows })
+O.AddPage({ key = "actionbars", title = L["Action bars"], icon = "NavActionBars", order = 52, rows = actionBarPageRows })

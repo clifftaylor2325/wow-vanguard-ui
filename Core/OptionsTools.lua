@@ -119,4 +119,4 @@ local function toolsPageRows()
   return append(append(append(append(rows, fightRows()), meterRows()), meterButtons()), rollRows())
 end
 
-O.AddPage({ key = "tools", title = L["Combat tools"], icon = "NavTools", order = 84, rows = toolsPageRows })
+O.AddPage({ key = "tools", title = L["Combat tools"], icon = "NavTools", order = 56, rows = toolsPageRows })

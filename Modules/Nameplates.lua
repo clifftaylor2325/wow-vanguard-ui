@@ -1443,6 +1443,6 @@ ns.Options.AddPage({
   key = "nameplates",
   title = L["Nameplates"],
   icon = "NavNameplates",
-  order = 65,
+  order = 50,
   rows = function() return NP.OptionRows() end,
 })

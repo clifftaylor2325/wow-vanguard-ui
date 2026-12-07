@@ -685,7 +685,7 @@ function SI.Rows()
   }))
 end
 
-ns.Options.AddPage({ key = "situations", title = L["Situations"], icon = "NavSituations", order = 86, rows = SI.Rows })
+ns.Options.AddPage({ key = "situations", title = L["Situations"], icon = "NavSituations", order = 58, rows = SI.Rows })
 
 -- The module switched off (Core/Modules.lua), out of combat: a recording is saved, and the profile's own values are
 -- written back over an applied override (SI.base), so nothing is left on screen that nothing would take off.

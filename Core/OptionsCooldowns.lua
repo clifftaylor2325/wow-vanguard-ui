@@ -88,7 +88,7 @@ local function pageRows()
   return append(append(top, ns.GetModule("CooldownGaps").CardRows()), rest)
 end
 
-O.AddPage({ key = "cooldowns", title = L["Cooldowns"], icon = "Legacy", order = 83.5, rows = pageRows })
+O.AddPage({ key = "cooldowns", title = L["Cooldowns"], icon = "Legacy", order = 54, rows = pageRows })
 
 -- The wizard ----------------------------------------------------------------------------
 

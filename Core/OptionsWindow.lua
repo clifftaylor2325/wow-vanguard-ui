@@ -1,5 +1,5 @@
 -- The options window: a header bar (logo, search, profile, close), icon
--- navigation on the left (a dot marks pages with changed settings), the
+-- navigation on the left (pages in groups: COMBAT, WORLD), the
 -- current page as cards of setting rows (it scrolls when long), and a footer
 -- that says when a reload is needed. Up and Down walk the pages, Tab and
 -- Shift-Tab the rows, Enter or Space presses the row. Pages and their rows
@@ -359,7 +359,8 @@ local function anyChanged(rows)
   return false
 end
 
--- A row changed or was reset: its page's nav dot and reset button follow (unless every row is being refreshed).
+-- A row changed or was reset: its page's tab and fold dots and its reset button follow (unless every row is being
+-- refreshed).
 local function rowRefreshed(w)
   if quiet or not w.card then return end
   O.MarkChanged(w.card.child.pageKey)
@@ -1250,19 +1251,18 @@ local function navItem(nav, y, h)
   return b
 end
 
--- The room a nav entry's title has: between its icon and its changed-setting dot (never past it).
+-- The room a nav entry's title has: from its icon to the entry's inset at the right. The page list carries no changed
+-- dot (style guide G6: setup itself changes most pages, so a dot on each said little); rows and tabs keep theirs.
 local function navTitleBox(b)
   local box = CreateFrame("Frame", nil, b)
   box:SetHeight(1)
   box:SetPoint("LEFT", b.icon, "RIGHT", T.SPACE.gap, 0)
-  box:SetPoint("RIGHT", b.changed, "LEFT", -T.SPACE.tight, 0)
+  box:SetPoint("RIGHT", b, "RIGHT", -T.SPACE.col, 0)
   return box
 end
 
--- A nav entry's changed-setting dot at its right edge, and its title in the room beside it, shrunk to fit a long translation.
+-- A nav entry's title in the room beside its icon, shrunk to fit a long translation.
 local function navTitle(b, title)
-  b.changed = changedDot(b)
-  b.changed:SetPoint("RIGHT", -T.SPACE.col, 0)
   b.text = T.FitText(T.Text(b:CreateFontString(nil, "OVERLAY"), "label", "text2"), navTitleBox(b), 0)
   b.text:SetJustifyH("LEFT")
   b.text:SetText(title)
@@ -1293,31 +1293,54 @@ local function divider(nav, y)
   d:SetPoint("TOPRIGHT", -T.SPACE.col, -y)
 end
 
--- A page's nav group: 1 (under order 30), 2 (under 90), 3 (the rest).
+-- A page's nav group by its order: the start (under 30), COMBAT (under 60), WORLD (under 90) and the rest. A group with
+-- a name wears it as a small label over its pages (style guide G6); the others are set apart by a divider.
+O.NAV_GROUPS = { { below = 30 }, { below = 60, label = L["Combat"] }, { below = 90, label = L["World"] }, { below = math.huge } }
+
+-- A page's nav group's place in O.NAV_GROUPS.
 local function navGroup(page)
   local order = page.order or 70
-  return order < 30 and 1 or order < 90 and 2 or 3
+  for i, group in ipairs(O.NAV_GROUPS) do if order < group.below then return i end end
 end
 
--- The nav's air above its first entry and below its last, and what a divider between groups takes (the
--- divider, with 3 units of air above it and 3 below).
+-- The nav's air above its first entry and below its last, what a divider between groups takes (the divider, with 3
+-- units of air above it and 3 below), and what a group's label takes.
 local NAV_TOP, NAV_FOOT, GROUP_GAP = T.SPACE.gap, T.SPACE.tight, T.SPACE.gap
+O.NAV_LABEL = T.SPACE.pad
 
--- How tall one nav entry is: a list row (T.ROW.height), or less when that many pages and dividers would run past the nav's foot.
-local function navStep(list)
-  local gaps = -1
-  for i, page in ipairs(list) do
-    if i == 1 or navGroup(page) ~= navGroup(list[i - 1]) then gaps = gaps + 1 end
-  end
-  return math.min(T.ROW.height, math.floor((HEIGHT - HEAD - FOOT - NAV_TOP - NAV_FOOT - GROUP_GAP * gaps) / #list))
+-- The room one group's start takes in the nav: its label's, or a divider's.
+function O.NavGap(group)
+  return O.NAV_GROUPS[group].label and O.NAV_LABEL or GROUP_GAP
 end
 
--- One entry per page down the nav, with a divider where the group changes.
+-- How tall one nav entry is: a list row (T.ROW.height), or less when that many pages, dividers and labels would run past the nav's foot.
+local function navStep(list)
+  local gaps = 0
+  for i, page in ipairs(list) do
+    if i > 1 and navGroup(page) ~= navGroup(list[i - 1]) then gaps = gaps + O.NavGap(navGroup(page)) end
+  end
+  return math.min(T.ROW.height, math.floor((HEIGHT - HEAD - FOOT - NAV_TOP - NAV_FOOT - gaps) / #list))
+end
+
+-- Starts a nav group at y: its label in small muted capitals (its foot half a tight step over its first page, which
+-- leaves the label's line clear of the page above), or a divider; returns the y below it.
+function O.StartNavGroup(f, group, y)
+  local label = O.NAV_GROUPS[group].label
+  if not label then divider(f.navPanel, y + 3) return y + GROUP_GAP end
+  local fs = T.Text(f.navPanel:CreateFontString(nil, "OVERLAY"), "section", "muted")
+  fs:SetPoint("BOTTOMLEFT", f.navPanel, "TOPLEFT", T.SPACE.pad, -(y + O.NAV_LABEL - T.SPACE.tight / 2))
+  T.SetText(fs, label)
+  f.navLabels[#f.navLabels + 1] = fs
+  return y + O.NAV_LABEL
+end
+
+-- One entry per page down the nav, each group started by its label or a divider.
 local function addNavItems(f)
   local y, group, list = NAV_TOP, nil, navOrder()
   local step = navStep(list)
+  f.navLabels = {}
   for _, page in ipairs(list) do
-    if group and navGroup(page) ~= group then divider(f.navPanel, y + 3) y = y + GROUP_GAP end
+    if group and navGroup(page) ~= group then y = O.StartNavGroup(f, navGroup(page), y) end
     group = navGroup(page)
     f.nav[page.key] = navItem(f.navPanel, y, step)
     fillNavItem(f.nav[page.key], page)
@@ -1683,17 +1706,21 @@ function O.Show(key)
   appear(previous)
 end
 
--- Whether any of a page's settings differs from its default.
+-- Whether any of a page's settings differs from its default (the search's "changed").
 local function pageChanged(page)
   return anyChanged(rowsOf(page))
 end
 
--- Shows the "Changed" dot on the nav entry of the page with this key (every page without one)
--- while that page has a setting changed from its default, in the current accent.
+-- Whether the page with this key has a setting off its default.
+function O.PageChanged(key)
+  for _, page in ipairs(O.PAGES) do if page.key == key then return pageChanged(page) end end
+  return false
+end
+
+-- Marks the changed dots of the built page with this key (every built page without one): its tabs' and its folds'.
+-- The page list carries none (style guide G6).
 function O.MarkChanged(key)
   for _, page in ipairs(O.PAGES) do
-    local b = window.nav[page.key]
-    if b and (key == nil or key == page.key) then b.changed:SetShown(pageChanged(page)) T.Tint(b.changed, "accent") end
     if pages[page.key] and (key == nil or key == page.key) then markTabs(pages[page.key]) end
   end
 end
@@ -1748,12 +1775,10 @@ do
     rebuildKeepingScroll(key, function() O.DropPage(key) end, O.Show)
   end
 
-  -- Throws every built page away, and the rows read for pages not built yet. The nav's changed dots go too (they
-  -- belonged to the old settings; the next Show or Refresh marks them again, which reads rows).
+  -- Throws every built page away, and the rows read for pages not built yet.
   local function dropAllPages()
     for key in pairs(pages) do O.DropPage(key) end
     forgetUnbuiltRows()
-    for _, b in pairs(window and window.nav or {}) do b.changed:Hide() end
   end
 
   -- A profile's settings changed (a live switch, Copy here, a reset or an import): every built page is thrown away, since
