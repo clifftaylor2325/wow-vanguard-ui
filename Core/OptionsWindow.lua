@@ -1,5 +1,5 @@
 -- The options window: a header bar (logo, search, profile, close), icon
--- navigation on the left (a dot marks pages with changed settings), the
+-- navigation on the left (pages in groups: COMBAT, WORLD), the
 -- current page as cards of setting rows (it scrolls when long), and a footer
 -- that says when a reload is needed. Up and Down walk the pages, Tab and
 -- Shift-Tab the rows, Enter or Space presses the row. Pages and their rows
@@ -23,6 +23,7 @@ local HEAD, FOOT = 2 * T.CONTROL.inset, T.BUTTON_H + 14
 -- setting (units); and how far the nav dims a page the search misses.
 local LOGO, NAV_ICON, DOT, DIM = T.LOGO.header, 16, 6, 0.35
 -- Right of a page: its scroll thumb sits T.SPACE.col out from the view (ns.ScrollView) and T.SPACE.col in from the window's edge.
+-- It is the window's right margin too (style guide A3): the cards, the page bar and the footer's buttons end on it.
 local VIEW_RIGHT = 2 * T.SPACE.col
 -- A card's width (the page is T.SPACE.col in from the nav), its inset (T.SPACE.col: a card inside a window) and its
 -- inside width (what a card title or a note spans, the inset kept on both sides).
@@ -34,9 +35,11 @@ local AIR, LINE, JUMP_ABOVE = 6, 20, 40
 -- Height of each row kind (Core/OptionsPreview.lua and modules add theirs with O.AddRowKind): a check, cycle or
 -- slider row is a list row (T.ROW.height); a button row has a standalone button (T.BUTTON_H) with 3 units of air
 -- each side; a module row two lines, or taller when its name or description wraps further (see rowHeight); a group
--- label (subhead) a text line with air above and below.
+-- label (subhead) its small line with SUBHEAD.above over it and SUBHEAD.below under it (style guide A7: closer to its
+-- own rows than to the group above; SUBHEAD.first over one that opens its card, under the card's title).
+local SUBHEAD = { above = 20, first = T.SPACE.tight, line = 12, below = AIR }
 local ROW_HEIGHT = { check = T.ROW.height, cycle = T.ROW.height, slider = T.ROW.height, button = T.BUTTON_H + 6, text = LINE,
-  module = 54, subhead = LINE + 2 * AIR }
+  module = 54, subhead = SUBHEAD.first + SUBHEAD.line + SUBHEAD.below }
 -- Row kinds laid out edge to edge in a card (the rest are indented).
 local FULL_WIDTH = { check = true, cycle = true, slider = true, swatches = true, module = true, profile = true, newprofile = true }
 -- Row kinds that take the height of their wrapped caption (a module row, its description too).
@@ -56,25 +59,23 @@ local quiet = false
 
 -- Rows ---------------------------------------------------------------------------------------
 
--- Under a module's name, what the module does, in small muted text.
+-- Under a module's name, what the module does: a sentence, so body size in the muted tier, never the small labels'
+-- size (style guide H5).
 local function addDescription(r, text, width)
-  r.desc = T.Text(r:CreateFontString(nil, "OVERLAY"), "small", "muted")
+  r.desc = T.Text(r:CreateFontString(nil, "OVERLAY"), "label", "muted")
   r.desc:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -T.SPACE.tight)
   r.desc:SetJustifyH("LEFT")
   r.desc:SetWidth(width - 62)
   r.desc:SetText(text)
 end
 
--- Places the own-switch note's box just after the row's reload tag (dressRow adds it once the row is built), or just
--- after the name as it measures now (a font change moves it) while there is no tag yet. Both ends sit on the name's
--- line (the tag took room from the name, so the right end gives it back): the box ends where the caption's full room
--- ends, a gap short of the switch, so the note (T.FitText) shrinks, then ends in "..." there (the row's tooltip says it
--- in full).
+-- Places the own-switch note's box on the name's line, from just after the name as it measures now (a font change moves
+-- it) to a gap before the row's reload tag in the tag column (dressRow adds it once the row is built), else to the
+-- caption's end, so the note (T.FitText) shrinks, then ends in "..." there (the row's tooltip says it in full).
 local function placeOwnSwitch(r)
-  local room = r.tag and (r.tag:GetStringWidth() + T.SPACE.gap) or 0
-  r.ownSwitchBox:SetPoint("RIGHT", r.label, "RIGHT", room, 0)
-  if r.tag then r.ownSwitchBox:SetPoint("LEFT", r.tag, "RIGHT", T.SPACE.gap, 0) return end
-  r.ownSwitchBox:SetPoint("LEFT", r.label, "LEFT", r.label:GetStringWidth() + T.SPACE.gap, 0)
+  r.ownSwitchBox:ClearAllPoints()
+  r.ownSwitchBox:SetPoint("LEFT", r.label, "LEFT", math.min(r.label:GetStringWidth(), r.label:GetWidth()) + T.SPACE.gap, 0)
+  if r.tag then r.ownSwitchBox:SetPoint("RIGHT", r.tag, "LEFT", -T.SPACE.gap, 0) else r.ownSwitchBox:SetPoint("RIGHT", r.label, "RIGHT") end
 end
 
 -- The own-switch note: quiet small text on one line in a box that placeOwnSwitch keeps clear of the switch.
@@ -119,12 +120,30 @@ local function moduleSetter(row)
   end
 end
 
--- A module's switch: its name (and the own-switch note), and under it what the module does.
+-- How wide a row's control reaches in from the control column's right end: the column (W.COLUMN), or more where a
+-- dropdown widened to hold its longest choice or segments packed to their labels run past it.
+function O.ControlSpan(w)
+  local span, segments = W.COLUMN, -T.SPACE.tight
+  if w.dropdown then span = math.max(span, w.dropdown:GetWidth()) end
+  for _, s in ipairs(w.segments or {}) do segments = segments + s:GetWidth() + T.SPACE.tight end
+  return math.max(span, segments)
+end
+
+-- How far down a module row its name's first line is centred: the row's air, then half the name's line (style guide
+-- A6: the switch and the reload tag centre on it, not on the two-line row).
+function O.TitleLine(r)
+  return AIR + math.ceil(select(2, r.label:GetFont()) / 2) + 1
+end
+
+-- A module's switch: its name (and the own-switch note), and under it what the module does; the switch on the name's
+-- line.
 local function moduleRow(parent, row, width)
   local r = W.Check(parent, row[2], row[3], moduleSetter(row), width)
   r:SetHeight(ROW_HEIGHT.module)
   r.label:ClearAllPoints()
   r.label:SetPoint("TOPLEFT", T.SPACE.gap, -AIR)
+  r.track:ClearAllPoints()
+  r.track:SetPoint("RIGHT", r, "TOPRIGHT", -W.COLUMN_INSET, -O.TitleLine(r))
   addDescription(r, row[6], width)
   addOwnSwitchNote(r, row[7])
   return r
@@ -135,54 +154,68 @@ local function followEnabled(b)
   if b.enabled() == true then b:Enable() else b:Disable() end
 end
 
--- A button row's button width (units) unless a label in its card needs more, and the air a label keeps each side.
-local BUTTON = { width = 220, air = 12 }
+-- A button's least width (units; style guide W2: as wide as its label and its air, at least this) and the air a label
+-- keeps each side.
+local BUTTON = { min = 96, air = 12 }
 
 -- The width a button's label takes as drawn (it follows the font and the text size), with its air each side.
 local function labelNeed(b)
   return math.ceil(T.FullWidth(b.text)) + 2 * BUTTON.air
 end
 
--- Gives every button row in a card one width: BUTTON.width, or what its widest label needs, never past the card's
--- inside width. Each label is fitted to its button (T.FitText), so one too long even for that shrinks, then is cut short.
-local function fitCardButtons(card)
-  local width = BUTTON.width
-  for _, b in ipairs(card.buttons) do width = math.max(width, labelNeed(b)) end
-  width = math.min(width, INNER)
-  for _, b in ipairs(card.buttons) do
+-- The width a line of buttons shares (style guide W2): its widest label's need, at least BUTTON.min. W2 keeps a button
+-- inside the control column, but the text-fit rule wins: a label that needs more takes it, up to the card's inside.
+local function lineWidth(line)
+  local width = BUTTON.min
+  for _, b in ipairs(line) do width = math.max(width, labelNeed(b)) end
+  return math.min(width, INNER)
+end
+
+-- Lays a line of buttons (O.PlaceButton) on its card at its y, at the shared width, each label fitted to its button
+-- (T.FitText: one too long shrinks, then is cut short): right to left from the card's inside right edge, where the
+-- control column ends, so the last (the main action) sits at the edge; a danger line's one button at the card's left
+-- instead (style guide A2, G7).
+function O.LayoutLine(line)
+  local width, inset = lineWidth(line), line.card.buttonInset or PAD
+  for i, b in ipairs(line) do
     b:SetWidth(width)
     T.Refit(b.text)
+    b:ClearAllPoints()
+    local x = (#line - i) * (width + T.SPACE.gap)
+    if line.danger then b:SetPoint("TOPLEFT", line.card, "TOPLEFT", inset, -line.y) else b:SetPoint("TOPRIGHT", line.card, "TOPRIGHT", -inset - x, -line.y) end
   end
 end
 
--- A button row's refresh: the card's buttons fit their labels again, then the row follows its enabled() (if any),
--- read again each time.
+-- A button row's refresh: its line fits its labels again, then the row follows its enabled() (if any), read again
+-- each time.
 local function refitButton(b)
-  fitCardButtons(b.card)
+  if b.line then O.LayoutLine(b.line) end
   if b.enabled then followEnabled(b) end
 end
 
--- A button row: { "button", label, onClick, enabled }; enabled (optional) disables it while it says false. Its card
--- keeps its buttons, which share one width that fits their labels (each new one fits them all again).
+-- A button row: { "button", label, onClick, enabled, danger = true }; enabled (optional) disables it while it says
+-- false; a danger row's button (one that throws work away, and asks first itself) wears the danger label, a
+-- secondary's look with its label in bad. Placed on a line of buttons (O.PlaceButton), whose buttons share one width
+-- that fits their labels.
 local function buttonRow(c, r)
-  local b = W.Button(c, r[2], r[3], BUTTON.width)
+  local b = W.Button(c, r[2], r[3], BUTTON.min)
+  if r.danger then T.Color(b.text, "bad") end
   T.FitText(b.text, b, BUTTON.air)
-  b.card, b.enabled, b.Refresh = c, r[4], refitButton
+  b.card, b.enabled, b.danger, b.Refresh = c, r[4], r.danger, refitButton
   c.buttons = c.buttons or {}
   c.buttons[#c.buttons + 1] = b
   b:Refresh()
   return b
 end
 
--- A text row { "text", words, tier }: a line in label text2 (a status line), with tier "note" a note in
--- small muted under the row it explains, or with tier "empty" an empty-state line in label muted (it says what
--- would fill the list); it wraps to the card's inside width, as far from the right edge as it
+-- A text row { "text", words, tier }: a line in label text2 (a status line), or with tier "note" (a note under the row
+-- it explains) or "empty" (an empty-state line: what would fill the list) in label muted, a sentence never being set
+-- in the small labels' size (style guide H5); it wraps to the card's inside width, as far from the right edge as it
 -- starts from the left (its row grows to fit; see rowHeight).
 local function textRow(c, r)
   local fs = W.Text(c, r[2])
-  if r[3] == "note" then T.Text(fs, "small", "muted") end
-  if r[3] == "empty" then T.Text(fs, "label", "muted") end
-  fs:SetWidth(INNER)
+  if r[3] == "note" or r[3] == "empty" then T.Text(fs, "label", "muted") end
+  fs:SetWidth(INNER - O.Indent(r))
   return fs
 end
 
@@ -208,13 +241,18 @@ do
     h.rule:SetHeight(T.Pixel(h))
   end
 
-  -- A group label inside a card { "subhead", words }: the card title's small muted capitals (W.SectionHeader), with a
-  -- soft line above it unless it opens the card. It does nothing when pressed, so the keyboard skips it.
+  -- A group label inside a card { "subhead", words }: small muted capitals (W.SectionHeader) at the foot of its row,
+  -- SUBHEAD.below over the first row of its group, with a soft line at the row's top unless it opens the card (that one
+  -- has only SUBHEAD.first over it). It does nothing when pressed, so the keyboard skips it.
   function BUILDERS.subhead(c, r)
     local h = W.SectionHeader(c, r[2], { width = INNER })
-    h:SetHeight(ROW_HEIGHT.subhead)
+    local opens = not (c.rows and c.rows[1] ~= r)
+    h.grownHeight = (opens and SUBHEAD.first or SUBHEAD.above) + SUBHEAD.line + SUBHEAD.below
+    h:SetHeight(h.grownHeight)
+    h.text:ClearAllPoints()
+    h.text:SetPoint("BOTTOMLEFT", 0, SUBHEAD.below)
     h:Disable()
-    if c.rows and c.rows[1] ~= r then subheadRule(h) end
+    if not opens then subheadRule(h) end
     return h
   end
 end
@@ -260,8 +298,9 @@ local function defaultText(w, kind, initial)
   return choiceLabel(w.choices, initial) or tostring(initial)
 end
 
--- The reset arrow's side, and its button's size: the arrow sits in the card's margin, left of the row's caption (pixels).
-O.RESET = { icon = 10, width = 14, height = 16, x = -5 }
+-- The reset arrow's side, and its button's size: the arrow sits in the card's margin, left of the row's caption (units,
+-- on the spacing scale: style guide A7).
+O.RESET = { icon = 10, width = 12, height = 16, x = -4 }
 
 -- The reset arrow itself, centered on its button, in the accent.
 local function resetMark(d)
@@ -320,19 +359,22 @@ local function anyChanged(rows)
   return false
 end
 
--- A row changed or was reset: its page's nav dot and reset button follow (unless every row is being refreshed).
+-- A row changed or was reset: its page's tab and fold dots and its reset button follow (unless every row is being
+-- refreshed).
 local function rowRefreshed(w)
   if quiet or not w.card then return end
   O.MarkChanged(w.card.child.pageKey)
   if w.card.child.resetButton then w.card.child.resetButton:Refresh() end
 end
 
--- Gives a row with a default its reset dot, shown while the setting differs from the default.
+-- Gives a row with a default its reset dot, shown while the setting differs from the default, and a slider its default
+-- tick.
 local function markChanges(w, row)
   local initial = defaultOf(row)
   if initial == nil then return end
   w.reset = resetDot(w, setterOf(row), initial)
   w.reset.defaultText = defaultText(w, row[1], initial)
+  if row[1] == "slider" then W.DefaultTick(w, initial) end
   local refresh = w.Refresh
   -- The row's own refresh, then the dot: shown while changed, in the current accent; then the page's dot.
   w.Refresh = function(self) refresh(self) self.reset:SetShown(rowChanged(row)) T.Tint(self.reset.mark, "accent") rowRefreshed(self) end
@@ -385,20 +427,22 @@ end
 -- short beside a long name, and here it reads in full.
 -- A row that keeps a hint (row.hint) shows its caption first, then the tip, as the note under it once read.
 local function showRowTip(w, row)
-  local note = w.ownSwitch and w.ownSwitch:GetText() or ""
-  if not GameTooltip or not (row.tip or note ~= "") then return end
+  local note, why = w.ownSwitch and w.ownSwitch:GetText() or "", O.WhyGreyed(w)
+  if not GameTooltip or not (row.tip or note ~= "" or why) then return end
   GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
-  GameTooltip:SetText(row.hint and row[2] or row.tip or row[2], nil, nil, nil, nil, true)
+  GameTooltip:SetText((row.hint or not row.tip) and row[2] or row.tip, nil, nil, nil, nil, true)
   if row.hint then GameTooltip:AddLine(row.tip, T.RGB("text2")) end
   if note ~= "" then GameTooltip:AddLine(note, T.RGB("text2")) end
+  if why then GameTooltip:AddLine(why, T.RGB("text2"), true) end
   GameTooltip:Show()
 end
 
--- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, and a module row with a note beside its
--- name (a live module's has no reload tip) its name and the note in full. The row is kept on the widget (w.tipRow) so
--- keyboard focus shows the same tooltip (style guide review, finding 5: hints moved into tooltips).
+-- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, a module row with a note beside its name
+-- (a live module's has no reload tip) its name and the note in full, and a dependent row (O.Under) or a button that
+-- can be disabled (row.why) its caption and, while greyed, why (O.WhyGreyed). The row is kept on the widget (w.tipRow) so keyboard focus shows the same
+-- tooltip (style guide review, finding 5: hints moved into tooltips).
 local function addTip(w, row)
-  if not (row.tip or w.ownSwitch) then return end
+  if not (row.tip or w.ownSwitch or row.why or (row.under and w.label)) then return end
   w.tipRow = row
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
@@ -410,7 +454,9 @@ local RELOAD_TAG, RELOAD_TIP = { module = L["Reload to apply"], setting = L["rel
 
 local addMarks
 do
-  -- The marks after a row's caption: the hint mark's size, and the air before each mark.
+  -- The marks of a row's caption: the hint mark's size and the air before each mark. A reload tag ends a gap left of the
+  -- control column (style guide A6), so a card's tags stand in one column, right-aligned, and a caption keeps the room
+  -- up to them; a control wider than the column (O.ControlSpan) moves it left to clear it.
   local MARK = { hint = 10, gap = T.SPACE.gap }
 
   -- A small ? after the caption of a row that keeps a hint in its tooltip (the note that stood under it).
@@ -446,33 +492,121 @@ do
     end
   end
 
-  -- Gives a row's caption its marks: the ? of a row with a hint, then the tag of a setting that applies on reload.
+  -- Puts a row's reload tag in the tag column, on its caption's first line (O.TitleLine for a module row's name at its
+  -- top; any other caption is centred on its row), and ends a caption of fixed width a gap before it.
+  local function placeTag(w)
+    local x = W.COLUMN_INSET + O.ControlSpan(w) + MARK.gap
+    if w.desc then w.tag:SetPoint("RIGHT", w, "TOPRIGHT", -x, -O.TitleLine(w)) else w.tag:SetPoint("RIGHT", w, "RIGHT", -x, 0) end
+    local _, _, _, left = w.label:GetPoint(1)
+    local room = w:GetWidth() - (left or 0) - x - markWidth(w.tag) - MARK.gap
+    if w.fixedLabel then w.label:SetWidth(math.min(w.label:GetWidth(), room)) end
+  end
+
+  -- Gives a row's caption its marks: the tag of a setting that applies on reload, in the tag column, then the ? of a
+  -- row with a hint, just after the caption.
   function addMarks(w, row)
     if not w.label then return end
-    local marks = {}
-    if row.hint then marks[#marks + 1] = hintMark(w) end
-    if row.reload then marks[#marks + 1] = reloadTag(w, row) end
-    if #marks > 0 then placeMarks(w, marks) end
+    if row.reload then reloadTag(w, row) placeTag(w) end
+    if row.hint then placeMarks(w, { hintMark(w) }) end
   end
 end
 
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
--- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown widens into the caption's spare
--- room once the marks have taken their own.
+-- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown keeps the control column's width
+-- (style guide A1) unless its longest choice would be cut there: then it widens into the caption's spare room first,
+-- and the marks take theirs from what is left.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
   markChanges(w, row)
-  addMarks(w, row)
   W.WidenDropdown(w)
+  addMarks(w, row)
   addTip(w, row)
   addNote(w, row)
+  O.Lead(w, row)
+end
+
+-- Dependent rows (style guide G3) -----------------------------------------------------------
+
+-- A row that only matters while a switch above it is on (O.Under) sits one indent step further in per step of depth,
+-- and greys while that switch is off: its caption in the disabled tier, its control faded and deaf to clicks and keys.
+O.INDENT = T.SPACE.pad
+
+-- How far in a row sits for its depth under switches above it.
+function O.Indent(row)
+  return (row and row.under or 0) * O.INDENT
+end
+
+-- Why a row is greyed, for its tooltip (style guide C2: anything greyed says why, and what would free it): a dependent
+-- row names the switch that frees it, a disabled button row says its row.why (words, or a function giving them); nil
+-- while it is free.
+function O.WhyGreyed(w)
+  if w.greyed then return ns.Format(L["Turn on {name} to change this."], { name = w.parent.caption }) end
+  local why = w.enabled and not w:IsEnabled() and w.source.why
+  if type(why) == "function" then return why() end
+  return why or nil
+end
+
+-- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that
+-- only show its value; both fade while it is greyed.
+function O.RowParts(w)
+  local parts = { w.track, w.dropdown, w.value }
+  for _, s in ipairs(w.segments or w.chips or {}) do parts[#parts + 1] = s end
+  return parts
+end
+
+-- Greys a dependent row while its switch is off (or itself greyed), frees it while on; its caption goes back to the
+-- text tier, or the muted one of a locked slider or a setting with a note (a recording can't hold it).
+function O.ShowUnder(w)
+  local parent = w.parent
+  w.greyed = not (parent.get() and not parent.greyed)
+  if w.SetEnabled then w:SetEnabled(not w.greyed) end
+  for _, part in ipairs(O.RowParts(w)) do
+    part:SetAlpha(w.greyed and T.ALPHA.unavailable or T.ALPHA.opaque)
+    if part.SetEnabled then part:SetEnabled(not w.greyed) part:EnableMouse(not w.greyed) end
+  end
+  local hushed = (w.locked and w.locked()) or (w.row and noteOf(w.row))
+  T.Color(w.label, w.greyed and "disabled" or (hushed and "muted") or "text")
+end
+
+-- Lists a dependent row on its switch, whose refresh then refreshes it too (a click on the switch greys or frees it).
+function O.AddDependent(parent, w)
+  if not parent.dependents then
+    local refresh = parent.Refresh
+    parent.dependents = {}
+    -- The switch's own refresh, then its dependent rows'.
+    parent.Refresh = function(self) refresh(self) for _, d in ipairs(self.dependents) do d:Refresh() end end
+  end
+  table.insert(parent.dependents, w)
+end
+
+-- Hangs a dependent row on its switch: greyed or freed now and after each refresh of its own.
+function O.Hang(w, parent)
+  local refresh = w.Refresh
+  w.parent = parent
+  -- The row's own refresh, then its greyed or free look.
+  w.Refresh = function(self) refresh(self) O.ShowUnder(self) end
+  O.AddDependent(parent, w)
+  O.ShowUnder(w)
+end
+
+-- Notes a built row as the card's lead at its depth (a switch the rows under it may hang on), and hangs a dependent
+-- control row on the switch one step up. A note under a switch is only set in.
+function O.Lead(w, row)
+  local depth = row.under or 0
+  w.card.leads = w.card.leads or {}
+  w.card.leads[depth] = w
+  local parent = depth > 0 and w.card.leads[depth - 1]
+  if parent and parent.get and w.label and w.Refresh then O.Hang(w, parent) end
 end
 
 -- Cards --------------------------------------------------------------------------------------
 
--- A new card for a header row (its title) or for the rows before the first header (untitled).
+-- A new card for a header row (its title, its English, which O.TAB_GROUPS names, and its pick: one of a set of cards
+-- shown one at a time, Core/OptionsTabs.lua) or for the rows before the first header (untitled).
 local function newCard(row)
-  return { title = row[1] == "header" and row[2] or nil, rows = {} }
+  local header = row[1] == "header"
+  return { title = header and row[2] or nil, english = header and row.english or nil, pick = header and row.pick or nil,
+    count = header and row.count or nil, rows = {} }
 end
 
 -- Adds a row to its card, listing the card with its first row (so a header with no rows under it, a heading over
@@ -483,12 +617,14 @@ local function addRow(cards, card, row)
 end
 
 -- Splits rows into cards: each header starts one; rows before the first header make an untitled card. The page's
--- reset row goes in cards.reset (the page bar holds it). A card with essential rows also gets them as card.shown and
--- the rest as card.folded (Core/OptionsFold.lua); card.rows stays whole, for the dots.
+-- reset row goes in cards.reset (the footer holds it), a row marked bar (the Modules page's Show choice) in cards.bar
+-- (the page bar holds it). A card with essential rows also gets them as card.shown and the rest as card.folded
+-- (Core/OptionsFold.lua); card.rows stays whole, for the dots.
 local function groupRows(rows)
   local cards, card = {}, nil
   for _, row in ipairs(rows) do
     if row.isReset then cards.reset = row
+    elseif row.bar then cards.bar = row
     elseif row[1] == "header" then card = newCard(row)
     else card = card or newCard(row) addRow(cards, card, row) end
   end
@@ -496,11 +632,15 @@ local function groupRows(rows)
   return cards
 end
 
--- The card's title: a section header (W.SectionHeader, small muted capitals) along its top; returns where rows start.
-local function addCardTitle(card, title)
-  card.header = W.SectionHeader(card, title, { width = INNER })
+-- The card's title along its top, in the type scale's card title step (T.ROLES.cardTitle, above the body text and the
+-- small capitals of its group labels), with a count after it when the card has one (count(), read again on each
+-- refresh: the Modules page's "10 of 11 on"); returns where rows start.
+local function addCardTitle(card, title, count)
+  card.header = W.SectionHeader(card, title, { width = INNER, count = count and count() or nil })
+  T.Text(card.header.text, "cardTitle", "text")
+  card.header:SetText(title)
   card.header:SetPoint("TOPLEFT", PAD, -PAD)
-  card.title = card.header.text
+  card.title, card.count = card.header.text, count
   return PAD + card.header:GetHeight()
 end
 
@@ -523,26 +663,64 @@ local function placeHeight(w, kind)
   return h
 end
 
+-- Puts a button on the line of buttons its card is filling (it then sits on that line's y; the line keeps its width
+-- shared) while the line still holds them all inside the card, else starts a line at y. A danger button starts a line
+-- of its own, which nothing joins. Returns the y below.
+function O.PlaceButton(card, b, y)
+  local line = card.line
+  if line and not (b.danger or line.danger) then
+    line[#line + 1] = b
+    if #line * lineWidth(line) + (#line - 1) * T.SPACE.gap <= INNER then b.line, b.pageY = line, line.y O.LayoutLine(line) return y end
+    line[#line] = nil
+  end
+  card.line = { card = card, y = y, danger = b.danger, b }
+  b.line = card.line
+  O.LayoutLine(card.line)
+  return y + placeHeight(b, "button")
+end
+
+-- Places one built row at y in its card (a full-width row at the card's tight inset, another at its pad, a dependent
+-- row an indent further in; a button on a line of buttons, O.PlaceButton); returns the y below it.
+function O.PlaceRow(card, w, kind, y)
+  if kind == "button" then return O.PlaceButton(card, w, y) end
+  card.line = nil
+  w:SetPoint("TOPLEFT", card, "TOPLEFT", (FULL_WIDTH[kind] and T.SPACE.tight or PAD) + O.Indent(w.source), -y)
+  return y + placeHeight(w, kind)
+end
+
 -- Builds a card's rows top to bottom from y; returns the y below them. Each
 -- row keeps its card, its caption and where it sits in the card (for search and the keyboard).
 local function placeRows(card, rows, y)
   for _, row in ipairs(rows) do
-    local full = FULL_WIDTH[row[1]]
-    local w = BUILDERS[row[1]](card, row, CARD_WIDTH - 2 * T.SPACE.tight)
+    local w = BUILDERS[row[1]](card, row, (row.width or CARD_WIDTH - 2 * T.SPACE.tight) - O.Indent(row))
     w.card, w.caption, w.pageY, w.source = card, row[2], y, row
     dressRow(w, row)
-    w:SetPoint("TOPLEFT", card, "TOPLEFT", full and T.SPACE.tight or PAD, -y)
     widgets[#widgets + 1] = w
-    y = y + placeHeight(w, row[1])
+    y = O.PlaceRow(card, w, row[1], y)
   end
   return y
 end
 
--- Fits a card's view to its height again after its fold opened or closed (when the card is the one shown).
+-- Stacks a sheet's cards top to bottom, T.SPACE.gap apart (each card keeps where it starts, card.top, for scrolling to
+-- its rows), and sizes the sheet to them. A card of a pick shows only while it is the one picked.
+function O.LayoutSheet(sheet)
+  local y = 0
+  for _, card in ipairs(sheet.cards) do
+    card:SetShown(O.Picked(card.pick))
+    card:SetPoint("TOPLEFT", sheet, "TOPLEFT", 0, -y)
+    card.top = y
+    if card:IsShown() then y = y + card.height + T.SPACE.gap end
+  end
+  sheet.height = math.max(y - T.SPACE.gap, 1)
+  sheet:SetHeight(sheet.height)
+end
+
+-- Lays a card's sheet out again after its fold opened or closed, and fits the view to it when it is the one shown.
 local function refitCard(card)
-  local view = pages[card.child.pageKey]
+  local view, sheet = pages[card.child.pageKey], card.sheet
   card:SetHeight(card.height)
-  if view and view.cards[view.tab] == card then view:Fit(card.height) end
+  O.LayoutSheet(sheet)
+  if view and view.sheets[view.tab] == sheet then view:Fit(sheet.height) end
 end
 
 -- Builds a card's folded rows under their "More settings" line (hidden unless the fold is open); returns the y below
@@ -557,31 +735,49 @@ local function placeFold(card, spec, y)
   return card.height - T.SPACE.gap
 end
 
--- One card (a raised panel) at the top of the page, its rows under its title; on a page of tabs the tab names it
--- (opts.tabbed), so it has no title of its own. Keeps its rows and height. Its essential rows come first, then the
--- fold line over the rest.
-local function fillCard(card, spec, tabbed)
-  local top = (spec.title and not tabbed) and addCardTitle(card, spec.title) or PAD
+-- One card (a raised panel), its rows under its title (none on the untitled card that leads a page). Keeps its rows
+-- and height. Its essential rows come first, then the fold line over the rest.
+local function fillCard(card, spec)
+  local top = spec.title and addCardTitle(card, spec.title, spec.count) or PAD
   local bottom = placeRows(card, spec.shown, top)
   card.height = (spec.folded and placeFold(card, spec, bottom) or bottom) + T.SPACE.gap
   card:SetHeight(card.height)
 end
 
--- A card that builds to its place, or, when a row fails to build, stays as far as it got (its failure is kept in
--- /vg errors) with no rows to read.
-local function buildCard(child, spec, tabbed)
-  local card = T.Panel(CreateFrame("Frame", nil, child), { raised = true })
+-- A card on its sheet for the page whose scroll child is `child`, built to its place, or, when a row fails to build,
+-- left as far as it got (its failure is kept in /vg errors) with no rows to read.
+local function buildCard(sheet, child, spec)
+  local card = T.Panel(CreateFrame("Frame", nil, sheet), { raised = true })
   card:SetPoint("TOPLEFT")
   card:SetWidth(CARD_WIDTH)
-  card.child, card.rows, card.height = child, spec.rows, PAD
+  card.child, card.rows, card.height, card.pick, card.name = child, spec.rows, PAD, spec.pick, spec.title
   card:SetHeight(PAD)
-  if not ns.Try("build options card", fillCard, card, spec, tabbed) then card.rows = {} end
+  if not ns.Try("build options card", fillCard, card, spec) then card.rows = {} end
   return card
+end
+
+-- Builds one card on a sheet, and lists it with the sheet and the page (view.cards), its rows with the sheet's
+-- (sheet.rows, for its tab's changed dot).
+function O.SheetCard(view, sheet, spec)
+  local card = buildCard(sheet, view.child, spec)
+  card.sheet, sheet.cards[#sheet.cards + 1], view.cards[#view.cards + 1] = sheet, card, card
+  for _, row in ipairs(card.rows) do sheet.rows[#sheet.rows + 1] = row end
+end
+
+-- One sheet: what a tab shows (or the whole page, on a page without tabs), its cards stacked in the scroll child.
+function O.BuildSheet(view, spec)
+  local sheet = CreateFrame("Frame", nil, view.child)
+  sheet:SetPoint("TOPLEFT")
+  sheet:SetWidth(CARD_WIDTH)
+  sheet.child, sheet.cards, sheet.rows, sheet.tabName = view.child, {}, {}, spec.name
+  for _, cardSpec in ipairs(spec.specs) do O.SheetCard(view, sheet, cardSpec) end
+  O.LayoutSheet(sheet)
+  return sheet
 end
 
 -- Tabs ---------------------------------------------------------------------------------------
 
--- A page's tab strip (one tab per card, on one row in a well, the rest under More): a tab's height, the air either side
+-- A page's tab strip (one tab per sheet, on one row in a well, the rest under More): a tab's height, the air either side
 -- of its name, the room between tabs, where the tab's changed dot sits in from its right edge, the well's inset round
 -- the tabs, and the More tab's arrow.
 local TAB = { height = T.CONTROL_H + 4, pad = 12, gap = 2, dot = 4, inset = 2, arrow = 10 }
@@ -595,30 +791,50 @@ function strip.refreshMore(view)
   local more = view.more
   if not more then return end
   local under = view.tab ~= nil and view.tab > view.fit
-  more.text:SetText(under and view.cards[view.tab].tabName or L["More"])
+  more.text:SetText(under and view.sheets[view.tab].tabName or L["More"])
+  T.Refit(more.text)
   T.SetChecked(more, under)
   T.Tab(more)
   T.Color(more.text, under and "text" or "text2")
 end
 
--- Shows one card of a page (its tab marked, the others plain) at the top of the view, scrolled to the top.
-local function showCard(view, index)
+-- Shows one sheet of a page (its tab marked, the others plain) at the top of the view, scrolled to the top.
+local function showSheet(view, index)
   view.tab = index
-  for i, card in ipairs(view.cards) do
-    card:SetShown(i == index)
-    if card.tab then T.SetChecked(card.tab, i == index) T.Tab(card.tab) T.Color(card.tab.text, i == index and "text" or "text2") end
+  for i, sheet in ipairs(view.sheets) do
+    sheet:SetShown(i == index)
+    if sheet.tab then T.SetChecked(sheet.tab, i == index) T.Tab(sheet.tab) T.Color(sheet.tab.text, i == index and "text" or "text2") end
   end
-  strip.refreshMore(view)
-  strip.last[view.child.pageKey] = view.cards[index].tabName
-  view:Fit(view.cards[index].height)
+  if view.more then strip.place(view) end
+  strip.last[view.child.pageKey] = view.sheets[index].tabName
+  view:Fit(view.sheets[index].height)
   view:ScrollTo(0)
 end
 
--- Shows the card holding row w on its page (nothing changes when it shows already, or when w sits in the page bar).
+-- Shows the sheet holding row w on its page (nothing changes when it shows already, or when w sits in the page bar),
+-- its fold opened first when w is folded away and its card picked when it is one of a pick.
 local function showCardOf(view, w)
   O.Fold.Reveal(w)
-  local index = w.card and w.card.index
-  if index and index ~= view.tab then showCard(view, index) end
+  if w.card and not O.Picked(w.card.pick) then O.Pick(w.card.pick, view) end
+  local index = w.card and w.card.sheet and w.card.sheet.index
+  if index and index ~= view.tab then showSheet(view, index) end
+end
+
+-- Shows the card `pick` names in its set, in place of the one shown (every card of the set stays built): the sheets of
+-- the page that holds it (view, else the one shown) lay out again, the view fits the shown sheet, and the picker reads
+-- the new pick.
+function O.Pick(pick, view)
+  O.PICKED[pick.set] = pick.index
+  view = view or pages[O.current]
+  if not (view and view.sheets) then return end
+  for _, sheet in ipairs(view.sheets) do O.LayoutSheet(sheet) end
+  view:Fit(view.sheets[view.tab].height)
+  O.Refresh()
+end
+
+-- Where a row's widget sits in its page's scroll (its card's place in the sheet, then its own in the card), in units.
+function O.RowTop(w)
+  return (w.card.top or 0) + w.pageY
 end
 
 -- Sizes a tab to its name at the font and Text size now, with its air each side, never wider than the strip.
@@ -636,23 +852,23 @@ local function tabLabel(tab, name, inset)
   T.FitText(tab.text, tab, inset or TAB.dot + DOT)
 end
 
--- One tab: the card's name (shrunk, then cut short, when it is wider than the strip), the flat tab look (T.Tab: the
+-- One tab: the sheet's name (shrunk, then cut short, when it is wider than the strip), the flat tab look (T.Tab: the
 -- shown one lifted in the well on controlHover, the style guide's page tabs), and a changed dot while a setting on its
--- card differs from its default.
-local function addTab(view, card)
+-- sheet differs from its default.
+local function addTab(view, sheet)
   local tab = CreateFrame("Button", nil, view.strip)
   tab:SetHeight(TAB.height)
-  tabLabel(tab, card.tabName)
+  tabLabel(tab, sheet.tabName)
   tab.changed = changedDot(tab)
   tab.changed:SetPoint("RIGHT", -TAB.dot, 0)
-  tab:SetScript("OnClick", ns.Guard("click options tab", function() T.Sound("page") showCard(view, card.index) end))
-  card.tab = T.Tab(tab, { flat = true, fill = "controlHover" })
+  tab:SetScript("OnClick", ns.Guard("click options tab", function() T.Sound("page") showSheet(view, sheet.index) end))
+  sheet.tab = T.Tab(tab, { flat = true, fill = "controlHover" })
 end
 
 -- The room the More tab's name keeps each side: its arrow, the changed dot, the gap between them and their air.
 strip.MORE_INSET = TAB.dot + DOT + TAB.gap + TAB.arrow
 
--- The More tab at the strip's right end, for the tabs that don't fit on its row: a click opens their menu
+-- The More tab after the last tab on the strip's row, for the tabs that don't fit on it: a click opens their menu
 -- (W.ToggleMenu, its choices the tabs' places and names), a pick shows that tab. Its arrow at its right, the changed
 -- dot before it.
 function strip.addMore(view)
@@ -672,7 +888,7 @@ end
 function strip.wireMore(view, more)
   more.choices, more.get = {}, function() return view.tab end
   -- A pick from the menu shows that tab.
-  more.set = function(index) T.Sound("page") showCard(view, index) end
+  more.set = function(index) T.Sound("page") showSheet(view, index) end
   more:SetScript("OnClick", ns.Guard("click options more", W.ToggleMenu))
   view.more = T.Tab(more, { flat = true, fill = "controlHover" })
 end
@@ -680,83 +896,85 @@ end
 -- How many tabs, in order, fit on the strip's row within `room` units, each after the one before and its gap.
 function strip.within(view, room)
   local x = 0
-  for i, card in ipairs(view.cards) do
-    x = x + card.tab:GetWidth()
+  for i, sheet in ipairs(view.sheets) do
+    x = x + sheet.tab:GetWidth()
     if x > room then return i - 1 end
     x = x + TAB.gap
   end
-  return #view.cards
+  return #view.sheets
 end
 
--- The More tab's width while it holds the tabs from `first` on: room for "More" or the widest of their names (it wears
--- the shown one's), with its inset each side; never wider than the well.
-function strip.moreWidth(view, first)
-  local widest = math.ceil(T.FullWidth(view.more.text))
-  for i = first, #view.cards do widest = math.max(widest, view.cards[i].tab:GetWidth() - 2 * TAB.pad) end
-  return math.min(widest + 2 * strip.MORE_INSET, CARD_WIDTH - 2 * TAB.inset)
+-- The More tab's width: the name it wears now ("More", or the hidden tab it shows) and its arrow, with its inset each
+-- side, never wider than the well (style guide A5: it keeps no room for a name it does not wear).
+function strip.moreWidth(view)
+  return math.min(math.ceil(T.FullWidth(view.more.text)) + 2 * strip.MORE_INSET, CARD_WIDTH - 2 * TAB.inset)
 end
 
 -- How many tabs show on the strip's row, and the More tab's width (0 with none): all of them when they fit, else as
--- many as leave room for More, measured again for the names it then holds until no more tabs move under it.
+-- many as leave room for More after them.
 function strip.fit(view, room)
-  local count, width = #view.cards, 0
-  if strip.within(view, room) == count then return count, width end
-  repeat
-    width = strip.moreWidth(view, count + 1)
-    local fewer = strip.within(view, room - width - TAB.gap)
-    local settled = fewer == count
-    count = fewer
-  until settled
-  return count, width
+  local count = #view.sheets
+  if strip.within(view, room) == count then return count, 0 end
+  local width = strip.moreWidth(view)
+  return strip.within(view, room - width - TAB.gap), width
 end
 
--- Lays the first `count` tabs left to right in the well and hides the rest.
+-- Lays the first `count` tabs left to right in the well and hides the rest; returns where the next would start.
 function strip.placeRow(view, count)
-  local x = TAB.inset
-  for i, card in ipairs(view.cards) do
-    card.tab:SetShown(i <= count)
-    card.tab:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
-    x = x + card.tab:GetWidth() + TAB.gap
+  local x, after = TAB.inset, TAB.inset
+  for i, sheet in ipairs(view.sheets) do
+    sheet.tab:SetShown(i <= count)
+    sheet.tab:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
+    x = x + sheet.tab:GetWidth() + TAB.gap
+    if i <= count then after = x end
   end
+  return after
 end
 
--- Sizes the More tab at the strip's right end (hidden at width 0) and fills its menu with the tabs it holds.
-function strip.placeMore(view, width)
+-- Sizes the More tab and puts it straight after the last tab on the row, at x (hidden at width 0), and fills its menu
+-- with the tabs it holds.
+function strip.placeMore(view, width, x)
   local more = view.more
   more:SetShown(width > 0)
   more:SetWidth(math.max(width, 1))
-  more:SetPoint("TOPRIGHT", view.strip, "TOPRIGHT", -TAB.inset, -TAB.inset)
+  more:ClearAllPoints()
+  more:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
   more.choices = {}
-  for i = view.fit + 1, #view.cards do more.choices[#more.choices + 1] = { i, view.cards[i].tabName } end
+  for i = view.fit + 1, #view.sheets do more.choices[#more.choices + 1] = { i, view.sheets[i].tabName } end
   strip.refreshMore(view)
 end
 
--- Sizes the tabs to their names and lays them out on the strip's one row; those that don't fit go under More.
-local function placeTabs(view)
-  for _, card in ipairs(view.cards) do sizeTab(card.tab) end
+-- Sizes the tabs to their names and lays them out on the strip's one row; those that don't fit go under More, which,
+-- while it shows one of them, is as wide as that tab's name (fewer tabs may then fit beside it).
+function strip.place(view)
+  for _, sheet in ipairs(view.sheets) do sizeTab(sheet.tab) end
   view.more.text:SetText(L["More"])
   local count, width = strip.fit(view, CARD_WIDTH - 2 * TAB.inset)
+  local shown = view.tab or 1
+  if width > 0 and shown > count then view.more.text:SetText(view.sheets[shown].tabName) count, width = strip.fit(view, CARD_WIDTH - 2 * TAB.inset) end
   view.fit = count
-  strip.placeRow(view, count)
-  strip.placeMore(view, width)
+  strip.placeMore(view, width, strip.placeRow(view, count))
 end
 
--- Shows each tab's changed dot while a setting on its card differs from its default, in the current accent, and the
--- More tab's while one of the tabs it holds shows one.
+-- Shows each tab's changed dot while a setting on its sheet differs from its default, in the current accent, and the
+-- More tab's while one of the tabs it holds shows one; and each fold's dot.
 local function markTabs(view)
   local under = false
-  for i, card in ipairs(view.cards) do
-    if card.tab then card.tab.changed:SetShown(anyChanged(card.rows)) T.Tint(card.tab.changed, "accent") end
-    under = under or (view.fit ~= nil and i > view.fit and card.tab.changed:IsShown())
+  for i, sheet in ipairs(view.sheets) do
+    if sheet.tab then sheet.tab.changed:SetShown(anyChanged(sheet.rows)) T.Tint(sheet.tab.changed, "accent") end
+    under = under or (view.fit ~= nil and i > view.fit and sheet.tab.changed:IsShown())
+  end
+  for _, card in ipairs(view.cards) do
     if card.fold then O.Fold.Refresh(card) end
+    if card.count then card.header.count:SetText(card.count()) end
   end
   if view.more then view.more.changed:SetShown(under) T.Tint(view.more.changed, "accent") end
 end
 
--- The card a page opens on: the one with the name it showed last, else the first.
-local function openingCard(view)
-  for i, card in ipairs(view.cards) do
-    if card.tabName == strip.last[view.child.pageKey] then return i end
+-- The sheet a page opens on: the one with the name it showed last, else the first.
+local function openingSheet(view)
+  for i, sheet in ipairs(view.sheets) do
+    if sheet.tabName ~= nil and sheet.tabName == strip.last[view.child.pageKey] then return i end
   end
   return 1
 end
@@ -873,68 +1091,74 @@ local function addPageBar(view, page)
   bar.title:SetText(page.title)
 end
 
--- The page's Reset this page button at the right of its bar, the title then cut short a gap before it. Built after
--- the cards, so it is the last row the keyboard's Tab reaches.
-local function addReset(bar, reset)
+-- A page-wide control at the right of the page's bar (the Modules page's Show choice), the title then cut short a gap
+-- before it.
+local function addBarRow(bar, row)
+  if not row then return end
+  row.width = math.floor(CARD_WIDTH / 2)
+  placeRows(bar, { row }, 0)
+  local w = widgets[#widgets]
+  w:ClearAllPoints()
+  w:SetPoint("RIGHT", bar, "RIGHT")
+  bar.title:SetPoint("RIGHT", w, "LEFT", -T.SPACE.gap, 0)
+end
+
+-- The page's Reset this page button: a quiet button sized to its label in the window's footer, at the right, left of
+-- where the Reload now button shows (style guide H4: rare and it throws work away, so not beside the page's name). Its
+-- frame (view.foot) shows with the page. Built after the cards, so it is the last row the keyboard's Tab reaches.
+local function addReset(view, reset)
+  view.foot = CreateFrame("Frame", nil, window.footer)
+  view.foot.child, view.foot.buttonInset = view.child, 0
+  view.foot:SetSize(1, T.BUTTON_H)
   if not reset then return end
-  placeRows(bar, { reset }, 0)
-  local button = bar.buttons[1]
-  button:ClearAllPoints()
-  button:SetPoint("RIGHT")
-  bar.title:SetPoint("RIGHT", button, "LEFT", -T.SPACE.gap, 0)
+  placeRows(view.foot, { reset }, 0)
+  view.foot.button = view.foot.buttons[1]
+  view.foot:SetWidth(view.foot.button:GetWidth())
+  O.PlaceFoot(view)
 end
 
--- A page's untitled first card on a page of tabs: its lead, shown above the tabs whichever tab is shown (Modules'
--- Show choice, Cooldowns' setup button), out of the scrolling.
-local function addLead(view, specs)
-  if #specs < 2 or specs[1].title then return end
-  view.lead = buildCard(view.child, table.remove(specs, 1), true)
-  view.lead:SetParent(window)
-  view.lead:ClearAllPoints()
-  view.lead:SetPoint("TOPLEFT", view.bar, "BOTTOMLEFT", 0, -T.SPACE.gap)
-end
-
--- The tab strip under the page bar (and the lead): a well (a control's inset, rounded, with the soft edge) holding a
--- tab per card and the More tab; empty (and a unit tall) on a page of one card.
-local function addTabStrip(view, cards)
+-- The tab strip under the page bar: a well (a control's inset, rounded, with the soft edge) holding a
+-- tab per sheet and the More tab; empty (and a unit tall) on a page without tabs.
+local function addTabStrip(view)
   view.strip = CreateFrame("Frame", nil, window)
-  view.strip:SetPoint("TOPLEFT", view.lead or view.bar, "BOTTOMLEFT", 0, -T.SPACE.gap)
+  view.strip:SetPoint("TOPLEFT", view.bar, "BOTTOMLEFT", 0, -T.SPACE.gap)
   view.strip:SetSize(CARD_WIDTH, 1)
-  if #cards < 2 then return end
+  if #view.sheets < 2 then return end
   T.Panel(view.strip, { inset = true, control = true, noSheen = true }):SetHeight(TAB.height + 2 * TAB.inset)
-  for i, spec in ipairs(cards) do view.cards[i].index, view.cards[i].tabName = i, spec.title end
-  for _, card in ipairs(view.cards) do addTab(view, card) end
+  for _, sheet in ipairs(view.sheets) do addTab(view, sheet) end
   strip.addMore(view)
-  placeTabs(view)
+  strip.place(view)
 end
 
--- A page's bar, lead, cards (each guarded), reset button and tab strip, its tabs' changed dots marked.
+-- A page's bar, sheets (O.Sheets: one per tab, each card guarded), reset button and tab strip, its tabs' and
+-- folds' changed dots marked.
 local function placePage(view, page, specs)
   addPageBar(view, page)
-  addLead(view, specs)
-  for i, spec in ipairs(specs) do view.cards[i] = buildCard(view.child, spec, #specs > 1) end
-  addReset(view.bar, specs.reset)
-  addTabStrip(view, specs)
-  if view.more then markTabs(view) end
+  local sheets = O.Sheets(page.key, specs)
+  for i, spec in ipairs(sheets) do view.sheets[i] = O.BuildSheet(view, spec) view.sheets[i].index = i end
+  addBarRow(view.bar, specs.bar)
+  addReset(view, specs.reset)
+  addTabStrip(view)
+  markTabs(view)
 end
 
--- Builds a page's cards in its view, one shown at a time under its tab (the one it showed last), with its bar and strip.
--- A failure is kept in /vg errors and never leaves the quiet flag set.
+-- Builds a page's sheets in its view, one shown at a time under its tab (the one it showed last), with its bar and
+-- strip. A failure is kept in /vg errors and never leaves the quiet flag set.
 local function placeCards(view, page)
   local specs = groupRows(rowsOf(page))
   quiet = true
-  view.cards = {}
+  view.cards, view.sheets = {}, {}
   ns.Try("build options page", placePage, view, page, specs)
   quiet = false
-  if #view.cards > 0 then showCard(view, openingCard(view)) end
+  if #view.sheets > 0 then showSheet(view, openingSheet(view)) end
 end
 
--- Shows or hides a built page: its view, its bar, its lead and its tab strip.
+-- Shows or hides a built page: its view, its bar and its tab strip.
 local function showView(view, shown)
   view:SetShown(shown)
   view.bar:SetShown(shown)
   view.strip:SetShown(shown)
-  if view.lead then view.lead:SetShown(shown) end
+  view.foot:SetShown(shown)
 end
 
 -- A page: the shared scroll view (ns.ScrollView: the T.SCROLL thumb, soft edges, the wheel) right of the nav, under
@@ -1027,12 +1251,21 @@ end
 -- The width of the header's search box (units).
 local SEARCH_WIDTH = 190
 
--- Search and profile, right of the title.
+-- The word that says the header's picker is the profile (style guide H4), in small muted capitals before its box, so
+-- the box keeps its whole width for the name.
+function O.AddProfileLabel(f)
+  f.profileLabel = T.Text(f.header:CreateFontString(nil, "OVERLAY"), "section", "muted")
+  f.profileLabel:SetPoint("RIGHT", f.profile, "LEFT", -T.SPACE.gap, 0)
+  T.SetText(f.profileLabel, L["Profile"])
+end
+
+-- Search and profile (its label before it), right of the title.
 local function addHeaderControls(f)
   f.profile = profileDropdown(f.header)
   f.profile:SetPoint("RIGHT", f.close, "LEFT", -T.SPACE.gap, 0)
+  O.AddProfileLabel(f)
   f.search = W.Search(f.header, SEARCH_WIDTH, L["Search settings"], function(text) O.Search(text) end)
-  f.search:SetPoint("RIGHT", f.profile, "LEFT", -T.SPACE.gap, 0)
+  f.search:SetPoint("RIGHT", f.profileLabel, "LEFT", -T.SPACE.col, 0)
   f.search:SetScript("OnEnterPressed", ns.Guard("search enter", searchEnter))
   f.search:HookScript("OnEscapePressed", ns.Guard("search escape", O.HideHits))
   T.Ornament(f, "rule", f.header)
@@ -1051,12 +1284,26 @@ local function placeVersion(f)
   f.version:SetPoint("LEFT", f.footer, "LEFT", T.SPACE.pad + past, 0)
 end
 
+-- Puts a page's Reset this page button (view.foot) at the footer's right, left of the Reload now button while that
+-- shows (it is secure, so it never moves), and ends the notice a column left of whichever of the two comes first.
+function O.PlaceFoot(view)
+  local f, foot = window, view and view.foot
+  local reloading = f.reload:IsShown()
+  if foot then
+    foot:ClearAllPoints()
+    foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -VIEW_RIGHT, 0)
+  end
+  f.noticeEdge = foot and foot.button and foot or f.reload
+  f.notice:ClearAllPoints()
+  f.notice:SetPoint("RIGHT", f.noticeEdge, "LEFT", -T.SPACE.col, 0)
+end
+
 -- The notice keeps its own width (0, the text's) while it fits with a column free on each side, between the version
--- line and the Reload now button; a longer one shrinks to T.FIT_FLOOR and only then ends in "...", so a cut notice
+-- line and the page's Reset this page button (or the Reload now button); a longer one shrinks to T.FIT_FLOOR and only then ends in "...", so a cut notice
 -- never starts against the version's last letter. The errors line keeps the room its count needs. Waits while either
 -- edge is unknown.
 function O.FitNotice(f)
-  local from, to = f.version:GetRight(), f.reload:GetLeft()
+  local from, to = f.version:GetRight(), (f.noticeEdge or f.reload):GetLeft()
   local room = from and to and math.floor(to - from - 2 * T.SPACE.col - ns.ErrorBadge.FooterRoom())
   local full = T.FullWidth(f.notice)
   local over = room and full > room
@@ -1080,7 +1327,7 @@ local function addFooter(f)
   placeVersion(f)
   f.version:SetText(version() and ("Vanguard " .. version() .. "  ·  /vg") or "Vanguard  ·  /vg")
   f.reload = ns.WidenToLabel(ns.ReloadButton(W.Primary(f.footer, L["Reload now"])))
-  f.reload:SetPoint("RIGHT", -T.SPACE.pad, 0)
+  f.reload:SetPoint("RIGHT", -VIEW_RIGHT, 0)
   f.notice = ns.SingleLine(T.Text(f.footer:CreateFontString(nil, "OVERLAY"), "label", "warn"))
   f.notice:SetPoint("RIGHT", f.reload, "LEFT", -T.SPACE.col, 0)
 end
@@ -1092,19 +1339,18 @@ local function navItem(nav, y, h)
   return b
 end
 
--- The room a nav entry's title has: between its icon and its changed-setting dot (never past it).
+-- The room a nav entry's title has: from its icon to the entry's inset at the right. The page list carries no changed
+-- dot (style guide G6: setup itself changes most pages, so a dot on each said little); rows and tabs keep theirs.
 local function navTitleBox(b)
   local box = CreateFrame("Frame", nil, b)
   box:SetHeight(1)
   box:SetPoint("LEFT", b.icon, "RIGHT", T.SPACE.gap, 0)
-  box:SetPoint("RIGHT", b.changed, "LEFT", -T.SPACE.tight, 0)
+  box:SetPoint("RIGHT", b, "RIGHT", -T.SPACE.col, 0)
   return box
 end
 
--- A nav entry's changed-setting dot at its right edge, and its title in the room beside it, shrunk to fit a long translation.
+-- A nav entry's title in the room beside its icon, shrunk to fit a long translation.
 local function navTitle(b, title)
-  b.changed = changedDot(b)
-  b.changed:SetPoint("RIGHT", -T.SPACE.col, 0)
   b.text = T.FitText(T.Text(b:CreateFontString(nil, "OVERLAY"), "label", "text2"), navTitleBox(b), 0)
   b.text:SetJustifyH("LEFT")
   b.text:SetText(title)
@@ -1135,31 +1381,54 @@ local function divider(nav, y)
   d:SetPoint("TOPRIGHT", -T.SPACE.col, -y)
 end
 
--- A page's nav group: 1 (under order 30), 2 (under 90), 3 (the rest).
+-- A page's nav group by its order: the start (under 30), COMBAT (under 60), WORLD (under 90) and the rest. A group with
+-- a name wears it as a small label over its pages (style guide G6); the others are set apart by a divider.
+O.NAV_GROUPS = { { below = 30 }, { below = 60, label = L["Combat"] }, { below = 90, label = L["World"] }, { below = math.huge } }
+
+-- A page's nav group's place in O.NAV_GROUPS.
 local function navGroup(page)
   local order = page.order or 70
-  return order < 30 and 1 or order < 90 and 2 or 3
+  for i, group in ipairs(O.NAV_GROUPS) do if order < group.below then return i end end
 end
 
--- The nav's air above its first entry and below its last, and what a divider between groups takes (the
--- divider, with 3 units of air above it and 3 below).
+-- The nav's air above its first entry and below its last, what a divider between groups takes (the divider, with 3
+-- units of air above it and 3 below), and what a group's label takes.
 local NAV_TOP, NAV_FOOT, GROUP_GAP = T.SPACE.gap, T.SPACE.tight, T.SPACE.gap
+O.NAV_LABEL = T.SPACE.pad
 
--- How tall one nav entry is: a list row (T.ROW.height), or less when that many pages and dividers would run past the nav's foot.
-local function navStep(list)
-  local gaps = -1
-  for i, page in ipairs(list) do
-    if i == 1 or navGroup(page) ~= navGroup(list[i - 1]) then gaps = gaps + 1 end
-  end
-  return math.min(T.ROW.height, math.floor((HEIGHT - HEAD - FOOT - NAV_TOP - NAV_FOOT - GROUP_GAP * gaps) / #list))
+-- The room one group's start takes in the nav: its label's, or a divider's.
+function O.NavGap(group)
+  return O.NAV_GROUPS[group].label and O.NAV_LABEL or GROUP_GAP
 end
 
--- One entry per page down the nav, with a divider where the group changes.
+-- How tall one nav entry is: a list row (T.ROW.height), or less when that many pages, dividers and labels would run past the nav's foot.
+local function navStep(list)
+  local gaps = 0
+  for i, page in ipairs(list) do
+    if i > 1 and navGroup(page) ~= navGroup(list[i - 1]) then gaps = gaps + O.NavGap(navGroup(page)) end
+  end
+  return math.min(T.ROW.height, math.floor((HEIGHT - HEAD - FOOT - NAV_TOP - NAV_FOOT - gaps) / #list))
+end
+
+-- Starts a nav group at y: its label in small muted capitals (its foot half a tight step over its first page, which
+-- leaves the label's line clear of the page above), or a divider; returns the y below it.
+function O.StartNavGroup(f, group, y)
+  local label = O.NAV_GROUPS[group].label
+  if not label then divider(f.navPanel, y + 3) return y + GROUP_GAP end
+  local fs = T.Text(f.navPanel:CreateFontString(nil, "OVERLAY"), "section", "muted")
+  fs:SetPoint("BOTTOMLEFT", f.navPanel, "TOPLEFT", T.SPACE.pad, -(y + O.NAV_LABEL - T.SPACE.tight / 2))
+  T.SetText(fs, label)
+  f.navLabels[#f.navLabels + 1] = fs
+  return y + O.NAV_LABEL
+end
+
+-- One entry per page down the nav, each group started by its label or a divider.
 local function addNavItems(f)
   local y, group, list = NAV_TOP, nil, navOrder()
   local step = navStep(list)
+  f.navLabels = {}
   for _, page in ipairs(list) do
-    if group and navGroup(page) ~= group then divider(f.navPanel, y + 3) y = y + GROUP_GAP end
+    if group and navGroup(page) ~= group then y = O.StartNavGroup(f, navGroup(page), y) end
     group = navGroup(page)
     f.nav[page.key] = navItem(f.navPanel, y, step)
     fillNavItem(f.nav[page.key], page)
@@ -1211,10 +1480,10 @@ end
 
 -- Scrolls the current page just enough to show a row. The page bar's Reset this page sits outside the scrolling.
 local function scrollToRow(view, w)
-  if w.card == view.bar then return end
+  if w.card == view.bar or w.card == view.foot then return end
   local top, h = view:GetVerticalScroll() or 0, view:GetHeight()
-  if w.pageY < top then view:ScrollTo(w.pageY - T.SPACE.gap) end
-  if w.pageY + w:GetHeight() > top + h then view:ScrollTo(w.pageY + w:GetHeight() - h + T.SPACE.gap) end
+  if O.RowTop(w) < top then view:ScrollTo(O.RowTop(w) - T.SPACE.gap) end
+  if O.RowTop(w) + w:GetHeight() > top + h then view:ScrollTo(O.RowTop(w) + w:GetHeight() - h + T.SPACE.gap) end
 end
 
 -- Moves the keyboard's row to w (or to none), its focus ring and its tooltip with it: whatever hover shows, keyboard
@@ -1253,9 +1522,9 @@ end
 -- a page without tabs.
 local function stepTab(dir)
   local view = pages[O.current]
-  if not (view and #view.cards > 1) then return false end
+  if not (view and #view.sheets > 1) then return false end
   setFocus(nil)
-  showCard(view, (view.tab - 1 + dir) % #view.cards + 1)
+  showSheet(view, (view.tab - 1 + dir) % #view.sheets + 1)
   return true
 end
 
@@ -1265,7 +1534,7 @@ local function useKey(key)
   if key == "UP" or key == "DOWN" then stepPage(key == "UP" and -1 or 1) return true end
   if key == "TAB" then stepRow(IsShiftKeyDown and IsShiftKeyDown() and -1 or 1) return true end
   local w, dir = shownFocus(), key == "RIGHT" and 1 or -1
-  if (key == "LEFT" or key == "RIGHT") and w and w.Step then w:Step(dir) return true end
+  if (key == "LEFT" or key == "RIGHT") and w and w.Step then if w:IsEnabled() then w:Step(dir) end return true end
   if key == "LEFT" or key == "RIGHT" then return stepTab(dir) end
   if not ((key == "ENTER" or key == "SPACE") and w) then return false end
   if not w:IsEnabled() then return true end
@@ -1436,9 +1705,7 @@ end
 -- nothing on later theme changes.
 local function dropView(view)
   showView(view, false)
-  for _, part in ipairs({ view, view.bar, view.strip, view.lead or false }) do
-    if part then T.Forget(part) end
-  end
+  for _, part in ipairs({ view, view.bar, view.strip, view.foot }) do T.Forget(part) end
 end
 
 -- True when a built page was laid out at the current Text size and font.
@@ -1501,6 +1768,7 @@ function O.ShowReloadNotice()
   window.reload:SetShown(text ~= nil)
   window.notice:SetShown(text ~= nil)
   window.notice:SetText(text or "")
+  O.PlaceFoot(pages[O.current])
   O.FitNotice(window)
 end
 
@@ -1526,17 +1794,21 @@ function O.Show(key)
   appear(previous)
 end
 
--- Whether any of a page's settings differs from its default.
+-- Whether any of a page's settings differs from its default (the search's "changed").
 local function pageChanged(page)
   return anyChanged(rowsOf(page))
 end
 
--- Shows the "Changed" dot on the nav entry of the page with this key (every page without one)
--- while that page has a setting changed from its default, in the current accent.
+-- Whether the page with this key has a setting off its default.
+function O.PageChanged(key)
+  for _, page in ipairs(O.PAGES) do if page.key == key then return pageChanged(page) end end
+  return false
+end
+
+-- Marks the changed dots of the built page with this key (every built page without one): its tabs' and its folds'.
+-- The page list carries none (style guide G6).
 function O.MarkChanged(key)
   for _, page in ipairs(O.PAGES) do
-    local b = window.nav[page.key]
-    if b and (key == nil or key == page.key) then b.changed:SetShown(pageChanged(page)) T.Tint(b.changed, "accent") end
     if pages[page.key] and (key == nil or key == page.key) then markTabs(pages[page.key]) end
   end
 end
@@ -1591,12 +1863,10 @@ do
     rebuildKeepingScroll(key, function() O.DropPage(key) end, O.Show)
   end
 
-  -- Throws every built page away, and the rows read for pages not built yet. The nav's changed dots go too (they
-  -- belonged to the old settings; the next Show or Refresh marks them again, which reads rows).
+  -- Throws every built page away, and the rows read for pages not built yet.
   local function dropAllPages()
     for key in pairs(pages) do O.DropPage(key) end
     forgetUnbuiltRows()
-    for _, b in pairs(window and window.nav or {}) do b.changed:Hide() end
   end
 
   -- A profile's settings changed (a live switch, Copy here, a reset or an import): every built page is thrown away, since
@@ -1632,7 +1902,7 @@ function O.JumpTo(text)
   local w = view and firstRow(view, ns.Lower(((text or ""):gsub(" %(reload%)$", ""))))
   if not w then return end
   showCardOf(view, w)
-  view:ScrollTo(w.pageY - JUMP_ABOVE)
+  view:ScrollTo(O.RowTop(w) - JUMP_ABOVE)
   O.MarkRow(w)
 end
 
@@ -1654,7 +1924,7 @@ function O.JumpToModule(name)
     w = O.ModuleWidget(name)
   end
   if not w then return end
-  pages[O.current]:ScrollTo(w.pageY - JUMP_ABOVE)
+  pages[O.current]:ScrollTo(O.RowTop(w) - JUMP_ABOVE)
   return O.MarkRow(w)
 end
 
@@ -1666,11 +1936,15 @@ function O.RevealRow(w)
   return w:IsVisible()
 end
 
--- Shows a tab of the current page, by its place (1 for the first) or its name; true when the page has that tab.
+-- Shows a tab of the current page, by its place (1 for the first) or its name, or the tab holding the card of that
+-- title, scrolled to the card; true when the page has that tab or card.
 function O.ShowTab(which)
   local view = pages[O.current]
-  for i, card in ipairs(view and view.cards or {}) do
-    if card.tab and (which == i or which == card.tabName) then showCard(view, i) return true end
+  for i, sheet in ipairs(view and view.sheets or {}) do
+    if sheet.tab and (which == i or which == sheet.tabName) then showSheet(view, i) return true end
+  end
+  for _, card in ipairs(view and view.cards or {}) do
+    if card.sheet and which == card.name then showSheet(view, card.sheet.index) view:ScrollTo(card.top) return true end
   end
   return false
 end
@@ -1690,7 +1964,7 @@ function O.OpenHit(hit)
   O.Show(hit.page)
   local row, view = hitRow(hit), pages[O.current]
   for _, w in ipairs(widgets) do
-    if view and w.source == row and O.RevealRow(w) then view:ScrollTo(w.pageY - JUMP_ABOVE) O.MarkRow(w) return end
+    if view and w.source == row and O.RevealRow(w) then view:ScrollTo(O.RowTop(w) - JUMP_ABOVE) O.MarkRow(w) return end
   end
 end
 
@@ -1731,7 +2005,7 @@ end
 -- narrower): more or fewer may fit on the strip's row, and the More tab holds the rest.
 local function replaceTabs()
   for _, view in pairs(pages) do
-    if view.more then placeTabs(view) markTabs(view) end
+    if view.more then strip.place(view) markTabs(view) end
   end
 end
 

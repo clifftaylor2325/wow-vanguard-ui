@@ -624,11 +624,19 @@ end
 
 -- Marks -----------------------------------------------------------------------------------
 
--- Marks a choice when it is the chosen one: a row takes the selected look (rail and lighter fill, label
--- unchanged); a swatch or tile is outlined in the accent (its label too).
+-- Shows or hides a style tile's chosen fill: the selected grey (T.SELECT.fill) over the tile's panel and under its
+-- sample bar, made on the first mark (T.FillParts, so it follows the tile's rounded corners).
+local function chosenFill(b, on)
+  b.chosen = b.chosen or T.FillParts(b, "BACKGROUND", 7, T.SELECT.fill)
+  T.ShowFill(b.chosen, on)
+end
+
+-- Marks a choice chosen or not: a row wears its selected look; a style tile the "what you chose" look (style guide
+-- H2: the grey fill under it and its name in brass); a colour swatch, which is its own colour, the accent ring and its
+-- check.
 local function mark(b, on)
   if b.SetSelected then return b:SetSelected(on) end
-  T.SetBorder(b, on and "accent" or nil)
+  if b.rgb then T.SetBorder(b, on and "accent" or nil) else chosenFill(b, on) end
   if b.text then T.Color(b.text, on and "accentText" or "text") end
   if b.check then b.check:SetShown(on) end
 end
@@ -1007,10 +1015,11 @@ local function movePage(page)
   end
 end
 
--- The title and the step caption under it, centred across the window (as the game's own titles are), with the
--- close button and Escape (ns.WindowTitle), and your faction's crest (T.CREST.title) just right of the title.
+-- The title and the step caption under it at the window's left margin (style guide W3: Vanguard's own windows put the
+-- title at the left; only the game's windows keep their centred one), with the close button and Escape
+-- (ns.WindowTitle), and your faction's crest (T.CREST.title) just right of the title.
 local function addTitle(f)
-  local parts = ns.WindowTitle(f, L["Set up Vanguard"], { align = "center", count = "", escape = true,
+  local parts = ns.WindowTitle(f, L["Set up Vanguard"], { count = "", countUnder = true, escape = true,
     onClose = function(window) window:Hide() end })
   f.caption = parts.count
   f.crest = T.Crest(f, T.CREST.title)

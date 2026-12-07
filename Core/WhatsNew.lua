@@ -67,10 +67,10 @@ end
 
 -- The window ----------------------------------------------------------------------------------
 
--- The title, centred across the window, with the hint under it, the close button and Escape (ns.WindowTitle);
+-- The title at the window's left margin (style guide W3), with the hint under it, the close button and Escape (ns.WindowTitle);
 -- fill() puts the version in the title.
 local function addTitle(f)
-  local parts = ns.WindowTitle(f, L["What's new"], { align = "center", count = L["Click a line to open its setting."],
+  local parts = ns.WindowTitle(f, L["What's new"], { countUnder = true, count = L["Click a line to open its setting."],
     onClose = function(window) window:Hide() end, escape = true })
   f.hint = parts.count
 end

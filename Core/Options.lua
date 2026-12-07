@@ -119,6 +119,16 @@ function O.ReloadRow(row)
   return row
 end
 
+-- Marks a row that only matters while the switch above it in its card is on (style guide G3): the window sets it one
+-- step in and greys it while that switch is off. depth 2 hangs it on a dependent switch above it. Returns the row.
+---@param row table
+---@param depth number|nil
+---@return table row
+function O.Under(row, depth)
+  row.under = depth or 1
+  return row
+end
+
 -- True when a module was built this session and is still switched on, so its live callbacks have its settings to read.
 local function moduleRunning(module)
   local def = ns.GetModule(module)
@@ -186,7 +196,8 @@ end
 -- ns.OnModulesChanged, or a frame registered or let go on its own: ns.OnMoversChanged), so the Frame to size choice
 -- never offers a frame that is gone or misses a new one.
 do
-  local listed = ""
+  -- The frames the Frame to size choice was built with; nil until General is built (nothing to build again then).
+  local listed
 
   -- The movable frames' keys as one string.
   local function moverKeys()
@@ -198,10 +209,11 @@ do
   -- Records the frames the Frame to size choice was built with, so the first change is compared with them.
   function noteListed() listed = moverKeys() end
 
-  -- Builds the General page again when the frames you can move are not the ones it was built with.
+  -- Builds the General page again when the frames you can move are not the ones it was built with (a page never
+  -- built has nothing to build again: the page list no longer reads every page's rows on opening, G6).
   local function relist()
     local now = moverKeys()
-    if now == listed then return end
+    if listed == nil or now == listed then return end
     listed = now
     if O.Frame() then O.RebuildPage("general") end
   end
@@ -557,13 +569,21 @@ local function lookRows()
   return rows
 end
 
--- General, part two: setup again, and what's new in this version.
+-- Asks before every frame goes back to its default spot, size, scale and opacity (no copy is kept).
+local function askResetPositions()
+  local question = L["Put every frame back at its default spot? Saved positions, sizes and scales go, those of switched-off modules too. This can't be undone."]
+  O.AskForProfile(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, "danger")
+end
+
+-- General, part two: setup again, what's new in this version, and every frame back to its spot.
 local function setupRows()
   return {
     { "header", L["Layout"] },
+    { "subhead", L["Setup"] },
     { "text", L["Setup walks through layout, screen and look again; it starts on Keep, so it changes only what you pick (/vg setup)."] },
-    O.Essential({ "button", L["Run setup"], function() O.Hide(); ns.Setup.Open() end }),
-    O.Essential({ "button", L["What's new"], function() O.Hide(); ns.WhatsNew.Open() end }),
+    { "button", L["Run setup"], function() O.Hide(); ns.Setup.Open() end },
+    { "button", L["What's new"], function() O.Hide(); ns.WhatsNew.Open() end },
+    { "button", L["Reset all positions"], askResetPositions },
   }
 end
 
@@ -573,33 +593,29 @@ function O.MoveFramesRow()
   return { "button", L["Move frames"], function() ns.UnlockFromOptions(O.current) end }
 end
 
--- General, part three: moving frames, then the graphics check (folded: the tab shows the layout rows first).
+-- General, part three: moving frames, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
-    O.Essential(O.MoveFramesRow()),
-    O.Essential(check(L["Show a grid while moving"], gridSwitch())),
-    { "slider", L["Grid spacing"], GRID_SIZES, gridSpacing() },
-    O.Essential(check(L["Snap to other frames"], moverOption("snap"))),
+    { "subhead", L["Moving frames"] },
+    O.MoveFramesRow(),
+    check(L["Show a grid while moving"], gridSwitch()),
+    O.Under({ "slider", L["Grid spacing"], GRID_SIZES, gridSpacing() }),
+    check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
+    { "subhead", L["Graphics"] },
   }), ns.Graphics.Rows())
 end
 
--- Asks before every frame goes back to its default spot, size, scale and opacity (no copy is kept).
-local function askResetPositions()
-  local question = L["Put every frame back at its default spot? Saved positions, sizes and scales go, those of switched-off modules too. This can't be undone."]
-  O.AskForProfile(question, L["Reset"], function() ns.ResetMovers("all"); O.Refresh() end, "danger")
-end
-
--- General, part four: one frame's scale, opacity and size, and resetting every frame.
+-- General, part four: one frame's scale, opacity and size.
 local function sizeRows()
   return {
+    { "subhead", L["One frame"] },
     { "cycle", L["Frame to size"], moverChoices(), pickMover() },
     { "slider", L["Its scale"], MOVER_SCALES, moverLook(1, ns.SetMoverScale) },
     { "slider", L["Its opacity"], MOVER_ALPHAS, moverLook(2, ns.SetMoverAlpha) },
     { "slider", L["Its width"], moverSizes("width", 1200, 2), moverSize("width") },
     { "slider", L["Its height"], moverSizes("height", 80, 1), moverSize("height") },
-    { "button", L["Reset all positions"], askResetPositions },
   }
 end
 
@@ -748,6 +764,13 @@ function O.ModuleTitle(name)
   return (O.MODULE_INFO[name] or { name })[1]
 end
 
+-- A greyed button's reason (row.why, style guide C2) when the module it works through is off: where to turn it on.
+---@param name string  the module
+---@return function why
+function O.NeedsModule(name)
+  return function() return ns.Format(L["Turn on {name} on the Modules page to use this."], { name = O.ModuleTitle(name) }) end
+end
+
 -- Whether a module's row has a note beside its name: one with its own switch inside, one that goes on and off live
 -- (its switch can wait for a fight), and one that needs another module.
 function O.HasModuleNote(name)
@@ -817,39 +840,51 @@ local function shownModule(name)
   return O.moduleFilter == "all" or (O.moduleFilter == "on") == ns.ModuleEnabled(name)
 end
 
--- The modules of a group that exist and pass the filter; `listed` is marked with each one.
+-- The modules of a group that exist and pass the filter, and every one of the group's that exists (for its count);
+-- `listed` is marked with each one.
 local function groupModules(names, listed)
-  local have, out = {}, {}
+  local have, out, all = {}, {}, {}
   for _, name in ipairs(ns.ModuleNames()) do have[name] = true end
   for _, name in ipairs(names) do
-    if have[name] and not listed[name] then listed[name] = true if shownModule(name) then out[#out + 1] = name end end
+    if have[name] and not listed[name] then listed[name] = true all[#all + 1] = name end
   end
-  return out
+  for _, name in ipairs(all) do if shownModule(name) then out[#out + 1] = name end end
+  return out, all
 end
 
--- A group's header and its modules' switches (nothing when none pass the filter).
-local function groupSection(title, names)
+-- "10 of 11 on": how many of a group's modules are on, read afresh each time the window refreshes (style guide G5).
+local function onCount(all)
+  return function()
+    local on = 0
+    for _, name in ipairs(all) do if ns.ModuleEnabled(name) then on = on + 1 end end
+    return ns.Format(L["{on} of {all} on"], { on = on, all = #all })
+  end
+end
+
+-- A group's header, with how many of its modules are on, and its modules' switches (nothing when none pass the filter).
+local function groupSection(title, names, all)
   local rows = {}
   if #names == 0 then return rows end
-  rows[1] = { "header", title }
+  rows[1] = { "header", title, count = onCount(all or names) }
   for _, name in ipairs(names) do rows[#rows + 1] = moduleRow(name) end
   return rows
 end
 
--- The modules in no group, in load order.
+-- The modules in no group, in load order: those that pass the filter, and all of them (for the count).
 local function otherModules(listed)
-  local out = {}
+  local all = {}
   for _, name in ipairs(ns.ModuleNames()) do
-    if not listed[name] and shownModule(name) then out[#out + 1] = name end
+    if not listed[name] then all[#all + 1] = name end
   end
-  return out
+  return groupModules(all, {})
 end
 
--- The top of the Modules page, above its tabs (no heading of its own): what off means, and the filter.
+-- The top of the Modules page (no heading of its own): what off means, and the filter, which sits in the page's bar
+-- beside its title (style guide G5).
 local function moduleTop()
   return {
     { "text", L["A module that's off builds nothing and costs nothing."] },
-    { "cycle", L["Show"], MODULE_FILTERS, function() return O.moduleFilter end, function(v) O.moduleFilter = v O.RebuildPage("modules") end },
+    { "cycle", L["Show"], MODULE_FILTERS, function() return O.moduleFilter end, function(v) O.moduleFilter = v O.RebuildPage("modules") end, bar = true },
   }
 end
 
@@ -887,7 +922,8 @@ local function moduleRows()
   local rows, listed = moduleTop(), {}
   local top = #rows
   for _, group in ipairs(O.MODULE_GROUPS) do rows = append(rows, groupSection(group[1], groupModules(group[2], listed))) end
-  rows = append(rows, groupSection(L["More"], otherModules(listed)))
+  local more, all = otherModules(listed)
+  rows = append(rows, groupSection(L["More"], more, all))
   return append(#rows > top and rows or append(rows, moduleEmptyRows()), skinRows())
 end
 
@@ -948,16 +984,19 @@ local function startOver()
   end)
 end
 
--- Profiles, part one: which profile, export/import, reset.
+-- Profiles, part one: which profile, then actions grouped by what they cost (style guide G7): Share (export and import,
+-- which keep everything) and Start again (each throws the profile's settings away, so each sits alone at the card's
+-- left with the danger label, and asks first).
 local function currentProfileRows()
   return {
     { "header", L["Profile"] },
     { "text", currentProfileText },
+    { "header", L["Share"] },
     { "button", L["Export profile"], function() ns.ShowText(L["Vanguard export  Ctrl+C to copy"], ns.ExportProfile()) end },
-    { "button", L["Choose what to export"], function() ns.ExportDialog() end },
-    { "button", L["Import"], function() ns.ImportDialog() end },
-    { "button", L["Reset profile"], resetProfile },
-    { "button", L["Start over: reset and run setup"], startOver },
+    { "button", L["Choose what to export"], function() ns.ExportDialog() end }, { "button", L["Import"], function() ns.ImportDialog() end },
+    { "header", L["Start again"] },
+    { "button", L["Reset profile"], resetProfile, danger = true },
+    { "button", L["Start over: reset and run setup"], startOver, danger = true },
   }
 end
 

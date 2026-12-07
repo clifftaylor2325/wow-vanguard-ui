@@ -14,12 +14,13 @@ local reloadSetting, liveMethod, check, append = O.ReloadSetting, O.LiveMethod, 
 local function minimapRows()
   return {
     { "header", L["Minimap and waypoints"] },
+    { "subhead", L["Minimap"] },
     { "cycle", L["Minimap shape (reload)"], { { "auto", L["Follow the theme"] }, { "square", L["Square"] }, { "round", L["Round"] } }, reloadSetting("Minimap", "shape") },
-    check(L["Coordinates under the minimap"], liveMethod("Minimap", "coords", "ApplyCoords")), check(L["Coordinates on the world map (reload)"], reloadSetting("Waypoints", "mapCoords")),
-    check(L["The /way command (reload)"], reloadSetting("Waypoints", "slash")),
-    check(L["Vanguard look on the waypoint pin (reload)"], reloadSetting("Waypoints", "pin")),
-    check(L["Icons on the minimap's corners (reload)"], reloadSetting("Minimap", "icons")),
+    check(L["Coordinates under the minimap"], liveMethod("Minimap", "coords", "ApplyCoords")), check(L["Icons on the minimap's corners (reload)"], reloadSetting("Minimap", "icons")),
     check(L["Minimap button drawer (reload)"], reloadSetting("MinimapButtons", "drawer")),
+    { "subhead", L["Waypoints"] },
+    check(L["Coordinates on the world map (reload)"], reloadSetting("Waypoints", "mapCoords")), check(L["The /way command (reload)"], reloadSetting("Waypoints", "slash")),
+    check(L["Vanguard look on the waypoint pin (reload)"], reloadSetting("Waypoints", "pin")),
   }
 end
 
@@ -41,19 +42,19 @@ local function supplyRows(key, label)
   return { check(label, stripSetting(key)) }
 end
 
--- The info strip under the minimap: when it shows, then one switch per block in two groups (what it shows; the
--- rates and fights), then the auction sales.
+-- The info strip under the minimap: when it shows, then one switch per block in four groups (your character's
+-- supplies, gold, the time and the system, the rates and fights).
 local function stripRows()
   local stripVisibility, stripWhen = O.VisibilityRows(L["Strip visibility"], "InfoStrip", "visibility", "showWhen")
   local rows = { { "header", L["Strip under the minimap"] }, stripVisibility, stripWhen,
-    { "subhead", L["What it shows"] }, check(L["Durability"], stripSetting("durability")), check(L["Free bag slots"], stripSetting("bags")),
-    check(L["Frame rate and latency"], stripSetting("system")), check(L["Gold"], stripSetting("gold")) }
-  append(rows, supplyRows("ammo", L["Ammo (hunters, warriors, rogues)"]))
-  append(append(rows, { check(L["Clock (reload)"], reloadSetting("InfoStrip", "clock")), check(L["Day, date and calendar button"], stripSetting("date")) }), supplyRows("shards", L["Soul shards (warlocks)"]))
-  return append(append(rows, { { "subhead", L["Rates and fights"] },
-    check(L["XP per hour this session"], stripSetting("xprate")),
-    check(L["Time to the next level"], stripSetting("leveltime")), check(L["Gold per hour this session"], stripSetting("goldrate")),
-    check(L["Your DPS in the last fight"], stripSetting("dps")), check(L["Your DPS place in the group"], stripSetting("rank")) }), ledgerRows())
+    { "subhead", L["Your character"] }, check(L["Durability"], stripSetting("durability")), check(L["Free bag slots"], stripSetting("bags")) }
+  append(append(rows, supplyRows("ammo", L["Ammo (hunters, warriors, rogues)"])), supplyRows("shards", L["Soul shards (warlocks)"]))
+  append(append(rows, { { "subhead", L["Gold"] }, check(L["Gold"], stripSetting("gold")), check(L["Gold per hour this session"], stripSetting("goldrate")) }), ledgerRows())
+  append(rows, { { "subhead", L["Time and system"] }, check(L["Frame rate and latency"], stripSetting("system")),
+    check(L["Clock (reload)"], reloadSetting("InfoStrip", "clock")), check(L["Day, date and calendar button"], stripSetting("date")) })
+  return append(rows, { { "subhead", L["Rates and fights"] },
+    check(L["XP per hour this session"], stripSetting("xprate")), check(L["Time to the next level"], stripSetting("leveltime")),
+    check(L["Your DPS in the last fight"], stripSetting("dps")), check(L["Your DPS place in the group"], stripSetting("rank")) })
 end
 
 -- Other addons' data feeds for the broker strip: one switch per feed, while any addon shares one.

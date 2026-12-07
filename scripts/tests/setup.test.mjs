@@ -15,16 +15,16 @@ it("the setup wizard sits above the unlock handles on the last step, so their la
   expect(addon.eval("return Vanguard_Setup.__strata"), "the wizard is on the full-screen dialog strata").toBe("FULLSCREEN_DIALOG");
   expect(addon.frames('w.__strata == "HIGH" and w.mover ~= nil and w:IsVisible()').length, "the unlock handles are up, on the HIGH strata under the wizard").toBeGreaterThan(0);
 });
-it("the setup wizard's title and step caption are centred across the window", () => {
+it("the setup wizard's title and step caption start on the window's left margin, as every Vanguard window's (W3)", () => {
   const addon = loggedIn("UISpecialFrames = {}", { firstRun: true });
-  expect(addon.eval("local w, t, c = Vanguard_Setup, Vanguard_Setup.title, Vanguard_Setup.caption return { math.abs(select(1, t:GetCenter()) - select(1, w:GetCenter())) < 1, math.abs(select(1, c:GetCenter()) - select(1, w:GetCenter())) < 1 }"), "the title and the caption sit on the window's centre line").toEqual([true, true]);
+  expect(addon.eval("local w, t, c = Vanguard_Setup, Vanguard_Setup.title, Vanguard_Setup.caption local pad = ns.Theme.SPACE.pad return { math.abs(t:GetLeft() - w:GetLeft() - pad) < 1, math.abs(c:GetLeft() - t:GetLeft()) < 1 }"), "the title a pad in, the caption under it on the same edge").toEqual([true, true]);
 });
 it("the setup wizard's title block: the title sits on the window's 24 line (the X's) in the display role and text colour, the faction crest (T.CREST.title) sits just right of it, the step caption is small text2 under it", () => {
   const addon = loggedIn("UISpecialFrames = {}", { firstRun: true });
   const [inset, pad, gap, tight, crest, small, title] = addon.eval("local T = ns.Theme return { T.CONTROL.inset, T.SPACE.pad, T.SPACE.gap, T.SPACE.tight, T.CREST.title, T.RoleSize('small'), T.RoleSize('display') }");
-  const block = addon.eval(`local f = Vanguard_Setup local t, c, k = f.title.__points.CENTER, f.caption.__points.TOP, f.crest.__points.LEFT
+  const block = addon.eval(`local f = Vanguard_Setup local t, c, k = f.title.__points.LEFT, f.caption.__points.TOPLEFT, f.crest.__points.LEFT
     return { t.rel == f, t.relPoint, t.x, t.y, select(2, f.title:GetFont()), f.crest:GetWidth(), k.rel == f.title, k.relPoint, k.x, c.rel == f.title, c.relPoint, c.y, (select(2, f.caption:GetFont())) }`);
-  expect(block, "the title's middle is T.CONTROL.inset down the window's top centre, on the X's line; the crest a gap right of the title; the caption a tight gap under it").toEqual([true, "TOP", 0, -inset, title, crest, true, "RIGHT", gap, true, "BOTTOM", -tight, small]);
+  expect(block, "the title's middle is T.CONTROL.inset down the window's top, a pad in from its left (W3), on the X's line; the crest a gap right of the title; the caption a tight gap under it").toEqual([true, "TOPLEFT", pad, -inset, title, crest, true, "RIGHT", gap, true, "BOTTOMLEFT", -tight, small]);
   const colors = addon.eval("local f = Vanguard_Setup return { f.title.__textColor, f.caption.__textColor }");
   expect([colors[0], colors[1]], "the title in the text colour, the caption in text2").toEqual([tok(addon, "text").slice(0, 3).concat(1), tok(addon, "text2").slice(0, 3).concat(1)]);
   expect(addon.eval("local f = Vanguard_Setup return f.crest:GetLeft() >= f.title:GetRight() and math.abs((f.crest:GetTop() + f.crest:GetBottom()) / 2 - (f.title:GetTop() + f.title:GetBottom()) / 2) < 1"), "the crest sits right of the title, centred on its line").toBe(true);
@@ -392,7 +392,7 @@ it("setup look: accent swatches and the raid frame style apply at once", () => {
   expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.swatches[1].check:IsShown(), p.swatches[2].check:IsShown() }"), "the check moves to the chosen swatch").toEqual([false, true]);
   addon.eval("local b = Vanguard_Setup.pages.look.styles[2] b:GetScript('OnClick')(b)");
   expect(addon.eval("return ns.Settings('RaidFrames').look"), "a style button sets the raid frame style").toBe("dark");
-  expect(borderOf(addon, "Vanguard_Setup.pages.look.styles[2]"), "the chosen style is outlined").toEqual(tok(addon, "accent").slice(0, 3).concat(1));
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.styles[2].chosen.shown, p.styles[1].chosen.shown, p.styles[2].chosen.token }"), "the chosen style wears the selected grey fill, the others none (style guide H2)").toEqual([true, false, "controlHover"]);
   const captions = addon.eval("local out = {} for i, b in ipairs(Vanguard_Setup.pages.look.styles) do out[i] = { b.text:GetText(), b.text.__textColor } end return out");
   expect(captions.map(([t, c]) => [t, ...c.slice(0, 3)]), "each tile's short name under it, the chosen one in the accent's text colour")
     .toEqual([["Softened", ...tok(addon, "text").slice(0, 3)], ["Dark", ...tok(addon, "accentText").slice(0, 3)], ["Bright", ...tok(addon, "text").slice(0, 3)]]);
@@ -449,7 +449,7 @@ it("setup look: each raid frame style is a small raid tile drawn in that style, 
     [100, 48, soft, 0.75, "<name>", white], [100, 48, dark, 0.75, "<name>", mage], [100, 48, mage, 0.75, "<name>", white]]);
   expect(addon.eval("local p = Vanguard_Setup.pages.look local a, b = p.styles[1], p.styles[2] return { select(4, b:GetPoint(1)) - select(4, a:GetPoint(1)), a.text:GetText() }"), "side by side, 16 apart").toEqual([116, "Softened"]);
   addon.eval("local b = Vanguard_Setup.pages.look.styles[3] b:GetScript('OnClick')(b)");
-  expect([addon.eval("return ns.Settings('RaidFrames').look"), borderOf(addon, "Vanguard_Setup.pages.look.styles[3]")], "clicking the bright tile picks it").toEqual(["class", tok(addon, "accent").slice(0, 3).concat(1)]);
+  expect([addon.eval("return ns.Settings('RaidFrames').look"), addon.eval("return Vanguard_Setup.pages.look.styles[3].chosen.shown")], "clicking the bright tile picks it").toEqual(["class", true]);
   setupClick(addon, "next");
   expect(addon.eval("return Vanguard_Setup.caption:GetText()"), "then Comfort is step 4 of 9").toBe("Step 4 of 9 · Comfort");
 });

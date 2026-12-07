@@ -8,20 +8,20 @@ local L = ns.L
 local O = ns.Options
 local setting, reloadSetting, check, append = O.Setting, O.ReloadSetting, O.Check, O.Append
 
--- The game's own windows in the Vanguard look, by group: setting key -> its switch's label.
+-- The game's own windows in the Vanguard look, by group: setting key -> its switch's label, and the card's group label
+-- where a set of them starts.
 local WINDOW_GROUPS = {
-  { "windows", L["Character and other windows (reload)"] },
-  { "popups", L["Popups (reload)"] },
-  { "timers", L["Breath and fatigue bars (reload)"] },
-  { "durability", L["Durability on the character pane's gear (reload)"] },
+  { "windows", L["Character and other windows (reload)"], label = L["Windows"] },
   { "social", L["Mail, guild and social windows (reload)"] },
   { "town", L["Town windows and item dialogs (reload)"] },
-  { "system", L["Options and help windows (reload)"] },
   { "map", L["World map and calendar windows (reload)"] },
+  { "pvp", L["Battleground windows (reload)"] },
+  { "popups", L["Popups (reload)"], label = L["Dialogs and menus"] },
+  { "system", L["Options and help windows (reload)"] },
   { "menus", L["Menus, dropdowns and tooltips (reload)"] },
   { "tabs", L["Tabs and the character pane (reload)"] },
-  { "pvp", L["Battleground windows (reload)"] },
-  { "movable", L["Drag game windows by their title bar (reload)"] },
+  { "timers", L["Breath and fatigue bars (reload)"], label = L["Bars and gear"] },
+  { "durability", L["Durability on the character pane's gear (reload)"] },
 }
 
 -- The rows functions added to the Game windows card with ns.RetailRows, in the order they came.
@@ -43,14 +43,30 @@ local function resetWindowPlaces()
   if forgot > 0 and ns.InCombat() then ns.Chat(L["Moved windows go back once the fight ends."]) end
 end
 
--- The game's own windows in the Vanguard look (after a reload): one switch per group, dragging them by
--- their title bar, the rows added with ns.RetailRows, and a button that puts them back where the game places them.
-local function windowRows()
-  local rows = { { "header", L["Game windows"] } }
-  for _, g in ipairs(WINDOW_GROUPS) do rows[#rows + 1] = check(g[2], reloadSetting("Windows", g[1])) end
-  for _, rowsFn in ipairs(addedWindowRows) do append(rows, rowsFn()) end
-  rows[#rows + 1] = { "button", L["Reset window positions"], resetWindowPlaces }
+-- The game window switches, each set under its label.
+local function windowSwitchRows()
+  local rows = {}
+  for _, g in ipairs(WINDOW_GROUPS) do
+    if g.label then rows[#rows + 1] = { "subhead", g.label } end
+    rows[#rows + 1] = check(g[2], reloadSetting("Windows", g[1]))
+  end
   return rows
+end
+
+-- The rows added with ns.RetailRows, under their own label (none on Forever).
+local function addedRows()
+  local rows = {}
+  for _, rowsFn in ipairs(addedWindowRows) do append(rows, rowsFn()) end
+  if #rows > 0 then table.insert(rows, 1, { "subhead", L["More windows"] }) end
+  return rows
+end
+
+-- The game's own windows in the Vanguard look (after a reload): one switch per group, the rows added with
+-- ns.RetailRows, then dragging them by their title bar and a button that puts them back where the game places them.
+local function windowRows()
+  local rows = append(append({ { "header", L["Game windows"] } }, windowSwitchRows()), addedRows())
+  return append(rows, { { "subhead", L["Moving"] }, check(L["Drag game windows by their title bar (reload)"], reloadSetting("Windows", "movable")),
+    { "button", L["Reset window positions"], resetWindowPlaces } })
 end
 
 -- Auto-accept: summons, resurrections and faster auto-loot.
@@ -63,26 +79,28 @@ local function promptRows()
   }
 end
 
--- Quiet the game, its first part: declined duels and invites, and release in battlegrounds. The card shows the
--- duels, guild invites, error line and zone names; the rest fold under More settings (it would open on nine rows).
+-- Quiet the game, its first part: declined duels and invites.
 local function quietInviteRows()
   return {
     { "header", L["Quiet the game"] },
-    O.Essential(check(L["Decline duels"], setting("Quiet", "duels"))),
-    O.Essential(check(L["Decline guild invites"], setting("Quiet", "guildInvites"))),
+    { "subhead", L["Decline"] },
+    check(L["Decline duels"], setting("Quiet", "duels")),
+    check(L["Decline guild invites"], setting("Quiet", "guildInvites")),
     check(L["Decline group invites from strangers"], setting("Quiet", "strangerGroups")),
     check(L["Decline Battle.net friend requests"], setting("Quiet", "friendRequests")),
-    check(L["Release at once in battlegrounds"], setting("Quiet", "pvpRelease")),
   }
 end
 
 -- Quiet the game, its second part: the error line (all of it, or what the action bar already shows), the zone
--- names, and a further camera.
+-- names; then release in battlegrounds and a further camera.
 local function quietScreenRows()
   return {
-    O.Essential(check(L["Hide the red error line"], setting("Quiet", "errors"))),
+    { "subhead", L["Hide"] },
+    check(L["Hide the red error line"], setting("Quiet", "errors")),
     check(L["Hide errors the action bar already shows (reload)"], reloadSetting("Quiet", "barErrors")),
-    O.Essential(check(L["Hide the zone names that fade in"], setting("Quiet", "zoneText"))),
+    check(L["Hide the zone names that fade in"], setting("Quiet", "zoneText")),
+    { "subhead", L["Battlegrounds and camera"] },
+    check(L["Release at once in battlegrounds"], setting("Quiet", "pvpRelease")),
     -- The setter must stay the row's last element: liveSetting returns a getter and a setter.
     { "cycle", L["Furthest camera zoom (the game's setting)"], ns.GetModule("Quiet").CAMERA,
       O.LiveMethod("Quiet", "camera", "ApplyCamera") },
@@ -94,10 +112,11 @@ local function quietRows()
   return append(quietInviteRows(), quietScreenRows())
 end
 
--- Vendor memory: where items are sold, in their tooltips (the first stays in view on the folded Tooltips card).
+-- Vendor memory: where items are sold, in their tooltips.
 local function vendorRows()
   return {
-    O.Essential(check(L["Where an item is sold"], setting("VendorMemory", "tooltip"))),
+    { "subhead", L["Merchants"] },
+    check(L["Where an item is sold"], setting("VendorMemory", "tooltip")),
     check(L["Remember what merchants sell"], setting("VendorMemory", "remember")),
   }
 end
@@ -105,36 +124,39 @@ end
 -- Where a tooltip the game gives its default spot can sit.
 local TOOLTIP_SPOTS = { { "corner", L["Corner (movable)"] }, { "cursor", L["At the cursor"] }, { "default", L["Client default"] } }
 
--- Tooltips: where each kind sits. Tooltip position is every tooltip that isn't a unit's.
+-- Tooltips: where each kind sits, and whether unit tooltips hide in a fight. Tooltip position is every tooltip that
+-- isn't a unit's.
 local function tooltipSpotRows()
   return {
     { "header", L["Tooltips"] },
-    O.Essential({ "cycle", L["Tooltip position"], TOOLTIP_SPOTS, setting("Tooltips", "anchor") }),
-    O.Essential({ "cycle", L["Unit tooltips in the world"], TOOLTIP_SPOTS, setting("Tooltips", "unitAnchor") }),
-    O.Essential({ "cycle", L["Unit tooltips on frames"], TOOLTIP_SPOTS, setting("Tooltips", "frameAnchor") }),
+    { "subhead", L["Where they sit"] },
+    { "cycle", L["Tooltip position"], TOOLTIP_SPOTS, setting("Tooltips", "anchor") },
+    { "cycle", L["Unit tooltips in the world"], TOOLTIP_SPOTS, setting("Tooltips", "unitAnchor") },
+    { "cycle", L["Unit tooltips on frames"], TOOLTIP_SPOTS, setting("Tooltips", "frameAnchor") },
+    check(L["Hide unit tooltips in combat"], setting("Tooltips", "hideInCombat")),
   }
 end
 
--- Tooltips on units: the border, who a unit targets, and what a player's tooltip adds. The card shows four of
--- them; the rest fold under More settings, as do three of the item rows (the card would open on sixteen rows).
+-- Tooltips on units: the border, who a unit targets, and what a player's tooltip adds.
 local function tooltipUnitRows()
   return {
-    O.Essential(check(L["Border in the unit's class color"], setting("Tooltips", "classBorder"))),
-    O.Essential(check(L["Show who the unit is targeting"], setting("Tooltips", "targetLine"))),
-    O.Essential(check(L["Guild and rank"], setting("Tooltips", "guild"))),
+    { "subhead", L["Units"] },
+    check(L["Border in the unit's class color"], setting("Tooltips", "classBorder")),
+    check(L["Show who the unit is targeting"], setting("Tooltips", "targetLine")),
+    check(L["Guild and rank"], setting("Tooltips", "guild")),
     check(L["Realm, for players of another realm"], setting("Tooltips", "realm")),
     check(L["Group role"], setting("Tooltips", "role")),
-    check(L["Your own item level"], setting("Tooltips", "itemLevel")),
-    O.Essential(check(L["Hide unit tooltips in combat"], setting("Tooltips", "hideInCombat"))),
   }
 end
 
 -- Tooltips on items: the sell price, how many you have (and your other characters), IDs (spell and aura IDs go
--- with the same switch), and where an item is sold.
+-- with the same switch), and your own item level on your tooltip; then where an item is sold.
 local function tooltipItemRows()
   return append({
-    O.Essential(check(L["Item sell price"], setting("Tooltips", "sellPrice"))),
-    O.Essential(check(L["How many of an item you have"], setting("Tooltips", "itemCount"))),
+    { "subhead", L["Items"] },
+    check(L["Item sell price"], setting("Tooltips", "sellPrice")),
+    check(L["How many of an item you have"], setting("Tooltips", "itemCount")),
+    check(L["Your own item level"], setting("Tooltips", "itemLevel")),
     check(L["Counts on your other characters"], setting("Inventory", "alts")),
     check(L["IDs on item, spell and aura tooltips"], setting("Tooltips", "ids")),
   }, vendorRows())

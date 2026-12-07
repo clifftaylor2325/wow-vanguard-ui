@@ -453,12 +453,13 @@ end
 
 -- Applies the situation on the next frame (a burst of roster or zone events is one), out of combat, and updates the page.
 -- The page is built again only when the situation you're in is not the one its rows were built for (SI.pageFor): its
--- rows name that situation, and every other change to it rebuilds the page where it is made.
+-- rows name that situation (false: an old profile's), and every other change to it rebuilds the page where it is made.
+-- Rows never read (pageFor nil) have nothing to build again.
 function SI.Refresh()
   ns.Soon("situations", function()
     ns.OutOfCombat(SI.Apply, "situations")
     ns.Options.RefreshShown()
-    if SI.Where() ~= SI.pageFor then ns.Options.RebuildPage("situations") end
+    if SI.pageFor ~= nil and SI.Where() ~= SI.pageFor then ns.Options.RebuildPage("situations") end
   end)
 end
 
@@ -534,11 +535,13 @@ function SI.Logout()
 end
 
 -- The profile's tables were replaced (copied, reset, imported): the base goes back into the tables it came
--- from and is forgotten, a recording stops unsaved, and the profile's own override applies.
+-- from and is forgotten, a recording stops unsaved, and the profile's own override applies. A page whose rows were
+-- read is marked stale (pageFor false), so it is built again.
 function SI.ProfileChanged()
   SI.PutBack()
   if SI.recording then ns.SetMoverSuffix(nil) end
-  SI.base, SI.applied, SI.recording, SI.pageFor = nil, nil, nil, nil
+  SI.base, SI.applied, SI.recording = nil, nil, nil
+  if SI.pageFor ~= nil then SI.pageFor = false end
   if running() then SI.Refresh() end
 end
 ns.OnProfileChanged(SI.ProfileChanged)
@@ -681,11 +684,12 @@ function SI.Rows()
     { "check", L["Apply situation overrides"], function() return db().enabled end, function(v) db().enabled = v SI.Refresh() end, true },
     { "text", SI.StatusText },
     { "cycle", L["Record for"], SI.CHOICES, SI.GetRecording, SI.SetRecording, "off" },
-    { "button", L["Stop recording and save"], stop, function() return SI.recording ~= nil end },
+    { "button", L["Stop recording and save"], stop, function() return SI.recording ~= nil end,
+      why = L["Nothing is recording: pick a situation under Record for."] },
   }))
 end
 
-ns.Options.AddPage({ key = "situations", title = L["Situations"], icon = "NavSituations", order = 86, rows = SI.Rows })
+ns.Options.AddPage({ key = "situations", title = L["Situations"], icon = "NavSituations", order = 58, rows = SI.Rows })
 
 -- The module switched off (Core/Modules.lua), out of combat: a recording is saved, and the profile's own values are
 -- written back over an applied override (SI.base), so nothing is left on screen that nothing would take off.

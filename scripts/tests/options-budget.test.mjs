@@ -1,11 +1,13 @@
-// options-budget: how many rows each options tab shows when it opens, and the fold that keeps it short (real Lua in
-// the TEST-ONLY headless client; docs/design/SETTINGS-SIMPLIFICATION.md, D1).
+// options-budget: how the options pages group their rows (real Lua in the TEST-ONLY headless client; the style guide's
+// grouping rules, docs/design/STYLE-GUIDE.md, from the suggestions report's G1, G2 and G4, Cliff's pick 2026-12-06).
 //
-// A tab opens on at most 8 rows. The tabs that did not when the budget began are listed in options-budget-baseline.json,
-// with the rows each shows now, and the list only shrinks: a tab over 8 that is not listed fails, a tab that shows more
-// than it is listed with fails, and a listed tab that shows fewer must be lowered (or taken out at 8 or under).
-// VG_BUDGET_WRITE=1 rewrites the list from what the tabs show; use it only to take out or lower what a change fixed,
-// never to let a longer tab in. It refuses a tab over the budget that is not listed yet (budgetWritten).
+// A page is one scrolling column of cards; a tab is kept for a mode or a tool (G1): a tab holds 8 or more rows, unless
+// it is a tool with its own screen or its page has a tab per mode (O.TAB_GROUPS' each). A card of more than 6 rows has
+// group labels, no more than 5 rows under each (G2). A fold is kept only on a card that would pass one screen open
+// (G4). The cards that break the label rule are listed in options-budget-baseline.json with their longest unlabelled
+// run of rows, and the list only shrinks: a card not listed fails, a card listed with a shorter run must be lowered (or
+// taken out). VG_BUDGET_WRITE=1 rewrites the list from what the cards show; use it only to take out or lower what a
+// change fixed, never to let a card in. It refuses a card that is not listed yet (budgetWritten).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,83 +18,107 @@ import { createAddon, FOREVER_CLIENT, RETAIL_CLIENT } from "../lib/lua-harness.m
 import { CLICK_LUA, SETUP_DONE, loggedIn } from "./helpers.mjs";
 
 const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), "options-budget-baseline.json");
-const BUDGET = 8;
+// A tab's fewest rows; a card's most rows with no label, and a label's most rows under it.
+const TAB_ROWS = 8;
+const CARD_ROWS = 6;
+const GROUP_ROWS = 5;
+// The tabs that are tools with a screen of their own, so they keep a tab with few rows ("page / tab").
+const TOOL_TABS = ["actionbars / Your keys", "clickcast / Click casting", "clickcast / Try it"];
 
-// Lua: one "page / tab = shown" line per tab, as the window opens it. A tab is a card (a header starts one; rows before
-// the first header make an untitled one); the shown rows are the card's after its fold (Core/OptionsFold.lua). A group
-// label is no row to read, so it isn't counted.
-const TABS = `
+// Lua: every built page's sheets and cards, as one line per card: "page|tab|card|rows|longest run|fold|open height|view
+// height|each". A row is a setting or a button: notes, group labels and list rows (a module, a buff to pick) are not
+// counted; a group label ends a run.
+const CARDS = `
 local O = ns.Options
+local SKIP = { text = true, subhead = true, module = true, buffpick = true }
 local out = {}
-local function emit(page, title, rows)
-  if #rows == 0 then return end
-  local shown = O.Fold.Split(rows)
-  out[#out + 1] = page.key .. " / " .. (title or "(untitled)") .. " = " .. #shown
+local function emit(page, view, sheet, card)
+  local rows, run, longest = 0, 0, 0
+  for _, row in ipairs(card.rows) do
+    if row[1] == "subhead" then run = 0 elseif not SKIP[row[1]] then rows, run = rows + 1, run + 1 longest = math.max(longest, run) end
+  end
+  local open = card.fold and math.floor(card.span.open) or 0
+  local each = O.TAB_GROUPS[page.key] and O.TAB_GROUPS[page.key].each or false
+  out[#out + 1] = table.concat({ page.key, sheet.tabName or "", ns.English(card.name or "") or card.name or "", rows, longest, tostring(card.fold ~= nil), open, math.floor(view:GetHeight()), tostring(each) }, "|")
 end
 for _, page in ipairs(O.PAGES) do
-  local title, rows = nil, {}
-  for _, row in ipairs(O.RowsOf(page)) do
-    if row.isReset then
-    elseif row[1] == "header" then emit(page, title, rows) title, rows = ns.English(row[2]), {}
-    elseif row[1] ~= "subhead" then rows[#rows + 1] = row end
-  end
-  emit(page, title, rows)
+  O.Show(page.key)
+  local view
+  for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then view = c end end
+  for _, sheet in ipairs(view.sheets) do for _, card in ipairs(sheet.cards) do emit(page, view, sheet, card) end end
 end
 return table.concat(out, "\\n")
 `;
 
-// What every tab shows on one client: { "page / tab": rows }.
-function tabsOn(client) {
+// Every card on one client (named): { client, page, tab, card, rows, run, fold, open, view, each } each.
+function cardsOn(client, name) {
   const addon = createAddon({ client, savedVariables: SETUP_DONE });
   addon.login();
+  return addon.eval(CARDS).split("\n").map((line) => {
+    const [page, tab, card, rows, run, fold, open, view, each] = line.split("|");
+    return { client: name, page, tab, card, rows: Number(rows), run: Number(run), fold: fold === "true", open: Number(open), view: Number(view), each: each === "true" };
+  });
+}
+
+const CARDS_BOTH = [...cardsOn(FOREVER_CLIENT, "Forever"), ...cardsOn(RETAIL_CLIENT, "Retail")];
+
+it("options tabs (G1): a tab holds 8 or more rows, unless it is a tool with its own screen or one mode of a page of modes", () => {
   const tabs = {};
-  for (const line of addon.eval(TABS).split("\n")) {
-    const [name, rows] = line.split(" = ");
-    tabs[name] = Number(rows);
+  for (const c of CARDS_BOTH.filter((c) => c.tab !== "" && !c.each)) tabs[`${c.page} / ${c.tab}|${c.client}`] = (tabs[`${c.page} / ${c.tab}|${c.client}`] ?? 0) + c.rows;
+  // A tab's rows on the client that has the most of them: a tab is laid out for WoW Forever, and Retail leaves out
+  // the cards of what it lacks (Casts and timers has no Readouts or Combat timers there), so a tab may run short.
+  const most = {};
+  for (const [key, rows] of Object.entries(tabs)) most[key.split("|")[0]] = Math.max(most[key.split("|")[0]] ?? 0, rows);
+  const short = Object.entries(most).filter(([name, rows]) => rows < TAB_ROWS && !TOOL_TABS.includes(name)).map(([name]) => name);
+  expect(short, "tabs too short to be a tab: make their cards part of the page's one scroll (Core/OptionsTabs.lua)").toEqual([]);
+});
+
+// The cards that break the label rule, by "page / card", with their longest run of rows under no label (the most on
+// either client).
+function unlabelled() {
+  const found = {};
+  for (const c of CARDS_BOTH) {
+    if (c.rows > CARD_ROWS && c.run > GROUP_ROWS) found[`${c.page} / ${c.card}`] = Math.max(found[`${c.page} / ${c.card}`] ?? 0, c.run);
   }
-  return tabs;
+  return Object.fromEntries(Object.entries(found).sort());
 }
 
-// The longest a tab shows on either client, for the tabs over the budget.
-function overBudget() {
-  const over = {};
-  for (const tabs of [tabsOn(FOREVER_CLIENT), tabsOn(RETAIL_CLIENT)]) {
-    for (const [name, rows] of Object.entries(tabs)) if (rows > BUDGET) over[name] = Math.max(over[name] ?? 0, rows);
-  }
-  return Object.fromEntries(Object.entries(over).sort());
-}
-
-it("options budget: no tab opens on more rows than the budget or than its baseline", () => {
-  const found = overBudget();
+it("options labels (G2): a card of more than 6 rows has group labels, 5 rows at most under each, or is listed in the baseline", () => {
+  const found = unlabelled();
   const known = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
   if (process.env.VG_BUDGET_WRITE) return void fs.writeFileSync(BASELINE, JSON.stringify(budgetWritten(known, found), null, 2) + "\n");
-  const grew = Object.keys(found).filter((name) => found[name] > (known[name] ?? BUDGET));
-  const fixed = Object.keys(known).filter((name) => (found[name] ?? BUDGET) < known[name]);
-  expect(grew, `tabs that show more rows than ${BUDGET} (fold the parts of a feature: essential = true on the rest)`).toEqual([]);
-  expect(fixed, "tabs that show fewer rows than their baseline: lower or remove them in options-budget-baseline.json (VG_BUDGET_WRITE=1)").toEqual([]);
+  const grew = Object.keys(found).filter((name) => found[name] > (known[name] ?? GROUP_ROWS));
+  const fixed = Object.keys(known).filter((name) => (found[name] ?? GROUP_ROWS) < known[name]);
+  expect(grew, `cards with a run of more than ${GROUP_ROWS} rows under no label: add { "subhead", L["..."] } rows`).toEqual([]);
+  expect(fixed, "cards that run shorter than their baseline: lower or remove them in options-budget-baseline.json (VG_BUDGET_WRITE=1)").toEqual([]);
+});
+
+it("options fold (G4): a card folds only when its rows open would pass one screen of the page", () => {
+  const roomy = CARDS_BOTH.filter((c) => c.fold && c.open <= c.view).map((c) => `${c.page} / ${c.card} (${c.open} of ${c.view})`);
+  expect([...new Set(roomy)], "folds on cards that fit open: take O.Essential off their rows and label the groups instead").toEqual([]);
 });
 
 // The Raid frames page open on its first tab; the first tab's fold line and its rows, as Lua helpers.
 const RAID = `
   ns.Options.Show("raid")
   local card
-  for _, w in ipairs(__wfgStub.frames) do if w.foldRows and w:IsShown() then card = w end end
+  for _, w in ipairs(__wfgStub.frames) do if w.foldRows and w.child.pageKey == "raid" then card = w end end
   local function visibleRows() local n = 0 for _, w in ipairs(card.foldRows) do if w:IsVisible() then n = n + 1 end end return n end
 `;
 
 it("options fold: Raid frames opens on its essential rows and a More settings line with the count", () => {
   const addon = loggedIn(CLICK_LUA);
   const state = addon.eval(`${RAID} return { card.fold.text.__text, card.fold.count.__text, #card.foldRows, visibleRows(), card.fold.collapsed, #card.rows }`);
-  expect(state, "the line, 15 rows folded away of 22, none showing").toEqual(["MORE SETTINGS", "15", 15, 0, true, 22]);
+  expect(state, "the line, 15 rows folded away of 22 (and their 5 group labels), none showing").toEqual(["MORE SETTINGS", "15", 20, 0, true, 29]);
   const shown = addon.eval(`${RAID} local n = 0 for _, w in ipairs(__wfgStub.frames) do if w.card == card and not w.folded and w.source and w:IsVisible() then n = n + 1 end end return n`);
-  expect(shown, "7 rows show").toBe(7);
+  expect(shown, "7 rows show, under their 2 labels").toBe(9);
 });
 
 it("options fold: pressing the line opens the rest below it, and again folds it, the card growing and shrinking with it", () => {
   const addon = loggedIn(CLICK_LUA);
   const closed = addon.eval(`${RAID} return card.height`);
   const opened = addon.eval(`${RAID} card.fold.__scripts.OnClick(card.fold, "LeftButton") return { visibleRows(), card.height, card.fold.collapsed, card:GetHeight() }`);
-  expect(opened.slice(0, 1).concat(opened[2]), "all 15 show and the chevron opens").toEqual([15, false]);
+  expect(opened.slice(0, 1).concat(opened[2]), "all 15 show, with their labels, and the chevron opens").toEqual([20, false]);
   expect(opened[1], "the card is taller by the 15 rows").toBeGreaterThan(closed + 15 * 20);
   expect(opened[3], "and the frame follows its height").toBe(opened[1]);
   const folded = addon.eval(`${RAID} card.fold.__scripts.OnClick(card.fold, "LeftButton") return { visibleRows(), card.height }`);
@@ -117,7 +143,7 @@ it("options fold: an opened card is kept for this character, so it opens the sam
   expect(kept, "the open card is noted in the character's saved variables").toBe(1);
   const saved = `VanguardCharDB = { openFolds = { ["raid\\nRaid frames"] = true } }`;
   const after = loggedIn(CLICK_LUA, { savedVariables: saved });
-  expect(after.eval(`${RAID} return { card.fold.collapsed, visibleRows() }`), "the next session opens it as it was left").toEqual([false, 15]);
+  expect(after.eval(`${RAID} return { card.fold.collapsed, visibleRows() }`), "the next session opens it as it was left").toEqual([false, 20]);
 });
 
 it("H24-2-1 options fold: folding the card with the mouse lets go of a keyboard row inside it, so Enter goes on to the game and the row is unchanged", () => {

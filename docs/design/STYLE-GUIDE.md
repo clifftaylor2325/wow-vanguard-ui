@@ -19,10 +19,10 @@ Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIG
 2. **Depth by lightness.** Each layer is one step lighter than the one under it: well, window, card, control, hover. A shadow only under things that float. No bevel, sheen or shaded foot on a control, or on a raised tile you click (a class count button, a role or category tile, a Legacy card).
 3. **One edge language.** A control never has a heavier edge than the card it sits on. Never two borders on one thing.
 4. **Concentric corners.** A child's radius is never larger than its parent's. The size classes nest by themselves (window 8, card 6, control 4).
-5. **Hierarchy by size and weight.** Five text roles in a window at most (display, title, heading, label, small). Colour separates the text tiers, never importance.
+5. **Hierarchy by size and weight.** One type scale: 20 the Vanguard name, 18 a page title, 14 a card title (`cardTitle`), 12 body, 10 labels and tags. A sentence is never set at 10: it is 12 in the second or third text tier. Colour separates the text tiers, never importance.
 6. **One accent, small.** The accent marks only what is selected, on, in progress, focused, or the one primary action. Never on card labels or resting edges. This is a guide, not a measure.
 7. **States are layers.** Hover, press, selected and focus draw over an unchanged base and stack; only a press moves anything (one pixel). THEME.md's state matrix has each one.
-8. **Labels whisper, values speak.** A card's label is small `muted` capitals; its value or name is the largest text in the card.
+8. **Labels whisper, values speak.** A group label inside a card is small `muted` capitals; a card's title is the card title step; a value or name is the largest text in its row.
 9. **Hints on demand.** A row says its name; the long explanation goes in its tooltip, with a ? after the caption. A note that states a consequence a player must read to choose stays a visible line.
 10. **Same thing, same look.** A dropdown in the options window, a game window and a dialog is one primitive at one size. No module draws its own control.
 
@@ -46,6 +46,35 @@ Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIG
 6. **Pairs read as one.** A control that belongs to the one before it (a search box's options arrow) takes its height and sits `T.SPACE.tight` after it, centred on it.
 7. **Numbers centred.** A box that holds a number (a quantity, a price, a level, a stepper's count) centres it (`W.CentreNumber`).
 
+## Where things go
+
+The rules for placing a control, from the alignment and grouping review (https://claude.ai/artifact/8F53tNy6w8wtjwm9m9k2Qt; Cliff took all its recommendations). Each is checked in the harness where it can be.
+
+1. **Shared edges.** In a window every child starts on the window margin or on the edge of the group it belongs to.
+2. **One gutter.** The space between two side-by-side panes equals the window margin.
+3. **Control column.** In a settings card every control sits in the 200-unit column at the card's right (`W.COLUMN`), and switches hug its right edge. Segments fill the column in equal cells; a dropdown or a row of segments widens only when its longest choice would be cut (the text-fit rule wins).
+4. **Button homes.** A button is a row's control, or it sits on a line of buttons at the right of its card or window, the main action last. A button that throws work away sits alone at the left in the `bad` label.
+5. **Button size.** A button is as wide as its label plus 12 each side, at least 96; buttons on one line share the widest. A label that needs more than the column takes it rather than be cut.
+6. **Stacked buttons.** Raised buttons never touch: at least 4 units apart in a stack, 8 between groups.
+7. **Rhythm.** Every offset comes from the spacing scale (4, 8, 12, 16, 24). A group label sits closer to its own rows (8) than to the group above (20 with a soft rule).
+8. **Numbers.** A number alone in a box is centred; a number in a table column is right-aligned.
+9. **Dropdowns.** One trigger; the menu opens flush under it, at least as wide, with the same radius and the soft edge.
+10. **Tabs.** Tabs attach to the edge of what they switch, share one height, and show the selected tab by fill and label.
+11. **Hover.** Every clickable thing in a window answers the mouse the same way.
+12. **Tables.** Text columns left, numbers right, a header on its column's edge.
+
+In the options window, on top of these:
+
+- **Cards in one column.** A page is one scrolling column of titled cards; tabs only for real modes. A card past six rows gets group labels, three to five rows each; a fold only for a card that would pass one screen.
+- **Dependent rows.** A row that only matters while a switch is on sits under it, one step (16) in, and greys while the switch is off: its caption in `disabled`, its control faded, its tooltip naming the switch that frees it (`O.Under`).
+- **Greyed says why.** Anything greyed says why, and what would free it, in its tooltip, to the mouse and to keyboard focus alike.
+- **Reload tags in one column.** A reload tag ends a gap left of the control column, so a card's tags stand in one column.
+- **Page list.** The pages fall into groups with small labels (COMBAT, WORLD); the changed dot lives on rows and tabs, not on the page list.
+- **Header and footer.** The header's picker is labelled PROFILE; Reset this page is a quiet button at the footer's right, by the reload notice.
+- **Sliders.** A click on a slider's value lets it be typed; a faint tick marks the default.
+- **One empty state.** A list with nothing in it shows one quiet line (body size, `muted`) at its top-left, saying what will show there (`W.EmptyNote`).
+- **Titles left.** Vanguard's own windows put the title at the left margin, setup and What's new included; game windows keep the game's centred title.
+
 ## Tabs
 
 1. **One row.** Page tabs are one row that never wraps; tabs that don't fit fold into a More menu that wears the shown tab's name.
@@ -63,9 +92,9 @@ Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIG
 | Control | Rule |
 | --- | --- |
 | Window | `panel` at its `T.ALPHA` tier, black edge, a window's radius, shadow, `pad` 16, title on the close button's line (`ns.WindowTitle`). |
-| Card | `raised`, soft edge, a card's radius, `col` 12 padding, 12 apart, no shadow; first line its `section` label (`W.SectionHeader`). |
+| Card | `raised`, soft edge, a card's radius, `pad` 16 padding, 8 apart, no shadow; first line its title in the card title step, with a count after it where it has one ("10 of 11 on"). |
 | Stat tile | A card holding one fact: a 26 icon, the label `tight` 4 above the value; a state value carries its glyph or word as well as its colour. |
-| Nav item | A row (`T.ROW.height`), its pill 4 in from the nav's sides. Selected: the `controlHover` pill and the `accentText` rail inset 5 from its top and bottom, text `text` (`T.SelectRow`). Hover: the `hover` wash, text unchanged. |
+| Nav item | A row (`T.ROW.height`), its pill 4 in from the nav's sides. Selected: the `controlHover` pill and the `accentText` rail inset 4 (`T.SPACE.tight`) from its top and bottom, text `text` (`T.SelectRow`). Hover: the `hover` wash, text unchanged. |
 | Button | `control`, soft edge, a control's radius, no bevel or sheen. Hover: `controlHover` with a `borderHi` line inside its top edge, eased 0.1 s in and 0.13 s out. Press: `shade` 30 % and the label one pixel down. Disabled: label `disabled`, fill unchanged, never an alpha fade. |
 | Primary button | One per window, on the action the window exists for: `accent` fill, `onAccent` label. Never on a destructive confirm. |
 | Danger button | `control` with a `bad` label; never the primary. In a question it takes the confirm slot, and Enter never presses it. |
@@ -135,6 +164,10 @@ Every other value is in THEME.md. A test reads this table: change a number here 
 - Dropdown menus take the soft edge; the talent search's arrow sits flush with its box.
 - Map zone tabs stay on the control shade.
 - Buttons are lifted by their fill alone (the merchant button directions, https://claude.ai/artifact/CgogXz7R2u6qzbRyGCnsJP: B, Flat lift, recommended and built while Cliff picks).
+
+### 2026-12-07, alignment and grouping (all recommendations)
+
+Cliff took every recommendation of the alignment and grouping review and the cards wireframe (https://claude.ai/artifact/5fqJmCZhwnBEQkfhr4YTgs, "Cards as drawn, one column"). Built: options as cards (G1, G2, G4, G5, G7), dependent rows (G3), the page list in groups (G6), the type scale with a card title step (H1), one selected look (H2: a grey fill with a brass rail or label; the full brass fill only for a window's one main action), the PROFILE label and Reset this page in the footer (H4), no sentences at 10 (H5), the control column, button homes and widths, one right edge, the More tab, reload tags and the spacing rhythm (A1 to A8, W2), typed slider values and the default tick (C1), greyed says why (C2), one empty state (C3) and titles at the left (W3). Short switch cards two across (H3) were not built. W1 needed no new code: every Vanguard window already takes its title and close button from `ns.WindowTitle` and its head and foot from `ns.DIALOG`. W4, the screenshot pass on game windows, needs Cliff's screenshots.
 
 ## History
 

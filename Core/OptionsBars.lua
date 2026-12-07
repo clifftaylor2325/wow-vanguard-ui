@@ -1,6 +1,7 @@
 -- The Action bars page (/vg): the shared card (locking, range, the
--- default and special bars, keybind mode), the Your keys card (with key setup's
--- buttons and the switch for new spells on WoW Forever), then one card per bar.
+-- default and special bars, keybind mode), the Each bar card (a picker over one
+-- card per bar), and the Your keys tab (with key setup's buttons and the switch
+-- for new spells on WoW Forever).
 -- Core/Options.lua has the helpers and the page list.
 
 local ADDON, ns = ...
@@ -9,7 +10,7 @@ local L = ns.L
 
 local O = ns.Options
 local moduleSettings, setting, reloadSetting, liveSetting, liveMethod, check, append = O.ModuleSettings, O.Setting, O.ReloadSetting, O.LiveSetting, O.LiveMethod, O.Check, O.Append
-local essential, reloadRow = O.Essential, O.ReloadRow
+local reloadRow = O.ReloadRow
 
 -- Action bar n's default for key (Modules/ActionBars.lua defaults.bars), nil without the module.
 local function barDefault(n, key)
@@ -76,19 +77,30 @@ local function pxSlider(limits, step)
   return { min = limits[1], max = limits[2], step = step, format = function(v) return ns.Format(L["{size} px"], { size = v }) end }
 end
 
--- The buttons' macro names, key text and spacing, each applied at once (the spacing out of combat); kept in view
--- when the card is folded.
+-- The buttons: locking, the range tint, macro names and key text, each applied at once.
 local function buttonRows()
   return {
-    essential(check(L["Macro names"], liveMethod("ActionBars", "macroNames", "RepaintLabels"))),
-    essential(check(L["Key text"], liveMethod("ActionBars", "hotkeys", "RepaintLabels"))),
-    essential({ "slider", L["Button spacing"], pxSlider(ns.GetModule("ActionBars").LIMITS.spacing, 1), liveMethod("ActionBars", "spacing", "SpacingChanged") }),
+    { "subhead", L["Buttons"] },
+    check(L["Lock buttons"], setting("ActionBars", "lockButtons")),
+    check(L["Red when out of range"], liveMethod("ActionBars", "rangeTint", "RepaintIcons")),
+    check(L["Macro names"], liveMethod("ActionBars", "macroNames", "RepaintLabels")),
+    check(L["Key text"], liveMethod("ActionBars", "hotkeys", "RepaintLabels")),
+  }
+end
+
+-- The bars' look: the backing and the spacing (out of combat), applied at once.
+local function barLookRows()
+  return {
+    { "subhead", L["Look"] },
+    { "cycle", L["Bar backing"], { { "auto", L["Follow the theme"] }, { "on", L["Always"] }, { "off", L["Never"] } }, backingSetting() },
+    { "slider", L["Button spacing"], pxSlider(ns.GetModule("ActionBars").LIMITS.spacing, 1), liveMethod("ActionBars", "spacing", "SpacingChanged") },
   }
 end
 
 -- The game's own bars and buttons: hidden, restyled, movable; the vehicle exit button.
 local function gameBarRows()
   return {
+    { "subhead", L["The game's bars"] },
     reloadRow(check(L["Hide the default bars"], reloadSetting("ActionBars", "hideBlizzard"))),
     check(L["Restyle pet, stance and extra buttons (reload)"], skinSpecial()),
     check(L["Movable pet and stance bars (reload)"], reloadSetting("SpecialBars", "place")),
@@ -96,19 +108,12 @@ local function gameBarRows()
   }
 end
 
--- Action bars, shared: locking, range tint, the backing, the button texts and spacing, the default bars, the
--- client's special buttons, keybind mode. Folded (Core/OptionsFold.lua) to what you change on the buttons themselves:
--- locking, range tint, the texts, spacing and keybind mode; the backing and the game's bars are under More settings.
+-- Action bars, shared, each part under its label: the buttons, the bars' look, the game's bars and the client's
+-- special buttons, keybind mode.
 local function actionBarRows()
-  local rows = {
-    { "header", L["Action bars"] },
-    essential(check(L["Lock buttons"], setting("ActionBars", "lockButtons"))),
-    essential(check(L["Red when out of range"], liveMethod("ActionBars", "rangeTint", "RepaintIcons"))),
-    { "cycle", L["Bar backing"], { { "auto", L["Follow the theme"] }, { "on", L["Always"] }, { "off", L["Never"] } }, backingSetting() },
-  }
-  append(append(rows, buttonRows()), gameBarRows())
+  local rows = append(append(append({ { "header", L["Action bars"] } }, buttonRows()), barLookRows()), gameBarRows())
   local note = { "text", L["Empty slots stay hidden until you drag a spell or item onto the bars."] }
-  return append(rows, { note, essential({ "button", L["Keybind mode"], keybindMode }) })
+  return append(rows, { { "subhead", L["Keys"] }, note, { "button", L["Keybind mode"], keybindMode } })
 end
 
 -- Put everything back asks first: every key key setup changed, and the spells it moved, go back.
@@ -187,26 +192,31 @@ local function showBarRow(n)
   return row
 end
 
--- One action bar's card: on/off, visibility, button count, per row and size.
+-- One action bar's card: on/off, then under it (greyed while the bar is off) visibility, button count, per row and size.
 local function oneBarRows(n)
   local visibility, showWhen = barVisibilityRows(n)
   return {
-    { "header", barTitle(n) }, showBarRow(n),
-    visibility,
-    { "text", L["Hidden bars keep their keys: a bound key still casts."] },
-    showWhen,
-    { "slider", L["Buttons"], barButtons(), barOption(n, "buttons") },
-    { "slider", L["Buttons per row"], barButtons(), barOption(n, "perRow") },
-    { "slider", L["Button size"], pxSlider(ns.GetModule("ActionBars").LIMITS.size, 2), barSizeOption(n) },
+    { "header", barTitle(n), pick = { set = "bars", index = n } }, showBarRow(n),
+    O.Under(visibility), O.Under({ "text", L["Hidden bars keep their keys: a bound key still casts."] }), O.Under(showWhen),
+    O.Under({ "slider", L["Buttons"], barButtons(), barOption(n, "buttons") }),
+    O.Under({ "slider", L["Buttons per row"], barButtons(), barOption(n, "perRow") }),
+    O.Under({ "slider", L["Button size"], pxSlider(ns.GetModule("ActionBars").LIMITS.size, 2), barSizeOption(n) }),
   }
 end
 
--- The action bar page: the shared card, then one card per bar.
-local function actionBarPageRows()
-  local rows = actionBarRows()
-  append(rows, yourKeysRows())
-  for n = 1, 8 do append(rows, oneBarRows(n)) end
-  return rows
+-- The Each bar card's picker: which bar's card shows under it, by number.
+local function barPicker()
+  local names = {}
+  for n = 1, 8 do names[n] = tostring(n) end
+  return { { "header", L["Each bar"] }, O.PickerRow("bars", L["Bar"], names) }
 end
 
-O.AddPage({ key = "actionbars", title = L["Action bars"], icon = "NavActionBars", order = 60, rows = actionBarPageRows })
+-- The action bar page: the shared card, the Each bar picker over one card per bar (one shows at a time), then Your
+-- keys.
+local function actionBarPageRows()
+  local rows = append(actionBarRows(), barPicker())
+  for n = 1, 8 do append(rows, oneBarRows(n)) end
+  return append(rows, yourKeysRows())
+end
+
+O.AddPage({ key = "actionbars", title = L["Action bars"], icon = "NavActionBars", order = 52, rows = actionBarPageRows })

@@ -284,7 +284,7 @@ it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square
   expect(Object.values(addon.eval(FOCUS("__b", "ring"))[1]), "hidden: no arc shows").toEqual([]);
 });
 
-it("H68-a-5 a selected row is a rounded pill 4 in from its sides, its rail stopping 5 short of the top and bottom", () => {
+it("H68-a-5 a selected row is a rounded pill 4 in from its sides, its rail stopping 4 short of the top and bottom", () => {
   const addon = loggedIn('__row = CreateFrame("Button", nil, UIParent) __row:SetSize(180, 28) ns.Theme.Row(__row)');
   // The row's shown pill parts (CornerFill discs and strips on ARTWORK -1), the left strip's x, a disc's size in
   // pixels, the centre's left x in pixels past the pad, and the rail's x, top and bottom offsets.
@@ -297,7 +297,7 @@ it("H68-a-5 a selected row is a rounded pill 4 in from its sides, its rail stopp
   const before = state();
   expect(before.slice(0, 3), "never selected: no pill made, nothing shown").toEqual([0, false, false]);
   addon.eval("ns.Theme.SelectRow(__row, true)");
-  expect(state(), "selected: the centre, two strips and four discs a control's corner big (6 px here), 4 in; the rail 4 in, 5 short of top and bottom").toEqual([7, 4, 6, 6, 4, -5, 5]);
+  expect(state(), "selected: the centre, two strips and four discs a control's corner big (6 px here), 4 in; the rail 4 in, 4 (T.SPACE.tight) short of top and bottom").toEqual([7, 4, 6, 6, 4, -4, 4]);
   addon.eval('ns.Theme.SelectRow(__row, false) __row.art = __row:CreateTexture() ns.Theme.Row(__row, { fade = true }) ns.Theme.SelectRow(__row, true)');
   expect(addon.eval("local s = ns.Theme.RowParts(__row) return { __row.art:GetAlpha(), s.pillTOPLEFT:GetAlpha(), s.fill:GetAlpha() }"), "a fade of the row's art keeps the pill").toEqual([0, 1, 1]);
 });

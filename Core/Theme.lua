@@ -2700,7 +2700,7 @@ T.CHAT_SHADOW = 6
 -- The one selected look (docs/THEME.md, "Materials and states"): a `fill` pill (a lighter fill, not an accent wash, at
 -- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
 -- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
-T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = 5 }
+T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = T.SPACE.tight }
 -- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
 -- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
 T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
@@ -2843,7 +2843,7 @@ T.CHECK = { size = 16, mark = 12, markColor = "accentText", partialColor = "text
 -- of brass bars: [DECIDE] 5a, Cliff 2026-10-17), the thumb's size and colour, the thumb's colour while the slider
 -- is locked or disabled, and the shade under the thumb's lit edge.
 T.SLIDER = { height = 8, thumb = 12, track = "inset", line = "borderHi", fill = "borderHi", thumbColor = "white",
-  thumbOff = "disabled", shade = "shade" }
+  thumbOff = "disabled", shade = "shade", tick = "muted" }
 -- ---- Capsule kit (Phase 8.1): the one pill shape ----
 -- The three slices of the Pill textures (a round left end, a flat middle, a round right end), so a capsule
 -- stretches to any width and keeps its ends round.
@@ -3438,15 +3438,15 @@ function tabPaint.boxAlpha(entry, a)
 end
 
 -- A flat tab (opts.flat, the chat tab bar and the options window's strips): no fill or border until it is selected,
--- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel borderHi line lit
--- along its top edge (T.BEVEL's light line, at full strength), so the bar reads as one surface with one raised tab; the
--- hover wash and the label stay as they are.
+-- then its raised fill (opts.fill when given: the options strips' controlHover) with a one-pixel rail in accentText
+-- along its top edge, the "where you are" look of the page list's rows (style guide H2: grey fill and a brass rail), so
+-- the bar reads as one surface with one raised tab; the hover wash and the label stay as they are.
 -- The lit line is made on the first flat paint (a tab that is never flat has none).
 local function paintFlat(entry, frame, on)
   local p = entry.parts
   p.lit = p.lit or solid(frame, "BORDER", 1, "border")
   tabPaint.boxAlpha(entry, on and 1 or 0)
-  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), T.BEVEL.top[1])
+  T.Tint(placeSheen(p.lit, frame, entry.opts.pad, 1, entry.radius), "accentText")
   p.lit:SetShown(on)
 end
 
@@ -4015,6 +4015,8 @@ T.ROLES = {
   -- The display tier: a window's title and an options page's, a clear step above every other role.
   display = { size = 18, bold = true },
   title = { size = 15, bold = true }, heading = { size = 13, bold = true }, name = { size = 12, bold = true },
+  -- An options card's title: the type scale's step between a page title (display) and body text (style guide H1).
+  cardTitle = { size = 14, bold = true },
   cell = { size = 11, bold = true },
   -- No role is under 10 (#258) but badge, for a count or mark on a tiny badge, and auraCountSmall, a stack count on the smallest aura icons.
   label = { size = 12 }, number = { size = 12 }, small = { size = 10 }, tiny = { size = 10 }, badge = { size = 9 },

@@ -63,15 +63,10 @@ end
 -- How far an empty list's note keeps from the list's sides (units).
 GW.EMPTY_MARGIN = 16
 
--- A list's note for when it holds nothing: made once, across the middle of the list, wrapped to its width.
+-- A list's note for when it holds nothing: made once, the shared empty state (W.EmptyNote, style guide C3) at the
+-- list's top-left, GW.EMPTY_MARGIN in, wrapped to its width.
 function GW.EmptyNote(list)
-  if not vgEmptyNote[list] then
-    local note = T.Text(list:CreateFontString(nil, "OVERLAY"), "label", "text2")
-    note:SetPoint("LEFT", list, "LEFT", GW.EMPTY_MARGIN, 0)
-    note:SetPoint("RIGHT", list, "RIGHT", -GW.EMPTY_MARGIN, 0)
-    note:SetJustifyH("CENTER")
-    vgEmptyNote[list] = note
-  end
+  vgEmptyNote[list] = vgEmptyNote[list] or ns.Widgets.EmptyNote(list, GW.EMPTY_MARGIN, GW.EMPTY_MARGIN)
   return vgEmptyNote[list]
 end
 
