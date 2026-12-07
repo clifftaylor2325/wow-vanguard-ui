@@ -406,7 +406,7 @@ it("Hidden bar bindings stay intact", () => {
   expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:Keybind", "but its key still clicks its button").toBeTruthy();
   addon.fire("UPDATE_BINDINGS");
   expect(addon.eval("return __overrides['CTRL-BUTTON4']") === "Vanguard_Bar2Button1:Keybind", "also after the bindings are rebuilt").toBeTruthy();
-  const help = addon.eval('local page for _, p in ipairs(ns.Options.PAGES) do if p.key == "actionbars" then page = p end end local rows = page.rows() for i, r in ipairs(rows) do if r[2] == "Visibility" then return rows[i + 1] end end');
+  const help = addon.eval('local page for _, p in ipairs(ns.Options.PAGES) do if p.key == "actionbars" then page = p end end local rows = page.rows() for i, r in ipairs(rows) do if r[2] == "Visibility" then return { rows[i + 1][1], rows[i + 1][2] } end end');
   expect(help[0] === "text" && /keys.*still casts/.test(help[1]), `the Visibility row's help text says so (got ${JSON.stringify(help)})`).toBeTruthy();
 });
 

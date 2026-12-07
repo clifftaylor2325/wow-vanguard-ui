@@ -125,8 +125,7 @@ end
 
 -- The note shown while the panel has no spells to list.
 local function addDetailEmpty(d)
-  d.empty = T.Text(d:CreateFontString(nil, "OVERLAY"), "label", "muted")
-  d.empty:SetPoint("CENTER", d, "CENTER", 0, -MT.HEAD / 2)
+  d.empty = ns.Widgets.EmptyNote(d, T.SPACE.gap, MT.HEAD + T.SPACE.tight)
   d.empty:SetText(L["No spell detail yet"])
 end
 

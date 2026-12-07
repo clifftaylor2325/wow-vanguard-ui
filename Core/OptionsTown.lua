@@ -12,24 +12,28 @@ local setting, reloadSetting, liveMethod, check, append = O.Setting, O.ReloadSet
 -- The auction helper's scan, auction check, disenchant, crafting, deals and upgrades rows.
 local function auctionScanRows()
   return {
+    { "subhead", L["Scans and lists"] },
     check(L["Scan button (one scan every 15 minutes)"], setting("AuctionHelper", "scanButton")),
-    check(L["Recheck undercuts after posting"], setting("AuctionHelper", "recheck")),
-    check(L["Disenchant values in tooltips"], ns.AuctionPrices.DisenchantSetting()),
-    check(L["Crafting costs and profit"], liveMethod("AuctionHelper", "crafting", "PaintCrafting")),
     check(L["Deals list"], liveMethod("AuctionHelper", "deals", "PaintDeals")),
     check(L["Upgrades list"], liveMethod("AuctionHelper", "upgrades", "PaintUpgrades")),
+    check(L["Crafting costs and profit"], liveMethod("AuctionHelper", "crafting", "PaintCrafting")),
+    { "subhead", L["Tooltips"] },
+    check(L["Auction prices in tooltips"], setting("AuctionHelper", "tooltip")),
+    check(L["Disenchant values in tooltips"], ns.AuctionPrices.DisenchantSetting()),
   }
 end
 
--- The auction helper: its tabs, tooltip prices, the sell card's undercut, length and vendor floor, then the scan rows.
+-- The auction helper: its tabs, the sell card's undercut, length, vendor floor and recheck, then the scan, the lists
+-- and the tooltip prices.
 local function auctionRows()
   return append({
     { "header", L["Auction house"] },
     O.ReloadRow(check(L["Lists and Posting tabs"], reloadSetting("AuctionHelper", "panel"))),
-    check(L["Auction prices in tooltips"], setting("AuctionHelper", "tooltip")),
+    { "subhead", L["Selling"] },
     { "cycle", L["Undercut by"], { { "copper", L["1 copper"] }, { "silver", L["1 silver"] }, { "percent", "1 %" }, { "match", L["Match"] } }, liveMethod("AuctionHelper", "undercut", "PaintSell") },
     { "cycle", L["Auction length"], ns.GetModule("AuctionHelper").DurationSettingChoices(), liveMethod("AuctionHelper", "duration", "PaintSell") },
     check(L["Never post under vendor price"], setting("AuctionHelper", "vendorFloor")),
+    check(L["Recheck undercuts after posting"], setting("AuctionHelper", "recheck")),
   }, auctionScanRows())
 end
 
@@ -49,7 +53,8 @@ local function merchantRows()
     check(L["Sell gray items at a merchant"], setting("Merchant", "junk")),
     check(L["Offer to sell your sell list"], setting("Merchant", "listSell")),
     check(L["Stack and Max buttons at merchants"], setting("Merchant", "bulkBuy")),
-    { "button", L["List my sell list in chat"], function() ns.GetModule("Merchant").JunkCommand("") end, function() return ns.GetModule("Merchant").settings ~= nil end },
+    { "button", L["List my sell list in chat"], function() ns.GetModule("Merchant").JunkCommand("") end, function() return ns.GetModule("Merchant").settings ~= nil end,
+      why = O.NeedsModule("Merchant") },
     { "button", L["Forget every merchant..."], askForgetMerchants },
   }
 end
@@ -60,7 +65,8 @@ local function errandRows()
     { "header", L["Errands"] },
     check(L["Train all button at trainers"], liveMethod("Errands", "trainAll", "UpdateTrainButton")),
     check(L["Keep items stocked from merchants"], setting("Errands", "stock")),
-    { "button", L["Edit list..."], function() ns.GetModule("Errands").StockWindow.Open() end, function() return ns.GetModule("Errands").settings ~= nil end },
+    { "button", L["Edit list..."], function() ns.GetModule("Errands").StockWindow.Open() end, function() return ns.GetModule("Errands").settings ~= nil end,
+      why = O.NeedsModule("Errands") },
     check(L["Flight timer (reload)"], O.RestartSetting("Errands", "flightTimer")),
     check(L["Boat and zeppelin timer (reload)"], O.RestartSetting("Errands", "boatTimer")),
   }
@@ -71,7 +77,7 @@ local function craftRows()
   return {
     { "header", L["Craft queue"] },
     check(L["Craft queue and recipe ranking"], liveMethod("CraftQueue", "on", "Show")),
-    { "slider", L["Seconds per craft"], { min = 1, max = 60, step = 1 }, setting("CraftQueue", "secs") },
+    O.Under({ "slider", L["Seconds per craft"], { min = 1, max = 60, step = 1 }, setting("CraftQueue", "secs") }),
     { "button", L["List the craft queue in chat"], function() ns.GetModule("CraftQueue").Command("") end },
   }
 end
@@ -119,10 +125,13 @@ end
 
 -- Instance prep's dungeon card and buff checks (flask, food, oil or poison, raid buffs; world buffs), and the note on wanted amounts.
 local function prepBuffRows()
-  return append(dungeonCardRows(), {
+  return append(append({ { "subhead", ns.DungeonCard.NAME } }, dungeonCardRows()), {
     check(L["Buff checks on the card"], setting("InstancePrep", "buffs")),
-    check(L["World buffs among them"], setting("InstancePrep", "worldBuffs")),
-    { "button", L["Set wanted amounts..."], function() ns.GetModule("InstancePrep").Wizard.Open() end, function() return ns.GetModule("InstancePrep").enabled == true end },
+    O.Under(check(L["World buffs among them"], setting("InstancePrep", "worldBuffs"))),
+    { "subhead", L["Supplies"] },
+    check(L["Warn when a supply runs low"], setting("InstancePrep", "lowWarn")),
+    { "button", L["Set wanted amounts..."], function() ns.GetModule("InstancePrep").Wizard.Open() end, function() return ns.GetModule("InstancePrep").enabled == true end,
+      why = O.NeedsModule("InstancePrep") },
     { "text", L["Wanted amounts (food, bandages, potions, ammo, shards) are set in the window above or with /vg prep want <kind> <n>; items from /vg stock are checked too."] },
   })
 end
@@ -131,9 +140,9 @@ end
 local function prepRows()
   local rows = {
     { "header", L["Instance prep"] },
+    { "subhead", L["Checklist"] },
     check(L["Checklist when you enter an instance"], setting("InstancePrep", "onEnter")),
     check(L["Checklist on a ready check"], setting("InstancePrep", "onReadyCheck")),
-    check(L["Warn when a supply runs low"], setting("InstancePrep", "lowWarn")),
     { "slider", L["Hide after"], PREP_SECONDS, setting("InstancePrep", "hideAfter") },
     { "slider", L["Durability warning under"], PREP_PERCENT, setting("InstancePrep", "durability") },
   }
@@ -177,7 +186,8 @@ local function betaRows()
   return {
     { "header", L["Data from the beta"] },
     { "text", L["Prices, sales and characters saved before launch (4 November 2026) stay until you clear them. Vendors are the same in both and stay."] },
-    { "button", L["Clear data from before launch..."], function() ns.Home.AskClear() end, function() return ns.Home.Launched() end },
+    { "button", L["Clear data from before launch..."], function() ns.Home.AskClear() end, function() return ns.Home.Launched() end,
+      why = L["Opens once WoW Forever has launched."] },
   }
 end
 

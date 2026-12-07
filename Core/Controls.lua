@@ -15,8 +15,8 @@ local ROW_HEIGHT = 28
 W.ROW_HEIGHT = ROW_HEIGHT
 -- The control column of a row (a dropdown's width, a slider's track, gap and value together) and the slot a slider's value takes
 -- inside it; the column sits 8 in from the row's right edge.
-W.COLUMN, W.VALUE_SLOT = 200, 60
-local COLUMN_INSET = 8
+W.COLUMN, W.VALUE_SLOT, W.COLUMN_INSET = 200, 60, 8
+local COLUMN_INSET = W.COLUMN_INSET
 -- A slider's track: the column less the value slot and a gap.
 local TRACK_WIDTH = W.COLUMN - W.VALUE_SLOT - COLUMN_INSET
 
@@ -225,58 +225,96 @@ local function fitsSegments(choices)
   return #choices <= 4 and chars <= 32
 end
 
--- A segment's width for its label as drawn (so it follows the font and the text size): 8 of air each side and at least
--- 44 wide, or, in a row too narrow for its caption and the segments at that size, 4 of air each side and no minimum.
+-- The control column's width in a row: W.COLUMN, or half the row in a row narrower than twice that (the caption
+-- keeps the other half).
+local function columnWidth(r)
+  return math.min(W.COLUMN, math.floor(r:GetWidth() / 2))
+end
+
+-- A segment's cell: the control column split into equal cells, T.SPACE.tight apart (style guide A1), a spare choice
+-- keeping its cell so a row with fewer choices lines up with the rows that have the full set.
+local function cellWidth(r)
+  local n = #r.segments
+  return math.floor((columnWidth(r) - (n - 1) * T.SPACE.tight) / n)
+end
+
+-- The least air a segment's label keeps each side of it in its cell (units).
+local SEGMENT_AIR = 4
+
+-- Whether every segment's label, as drawn (it follows the font and the text size), fits its cell with
+-- SEGMENT_AIR each side; one that does not makes the row a dropdown.
+local function labelsFit(r)
+  local cell = cellWidth(r)
+  for _, s in ipairs(r.segments) do
+    if math.ceil(s.text:GetStringWidth()) + 2 * SEGMENT_AIR > cell then return false end
+  end
+  return true
+end
+
+-- A packed segment's width for its label as drawn: 8 of air each side and at least 44 wide, or, in a row too narrow
+-- for its caption and the segments at that size, 4 of air each side and no minimum.
 local function segmentWidth(s, tight)
   local text = math.ceil(s.text:GetStringWidth())
   return tight and text + 8 or math.max(44, text + 16)
 end
 
--- Whether the row's segments at their usual widths (or packed tight) would run under its caption (8 of air before
--- the caption, a gap after).
+-- Whether the row's packed segments at their usual widths (or packed tight) would run under its caption (8 of air
+-- before the caption, a gap after).
 local function crampedAt(r, tight)
   local need = 0
   for _, s in ipairs(r.segments) do need = need + segmentWidth(s, tight) + T.SPACE.tight end
   return need + r.label:GetStringWidth() + 16 + T.SPACE.gap > r:GetWidth()
 end
 
--- Whether the row's segments at their usual widths would run under its caption.
-local function cramped(r)
-  return crampedAt(r, false)
+-- A segment's width: its equal cell of the control column, or, in a row whose cells are too small for its labels (a
+-- narrow row in a tool window), its label's own width (packed).
+local function widthOf(r, s)
+  return r.packed and segmentWidth(s, r.packed == "tight") or cellWidth(r)
 end
 
--- Sizes the segments to their labels and lays them right to left along the row's right edge, T.SPACE.tight apart,
--- tighter when the row is too narrow to keep them clear of its caption.
+-- Lays the segments right to left from the control column's right edge, where a dropdown's ends (COLUMN_INSET in),
+-- T.SPACE.tight apart: in equal cells, so every choice row in a card starts and ends on the same two lines, else packed.
 local function layoutSegments(r)
-  local x, tight = -8, cramped(r)
+  local x = -COLUMN_INSET
   for i = #r.segments, 1, -1 do
     local s = r.segments[i]
-    s:SetWidth(segmentWidth(s, tight))
+    s:SetWidth(widthOf(r, s))
     s:ClearAllPoints()
     s:SetPoint("RIGHT", x, 0)
     x = x - s:GetWidth() - T.SPACE.tight
   end
 end
 
--- Highlights the selected segment (accent fill, dark text), with the segments sized to their labels.
+-- How a row that has segments lays them: true when its labels fit equal cells (the caption then keeps the room left of
+-- the column); else packed to their labels ("tight" when the usual air would run under the caption), or false when
+-- even packed tight they would.
+local function segmentPlan(r, width)
+  if labelsFit(r) then fitCaption(r, width) return true end
+  if not crampedAt(r, false) then r.packed = "usual" return true end
+  r.packed = "tight"
+  return not crampedAt(r, true)
+end
+
+-- Marks the chosen segment with the "what you chose" look (style guide H2): the selected grey fill (T.SELECT.fill)
+-- under a label in accentText; the others' labels in text2 on nothing. The accent fill is kept for a window's main action.
 local function refreshSegments(r)
   layoutSegments(r)
   local current = r.get()
   for _, s in ipairs(r.segments) do
     local on = s.value == current
     T.ShowFill(s.fill, on)
-    T.TintFill(s.fill, "accent")
-    T.Color(s.text, on and "onAccent" or "text2")
+    T.TintFill(s.fill, T.SELECT.fill)
+    T.Color(s.text, on and "accentText" or "text2")
   end
 end
 
--- One segment button, T.CONTROL_H tall: its label, an accent fill when selected (T.FillParts, so it
--- follows rounded corners), set(value) on click.
+-- One segment button, T.CONTROL_H tall: its label, the selected grey fill when chosen (T.FillParts, so it follows
+-- rounded corners), set(value) on click.
 local function segment(r, choice, set)
   local s = T.Button(CreateFrame("Button", nil, r))
   s:SetSize(44, T.CONTROL_H)
   s.value = choice[1]
-  s.fill = T.FillParts(s, "ARTWORK", nil, "accent")
+  s.fill = T.FillParts(s, "ARTWORK", nil, T.SELECT.fill)
   s.text = T.Text(s:CreateFontString(nil, "OVERLAY"), "label")
   s.text:SetPoint("CENTER")
   s.text:SetText(choice[2])
@@ -285,7 +323,7 @@ local function segment(r, choice, set)
   return s
 end
 
--- One segment per choice, laid out along the row's right edge.
+-- One segment per choice, in equal cells across the control column.
 local function addSegments(r, choices, set)
   r.segments = {}
   for i, choice in ipairs(choices) do r.segments[i] = segment(r, choice, set) end
@@ -293,7 +331,8 @@ local function addSegments(r, choices, set)
 end
 
 -- A dropdown's text inset from its left, its arrow's size and inset from its right, and the gap between them (units).
-local DROPDOWN_TEXT = { left = 8, arrow = 12, edge = 6, gap = 4 }
+local DROPDOWN_TEXT = { left = 8, arrow = 12, edge = 8, gap = 4 }
+W.DROPDOWN_TEXT = DROPDOWN_TEXT
 -- What the text's room each side adds up to: everything in the box but the text.
 DROPDOWN_TEXT.room = DROPDOWN_TEXT.left + DROPDOWN_TEXT.gap + DROPDOWN_TEXT.arrow + DROPDOWN_TEXT.edge
 
@@ -314,11 +353,12 @@ local function stepChoice(r, set)
   r:Refresh()
 end
 
--- A choice row's control: segments when the choices are few and short and, packed tight, they still clear the
--- caption (a translation often runs longer than the English); else a dropdown, the caption kept left of it.
+-- A choice row's control: segments when the choices are few and short and they fit (segmentPlan: in equal cells of the
+-- control column, else packed clear of the caption; a translation often runs longer than the English); else a dropdown,
+-- the caption kept left of it.
 local function addControl(r, choices, get, set, width)
   if fitsSegments(choices) then addSegments(r, choices, set) end
-  if r.segments and not crampedAt(r, true) then return end
+  if r.segments and segmentPlan(r, width) then layoutSegments(r) return end
   for _, s in ipairs(r.segments or {}) do s:Hide() end
   r.segments = nil
   addDropdown(r, withoutSpare(choices), get, set)
@@ -338,9 +378,9 @@ local function longestChoice(d)
   return math.ceil(widest)
 end
 
--- Widens a choice row's dropdown to hold its longest choice at full size, as far as the room its caption leaves spare
--- (the caption keeps the width it draws at on one line; a caption that wraps already leaves none). Call it once the
--- caption's width is settled (the options window takes a reload tag's room first); a row with segments is left alone.
+-- Widens a choice row's dropdown past the control column only to hold its longest choice at full size (the text-fit
+-- rule wins over style guide A1's one column), as far as the room its caption leaves spare (the caption keeps the
+-- width it draws at on one line; a caption that wraps already leaves none). A row with segments is left alone.
 ---@param r table  a row from W.Choice
 ---@return table r
 function W.WidenDropdown(r)
@@ -375,7 +415,8 @@ local MENU_ROW = T.CONTROL_H
 -- A menu item's text inset from its left, the check mark's size and inset from its right, the gap kept between a
 -- label and the check, and the menu's padding round its rows (the style guide's 4, which keeps a row's hover wash
 -- inside the menu's rounded corners) (units).
-local MENU_ITEM = { text = 8, check = 12, edge = 6, gap = 4, pad = T.SPACE.tight }
+local MENU_ITEM = { text = 8, check = 12, edge = 8, gap = 4, pad = T.SPACE.tight }
+W.MENU_ITEM = MENU_ITEM
 
 -- Hides the open dropdown menu.
 function W.CloseMenu()
@@ -772,12 +813,77 @@ local function addValueText(r)
   r.value:SetPoint("RIGHT", -COLUMN_INSET, 0)
   r.value:SetWidth(W.VALUE_SLOT)
   r.value:SetJustifyH("RIGHT")
+  W.AddTypedValue(r)
+end
+
+-- A typed value (style guide C1): a click on a slider's value opens a small box over it; Enter takes the step whose
+-- shown number is nearest what was typed (so "50" on a slider shown in percent means 50%), Escape or a click away
+-- leaves the value as it was. A locked or greyed slider opens none.
+do
+  -- The number a slider's text shows for v (the first number in its format), or nil.
+  local function shownNumber(r, v)
+    return tonumber((r.format(v) or ""):match("%-?%d+%.?%d*"))
+  end
+
+  -- The step on the slider whose shown number is nearest n.
+  local function nearestStep(r, n)
+    local best, gap = r.min, math.huge
+    for i = 0, math.floor((r.max - r.min) / r.step + 0.5) do
+      local v = math.min(r.min + i * r.step, r.max)
+      local off = math.abs((shownNumber(r, v) or math.huge) - n)
+      if off < gap then best, gap = v, off end
+    end
+    return best
+  end
+
+  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number changes nothing.
+  local function applyTyped(box)
+    local r, n = box.slider, tonumber((box:GetText() or ""):match("%-?%d+%.?%d*"))
+    if n and not (r.locked and r.locked()) then r.set(nearestStep(r, n)) r:Refresh() end
+    box:ClearFocus()
+  end
+
+  -- Opens the box over the value with the number it shows, all of it selected, for typing over.
+  local function openBox(hit)
+    local r = hit.slider
+    if (r.locked and r.locked()) or not r:IsEnabled() then return end
+    r.typed:SetText(tostring(shownNumber(r, r.get()) or ""))
+    r.typed:Show()
+    r.typed:SetFocus()
+    r.typed:HighlightText()
+  end
+
+  -- The box over a slider's value (shown only while typing; it hides when it loses the typing) and the click target
+  -- over the value that opens it.
+  function W.AddTypedValue(r)
+    r.typed = W.CentreNumber(W.Input(r, W.VALUE_SLOT))
+    r.typed:SetPoint("RIGHT", -COLUMN_INSET + T.SPACE.tight, 0)
+    r.typed.slider = r
+    r.typed:SetScript("OnEnterPressed", ns.Guard("type a slider value", applyTyped))
+    r.typed:HookScript("OnEditFocusLost", ns.Guard("close a slider value", function(box) box:Hide() end))
+    r.typed:Hide()
+    r.valueHit = CreateFrame("Button", nil, r)
+    r.valueHit:SetAllPoints(r.value)
+    r.valueHit.slider = r
+    r.valueHit:SetScript("OnClick", ns.Guard("open a slider value", openBox))
+  end
+end
+
+-- A faint tick on a slider's track where its default sits (style guide C1), so a value can be put back by eye.
+---@param r table  a row from W.Slider
+---@param v number  the default
+function W.DefaultTick(r, v)
+  local share = math.max(0, math.min(1, (v - r.min) / (r.max - r.min)))
+  r.defaultTick = T.Tint(r.track:CreateTexture(nil, "ARTWORK", nil, 7), T.SLIDER.tick)
+  r.defaultTick:SetTexture(T.WHITE)
+  r.defaultTick:SetSize(T.Pixel(r.track), SLIDER_HEIGHT + T.SPACE.tight)
+  r.defaultTick:SetPoint("CENTER", r.track, "LEFT", r.track:GetWidth() * share, 0)
 end
 
 -- A slider row for a number from min to max in steps; format(v) is its
 -- text. Clicking the caption steps up (wrapping to min); dragging along the
--- track sets it. The wheel over it scrolls the page, as over any row.
--- With opts.locked, it locks while that says why (see addLock).
+-- track sets it; a click on the value lets it be typed (W.AddTypedValue). The wheel over it scrolls the page, as over
+-- any row. With opts.locked, it locks while that says why (see addLock).
 function W.Slider(parent, caption, opts, get, set, width)
   local r = row(parent, caption, width)
   r.min, r.max, r.step, r.format = opts.min, opts.max, opts.step, opts.format or roundedText(opts.step)

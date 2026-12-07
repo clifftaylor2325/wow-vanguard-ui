@@ -1085,7 +1085,7 @@ local function rows()
   }
 end
 
-ns.Options.AddPage({ key = "talents", title = L["Talents"], icon = "NavTalents", order = 47, rows = rows })
+ns.Options.AddPage({ key = "talents", title = L["Talents"], icon = "NavTalents", order = 87, rows = rows })
 
 -- Module entry point (Core/Modules.lua): the window hooked now or when its part of the game loads (the hooks are
 -- gates), repaints on tree changes, and the level-up prompt; all through the scope.

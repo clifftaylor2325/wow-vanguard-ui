@@ -59,7 +59,7 @@ end
 local function glowRows()
   return {
     glow = tip(check(L["Glow a buff near its end"], liveSetting("CooldownGlow", "glow", applyGlow)), L["Glows a Cooldown Manager buff in its last part, where the game's own flag is missing."]),
-    percent = tip({ "slider", L["Glow when this much is left"], glowPercentSlider(), liveSetting("CooldownGlow", "percent", applyGlow) }, L["The share of the buff's time left under which its icon glows."]),
+    percent = O.Under(tip({ "slider", L["Glow when this much is left"], glowPercentSlider(), liveSetting("CooldownGlow", "percent", applyGlow) }, L["The share of the buff's time left under which its icon glows."])),
   }
 end
 
@@ -88,7 +88,7 @@ local function pageRows()
   return append(append(top, ns.GetModule("CooldownGaps").CardRows()), rest)
 end
 
-O.AddPage({ key = "cooldowns", title = L["Cooldowns"], icon = "Legacy", order = 83.5, rows = pageRows })
+O.AddPage({ key = "cooldowns", title = L["Cooldowns"], icon = "Legacy", order = 54, rows = pageRows })
 
 -- The wizard ----------------------------------------------------------------------------
 

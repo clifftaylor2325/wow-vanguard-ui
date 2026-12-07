@@ -454,14 +454,14 @@ it("H41-13-1: with the unit frames on, the boss frames keep their clicks to targ
   expect(addon.eval(`local UF = ns.GetModule("UnitFrames") for _, f in ipairs(${CC}.frames) do if f == UF.frames.boss1 then return true end end return false`), "no boss frame is registered").toBe(false);
 });
 
-it("the hover keys tab shows Add key and its hint at the top of its card, inside the page as it opens", () => {
+it("showing the hover keys card shows Add key and its hint at the top of its card, inside the page as it opens", () => {
   const addon = priest();
   addon.eval('ns.Options.Show("clickcast") ns.Options.ShowTab("Keys while hovering a frame")');
   const view = addon.frames('w.__kind == "ScrollFrame" and w:IsVisible()')[0].rect;
   const list = addon.frames("w.rows ~= nil and w.add ~= nil")[0].rect;
   const add = addon.frame(widget(addon, 'w.caption == "Add key" and w.onKey ~= nil'));
   const hint = addon.texts("No hover keys yet. Add one, press the key, pick the spell.")[0];
-  expect([add.visible, view.top - add.rect.top, add.rect.bottom >= view.bottom], "Add key is the card's first line, 16 under the page's top, in the page before any scrolling").toEqual([true, 16, true]);
+  expect([add.visible, add.rect.top <= view.top, add.rect.bottom >= view.bottom], "Add key, the card's first line, inside the page once the card is shown (it scrolls there: the card sits under Click casting's grid since the page became one column of cards)").toEqual([true, true, true]);
   expect([hint.visible, hint.rect.bottom >= view.bottom, hint.rect.right <= list.right], "the hint beside it, inside the page and the card").toEqual([true, true, true]);
   // A mouse button pressed for the new key says it lives in the grid, in the hint's spot: the hint goes, not printed over.
   const addId = widget(addon, 'w.caption == "Add key" and w.onKey ~= nil');
@@ -473,7 +473,7 @@ it("the hover keys tab shows Add key and its hint at the top of its card, inside
   expect(row.top <= add.rect.bottom, "a hover key's row comes under the Add key line").toBe(true);
   addon.eval("ns.Client = ns.Client or {} ns.Client.ProbeSnippets = function() return false end ns.Options.Refresh()");
   const off = addon.texts("This client can't compile the secure code hover keys need; mouse bindings still work.")[0];
-  expect([off.visible, view.top - off.rect.top, off.rect.right <= list.right], "without snippets the note takes the top line, inside the card").toEqual([true, 20, true]);
+  expect([off.visible, off.rect.top - add.rect.top, off.rect.right <= list.right], "without snippets the note takes the top line (4 under where Add key stood), inside the card").toEqual([true, -4, true]);
   addon.eval("ns.Client.ProbeSnippets = nil");
 });
 

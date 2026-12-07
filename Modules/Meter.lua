@@ -420,10 +420,10 @@ local function addTitle(f)
   ns.SingleLine(f.title)
 end
 
--- The note shown while the meter has nothing to list: an empty-state line (label muted) that says what fills it.
+-- The note shown while the meter has nothing to list: the shared empty state (W.EmptyNote) that says what fills it,
+-- where the first line would start.
 local function addEmpty(f)
-  f.empty = T.Text(f:CreateFontString(nil, "OVERLAY"), "label", "muted")
-  f.empty:SetPoint("CENTER", f, "CENTER", 0, -MT.HEAD / 2)
+  f.empty = ns.Widgets.EmptyNote(f, T.SPACE.gap, MT.HEAD + T.SPACE.tight)
   f.empty:SetText(MT.EMPTY.Dps)
 end
 

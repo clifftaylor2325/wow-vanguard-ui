@@ -64,7 +64,8 @@ local function wayRows()
       retail = L["The arrow on screen turns toward the nearest unfinished objective of the quests you watch, or the quest you track on the game's map. Move it with /vg unlock."],
     }) },
   }
-  rows = append(append(rows, ns.GetModule("QuestArrow").Rows()), O.ModuleRows("QuestGuide", ns.QuestGuide.Rows))
+  rows = append(append(rows, { { "subhead", L["The arrow"] } }), ns.GetModule("QuestArrow").Rows())
+  rows = append(append(rows, { { "subhead", L["Tracker and maps"] } }), O.ModuleRows("QuestGuide", ns.QuestGuide.Rows))
   return append(rows, ns.GetModule("QuestMinimap").Rows())
 end
 
@@ -87,7 +88,8 @@ local function questHistoryRows()
   return {
     { "header", L["Quest history"] },
     trackRow(),
-    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn },
+    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn,
+      why = ns.Format(L["Turn on {name} to use this."], { name = L["Remember who finished each quest"] }) },
   }
 end
 
@@ -96,7 +98,7 @@ local function questAutoRows()
   return {
     { "header", L["Automation (hold Shift while talking to skip it)"] },
     check(L["Accept quests"], setting("QuestAuto", "accept")), check(L["Accept shared quests"], setting("QuestAuto", "acceptShared")), check(L["Turn in finished quests"], setting("QuestAuto", "turnIn")),
-    check(L["Pick the reward that sells for most"], setting("QuestAuto", "bestReward")), check(L["Skip chatter for a single quest"], setting("QuestAuto", "skipGossip")),
+    O.Under(check(L["Pick the reward that sells for most"], setting("QuestAuto", "bestReward"))), check(L["Skip chatter for a single quest"], setting("QuestAuto", "skipGossip")),
   }
 end
 

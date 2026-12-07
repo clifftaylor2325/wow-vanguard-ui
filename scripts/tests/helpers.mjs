@@ -256,7 +256,7 @@ export const CLICK_LUA = `
   end
   local function __isTab(w)
     for _, v in ipairs(__wfgStub.frames) do
-      for _, card in ipairs(v.cards or {}) do if card.tab == w then return true end end
+      for _, sheet in ipairs(v.sheets or {}) do if sheet.tab == w then return true end end
     end
   end
   local function __named(w, text)

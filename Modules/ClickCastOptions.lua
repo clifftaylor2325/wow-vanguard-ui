@@ -517,7 +517,8 @@ local function wireCell(c)
   c:SetScript("OnLeave", hideTooltip)
 end
 
--- A cell's texts: the binding's name beside the icon and an empty mark in the middle.
+-- A cell's texts: the binding's name beside the icon and an empty mark in the middle, a quiet dot (style guide A8: an
+-- empty cell is blank or a quiet dot, not a dash in every cell).
 local function cellTexts(c)
   c.name = T.Text(c:CreateFontString(nil, "OVERLAY"), "small")
   c.name:SetPoint("LEFT", c.iconFrame, "RIGHT", 5, 0)
@@ -525,7 +526,7 @@ local function cellTexts(c)
   c.name:SetMaxLines(2)
   c.empty = T.Text(c:CreateFontString(nil, "OVERLAY"), "label", "disabled")
   c.empty:SetPoint("CENTER")
-  c.empty:SetText("-")
+  c.empty:SetText("·")
 end
 
 -- One grid cell: a button with a hover wash, the binding's icon, its name and an empty mark.
