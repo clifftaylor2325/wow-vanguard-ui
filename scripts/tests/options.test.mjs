@@ -1648,14 +1648,15 @@ it("options: the Look card is in four groups under small labels, a soft line ove
   expect([labels.every((l) => l[1]), labels.every((l) => l[2] === false), labels[0][3]], "the sample sits above the first, so each has its line; none can be pressed; a text line and its air tall").toEqual([true, true, 32]);
 });
 
-it("options: a row's ? comes before its reload tag, and its tooltip ends with the reload line", () => {
+it("options: a row's ? sits just after its caption, its reload tag in the tag column a gap left of the control column, and its tooltip ends with the reload line (style guide A6)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general") ns.Options.ShowTab(1)');
   const marks = addon.eval(`for _, w in ipairs(__wfgStub.frames) do
       if w.label and w.label.__text == "Safer colours" and w.card then w:GetScript("OnEnter")(w)
         local lines = {} for _, l in ipairs(GameTooltip.__lines) do lines[#lines + 1] = l.text end
-        return { w.hintMark.__points.LEFT.x < w.tag.__points.LEFT.x, w.hintMark.__points.LEFT.rel == w.label, lines[#lines]:match("[^\\n]+$") } end end`);
-  expect(marks, "the ? first, both after the caption; the tooltip ends with the reload's line").toEqual([true, true, "Takes effect after /reload."]);
+        return { w.hintMark:GetRight() < w.tag:GetLeft(), w.hintMark.__points.LEFT.rel == w.label, w:GetRight() - w.tag:GetRight(), w.label:GetRight() <= w.tag:GetLeft(), lines[#lines]:match("[^\\n]+$") } end end`);
+  const gap = addon.eval("return ns.Theme.SPACE.gap");
+  expect(marks, "the ? first, after the caption; the tag ends 8 + 200 + a gap in from the row's right; the caption ends before it; the tooltip ends with the reload's line").toEqual([true, true, 8 + 200 + gap, true, "Takes effect after /reload."]);
 });
 
 it("options: the hero header: 48 tall, the painted crest at T.LOGO.header, the wordmark in the brand's serif face and gold beside it, the close at the window offset, the opaque alpha", () => {

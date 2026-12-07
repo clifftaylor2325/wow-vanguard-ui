@@ -66,16 +66,13 @@ local function addDescription(r, text, width)
   r.desc:SetText(text)
 end
 
--- Places the own-switch note's box just after the row's reload tag (dressRow adds it once the row is built), or just
--- after the name as it measures now (a font change moves it) while there is no tag yet. Both ends sit on the name's
--- line (the tag took room from the name, so the right end gives it back): the box ends where the caption's full room
--- ends, a gap short of the switch, so the note (T.FitText) shrinks, then ends in "..." there (the row's tooltip says it
--- in full).
+-- Places the own-switch note's box on the name's line, from just after the name as it measures now (a font change moves
+-- it) to a gap before the row's reload tag in the tag column (dressRow adds it once the row is built), else to the
+-- caption's end, so the note (T.FitText) shrinks, then ends in "..." there (the row's tooltip says it in full).
 local function placeOwnSwitch(r)
-  local room = r.tag and (r.tag:GetStringWidth() + T.SPACE.gap) or 0
-  r.ownSwitchBox:SetPoint("RIGHT", r.label, "RIGHT", room, 0)
-  if r.tag then r.ownSwitchBox:SetPoint("LEFT", r.tag, "RIGHT", T.SPACE.gap, 0) return end
-  r.ownSwitchBox:SetPoint("LEFT", r.label, "LEFT", r.label:GetStringWidth() + T.SPACE.gap, 0)
+  r.ownSwitchBox:ClearAllPoints()
+  r.ownSwitchBox:SetPoint("LEFT", r.label, "LEFT", math.min(r.label:GetStringWidth(), r.label:GetWidth()) + T.SPACE.gap, 0)
+  if r.tag then r.ownSwitchBox:SetPoint("RIGHT", r.tag, "LEFT", -T.SPACE.gap, 0) else r.ownSwitchBox:SetPoint("RIGHT", r.label, "RIGHT") end
 end
 
 -- The own-switch note: quiet small text on one line in a box that placeOwnSwitch keeps clear of the switch.
@@ -120,12 +117,21 @@ local function moduleSetter(row)
   end
 end
 
--- A module's switch: its name (and the own-switch note), and under it what the module does.
+-- How far down a module row its name's first line is centred: the row's air, then half the name's line (style guide
+-- A6: the switch and the reload tag centre on it, not on the two-line row).
+function O.TitleLine(r)
+  return AIR + math.ceil(select(2, r.label:GetFont()) / 2) + 1
+end
+
+-- A module's switch: its name (and the own-switch note), and under it what the module does; the switch on the name's
+-- line.
 local function moduleRow(parent, row, width)
   local r = W.Check(parent, row[2], row[3], moduleSetter(row), width)
   r:SetHeight(ROW_HEIGHT.module)
   r.label:ClearAllPoints()
   r.label:SetPoint("TOPLEFT", T.SPACE.gap, -AIR)
+  r.track:ClearAllPoints()
+  r.track:SetPoint("RIGHT", r, "TOPRIGHT", -W.COLUMN_INSET, -O.TitleLine(r))
   addDescription(r, row[6], width)
   addOwnSwitchNote(r, row[7])
   return r
@@ -426,8 +432,11 @@ local RELOAD_TAG, RELOAD_TIP = { module = L["Reload to apply"], setting = L["rel
 
 local addMarks
 do
-  -- The marks after a row's caption: the hint mark's size, and the air before each mark.
+  -- The marks of a row's caption: the hint mark's size, the air before each mark, and where a reload tag ends, in from
+  -- its row's right edge: a gap left of the control column (style guide A6), so a card's tags stand in one column,
+  -- right-aligned, and a caption keeps the room up to them.
   local MARK = { hint = 10, gap = T.SPACE.gap }
+  MARK.tagEnd = W.COLUMN_INSET + W.COLUMN + MARK.gap
 
   -- A small ? after the caption of a row that keeps a hint in its tooltip (the note that stood under it).
   local function hintMark(w)
@@ -462,13 +471,21 @@ do
     end
   end
 
-  -- Gives a row's caption its marks: the ? of a row with a hint, then the tag of a setting that applies on reload.
+  -- Puts a row's reload tag in the tag column, on its caption's first line (O.TitleLine for a module row's name at its
+  -- top; any other caption is centred on its row), and ends a caption of fixed width a gap before it.
+  local function placeTag(w)
+    if w.desc then w.tag:SetPoint("RIGHT", w, "TOPRIGHT", -MARK.tagEnd, -O.TitleLine(w)) else w.tag:SetPoint("RIGHT", w, "RIGHT", -MARK.tagEnd, 0) end
+    local _, _, _, left = w.label:GetPoint(1)
+    local room = w:GetWidth() - (left or 0) - MARK.tagEnd - markWidth(w.tag) - MARK.gap
+    if w.fixedLabel then w.label:SetWidth(math.min(w.label:GetWidth(), room)) end
+  end
+
+  -- Gives a row's caption its marks: the tag of a setting that applies on reload, in the tag column, then the ? of a
+  -- row with a hint, just after the caption.
   function addMarks(w, row)
     if not w.label then return end
-    local marks = {}
-    if row.hint then marks[#marks + 1] = hintMark(w) end
-    if row.reload then marks[#marks + 1] = reloadTag(w, row) end
-    if #marks > 0 then placeMarks(w, marks) end
+    if row.reload then reloadTag(w, row) placeTag(w) end
+    if row.hint then placeMarks(w, { hintMark(w) }) end
   end
 end
 

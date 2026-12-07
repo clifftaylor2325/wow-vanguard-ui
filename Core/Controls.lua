@@ -15,8 +15,8 @@ local ROW_HEIGHT = 28
 W.ROW_HEIGHT = ROW_HEIGHT
 -- The control column of a row (a dropdown's width, a slider's track, gap and value together) and the slot a slider's value takes
 -- inside it; the column sits 8 in from the row's right edge.
-W.COLUMN, W.VALUE_SLOT = 200, 60
-local COLUMN_INSET = 8
+W.COLUMN, W.VALUE_SLOT, W.COLUMN_INSET = 200, 60, 8
+local COLUMN_INSET = W.COLUMN_INSET
 -- A slider's track: the column less the value slot and a gap.
 local TRACK_WIDTH = W.COLUMN - W.VALUE_SLOT - COLUMN_INSET
 
