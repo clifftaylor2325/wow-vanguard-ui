@@ -8504,6 +8504,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the button sits under the layout list and its hint, above Skip setup and Next, its label whole and inside the window, and Tab reaches it after the last layout. The click goes straight to `Step 9 of 9 · All set`, which lists `Layout:` with the layout marked `your role` on step 1, `Screen:` with the preset marked `your screen` (none on a screen under 1000 pixels tall; `Fit my screen` on a narrow one), and the switches it turned on, each with On, and shows Undo setup; chat says where the backup profile went. Undo puts the layout, the sizes and every switch back (the game's enemy plates and camera zoom too). After the second run's Done and the reload, the frames sit in your role's layout, bars 4 and 5 show at the right edge, the HUD has the Shield look, and `/vg errors` is empty.
 - If it fails, paste: a screenshot of All set, the step id, and `/vg errors`.
 
+### 33.1085 The unlock popover's Anchor list opens over the popover (WoW Forever and Retail)
+
+- Do: set Text size to 130% under General → Look, then `/vg unlock` and right-click a handle (the minimap's). Click the **Anchor** dropdown, pick **Top right**, then open **Anchor to**, **Match width** and **Match height** in turn and close each with Escape. Set Text size back. [Client: Forever and Retail.]
+- Expect: each list opens on its own dark backdrop over the popover, none of the X offset, Y offset, Scale or Opacity rows shows through it, and the pick sets the anchor (the popover's title names Top right). `/vg errors` is empty.
+- If it fails, paste: a screenshot of the open list and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

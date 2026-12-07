@@ -21,6 +21,7 @@ The release candidate for 1.0.0, on GitHub only: it never goes to CurseForge or 
 
 ### Look (1.0.0-rc1)
 
+- The unlock popover's Anchor, Side and Match lists open over the popover, so their choices show on their own backdrop and can be picked at any text size.
 - Edit boxes, check boxes and radios show their edge at rest, accent colours keep their text readable, and a state never stands on colour alone. High contrast gets stronger edges and states.
 - Buttons the game set flush against each other keep a small gap, buttons lift by their fill alone, and the raised tiles you click (the raid tab's class buttons, the group finder's role and category tiles) lose their bevel.
 - The game menu's buttons light under the mouse, the selected tab loses its white outline, dropdown menus take the soft edge, number boxes centre their figure, the guild's Invite Member spans the member list, and an empty list shows one muted line at its top.

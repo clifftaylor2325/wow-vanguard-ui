@@ -4499,5 +4499,285 @@
     "date": "2026-12-06",
     "result": "skip",
     "note": "Not run: Cliff shipped 0.9.13 without the in-game pass for the steps added since 0.9.12, and holds 1.0.0 for an in-game pass. His words, 2026-12-06: \"ok cut new release\"."
+  },
+  {
+    "step": "1.3",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Checked by computer use in Ironforge (open world, a city). /vg status printed the eight lines: Vanguard 0.9.13 · profile Default · 73/74 modules on; 0 skinned addon(s) · 2662 painted frame(s) · 0 change(s) waiting on combat; Client WoW Forever · build 1.60.1 (71309) · auras on the engine · aura values readable · secure snippets: yes; Client has: ... lacks: none; Game restrictions: none; UI scale 0.53 · text 105% · chat 13; Game fonts: 69 of 71; Game windows: 117 dressed · 0 left as the game's · 2 replaced · 0 switched off · 27 not made yet. Not done: the Game restrictions line in a dungeon and a battleground (needs travel)."
+  },
+  {
+    "step": "1.4",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use, Ironforge, after Cliff had played this session: /vg errors printed 'No errors caught this session.'"
+  },
+  {
+    "step": "1.5",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, standing still in an Ironforge inn, out of combat, busy Trade chat. /vg mem: 'Saved data (estimate): account file 2.1 MB of a 16.0 MB budget; largest: ah 1.9 MB, vendors 92 KB, questHistory 41 KB' (file on disk 1,984,531 bytes) and 'This character's file: 73 KB (chatHistory 56 KB, guard 14 KB, clickcast 1 KB)'. Run 1: 45.41 MB to 58.70 MB (+13608 KB, +226.7 KB/s), low 45.41, high 58.70; after a garbage collection 45.41 to 45.40 MB (-8 KB), nothing kept. Run 2: 45.40 to 58.62 MB (+13540 KB, +225.5 KB/s); after a collection 45.40 to 45.41 MB (+12 KB). /vg perf: CPU 0.06 ms a frame now (0.14 on average, 0.00 in boss fights, peak 903.3 ms, 39 % of all addons; frames over 1/5/10 ms: 4593/73/32) · memory 56.4 MB. /vg perf slow: 1. event PLAYER_LOGIN longest 526.3 ms (861 ms in all), 2. module Windows 274.9 ms, 3. module FrameAuras 64.3 ms, 4. module ActionBars 43.9 ms, 5. aura container 39.9 ms (43 over 5 ms, 88 calls, 830 ms), 6. PLAYER_ENTERING_WORLD 24.9 ms, 7. restore chat window 23.4 ms, 8. window parts 23.1 ms, 9. aura filter HARMFUL|CROWD_CONTROL|INCLUDE_NAME_PLATE_ONLY 22.0 ms, 10. window CommunitiesFrame 20.5 ms. Not done: /vg mem in combat (gameplay)."
+  },
+  {
+    "step": "1.5a",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Ironforge inn (a city, which is also where the check ran). /vg graphics: 'Frame rate: 134 fps on average over 5 s.', 'Graphics card: AMD Radeon RX 9070 (dedicated). Graphics Quality 10 of 10 (the game recommends 7 for this computer), render scale 100%.', 'Your Graphics Quality suits this computer and screen.', 'Screen 2560 x 1440: setup suggests the 1440p sizes (UI scale 70%); /vg setup, then Screen, applies it.' and the apply/undo line. Options → Graphics showed Base Game Quality 10 and render scale 100%, matching; the game's Recommended mark was not visible on the slider, so R=7 was not checked. Not done: a run in the open world and a run ended by a pull (gameplay)."
+  },
+  {
+    "step": "1.2b",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: /vg whatsnew opened 'What's new in Vanguard 0.9.13' with the title centred, 'Click a line to open its setting.' in small grey type under it, a close button at the top right, the banner art and lines under LOOK and WINDOWS headings in small grey capitals (lines with a setting in the accent colour). Clicking the first such line ('Corners are rounded by default...') closed it and opened /vg on General > Look with the Corners row marked. Not done: the automatic show after installing over an older build and logging in (the update was installed before this session), and that it stays away after /reload."
+  },
+  {
+    "step": "2.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg, then each of the 20 pages in the list (General to Feedback) drew its rows with no error popup; every entry fits in the list with its own icon, labels aligned; a search for 'Craft queue' lit Modules and Town and gear. /vg errors checked at the end of the session's options work (see 1.4 entries)."
+  },
+  {
+    "step": "2.1d",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, out of combat: /vg prep opened the Instance prep card (Ashwood Seed 0/3, Bandages 1/10) and one Escape closed it; /vg opened the options window and one Escape closed it; with the quest log and the Group Finder both open, one Escape closed both. Bars, unit frames, meter, tracker and strips stayed up. Not done (need play): the meter spell panel, the fight, the mailbox and Find mail."
+  },
+  {
+    "step": "2.1f",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: the window is about three quarters of the 1440p screen tall (155 to 770 of 819 in the capture). The Text size dot's tooltip reads 'Changed from the default. Click to put it back.' and 'Default: 100%'. 'move frames' lists Move frames (General), Where the frames stand, Move frames (Chat), Show the game's manager, Move frames (Situations); clicking the first marked the Move frames button and did not unlock. 'square' lists Corners first. 'a' lists eight and ends '469 more: type more words'. Not seen: Vanguard meter's 'On, but its own switch is off' line (Cliff's meter switch is on; Fight history shows that line under Modules → Combat tools), and the UI scale change on setup's Screen step (left alone to keep Cliff's sizes)."
+  },
+  {
+    "step": "2.1h",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: Raid frames opens on seven rows (Sort by role, Groups as, Stack big raids at the left, Hide the default raid frames, Style, Width, Height) and a MORE SETTINGS 15 line; pressing it folds and opens the rows, the card shrinking and growing. With Power bar changed and the fold shut, an accent dot sits at the right of the line; Power bar's accent arrow put it back. Searching 'leader' lists Unit frames' 'Leader, role, resting and PvP marks' first and Raid frames' 'Leader and assistant marks' second, so Enter on the first hit goes to Unit frames (the step expects the Raid frames row); clicking the second hit opened the fold and marked the row. At Text size 130% the page still fits. Not done: the /reload with Tab and Enter, and a non-English client."
+  },
+  {
+    "step": "2.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: /vg > General > Layout > Run setup opened 'Set up Vanguard', 'Step 1 of 9 · Layout' with eight choices (Centered: damage · your role, Centered: tanking, Centered: healing, Versus deck, Like the game's, The keep, Standards, Keep my current layout), Keep picked with the accent rail and lighter fill, 'Moves nothing: your frames stay where they are.' Next eight times: 2 Screen (1080p, 1440p · your screen, 4K, Ultrawide, Pixel-perfect, Keep my current sizes picked; the hint names Vanguard's pixel-perfect scale), 3 Look (accent swatches, raid frame style Softened/Dark/Bright), 4 Comfort (Larger text, Safer colours, Calm HUD, Reduce motion, Shield HUD look · recommended, Use recommended; switches show this character's current values), 5 Game settings, 6 Helpers, 7 Combat, 8 Move things (every handle showing, Save and lock bar), 9 All set: 'All set. This run changed nothing: Done closes setup.' Done closed it with no reload offer and no backup line; chat said 'Run setup again any time: /vg setup, or Run setup on the General page of /vg.' Not done: dragging a frame first, the hover lift, switching Larger text, Escape/close button, /reload. The step's 'six choices' is stale (now eight)."
+  },
+  {
+    "step": "3.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg unlock printed 'Unlocked: drag the handles. /vg lock when done.' with labelled handles on every Vanguard frame and the top bar (Exit without saving, Save and lock); /vg frames listed 'Movable frames:' with keys including minimap, infostrip, menustrip (Bags and game menu), brokerstrip, questtracker, raid, raidtools, prepcard. No separate bagstrip key: the bag buttons are in menustrip now."
+  },
+  {
+    "step": "3.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg unlock, dragged the Minimap and Info strip handles to the middle right, /vg lock ('Locked.'), /reload: both frames were where they were left. Afterwards put back to their old spots (TOPRIGHT -12,-12 and TOPRIGHT -12,-200) through the handle popover."
+  },
+  {
+    "step": "3.4",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use, frames locked: Edit Mode showed Vanguard's labelled handles and the note 'The labeled handles are Vanguard's frames: drag them here too (right-click one for more).' under the window. Dragging the Edit Mode window down over the Quest dialog and Instance prep handles: the window covered them. On closing, the handles hid and minimap, strips and tracker were back in their spots. At Text size 130% the note still showed both lines."
+  },
+  {
+    "step": "3.7",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg unlock, dragged the Minimap and Info strip handles to new spots, clicked Exit without saving: chat said 'Every frame is back where it was when you unlocked.', both frames went back, handles and bar gone."
+  },
+  {
+    "step": "4.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg import with 'garbage' printed 'Import failed: not a Vanguard profile string.' Then a cut string (VG1:profile:<sum>:<short body>, typed by hand because the clipboard paste can't reach the box; the same checksum path as half an export) printed 'Import failed: the string is incomplete (was it cut off when pasting?).' No error popup either time."
+  },
+  {
+    "step": "4.3",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: /vg export opened 'Vanguard export (profile Default)  Ctrl+C to copy' holding one long string (VG1:profile:...), a close button at the top right, a thin scroll thumb in the right margin and a plain Close button at the bottom; Ctrl+C copied it. At Text size 130% the title wraps onto a second line ('copy'). The profile is Default, not Smoke (no profile switch in this run)."
+  },
+  {
+    "step": "6.4",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Default profile (Cliff's moved frames, not a fresh one), out of a group and combat, Text size 130%: /vg preview party drew five sample tiles in a column left of and above the HUD (Elowen Offline, Dagny Dead, Corwyn, a shield before Bri..., an icon before Ald...); the names and status words are cut short ('Off...', 'De...') at this width. /vg preview 25 drew 5 columns of 5 and /vg preview 40 5 columns of 8, smaller, centred over the character rather than at the left; their bottom row covers the HUD's '49 Ava' name line (shots/preview-25.jpg). Chat said 'Raid frames preview on, with sample players. /vg preview off, joining a group or combat ends it.' /vg preview off removed it. Not done: the options changes (Width, Height, Style...) and the dummy fight; Stack big raids at the left was not checked on this profile."
+  },
+  {
+    "step": "7.5",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Ironforge (no hostile creature near, so no enemy plate seen): /vg plates printed 'Plates: 40 drawn, 0 of them units you can attack. Game's Enemy nameplates on, Friendly players on, Friendly NPCs off, Show all on.' Earlier this session a stray V press turned plates off and ticking Enemy nameplates and Friendly players' nameplates under /vg > Nameplates brought both back. Not done: a hostile creature's plate, the Friendly NPCs switch, V then /reload."
+  },
+  {
+    "step": "8.3",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, 5 quests (the log was not filled): the micro button opened Vanguard's 'Quest log' with '5 quests' beside the title; quests under zone headers in small grey capitals with a chevron (Blackrock Mountain folded with the chevron right and opened again); '[52] Title' lines in difficulty colours, cut short with '...' at 130% text; the chosen quest has an accent bar on its left; a thin scroll thumb beside the quest text; Untrack, Share and Map on the right and Abandon (red-orange label) alone at the far left. Hovering the Shadowforge Key reward showed its tooltip beside it, gone on leaving. Not done (they change Cliff's quests): Track/Untrack, Shift-click, Ctrl-click marking, Abandon, a full log, /vg quests."
+  },
+  {
+    "step": "8.4",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, 5 quests watched: the header reads 'QUESTS 5' in small grey capitals with a chevron before it; clicking it folded the tracker to the header with the brass line under it, clicking again opened it. 'Show fewer' folded it to two quests ending in '+3 more'; '+3 more' grew it back to all five ending in 'Show fewer'. It was expanded after this session's earlier /reloads. Hovering a quest title showed a tooltip with the title, '0/1 Ironfel' and 'Click: open · Shift-click: point the arrow · Right-click: stop watching' (that line not visibly muted at 130% text). Objectives are rows with the count at the right edge; the followed quest (Ribbly Screwspigot) has the thin brass line on its left. Not done (need play or more than 10 quests): past ten, Legacy challenges, timed quests, failed quests, recipes, the arrow moving on."
+  },
+  {
+    "step": "9.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: a bag button opened 'Combined Backpack' in the Vanguard look (sections Quest items, Equipment, Consumables, Trade goods, Other, Empty; money line); the search box is a flat themed box with a magnifier and clear button; Filter, Groups and Sort buttons are present. Typing 'potion' left the four potions bright and dimmed every other item; 'water' (no match) dimmed them all. Only typed in the search; no item was clicked."
+  },
+  {
+    "step": "10.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: /vg binds printed 'Click casting (Primary talents):' and one line per binding in the form '  S (hover)  ->  Regrowth', 'Shift + Left click -> Abolish Poison' (8 bindings). No binding was added: the Click casting page in 0.9.13 is a grid (click a cell to pick a spell) rather than the Set key / Action / Add binding editor the step describes, and adding one would change Cliff's live bindings. The step text needs updating to the grid."
+  },
+  {
+    "step": "10.4",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, out of combat: /vg keybind showed a banner at the top ('Hover a button, then press a key, a side mouse button or the wheel. Backspace clears, Escape leaves.' / 'Nothing bound yet.' with a Done button) and empty slots on every bar; hovering bar 1 button 4 showed a tooltip 'Bar 1 button 4 / Keys: F / Press a key, the middle or a side mouse button, or roll the wheel to bind it...'. Done closed the banner; chat said 'Vanguard: Keybind mode off.' Not done: binding or clearing any key (that would change Cliff's binds)."
+  },
+  {
+    "step": "12.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use: Escape showed the game menu with Vanguard first, above Options, with a gap under it; clicking Vanguard closed the menu and opened the options window."
+  },
+  {
+    "step": "12.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, out of combat: Options, Macros, AddOns and Edit Mode each opened from the game menu and closed; no 'Interface action failed because of an AddOn' line in chat. Not done: the same in combat (gameplay)."
+  },
+  {
+    "step": "13.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use, Forever: each of the 11 micro buttons opened its window and closed again on a second click: Character, Professions, Spellbook, Talents, Legacy (Progress Track), Quest log, Guild & Communities, Group Finder (Looking For Group), Collections (Appearances), Shop (loading screen, closed with its X), Game Menu. Forever has no Achievements or Adventure guide button. Every bag button opened its bag: the key ring opened its window, the herb pouch its own window, the three Red Mageweave Bags and the Backpack opened the Combined Backpack (each bag's slots lit while hovered). No error popup."
+  },
+  {
+    "step": "14.4.2",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: Edit Mode's window is a flat panel with the theme's title and buttons; Layout dropdown a flat button with its arrow; Show Grid, Snap to Elements and Advanced Options are Vanguard check boxes; the grid slider a thin track with a round knob and small arrows; the options list (Target and Focus, Party Frames, Buffs and Debuffs, Raid Frames, Boss Frames, Cast Bar) on a darker well. Forever's list has six rows and no Frames, Combat or Misc headings, so that part could not be seen. Clicking the game's minimap opened its settings dialog (flat panel, check boxes, Size and Icon Scale sliders with round knobs, Revert Changes and Reset To Default Position as theme buttons); ticking Header Underneath then Revert Changes put it back; Save and close worked, no blocked action. Unticked check boxes are very faint dark squares on the dark panel at 1456-wide capture, worth a look. Not done: a dropdown setting in a dialog, New layout and Import layout dialogs."
+  },
+  {
+    "step": "14.8.3",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Forever, Text size 130%: Reputation: folded headers are flat buttons with a thin chevron pointing right, Alliance opened (chevron down) and closed again; bars sit in a flat dark box with the game's green fill. Skills: flat headers with chevrons, blue bars in dark boxes, clicking Cooking selected it and showed its detail. Currency: Miscellaneous opened (Darkmoon Prize Ticket) and closed. Character tab: the stats list scrolls; stat titles (General, Primary Attributes, Weapons, Modifiers) are centred text, no box seen around them at this size; gear slots are flat squares with quality-colour borders and a number on each (item level or durability, unclear; durability is 100%); the model stands on a flat panel under 'Level 49 Druid' (no race text) and turned when dragged. PvP tab: ring and lion badge show. Statistics tab themed too. Not checked: the equipment flyout (needs Alt-hover), the one-pixel lines above and below the lists (too thin to confirm in the capture). Forever has no Honor tab by that name; its PvP tab was checked."
+  },
+  {
+    "step": "14.14.7",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Forever: the Spellbook micro button opened the spellbook (not P, which is safe but unneeded): a flat dark panel with no parchment, top bar or bookmark; four category tabs as icons; page arrows flat tiles with thin theme arrows, 'Page 1/2' small text; turned to page 2 on Feral Combat; the search box is a flat dark box with its magnifier and typing 'form' listed Aquatic/Cat/Dire Bear Form + 'And 1 more'; the settings button (top right) is a flat button and opened Hide Passives / Group Similar Spells / Show All Spell Ranks. Spell names and headings readable. Talents window: no painted backdrop or bronze frame, points count '0' with no plate, Plan switch, Order... and Apply Changes flat; but each tree header has a glowing orange line under it, and at 130% text the '40 planned, 40 bought, 0 to buy' line wraps under the round icon beside it (finding). Not done (gameplay or not in Forever): spending and applying a point, the apply burst, the Specialization tab and hero talents."
+  },
+  {
+    "step": "18.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, with Zygor (guides and gold), OpenMap and an addon that adds 'Mastercraft' auction and crafting lines to item tooltips loaded: the Modules page shows no Other addons card (module list under Unit frames / Raid frames / Action bars / More tabs, Show All/On/Off). None of these is in Coexist's list (bags, bars, auction: Auctionator, TradeSkillMaster...), so no card is right; whether Mastercraft also does auction posting is unknown (a possible new entry). Not done: installing a bag addon or suite, Keep both, the /dump folder checks."
+  },
+  {
+    "step": "18.4b",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "fail",
+    "note": "Computer use, OpenMap installed: the world map opened full screen in OpenMap's layout with a flat dark top bar (World / Eastern Kingdoms / Dun Morogh) and one coordinates line at the bottom right ('Dun Morogh 45.3, 38.9 | Player 24.0, 72.0', OpenMap's, cursor included; no separate Vanguard 'You x, y' line seen). Right-click zoomed out to Eastern Kingdoms, a click went back in. Ctrl-click on Dun Morogh opened OpenMap's 'Map pin' dialog ('Followed (the waypoint)'); deleting the pin there. FAIL: Vanguard caught 'Waypoints.lua:151: attempt to call a nil value' on USER_WAYPOINT_UPDATED (x3, from OpenMap's Nav.lua TrackPoint) and in the 'ticker world map coords' (x10, then paused): WP.Current calls point.position:GetXY() and the waypoint OpenMap set has a position with no GetXY. The /vg > Map > OpenMap card reads 'OpenMap is by jiforever (on CurseForge, jigrobbulus). Vanguard works alongside it and holds none of its code.' and 'OpenMap is drawing the world map...'. Not done: turning OpenMap off (changes Cliff's addon list). Full error: /mnt/project-files/smoke-ui-2026-12/waypoint-error-2026-12-07.txt"
+  },
+  {
+    "step": "22.1",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: /vg ranks printed 'Every spell on your bars is at your newest rank.' and changed nothing. Not done: putting an old rank on a bar, /vg ranks swap, and the in-combat refusal (bar changes and combat are gameplay)."
+  },
+  {
+    "step": "33.1043",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: Guild & Communities on the chat page: the left column lists the guild (its emblem and name) and 'Join or Create Community' (a plus icon), both in light text on the dark recess, nothing dimmed; the guild entry, selected, has the lighter fill and the accent bar down its left edge; pointing at Join or Create Community lightened it slightly. No other community to click, and clicking Join or Create opens a dialog, so the switch-and-back part was not done."
+  },
+  {
+    "step": "33.1056",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Forever: the character pane's tabs are a column of icon tiles down the right side (Character, Reputation, Skills, PvP, Currency, Statistics, Zygor's), the selected one on a dark tile; no gap, black sliver or doubled line seen, but the arc and square corners can't be told apart at the capture's resolution. The spellbook's category tabs are icons along the top; the bank was not opened (needs the banker)."
+  },
+  {
+    "step": "33.1057",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: reputation bars (Alliance) and skill bars are flat fills (green and blue) in a dark box; their text reads on them; the round ends and faint track can't be confirmed at the capture's resolution. The quest log's chosen quest had no counted objective bar. Not done: a book or letter, the AFK screen. Note: the Professions overview window (Enchanting, Cooking, Fishing, First Aid cards) still shows the game's painted card art and the game's shiny skill bars inside the themed frame."
+  },
+  {
+    "step": "33.1058",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Corners Rounded, Standards HUD: action buttons are square tiles; the minimap is square; the chat panel shows no visible box at this background strength; the HUD banner frames keep their own shape. No soft edge seen anywhere on the HUD. Not seen: raid tiles in a group, the Cooldown Manager, class bars, the Plain look."
+  },
+  {
+    "step": "33.1059",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "pass",
+    "note": "Computer use, Text size 130% (the slider's right end): General, Modules, Map and Click casting each keep their tabs on one row in a sunk bar with the open tab raised; More sits at the right end where they don't fit; picking Layout (General) and OpenMap (Map) from More showed that card with More wearing its name, raised; clicking Look took the raise back and More read 'More' again. No tab name ran past the bar."
+  },
+  {
+    "step": "33.1060",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Text size 130%: General > Look has the small capital labels COLOUR, TYPE, SHAPE and SCREEN under the sample (the faint line over each was not visible in the capture); no grey hint line under any setting; Safer colours, Follow the game's colour-blind mode, Window ornaments and AFK scene each have a small ? (Safer colours: ?, then its reload tag). Pointing at Safer colours' ? showed its caption, the hint ('Friendly blue, neutral yellow, hostile vermilion...') and 'Takes effect after /reload.'; Window ornaments and AFK scene showed theirs. Searching 'hostile vermilion' listed Safer colours (General)."
+  },
+  {
+    "step": "33.1063",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use: in /vg the chosen page in the left list (Modules, General, Map...) is a slightly lighter row with a short accent rail on its left; at the capture's resolution it reads as a pill set in from the edges but the rounded ends can't be confirmed. In the quest log the chosen quest has the accent bar and a faint wash. Professions recipes not opened."
+  },
+  {
+    "step": "33.1064",
+    "build": "0.9.13",
+    "date": "2026-12-07",
+    "result": "partial",
+    "note": "Computer use, Forever: same look as 33.1056: the character pane has side icon tabs, no bottom tabs; the spellbook's tabs are top icons. Corner shapes too small to confirm in the capture. Auction house, wardrobe and bank not opened (need NPCs)."
   }
 ]
