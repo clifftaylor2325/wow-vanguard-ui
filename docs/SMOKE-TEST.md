@@ -8467,6 +8467,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: buttons side by side stand a small even gap apart, never touching as one bar. The raid tab's class count buttons, the group finder's role and category tiles and the Legacy window's cards are flat tiles a step lighter than the panel, with no light line along their top or dark line along their foot.
 - If it fails, paste: a screenshot and `/vg errors`
 
+### 33.1079 Options as cards (WoW Forever and Retail)
+
+- Do: `/vg`; open General, Unit frames, Raid frames, Chat and Action bars; on Action bars pick bar 3 in the Each bar card; scroll each page to its foot. [Client: Forever and Retail.]
+- Expect: each page is one column of titled cards (the title a little larger than the settings); General, Unit frames and Chat have a few tabs on one row, Raid frames none. A long card is split under small grey capital labels. Action bars shows bar 3's card under the picker. Buttons sit at a card's right, as wide as their labels; Reset profile and Start over stand alone at the left in red. Nothing is cut short or overlaps.
+- If it fails, paste: a screenshot of the page and `/vg errors`
+
+### 33.1080 Settings that depend on a switch (WoW Forever and Retail)
+
+- Do: on General → Layout switch **Show a grid while moving** off; point at Grid spacing; switch it on again. On Chat, switch **Keep chat history** off and on. On Action bars, switch Show bar 6 off and on. [Client: Forever and Retail.]
+- Expect: the settings under each switch sit a little further in; while the switch is off they are greyed and clicks and the arrow keys do nothing on them, and pointing at one says "Turn on Show a grid while moving to change this." Switching on frees them at once.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1081 The page list, the header and the footer (WoW Forever and Retail)
+
+- Do: `/vg`; look at the list of pages on the left; look at the header's profile picker; change one setting on Map and look at the footer; point at Undo graphics on General → Layout. [Client: Forever and Retail.]
+- Expect: the list has no dots, and small COMBAT and WORLD labels over two groups of pages; every page still fits. A small PROFILE label sits before the profile box. Reset this page is a small button at the right of the footer. Undo graphics, greyed, says "Nothing to undo: Apply graphics first." The module descriptions on the Modules page are as large as the settings, in grey.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1082 Typed slider values (WoW Forever and Retail)
+
+- Do: `/vg`, General; click the number at the right of **Text size**, type 117 and press Enter; click it again, type 90 and press Escape; look at the slider's track. Put Text size back with its reset arrow. [Client: Forever and Retail.]
+- Expect: the number becomes a small box with the number selected; Enter sets 115% (the nearest step), Escape leaves it as it was. A faint tick on the track marks where the default is, and the reset arrow puts the thumb on it.
+- If it fails, paste: a screenshot and `/vg errors`
+
+### 33.1083 Titles on the left and one empty state (WoW Forever and Retail)
+
+- Do: `/vg setup` and look at its title; close it. Open the meter with no fight recorded, and the Find mail panel at a mailbox with an empty inbox; open the game's friends window on an empty ignore list. [Client: Forever and Retail.]
+- Expect: setup's title and step name start at the window's left edge, the crest beside the title. Each empty list shows one grey line at its top-left saying what will show there, in the same place in each window.
+- If it fails, paste: screenshots and `/vg errors`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
