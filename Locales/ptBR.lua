@@ -2461,6 +2461,7 @@ L["Use /vg loot add <player> <item or item link>."] = "Use /vg loot add <player>
 L["Use /vg weights set <stat> <number>; stats: {stats}."] = "Use /vg weights set <stat> <number>; atributos: {stats}."
 L["Use it"] = "Usar"
 L["Use recommended"] = "Usar o recomendado"
+L["Use recommended for my role"] = "Usar o recomendado para minha função"
 L["Use suggested"] = "Usar sugeridos"
 L["Use the game's click bindings instead"] = "Usar os vínculos de clique do jogo no lugar"
 L["Use the game's quest windows for now"] = "Usar por ora as janelas de missão do jogo"

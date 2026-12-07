@@ -85,6 +85,7 @@ Run the sessions in order; within a session, top to bottom. Each line is a step 
 - `2.1d` Escape closes Vanguard's panels
 - `2.2` The wizard, start to finish
 - `2.2a` The role layouts look different
+- `33.1084` One-click setup: Use recommended for my role
 - `3.1` Unlock
 - `3.2` Drag two frames and keep them
 - `3.3` Combat while unlocked
@@ -8496,6 +8497,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: `/vg setup` and look at its title; close it. Open the meter with no fight recorded, and the Find mail panel at a mailbox with an empty inbox; open the game's friends window on an empty ignore list. [Client: Forever and Retail.]
 - Expect: setup's title and step name start at the window's left edge, the crest beside the title. Each empty list shows one grey line at its top-left saying what will show there, in the same place in each window.
 - If it fails, paste: screenshots and `/vg errors`
+
+### 33.1084 One-click setup: Use recommended for my role (WoW Forever and Retail)
+
+- Do: on a character with a target frame and a group role or specialization (tank, healer or damage), type `/vg setup`. On `Step 1 of 9 · Layout`, look at the page, then click **Use recommended for my role**. Read All set, then click **Undo setup** and answer Undo; answer No to the export question if asked, and reload when offered. Then `/vg setup` again, click **Use recommended for my role** and **Done**, and reload. [Client: Forever and Retail.]
+- Expect: the button sits under the layout list and its hint, above Skip setup and Next, its label whole and inside the window, and Tab reaches it after the last layout. The click goes straight to `Step 9 of 9 · All set`, which lists `Layout:` with the layout marked `your role` on step 1, `Screen:` with the preset marked `your screen` (none on a screen under 1000 pixels tall; `Fit my screen` on a narrow one), and the switches it turned on, each with On, and shows Undo setup; chat says where the backup profile went. Undo puts the layout, the sizes and every switch back (the game's enemy plates and camera zoom too). After the second run's Done and the reload, the frames sit in your role's layout, bars 4 and 5 show at the right edge, the HUD has the Shield look, and `/vg errors` is empty.
+- If it fails, paste: a screenshot of All set, the step id, and `/vg errors`.
 
 ## 34. Retail
 

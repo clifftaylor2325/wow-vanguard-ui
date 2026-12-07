@@ -704,8 +704,13 @@ local function moveHeight(page)
   return h
 end
 
+-- How tall the layout step stands: its choices and the tallest hint, then Use recommended for my role a gap under them.
+local function layoutHeight(page)
+  return choiceHeight(page) + T.SPACE.gap + T.BUTTON_H
+end
+
 -- How tall each step's page stands, by key; the guided steps' pages (Core/SetupGuide.lua) measure themselves.
-local HEIGHTS = { profile = choiceHeight, layout = choiceHeight, screen = choiceHeight, look = lookHeight, move = moveHeight }
+local HEIGHTS = { profile = choiceHeight, layout = layoutHeight, screen = choiceHeight, look = lookHeight, move = moveHeight }
 
 -- How tall a step's page stands: its own measure, or the guided steps'.
 local function pageHeight(key)
@@ -769,9 +774,11 @@ local function ownChanges()
 end
 
 -- Fits the window, then re-marks the chosen profile, layout and screen (and shows their hints), accent and style
--- (its tiles redrawn), and the guided steps' switches and list.
+-- (its tiles redrawn), and the guided steps' switches and list. Use recommended for my role widens to its label first,
+-- so a larger text size or a long translation never cuts it.
 local function refresh()
   ns.SetupGuide.Refresh(frame.pages, ownChanges(), state.backup ~= nil)
+  ns.WidenToLabel(frame.pages.layout.oneClick)
   fit()
   local look = frame.pages.look
   markChoice(frame.pages.profile, state.profile)
@@ -862,9 +869,13 @@ local function layoutChoices()
   return out
 end
 
--- The layout step: a button per layout, then the chosen one's hint.
+-- The layout step: a button per layout, then the chosen one's hint, and Use recommended for my role at the page's foot
+-- (outside page.choices, which hold only the layouts; Tab reaches it through page.oneClick).
 local function layoutPage(page)
   choicePage(page, L["How do you mostly play? You can change it all later in /vg."], layoutChoices(), "layout")
+  page.oneClick = W.Button(page, L["Use recommended for my role"], function() S.UseRecommended() end)
+  page.oneClick:SetPoint("BOTTOMLEFT")
+  ns.WidenToLabel(page.oneClick)
 end
 
 -- The Fit choice for a narrow canvas: the UI scale that gives the layout its room, suggested.
@@ -1193,11 +1204,13 @@ local function addPages(f)
   end
 end
 
--- What Tab reaches in the wizard: the showing page's choices, then Skip, Back and Next.
+-- What Tab reaches in the wizard: the showing page's choices (and the layout step's one-click button), then Skip, Back
+-- and Next.
 local function focusList()
   local out = {}
   local page = frame.pages[state.order[state.step]]
   for _, b in ipairs(page and page.choices or {}) do out[#out + 1] = b end
+  out[#out + 1] = page and page.oneClick
   for _, b in ipairs({ frame.skip, frame.back, frame.next }) do out[#out + 1] = b end
   return out
 end
@@ -1257,6 +1270,23 @@ function S.Next()
   if LEAVE[key] then LEAVE[key]() else ns.SetupGuide.Leave(key) end
   if state.step == #state.order then return complete(true) end
   showStep(state.step + 1)
+end
+
+-- The screen choice setup suggests: your screen's preset, else Fit when it widens a narrow canvas, else Keep.
+local function suggestedScreen()
+  local detected = S.DetectScreen()
+  if detected == "keep" and S.OfferFit() then return S.FIT.key end
+  return detected
+end
+
+-- Use recommended for my role (the layout step): your role's layout, your screen's sizes and every guided step's
+-- recommended switches at once (after the profile backup), then All set, which lists what changed and offers Undo setup.
+function S.UseRecommended()
+  state.layout, state.screen = S.GuessLayout(), suggestedScreen()
+  S.ApplyLayout(state.layout)
+  S.ApplyScreen(state.screen)
+  ns.SetupGuide.UseAll()
+  showStep(#state.order)
 end
 
 -- Back one step (never before a profile this setup made).

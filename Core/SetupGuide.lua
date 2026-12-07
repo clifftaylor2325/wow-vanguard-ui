@@ -180,10 +180,13 @@ local function startPick(spec)
   return isOn(spec)
 end
 
+-- The guided steps, in setup's order.
+local GUIDED = { "comfort", "game", "helpers", "combat" }
+
 -- The guided rows built for this client, over every step.
 local function builtRows()
   local out = {}
-  for _, key in ipairs({ "comfort", "game", "helpers", "combat" }) do
+  for _, key in ipairs(GUIDED) do
     for _, spec in ipairs(G.ROWS[key]) do
       if spec.access then out[#out + 1] = spec end
     end
@@ -273,6 +276,17 @@ local function useRecommended(page)
     if rec ~= nil then picks[row.spec.key], touched[row.spec.key] = rec, true end
   end
   G.Refresh({ [page.key] = page })
+end
+
+-- Use recommended for my role (setup's first page): every guided step's recommended rows take their recommendation,
+-- then each step applies its picks as leaving it would (an offered row stays as it started).
+function G.UseAll()
+  for _, key in ipairs(GUIDED) do
+    for _, spec in ipairs(G.ROWS[key]) do
+      if spec.access and recommended(spec) then picks[spec.key], touched[spec.key] = true, true end
+    end
+    G.Leave(key)
+  end
 end
 
 -- Building ------------------------------------------------------------------------------------------

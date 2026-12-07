@@ -99,6 +99,7 @@ Recommended:
 
 - **On a first run**, Vanguard's own rows (steps 4, 6, 7) start on the recommended value, because the profile is new and those are Vanguard's settings, not the player's. The game's own rows (step 5) start on what the game has now, with a **Use recommended** button at the top of the step.
 - **On a run again** (`/vg setup`, Run setup, a new character sharing a profile), every row starts on what is set now, and every step has **Use recommended**. So Next, Next, Done on a run again still changes nothing.
+- **In one click** (1.0, plan D4): **Use recommended for my role** on the Layout step applies the layout for your role, your screen's preset and every step's recommended rows at once, then shows All set with Undo setup, for a player who doesn't want to read nine steps.
 - The All set step lists what this run changed, grouped by step, with **Undo setup** (puts the backup profile back and the game's settings it changed, after a question, with the reload) next to Done.
 
 Alternatives: every row always starts on what is set now, with Use recommended on each step (a first run then also changes nothing until the player clicks); or every row, the game's included, starts on the recommended value (fastest, and the "overwrote my settings" complaint).

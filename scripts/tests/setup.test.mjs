@@ -478,6 +478,7 @@ it("the setup wizard takes Tab focus over the showing page's choices, then Skip 
   const where = () => addon.eval(`local f = Vanguard_Setup
     local function on(b) local p = ns.Theme.FocusParts(b) return p ~= nil and p.ring.top:IsShown() end
     for _, page in pairs(f.pages) do for i, b in ipairs(page.choices or {}) do if on(b) then return "c" .. i end end end
+    if on(f.pages.layout.oneClick) then return "oneClick" end
     for _, name in ipairs({ "skip", "back", "next" }) do if on(f[name]) then return name end end
     return "none"`);
   const choices = addon.eval("local n = 0 for _, page in pairs(Vanguard_Setup.pages) do if page:IsShown() then n = #(page.choices or {}) end end return n");
@@ -486,7 +487,9 @@ it("the setup wizard takes Tab focus over the showing page's choices, then Skip 
   expect(where(), "Tab starts at the page's first choice").toBe("c1");
   for (let i = 1; i < choices; i++) addon.key("Vanguard_Setup", "TAB");
   addon.key("Vanguard_Setup", "TAB");
-  expect(where(), "after the last choice comes Skip setup (first step), then Next (Back is hidden)").toBe("skip");
+  expect(where(), "after the last layout comes Use recommended for my role").toBe("oneClick");
+  addon.key("Vanguard_Setup", "TAB");
+  expect(where(), "then Skip setup (first step), then Next (Back is hidden)").toBe("skip");
   addon.key("Vanguard_Setup", "TAB");
   expect(where(), "then Next").toBe("next");
   addon.key("Vanguard_Setup", "ENTER");
