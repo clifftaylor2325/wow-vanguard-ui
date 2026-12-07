@@ -10,6 +10,18 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.0.0-rc1", groups = {
+    { module = "Other", label = "Setup", items = {
+      { text = "Setup's Use recommended for my role sets your role's layout, screen preset and switches in one click.", page = "general", row = "Run setup" },
+    } },
+    { module = "Other", label = "Options", items = {
+      { text = "Options pages are cards in one column, grouped under Combat and World, with Reset this page in the footer." },
+      { text = "A setting that needs a switch sits in under it and is greyed while it is off. A slider's value can be typed." },
+    } },
+    { module = "Other", label = "Look", items = {
+      { text = "Inputs show their edge, High contrast is stronger, and buttons keep a gap.", page = "general", row = "Theme variant" },
+    } },
+  } },
   { version = "0.9.13", groups = {
     { module = "Other", label = "Look", items = {
       { text = "Corners are rounded by default, larger on windows than on cards and controls. Square is still under Look.", page = "general", row = "Corners" },
