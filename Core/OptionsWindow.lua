@@ -23,6 +23,7 @@ local HEAD, FOOT = 2 * T.CONTROL.inset, T.BUTTON_H + 14
 -- setting (units); and how far the nav dims a page the search misses.
 local LOGO, NAV_ICON, DOT, DIM = T.LOGO.header, 16, 6, 0.35
 -- Right of a page: its scroll thumb sits T.SPACE.col out from the view (ns.ScrollView) and T.SPACE.col in from the window's edge.
+-- It is the window's right margin too (style guide A3): the cards, the page bar and the footer's buttons end on it.
 local VIEW_RIGHT = 2 * T.SPACE.col
 -- A card's width (the page is T.SPACE.col in from the nav), its inset (T.SPACE.col: a card inside a window) and its
 -- inside width (what a card title or a note spans, the inset kept on both sides).
@@ -675,6 +676,7 @@ function strip.refreshMore(view)
   if not more then return end
   local under = view.tab ~= nil and view.tab > view.fit
   more.text:SetText(under and view.sheets[view.tab].tabName or L["More"])
+  T.Refit(more.text)
   T.SetChecked(more, under)
   T.Tab(more)
   T.Color(more.text, under and "text" or "text2")
@@ -687,7 +689,7 @@ local function showSheet(view, index)
     sheet:SetShown(i == index)
     if sheet.tab then T.SetChecked(sheet.tab, i == index) T.Tab(sheet.tab) T.Color(sheet.tab.text, i == index and "text" or "text2") end
   end
-  strip.refreshMore(view)
+  if view.more then strip.place(view) end
   strip.last[view.child.pageKey] = view.sheets[index].tabName
   view:Fit(view.sheets[index].height)
   view:ScrollTo(0)
@@ -750,7 +752,7 @@ end
 -- The room the More tab's name keeps each side: its arrow, the changed dot, the gap between them and their air.
 strip.MORE_INSET = TAB.dot + DOT + TAB.gap + TAB.arrow
 
--- The More tab at the strip's right end, for the tabs that don't fit on its row: a click opens their menu
+-- The More tab after the last tab on the strip's row, for the tabs that don't fit on it: a click opens their menu
 -- (W.ToggleMenu, its choices the tabs' places and names), a pick shows that tab. Its arrow at its right, the changed
 -- dot before it.
 function strip.addMore(view)
@@ -786,57 +788,56 @@ function strip.within(view, room)
   return #view.sheets
 end
 
--- The More tab's width while it holds the tabs from `first` on: room for "More" or the widest of their names (it wears
--- the shown one's), with its inset each side; never wider than the well.
-function strip.moreWidth(view, first)
-  local widest = math.ceil(T.FullWidth(view.more.text))
-  for i = first, #view.sheets do widest = math.max(widest, view.sheets[i].tab:GetWidth() - 2 * TAB.pad) end
-  return math.min(widest + 2 * strip.MORE_INSET, CARD_WIDTH - 2 * TAB.inset)
+-- The More tab's width: the name it wears now ("More", or the hidden tab it shows) and its arrow, with its inset each
+-- side, never wider than the well (style guide A5: it keeps no room for a name it does not wear).
+function strip.moreWidth(view)
+  return math.min(math.ceil(T.FullWidth(view.more.text)) + 2 * strip.MORE_INSET, CARD_WIDTH - 2 * TAB.inset)
 end
 
 -- How many tabs show on the strip's row, and the More tab's width (0 with none): all of them when they fit, else as
--- many as leave room for More, measured again for the names it then holds until no more tabs move under it.
+-- many as leave room for More after them.
 function strip.fit(view, room)
-  local count, width = #view.sheets, 0
-  if strip.within(view, room) == count then return count, width end
-  repeat
-    width = strip.moreWidth(view, count + 1)
-    local fewer = strip.within(view, room - width - TAB.gap)
-    local settled = fewer == count
-    count = fewer
-  until settled
-  return count, width
+  local count = #view.sheets
+  if strip.within(view, room) == count then return count, 0 end
+  local width = strip.moreWidth(view)
+  return strip.within(view, room - width - TAB.gap), width
 end
 
--- Lays the first `count` tabs left to right in the well and hides the rest.
+-- Lays the first `count` tabs left to right in the well and hides the rest; returns where the next would start.
 function strip.placeRow(view, count)
-  local x = TAB.inset
+  local x, after = TAB.inset, TAB.inset
   for i, sheet in ipairs(view.sheets) do
     sheet.tab:SetShown(i <= count)
     sheet.tab:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
     x = x + sheet.tab:GetWidth() + TAB.gap
+    if i <= count then after = x end
   end
+  return after
 end
 
--- Sizes the More tab at the strip's right end (hidden at width 0) and fills its menu with the tabs it holds.
-function strip.placeMore(view, width)
+-- Sizes the More tab and puts it straight after the last tab on the row, at x (hidden at width 0), and fills its menu
+-- with the tabs it holds.
+function strip.placeMore(view, width, x)
   local more = view.more
   more:SetShown(width > 0)
   more:SetWidth(math.max(width, 1))
-  more:SetPoint("TOPRIGHT", view.strip, "TOPRIGHT", -TAB.inset, -TAB.inset)
+  more:ClearAllPoints()
+  more:SetPoint("TOPLEFT", view.strip, "TOPLEFT", x, -TAB.inset)
   more.choices = {}
   for i = view.fit + 1, #view.sheets do more.choices[#more.choices + 1] = { i, view.sheets[i].tabName } end
   strip.refreshMore(view)
 end
 
--- Sizes the tabs to their names and lays them out on the strip's one row; those that don't fit go under More.
-local function placeTabs(view)
+-- Sizes the tabs to their names and lays them out on the strip's one row; those that don't fit go under More, which,
+-- while it shows one of them, is as wide as that tab's name (fewer tabs may then fit beside it).
+function strip.place(view)
   for _, sheet in ipairs(view.sheets) do sizeTab(sheet.tab) end
   view.more.text:SetText(L["More"])
   local count, width = strip.fit(view, CARD_WIDTH - 2 * TAB.inset)
+  local shown = view.tab or 1
+  if width > 0 and shown > count then view.more.text:SetText(view.sheets[shown].tabName) count, width = strip.fit(view, CARD_WIDTH - 2 * TAB.inset) end
   view.fit = count
-  strip.placeRow(view, count)
-  strip.placeMore(view, width)
+  strip.placeMore(view, width, strip.placeRow(view, count))
 end
 
 -- Shows each tab's changed dot while a setting on its sheet differs from its default, in the current accent, and the
@@ -1010,7 +1011,7 @@ local function addTabStrip(view)
   T.Panel(view.strip, { inset = true, control = true, noSheen = true }):SetHeight(TAB.height + 2 * TAB.inset)
   for _, sheet in ipairs(view.sheets) do addTab(view, sheet) end
   strip.addMore(view)
-  placeTabs(view)
+  strip.place(view)
 end
 
 -- A page's bar, sheets (O.Sheets: one per tab, each card guarded), reset button and tab strip, its tabs' and
@@ -1165,7 +1166,7 @@ function O.PlaceFoot(view)
   local reloading = f.reload:IsShown()
   if foot then
     foot:ClearAllPoints()
-    foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -T.SPACE.pad, 0)
+    foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -VIEW_RIGHT, 0)
   end
   f.noticeEdge = foot and foot.button and foot or f.reload
   f.notice:ClearAllPoints()
@@ -1201,7 +1202,7 @@ local function addFooter(f)
   placeVersion(f)
   f.version:SetText(version() and ("Vanguard " .. version() .. "  ·  /vg") or "Vanguard  ·  /vg")
   f.reload = ns.WidenToLabel(ns.ReloadButton(W.Primary(f.footer, L["Reload now"])))
-  f.reload:SetPoint("RIGHT", -T.SPACE.pad, 0)
+  f.reload:SetPoint("RIGHT", -VIEW_RIGHT, 0)
   f.notice = ns.SingleLine(T.Text(f.footer:CreateFontString(nil, "OVERLAY"), "label", "warn"))
   f.notice:SetPoint("RIGHT", f.reload, "LEFT", -T.SPACE.col, 0)
 end
@@ -1855,7 +1856,7 @@ end
 -- narrower): more or fewer may fit on the strip's row, and the More tab holds the rest.
 local function replaceTabs()
   for _, view in pairs(pages) do
-    if view.more then placeTabs(view) markTabs(view) end
+    if view.more then strip.place(view) markTabs(view) end
   end
 end
 
