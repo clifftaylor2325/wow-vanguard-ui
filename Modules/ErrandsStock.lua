@@ -83,7 +83,7 @@ end
 
 -- A row's amount box: numbers only, saved as you type, checked when you leave it.
 local function amountBox(row)
-  local box = W.Input(row, SW.AMOUNT_W)
+  local box = W.CentreNumber(W.Input(row, SW.AMOUNT_W))
   box:SetNumeric(true)
   box:SetMaxLetters(5)
   box:HookScript("OnTextChanged", ns.Guard("type stock amount", typeAmount))

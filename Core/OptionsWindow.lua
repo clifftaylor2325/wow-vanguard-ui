@@ -395,9 +395,11 @@ local function showRowTip(w, row)
 end
 
 -- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, and a module row with a note beside its
--- name (a live module's has no reload tip) its name and the note in full.
+-- name (a live module's has no reload tip) its name and the note in full. The row is kept on the widget (w.tipRow) so
+-- keyboard focus shows the same tooltip (style guide review, finding 5: hints moved into tooltips).
 local function addTip(w, row)
   if not (row.tip or w.ownSwitch) then return end
+  w.tipRow = row
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
 end
@@ -413,7 +415,7 @@ do
 
   -- A small ? after the caption of a row that keeps a hint in its tooltip (the note that stood under it).
   local function hintMark(w)
-    w.hintMark = T.Tint(w:CreateTexture(nil, "OVERLAY"), "muted")
+    w.hintMark = T.Tint(w:CreateTexture(nil, "OVERLAY"), "text2")
     w.hintMark:SetTexture(T.Icon("Help", MARK.hint))
     w.hintMark:SetSize(MARK.hint, MARK.hint)
     return w.hintMark
@@ -1215,11 +1217,16 @@ local function scrollToRow(view, w)
   if w.pageY + w:GetHeight() > top + h then view:ScrollTo(w.pageY + w:GetHeight() - h + T.SPACE.gap) end
 end
 
--- Moves the keyboard's row to w (or to none), its focus ring with it.
+-- Moves the keyboard's row to w (or to none), its focus ring and its tooltip with it: whatever hover shows, keyboard
+-- focus shows.
 local function setFocus(w)
-  if window.focusRow then T.FocusRing(window.focusRow, false) end
+  local old = window.focusRow
+  if old then T.FocusRing(old, false) end
+  if old and GameTooltip and GameTooltip:GetOwner() == old then hideNote() end
   window.focusRow = w
   if w then T.FocusRing(w, true) end
+  if w and w.tipRow then showRowTip(w, w.tipRow) end
+  if w and w.row then noteTooltip(w) end
 end
 
 -- The keyboard's row while it is in sight; one a fold, a tab click or a rebuild hid is let go, so no key acts on a

@@ -564,6 +564,23 @@ local function dressGuildButton(button)
   GW.SkinButton(button)
 end
 
+-- The guild window's footer row (CommunitiesFrame.xml): its buttons sit 5 above the window's bottom. The member list's well
+-- ends 26 above it (the list's 28, its inset 2 lower), so a button there hangs 21 below the well; the list's scroll bar
+-- reaches 12 past the well's right edge (4 out, 8 wide).
+GW.GUILD_FOOTER = { drop = 21, reach = 12 }
+
+-- The Invite Member button under the member list, as wide as the list's column: from its well's left edge to its scroll
+-- bar's right edge, on the footer row (the game hangs it 5 from the window's corner, lined up with nothing). The game
+-- never anchors it again; the settings and recruitment buttons hang off its left edge and follow it.
+local function alignGuildInvite(frame)
+  local button, list = frame.InviteButton, frame.MemberList
+  local well = type(list) == "table" and list.InsetFrame
+  if type(button) ~= "table" or not button.SetPoint or type(well) ~= "table" then return end
+  button:ClearAllPoints()
+  button:SetPoint("BOTTOMLEFT", well, "BOTTOMLEFT", 0, -GW.GUILD_FOOTER.drop)
+  button:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", GW.GUILD_FOOTER.reach, -GW.GUILD_FOOTER.drop)
+end
+
 -- How tall the chat's message box is drawn (the game's 32 hung 8 units across the chat well's bottom edge); with its
 -- 4 units below the chat it ends 4 units above that edge.
 GW.GUILD_CHAT_BOX_HEIGHT = 20
@@ -577,6 +594,7 @@ local function dressGuildControls(frame)
   if type(frame.ChatEditBox) == "table" and frame.ChatEditBox.SetHeight then frame.ChatEditBox:SetHeight(GW.GUILD_CHAT_BOX_HEIGHT) end
   GW.SkinButton(_G.JumpToUnreadButton)
   GW.EachKey(frame, GW.GUILD_BUTTONS, dressGuildButton)
+  alignGuildInvite(frame)
   GW.EachKey(frame.CommunitiesControlFrame, GW.GUILD_CONTROLS, GW.SkinButton)
   GW.SkinPlate(frame.CommunitiesCalendarButton)
 end
@@ -1544,7 +1562,7 @@ local function dressRaidClassButton(i)
   local button = _G["RaidClassButton" .. i]
   if type(button) ~= "table" or not button.GetRegions then return end
   T.FadeRegions(button, GW.KeepAlso({}, _G["RaidClassButton" .. i .. "IconTexture"]))
-  T.Panel(button, { raised = true, noSheen = true })
+  T.Panel(button, { raised = true, noSheen = true, noBevel = true })
 end
 
 -- The old raid info pop-out's column headers (own frames with a three-piece tab) and the buttons it names.
@@ -1555,7 +1573,7 @@ GW.RAID_INFO_BUTTONS = { "RaidInfoExtendButton", "RaidInfoCancelButton" }
 local function dressRaidInfoHeader(header)
   if type(header) ~= "table" or not header.GetRegions then return end
   T.FadeRegions(header)
-  T.Panel(header, { raised = true, noSheen = true })
+  T.Panel(header, { raised = true, noSheen = true, noBevel = true })
 end
 
 -- The old raid tab's saved-instance pop-out (RaidInfoFrame, its close cross and buttons named, not keyed): the dialog skin, the

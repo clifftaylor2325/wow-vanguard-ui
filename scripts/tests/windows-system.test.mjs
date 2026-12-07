@@ -95,14 +95,14 @@ it("the system group loads cleanly on a client without its windows", () => {
   expect(addon.eval("for _, e in ipairs(ns.errors) do if e.text:find('Windows') then return e.text end end return 'none'")).toBe("none");
 });
 
-it("H66-d-2 game options: the category list and the settings list are wells (the soft edge, no black edge, no sheen line), High contrast a divider", () => {
+it("H66-d-2 game options: the category list and the settings list are wells (the soft edge, no black edge, no sheen line), High contrast its 3:1 soft edge", () => {
   const addon = loggedIn(SETTINGS_ENV);
   addon.eval("SettingsPanel:Show()");
   // A theme token's colour now.
   const token = (name) => addon.eval(`return { ns.Theme.RGB("${name}") }`);
   expect([borderOf(addon, "SettingsPanel.CategoryList"), borderOf(addon, "SettingsPanel.Container.SettingsList")], "both lists draw the well's soft edge").toEqual([token("softEdge"), token("softEdge")]);
   addon.slash("variant contrast");
-  expect(borderOf(addon, "SettingsPanel.CategoryList"), "High contrast: the divider").toEqual(token("divider"));
+  expect(borderOf(addon, "SettingsPanel.CategoryList"), "High contrast: its own soft edge, 3:1 on the window").toEqual(token("softEdge"));
 });
 
 it("H66-d-4 game options: the search box's right edge sits on the settings list's (the game hangs it 4 units past)", () => {
@@ -250,7 +250,7 @@ it("H71-w-4 chat settings: the category list and the settings area square the co
       out[#out + 1] = c
     end
     return out`);
-  expect(out, "the list's right corners and the area's left corners square, the outer ones a well's 6").toEqual([[6, 0, 6, 0], [0, 6, 0, 6]]);
+  expect(out, "the list's right corners and the area's left corners square, the outer ones a card's (6 units: the 8 px arc at the harness scale)").toEqual([[8, 0, 8, 0], [0, 8, 0, 8]]);
 });
 
 it("chat settings: the outer window, its header plate, the boxes under it and the named buttons", () => {
@@ -683,7 +683,7 @@ it("help window, report window and ticket status in the theme, the ticket icon k
       __looks(r.ScreenshotReportingFrame.ScreenshotDescription, "label", "text"), __looks(r.ScreenshotReportingFrame.ScreenshotEmptyText, "label", "text"),
       __panelled(r.Comment), __faded(r.Comment), __barred(r.Comment.ScrollBar) }`),
     "report: the reason dropdown (theme arrow), the four labels light, the comment box faded under an inset panel with its scroll bar themed").toEqual([true, 0, true, true, true, true, true, 0, true]);
-  expect(borderOf(addon, "ReportFrame.Comment"), "H66-d-2: the comment box is a text field (an edit box's edge), not a well").toEqual(addon.eval('return { ns.Theme.RGB("softEdge") }'));
+  expect(borderOf(addon, "ReportFrame.Comment"), "H66-d-2: the comment box is a text field (an edit box's edge), not a well").toEqual(addon.eval('return { ns.Theme.RGB("borderHi") }'));
   // The state of the report window's minor-category button i: dressed as a row, its plate faded, the rail shown.
   const minor = (i) => addon.eval(`local b = ({ ReportFrame:GetChildren() })[1] local live = {}
     for _, c in ipairs({ ReportFrame:GetChildren() }) do if c.Normal then live[#live + 1] = c end end
@@ -1038,7 +1038,7 @@ it("game options: the graphics quality section's box, Base and Raid tabs, qualit
     .toEqual([true, 0, -27, -6, -16, 1, true, "TOPRIGHT", 0, 0, true]);
   expect(addon.eval(`local T, out = ns.Theme, {}
     for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do out[#out + 1] = math.floor(T.CornerAt(__graphics.RaidTab, p) / T.Pixel(__graphics.RaidTab) + 0.5) end
-    return out`), "H71-w-1: the tabs hang off the box's top, so their foot is square").toEqual([4, 4, 0, 0]);
+    return out`), "H71-w-1: the tabs hang off the box's top, so their foot is square").toEqual([6, 6, 0, 0]);
   // A graphics tab's label: how many anchors it has, whether one is CENTER, and which theme colour it shows.
   const label = (tab) => addon.eval(`local t = __graphics.${tab}.Text local r, g, b = t:GetTextColor() local c2 = { ns.Theme.RGB("text2") } local c1 = { ns.Theme.RGB("text") }
     return { t:GetNumPoints(), t.__points.CENTER ~= nil, (r == c2[1] and g == c2[2] and b == c2[3]) and "text2" or (r == c1[1] and g == c1[2] and b == c1[3]) and "text" or "other" }`);
@@ -1342,11 +1342,11 @@ it("H71-w-R1 popups: two stacked popups square the corners where their panels me
     end
     return out`);
   addon.eval("StaticPopup1:Show() StaticPopup_SetUpPosition() StaticPopup2:Show()");
-  expect(corners(), "the upper's foot and the lower's head square, the outer corners a window's 8").toEqual([[8, 8, 0, 0], [0, 0, 8, 8]]);
+  expect(corners(), "the upper's foot and the lower's head square, the outer corners a window's 8").toEqual([[12, 12, 0, 0], [0, 0, 12, 12]]);
   addon.eval("StaticPopup2:Hide()");
-  expect(corners()[0], "the lower closed: the upper is round all over again").toEqual([8, 8, 8, 8]);
+  expect(corners()[0], "the lower closed: the upper is round all over again").toEqual([12, 12, 12, 12]);
   addon.eval("StaticPopup2:Show() StaticPopup1:Hide()");
-  expect(corners()[1], "the upper closed: the lower is round all over again").toEqual([8, 8, 8, 8]);
+  expect(corners()[1], "the upper closed: the lower is round all over again").toEqual([12, 12, 12, 12]);
 });
 
 // H47-22-51: the game positions a popup before it shows it (StaticPopup_Show: StaticPopup_SetUpPosition, then

@@ -160,7 +160,7 @@ it("a window whose part of the game loads later is checked then: a missing game 
 // Interface/AddOns/Blizzard_MirrorTimer/Mainline/MirrorTimer.xml (both clients): a 206 x 32 holder of a 195 x 13 bar,
 // placed by Edit Mode as a HUD bar (the container inherits EditModeTimerBarsSystemTemplate). The style guide gives
 // the HUD radius 4 and the black edge.
-it("H71-w-6 breath and fatigue bars: a HUD panel (4 px corners, black edge, opaque), not a window's 8 px", () => {
+it("H71-w-6 breath and fatigue bars: a HUD panel (4-unit corners, black edge, opaque), not a window's 8-unit", () => {
   const addon = loggedIn(WINDOWS_ENV + `for _, t in ipairs({ MirrorTimerContainer:GetChildren() }) do t:SetSize(206, 32) end`);
   addon.eval("MirrorTimerContainer:Show() MirrorTimerContainer:SetupTimer(1)");
   const out = addon.eval(`local T, t = ns.Theme, (select(1, MirrorTimerContainer:GetChildren()))
@@ -172,5 +172,5 @@ it("H71-w-6 breath and fatigue bars: a HUD panel (4 px corners, black edge, opaq
     end
     return { c, edge, fill, t.Border.__alpha }`);
   const black = addon.eval('return { ns.Theme.RGB("edge") }');
-  expect(out, "corners 4, the black edge, an opaque fill, the game's frame art faded").toEqual([[4, 4, 4, 4], black, 1, 0]);
+  expect(out, "control corners (4 units: the 6 px arc at the harness scale), the black edge, an opaque fill, the game's frame art faded").toEqual([[6, 6, 6, 6], black, 1, 0]);
 });

@@ -118,6 +118,22 @@ it("R2.14 the spellbook and the talents: parchment faded to an inset, controls a
   addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
   expect(spellsState(addon).painted, "a second show paints nothing new").toBe(first.painted);
 });
+it("the talent search's options arrow sits flush beside its box, its height, and stays there when the game places the box again", () => {
+  const addon = loggedIn(SPELLS_ENV + `
+    -- TEST-ONLY ClassTalentsFrameMixin:SetSearchBoxDefaultPosition (Camelot): the box at the tree's top right, the arrow 3 right and 2 down.
+    local t = PlayerSpellsFrame.TalentsFrame
+    t.SearchBox:SetHeight(28)
+    function t:SetSearchBoxDefaultPosition() self.SearchOptionsDropdown:SetPoint("LEFT", self.SearchBox, "RIGHT", 3, -2) end
+    t:SetSearchBoxDefaultPosition()`);
+  addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
+  addon.eval("PlayerSpellsFrame:Show()");
+  // The arrow's LEFT anchor (frame is the box, its point, x, y) and its height.
+  const read = () => addon.eval(`local t = PlayerSpellsFrame.TalentsFrame local d = t.SearchOptionsDropdown local _, rel, rp, x, y = d:GetPointByName("LEFT")
+    return { rel == t.SearchBox, rp, x, y, d:GetHeight() }`);
+  expect(read(), "4 right of the box, centred on it, as tall").toEqual([true, "RIGHT", 4, 0, 28]);
+  addon.eval("PlayerSpellsFrame.TalentsFrame:SetSearchBoxDefaultPosition()");
+  expect(read(), "the game's own placing again is undone").toEqual([true, "RIGHT", 4, 0, 28]);
+});
 it("H66-a-R3 the spellbook is centred in the window like the talents, once, out of combat", () => {
   const addon = loggedIn(`${SPELLS_ENV} __wfgStub.inCombat = true`);
   addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
@@ -262,7 +278,7 @@ const PROF_ENV = `${READERS_ENV}
     return { page = __faded(page), list = __faded(list) and list.NineSlice.__alpha == 0 and list.BackgroundNineSlice:GetAlpha() == 0 and __sunk(list),
       filter = __button(list.FilterDropdown) and list.FilterDropdown.Arrow.__alpha == 0, search = __box(list.SearchBox), none = __lit(list.NoResultsText, "label", "text"),
       rank = __faded(page.RankBar, page.RankBar.Fill) and page.RankBar.Fill.__alpha ~= 0 and __sunk(page.RankBar) and page.RankBar.Spark.__alpha == 0 and page.RankBar.__clips == true, box = __faded(page.CreateMultipleInputBox),
-      steppers = ns.Theme.ArrowParts(page.CreateMultipleInputBox.DecrementButton) ~= nil and ns.Theme.ArrowParts(page.CreateMultipleInputBox.IncrementButton) ~= nil,
+      steppers = ns.Theme.ArrowParts(page.CreateMultipleInputBox.DecrementButton) ~= nil and ns.Theme.ArrowParts(page.CreateMultipleInputBox.IncrementButton) ~= nil and page.CreateMultipleInputBox.__justifyH == "CENTER",
       small = __box(page.MinimizedSearchBox), buttons = __button(page.ViewGuildCraftersButton) and __button(page.CreateButton) and __button(page.CreateAllButton),
       link = __button(page.LinkButton) and page.LinkButton.Icon.__alpha == 1, gear = gear, divider = __faded(page.GearSlotDivider),
       recipe = ns.Theme.RowParts(__recipe) ~= nil and __faded(__recipe), category = ns.Theme.RowParts(__category) ~= nil and __faded(__category) and __lit(__category.ButtonText, "section", "text2") and __category.ButtonText:GetText() == "MINING" and __category.CollapseButton.Back.__alpha == 0 and __category.CollapseButton.Icon.__alpha ~= 0, divider = ns.Theme.RowParts(__divider) == nil,

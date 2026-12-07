@@ -638,9 +638,11 @@ it("H66-v-5 the text dialog's soft edges sit one pixel inside the box's border a
   addon.eval("UIParent:SetScale(0.6)");
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
-  expect(near(fades()), "the same after a UI scale change").toEqual(start);
+  const scaled = near(fades());
+  // The radius is in units (style guide review finding 4), so a smaller scale draws a smaller arc: the edges follow it.
+  expect([scaled.map((p) => p[1]), scaled.every((p) => p[0] > 1 && p[0] < start[0][0])], "after a UI scale change: still one pixel in, clear of the smaller arcs").toEqual([[1, 1, 1, 1], true]);
   addon.eval("ns.Theme.Refresh()");
-  expect(near(fades()), "and after a look change").toEqual(start);
+  expect(near(fades()), "and the same after a look change").toEqual(scaled);
 });
 
 it("H66-v-8 the copy dialog's only button sits at the bottom right; with a primary it goes back to its left", () => {

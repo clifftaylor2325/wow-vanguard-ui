@@ -4,7 +4,9 @@
 import { expect, it } from "vitest";
 import { FAKE_FADES, SQUARE_SAVED, isTok, loggedIn, px, tok } from "./helpers.mjs";
 
-// An 80 x 24 button painted as a control-sized panel (its corners follow the corners setting, at 4 px) with an accent
+// The harness draws 1.41 screen pixels a unit, so a radius in units (style guide review finding 4) lands on a larger
+// bake than its number: a control's 4 units on 6 px, a card's 6 on 8, a window's 8 on 12.
+// An 80 x 24 button painted as a control-sized panel (its corners follow the corners setting, at 4 units) with an accent
 // fill on its ARTWORK layer, and a reader for a fill's state:
 // { how many textures, how many shown, the centre's TOPLEFT x and y, its BOTTOMRIGHT x and y }.
 const FILL_ENV = `__b = ns.Theme.Panel(CreateFrame("Button", "TEST_FillBtn", UIParent), { inset = true, size = "control" }) __b:SetSize(80, 24)
@@ -30,7 +32,7 @@ it("fills: one texture on a square button; rounded, seven parts placed inside th
   expect(addon.eval("return __fillState(__fill)"), "square: the one texture covers the button").toEqual([1, 1, 0, 0, 0, 0]);
   expect(isTok(addon, fillColors(addon, "__fill")[0], "accent"), "in the accent").toBe(true);
   corners(addon, true);
-  const r = addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__b)");
+  const r = addon.eval("return ns.Theme.ControlRadius(__b)");
   expect(addon.eval("return __fillState(__fill)"), "rounded: seven parts, the centre pulled in r on each side").toEqual([7, 7, r, 0, -r, 0]);
   const sides = addon.eval("local l, rt = __fill.roundSides[1], __fill.roundSides[2] return { l:GetWidth(), l.__points.TOPLEFT.y, l.__points.BOTTOMLEFT.y, rt:GetWidth(), rt.__points.TOPRIGHT.x }");
   expect(sides, "an r-wide strip down each side, between the corners").toEqual([r, -r, r, r, 0]);
@@ -62,7 +64,7 @@ it("fills: a padded panel's fill reaches out with it; a frame never painted gets
   const out = px(addon, 6);
   expect(addon.eval("local p = __pf.bg.__points return { p.TOPLEFT.x, p.TOPLEFT.y, p.BOTTOMRIGHT.x, p.BOTTOMRIGHT.y }"), "square: out past the frame by the panel's padding, in whole pixels").toEqual([-out, out, out, -out]);
   corners(addon, true);
-  const r = addon.eval("return 6 * ns.Theme.Pixel(__p)");
+  const r = addon.eval("return 8 * ns.Theme.Pixel(__p)");
   expect(addon.eval("local p = __pf.bg.__points local c = __pf.roundFill.TOPLEFT.__points.TOPLEFT return { #__pf.textures, p.TOPLEFT.x, c.x, c.y }"), "rounded: the centre pulled in r from the padded edge, the discs at the padded corners").toEqual([7, r - out, -out, out]);
   expect(addon.eval("local p = __plain.bg.__points return { #__plain.textures, __plain.radius, p.TOPLEFT.x + 0, p.BOTTOMRIGHT.x + 0 }"), "an unpainted frame: the plain texture, still square").toEqual([1, 0, 0, 0]);
 });
@@ -167,7 +169,7 @@ it("H68-b-3 a check box's press shade follows the box's rounded corners while th
     local rest = shown()
     T.PressButton(b, true)
     return { T.CornerAt(box, "TOPLEFT") / T.Pixel(box), press.__points.TOPLEFT.x / T.Pixel(box), rest, shown() }`);
-  expect(out, "corner 4, the centre pulled in by it, nothing at rest, the centre, two strips and four quarter discs pressed").toEqual([4, 4, 0, 7]);
+  expect(out, "a control's corner (6 px here), the centre pulled in by it, nothing at rest, the centre, two strips and four quarter discs pressed").toEqual([6, 6, 0, 7]);
 });
 
 it("H68-b-4 a tab's hover wash follows its rounded corners", () => {
@@ -181,7 +183,7 @@ it("H68-b-4 a tab's hover wash follows its rounded corners", () => {
       if r.__layer == "HIGHLIGHT" and r:IsShown() then parts = (parts or 0) + 1 centre = centre or (r.__points.TOPLEFT and r) end
     end
     return { T.CornerAt(b, "BOTTOMLEFT") / T.Pixel(b), centre.__points.TOPLEFT.x / T.Pixel(b), parts }`);
-  expect(out, "corner 4, the wash's centre pulled in by it, a centre, two strips and four quarter discs").toEqual([4, 4, 7]);
+  expect(out, "a control's corner (6 px here), the wash's centre pulled in by it, a centre, two strips and four quarter discs").toEqual([6, 6, 7]);
 });
 
 it("H68-a-4 a game window's tab hung below it keeps the black outer edge; a tab inside a bar keeps the soft tint", () => {
@@ -219,7 +221,7 @@ it("H68-a-R1 a soft-edged card with square corners draws each corner pixel once:
   expect(addon.eval(LEFT_EDGE("__open")).slice(0, 2), "an open top: the side edge still runs to the top corner").toEqual([0, 1]);
   expect(addon.eval(LEFT_EDGE("__window")), "an opaque black edge is left as it was").toEqual([0, 0, 1]);
   addon.slash("corners rounded");
-  expect(addon.eval(LEFT_EDGE("__card")).slice(0, 2), "rounded: the edge stops at the arc, as before").toEqual([-6, 6]);
+  expect(addon.eval(LEFT_EDGE("__card")).slice(0, 2), "rounded: the edge stops at the card's arc (8 px here), as before").toEqual([-8, 8]);
 });
 
 // The shown CornerWedge pieces of a painted frame: each one's size in screen pixels, its layer and sublevel, and its
@@ -247,9 +249,9 @@ it("H72-CR-8 a ringed see-through border (no frame has one today: High contrast 
 
 it("H68-a-3 a rounded window's shadow reaches into each corner outside its arc; a square one and a sliced ring need none", () => {
   const addon = loggedIn('__w = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true }) __w:SetSize(300, 200) __card = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent)) ns.Theme.Refresh()');
-  // One wedge as listed: its corner, 8 px, on the shadow's layer.
-  const wedge = (point) => [point, 8, "BACKGROUND", -8];
-  expect(listed(addon, "__w"), "four wedges the window's 8 px corner big, on the shadow's layer").toEqual(["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map(wedge));
+  // One wedge as listed: its corner, a window's corner (12 px here), on the shadow's layer.
+  const wedge = (point) => [point, 12, "BACKGROUND", -8];
+  expect(listed(addon, "__w"), "four wedges the window's corner big, on the shadow's layer").toEqual(["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map(wedge));
   expect(listed(addon, "__card"), "a card with no shadow has none").toEqual([]);
   addon.slash("corners square");
   expect(listed(addon, "__w"), "square corners: hidden").toEqual([]);
@@ -270,10 +272,12 @@ it("H68-a-2 a focus ring round a rounded button follows its arcs; round a square
   const addon = loggedIn('__b = ns.DialogButton(UIParent, "Go") __sq = CreateFrame("Button", nil, UIParent) __sq:SetSize(100, 20) ns.Theme.FocusRing(__b, true) ns.Theme.FocusRing(__sq, true)');
   const [ringX, ringArcs] = addon.eval(FOCUS("__b", "ring"));
   const [gapX, gapArcs] = addon.eval(FOCUS("__b", "gap"));
-  // Four CornerLine6 arcs of one size in pixels, as listed.
-  const arcs = (size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, "CornerLine6", size]);
-  expect([ringX, Object.values(ringArcs)], "the ring: 2 px out, its top edge from its arcs' tangent point 4 px in (radius 6 from 2 out), four arcs of radius 6").toEqual([4, arcs(6)]);
-  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, its top edge from the same tangent point, four arcs of radius 5").toEqual([4, arcs(5)]);
+  // Four arcs of one bake and size in pixels, as listed.
+  const arcs = (art, size) => ["BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"].map((p) => [p, art, size]);
+  const [ring2X, ring2Arcs] = addon.eval(FOCUS("__b", "ring2"));
+  expect([ringX, Object.values(ringArcs)], "the ring's first pixel: 2 px out, its top edge from its arcs' tangent point 6 px in (radius 8 from 2 out round the button's 6), four arcs of radius 8").toEqual([6, arcs("CornerLine8", 8)]);
+  expect([ring2X, Object.values(ring2Arcs)], "its second (1.5 units is 2 px here): 3 px out, four arcs of radius 9 on the 10 px bake").toEqual([6, arcs("CornerLine10", 9)]);
+  expect([gapX, Object.values(gapArcs)], "the gap: 1 px out, its top edge from the same tangent point, four arcs of radius 7").toEqual([6, arcs("CornerLine8", 7)]);
   const [sqX, sqArcs] = addon.eval(FOCUS("__sq", "ring"));
   expect([sqX, Object.values(sqArcs)], "a frame never painted: the square ring into its corners").toEqual([-2, []]);
   addon.eval("ns.Theme.FocusRing(__b, false)");
@@ -293,7 +297,7 @@ it("H68-a-5 a selected row is a rounded pill 4 in from its sides, its rail stopp
   const before = state();
   expect(before.slice(0, 3), "never selected: no pill made, nothing shown").toEqual([0, false, false]);
   addon.eval("ns.Theme.SelectRow(__row, true)");
-  expect(state(), "selected: the centre, two strips and four 4 px discs, 4 in; the rail 4 in, 5 short of top and bottom").toEqual([7, 4, 4, 4, 4, -5, 5]);
+  expect(state(), "selected: the centre, two strips and four discs a control's corner big (6 px here), 4 in; the rail 4 in, 5 short of top and bottom").toEqual([7, 4, 6, 6, 4, -5, 5]);
   addon.eval('ns.Theme.SelectRow(__row, false) __row.art = __row:CreateTexture() ns.Theme.Row(__row, { fade = true }) ns.Theme.SelectRow(__row, true)');
   expect(addon.eval("local s = ns.Theme.RowParts(__row) return { __row.art:GetAlpha(), s.pillTOPLEFT:GetAlpha(), s.fill:GetAlpha() }"), "a fade of the row's art keeps the pill").toEqual([0, 1, 1]);
 });

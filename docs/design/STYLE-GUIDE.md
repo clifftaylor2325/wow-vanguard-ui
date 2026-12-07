@@ -1,161 +1,150 @@
 # Vanguard UI style guide
 
-The target look for every Vanguard window, card and control: how the theme's tokens and primitives are put together so the addon reads like one polished, modern interface. [THEME.md](../THEME.md) says what the code draws today; this page says what it should draw. When a phase below is built, THEME.md changes to match in the same commit and the phase is ticked here.
+The rules every Vanguard window, card and control follows, so the addon reads like one polished, modern interface. This page holds rules and decisions. [THEME.md](../THEME.md) holds every value and says what each primitive draws. The few numbers the rules lean on are in [Numbers the rules use](#numbers-the-rules-use), and `scripts/tests/styleguide.test.mjs` fails when one of them no longer matches the code.
 
-Approved by Cliff on 2026-12-06 (all six decisions below, as recommended). Written against `main` at `b4e41b9` (0.9.12). The visual version, with today's options window and the proposed one side by side and a specimen of every control, is the style guide artifact (https://claude.ai/artifact/8Vs9hJUC4hCzCSm1m3JiDX). Nothing here was checked in the game; every size is a target for the layout and text-fit tests and an in-game look.
+Approved by Cliff on 2026-12-06 (the six decisions under [Decisions](#decisions)), then reviewed for accessibility and best practice the same day (the adversarial review, https://claude.ai/artifact/GEHpZKS2kJN5Y6rSQmZqBR: Cliff took its recommendations for findings 1 to 8). Nothing here was checked in the game; every rule is a target for the layout, text-fit and theme tests and an in-game look.
 
 Where this page and older design research disagree ([DESIGN-PRINCIPLES.md](DESIGN-PRINCIPLES.md) section 1.5 keeps square corners as the default, section 1.6 puts buttons on the `inset` tier), this page wins.
 
 ## The four habits
 
-1. **Group into cards.** A window holds labelled cards; a card holds rows and controls. Three levels (window, card, control), never four: a card never holds a card.
-2. **Soft edges inside, black outside.** Every edge inside a window is a soft tint (`softEdge`) a step lighter than its surface. Black stays only on the outer edge of things that float (windows, dialogs, menus, tooltips) and on the HUD.
-3. **Radius by size.** 4 on controls, 6 on cards and menus, 8 on windows. One family of arcs, never mixed with square corners in one window.
-4. **Lift, don't sink.** Buttons and dropdowns sit one step lighter than the surface under them. Only inputs and tracks are wells.
+1. **Group into cards.** A window holds labelled cards; a card holds rows and controls. A card never holds a card. A list inside a card is a well, and a control may sit in it.
+2. **Soft edges inside, black outside.** Every edge inside a window is a soft tint (`softEdge`) a step lighter than its surface, and an input's edge (`borderHi`) is one a player can see. Black stays only on the outer edge of things that float (windows, dialogs, tooltips) and on the HUD.
+3. **Radius by size, in units.** 4 on controls, 6 on cards and menus, 8 on windows, so the corners grow with the screen. Icons and slots are square; everything else in a window shares the one family.
+4. **Lift, don't sink.** Buttons and dropdowns sit one step lighter than the surface under them, and the lighter fill is all that lifts them. Only inputs and tracks are wells.
 
 ## Principles
 
 1. **Proximity before lines.** Space inside a group is smaller than space between groups (4 to 8 inside a card, 12 between cards, 24 between sections). A divider only where space can't do it.
-2. **Depth by lightness.** Each layer is one step lighter than the one under it: well, window, card, control, hover. A shadow only under things that float.
+2. **Depth by lightness.** Each layer is one step lighter than the one under it: well, window, card, control, hover. A shadow only under things that float. No bevel, sheen or shaded foot on a control, or on a raised tile you click (a class count button, a role or category tile, a Legacy card).
 3. **One edge language.** A control never has a heavier edge than the card it sits on. Never two borders on one thing.
-4. **Concentric corners.** A child's radius is never larger than its parent's; a child within 4 units of its parent's edge takes the parent's radius less the gap (at least 2).
-5. **Hierarchy by size and weight.** At most four sizes in one window (18, 13 to 15, 12, 10). Colour separates the text tiers, never importance.
-6. **One accent, small.** The accent marks only what is selected, on, in progress, focused, or the one primary action: about 5% of a window's area. Never on card labels or resting edges.
-7. **States are layers.** Hover, press, selected and focus draw over an unchanged base and stack; only a press moves anything (one pixel). This is THEME.md's state matrix, unchanged.
-8. **Labels whisper, values speak.** A card's label is small muted capitals; its value or name is the largest text in the card.
-9. **Hints on demand.** A row says its name; the long explanation goes in its tooltip. At most one muted line under a row, and only where a player must read it to choose.
+4. **Concentric corners.** A child's radius is never larger than its parent's. The size classes nest by themselves (window 8, card 6, control 4).
+5. **Hierarchy by size and weight.** Five text roles in a window at most (display, title, heading, label, small). Colour separates the text tiers, never importance.
+6. **One accent, small.** The accent marks only what is selected, on, in progress, focused, or the one primary action. Never on card labels or resting edges. This is a guide, not a measure.
+7. **States are layers.** Hover, press, selected and focus draw over an unchanged base and stack; only a press moves anything (one pixel). THEME.md's state matrix has each one.
+8. **Labels whisper, values speak.** A card's label is small `muted` capitals; its value or name is the largest text in the card.
+9. **Hints on demand.** A row says its name; the long explanation goes in its tooltip, with a ? after the caption. A note that states a consequence a player must read to choose stays a visible line.
 10. **Same thing, same look.** A dropdown in the options window, a game window and a dialog is one primitive at one size. No module draws its own control.
 
-## Tokens
+## Accessibility
 
-Values are Slate and brass. **New** marks a token Vanguard does not have yet; the other variants derive the new ones the way they step `raised` and `raisedHover` (about 0.04 OKLCH lightness apart), and a test keeps the order.
+1. **Edges a player can see.** The edge of a well, a check box, a radio and an edit box reaches 2:1 against what is around it in every look, and every edge reaches 3:1 in High contrast (`T.INPUT`, the High contrast tokens; a test checks both). A button's edge may be soft: its label and fill say what it is.
+2. **Never colour alone.** A state colour never stands alone inside a window: a state value or meter carries its glyph (`T.STATE_GLYPHS`) or a word. The accent and the warning amber are too close to tell apart by hue (brass and `warn` are 11 apart in CIELAB distance).
+3. **Readable on any accent.** Accent-coloured text clears 4.5:1 on the hover fill whatever the class or custom colour (`T.ACCENT_FLOOR`); a label on an accent fill takes `void` or `text`, whichever reads better (`onAccent`). The selected rail is drawn in `accentText` for the same reason.
+4. **Whatever hover shows, keyboard focus shows.** A row the keyboard lands on shows its tooltip and its focus ring; the ring is 1.5 units wide in whole pixels, two at least, and follows the control's corners.
+5. **Targets.** A click target is at least 20 by 20 units, 24 where it stands alone. A small mark inside a row that does something of its own (a reset arrow) gets a hit area larger than its art.
+6. **Text size.** No text is drawn under 9 units after the Text size setting. Small labels use `text2` or `muted`, never `disabled`.
+7. **Scale.** Radius, the selected rail and the focus ring are sized in units (whole screen pixels at the nearest baked arc), so they keep their share of a control at 1440p and 4K. One-pixel edges stay one pixel.
 
-### Surfaces, dark to light
+## Alignment and spacing
 
-| Token | Value | Used for |
-| --- | --- | --- |
-| `inset` | `0c0e13` | Wells: edit boxes, search, lists, switch and slider tracks, the check box's box. |
-| `panel` | `13161c` | The window, dialogs, tooltips (at `T.ALPHA.overlay`). |
-| `raised` | `1b1f26` | Cards inside a window, menus, popovers. |
-| `control` (new) | `23272f` | Buttons, dropdowns and swatch frames at rest. |
-| `controlHover` (new) | `2c313a` | A control under the mouse; the selected nav pill and selected list row. |
+1. **Shared edges.** A control lines up with an edge that is already there: the edge of the list, well or card above it, or the window's content edge. A button that lines up with nothing is a bug (the guild window's Invite Member spans the member list's column, its right edge on the list's scroll bar).
+2. **Gutters.** Inside a window the gutters are the `T.SPACE` steps: `tight` 4 between a control and what belongs to it, `gap` 8 between controls, `col` 12 between cards, `pad` 16 from the window's edge, `section` 24 between titled sections. Nothing sits at an odd offset the game left behind.
+3. **A 4-unit grid.** Positions and sizes inside a window are multiples of 4 units where the game lets them be. Text in a row shares one baseline; a control in a row is centred on the row's text.
+4. **Footer row.** A window's bottom buttons sit on one row at one baseline, the primary at the right. A button belongs to the column above it: it lines up with that column's edges or is as wide as it. Page arrows say which way they go by their arrow; no caption beside them.
+5. **Buttons keep a gap.** Raised buttons never touch, in a column or a row: `T.SPACE.tight` between them. A button the game set flush against another (within a unit, on its facing edge) is moved that far off it as it is skinned (`T.SpaceFromNeighbour`); the "stacked" button kind draws 2 units inside a frame the game lays edge to edge by its own layout (the game menu).
+6. **Pairs read as one.** A control that belongs to the one before it (a search box's options arrow) takes its height and sits `T.SPACE.tight` after it, centred on it.
+7. **Numbers centred.** A box that holds a number (a quantity, a price, a level, a stepper's count) centres it (`W.CentreNumber`).
 
-### Edges
+## Tabs
 
-| Token | Value | Used for |
-| --- | --- | --- |
-| `softEdge` (new) | white at about 7 % | The soft edge: every edge inside a window (cards, controls, wells, tabs). A tint, so one value works on every surface and variant; High contrast gets an opaque, visible edge. The 2026-12-06 polish pass adds it on controls. |
-| `divider` | `2f343d` | A line between groups inside a card, where space can't do it. |
-| `edge` | `000000` | The outer edge of windows, dialogs, menus and tooltips, and every HUD frame. |
-| `borderHi` | `43484f` | A control's edge under the mouse; the outline of check boxes and tracks. |
-| `accentText` | from the accent | An edit box's edge while it has the typing (it is its own focus ring). |
+1. **One row.** Page tabs are one row that never wraps; tabs that don't fit fold into a More menu that wears the shown tab's name.
+2. **Selected is lifted, not outlined.** The shown tab fills with `controlHover`; its edge stays the soft tint, never a bright outline. The others have no box.
+3. **Hung tabs.** A game window's tabs hang outside it with the black outer edge; the corner that meets the window is square. Side tabs stand `T.SPACE.tight` apart, at one size, with their icons centred.
 
-### Radius
+## Dropdowns and menus
 
-| Radius | Where |
-| --- | --- |
-| 0 | Action and item slots, icons, status bars on the HUD, and the unit frames (their HUD look decides their shape). |
-| 4 (`T.CORNER_RADIUS`) | Anything up to 28 tall: buttons, dropdowns, edit boxes, segments, tabs, the nav pill, a selected row, the window-control tile. The check box takes 3. |
-| 6 (new) | Cards, menus, tooltips, popovers. |
-| 8 (new) | Windows and dialogs. |
-| full | Switch, slider track and thumb, window meters, badges, the scroll thumb (already capsules). |
-
-The corner art (`CornerLine`, `CornerFill`) is baked for 4 today (8 of 32 texels, one texel a pixel); 6 and 8 need their own bakes, and a 2x copy each for `pixelMultiple` 2, through `scripts/lib/media-sources.mjs`.
-
-### Spacing and sizes
-
-`T.SPACE` is unchanged: `tight` 4, `gap` 8, `col` 12, `pad` 16, `section` 24.
-
-| Measure | Value |
-| --- | --- |
-| Window edge to content | `pad` 16 |
-| Card padding, card to card | `col` 12 |
-| Label to its value in a tile, icon to its count | `tight` 4 |
-| Between controls, icon to label | `gap` 8 |
-| Between titled sections | `section` 24 |
-| List row, options row | 28 (`T.ROW.height`) |
-| Inline control (dropdown, edit box, segments) | 20 (`T.CONTROL_H`) |
-| Button | 26 (`T.BUTTON_H`), 14 side padding, at least 72 wide |
-| Nav item (new) | 30, its pill 4 in from the nav's sides |
-| Window meter (new) | 6 tall |
-
-### Type
-
-The roles are today's `T.ROLES`; the rule is which goes where. `display` 18 for a window's title; `title` 15 for the value in a stat tile; `heading` 13 for a card title in sentence case; `label` 12 for body text and control labels; `section` 10 (muted capitals) for a card's label; `small` 10 for hints (`muted`) and counts (`text2`).
-
-### Colour roles
-
-| Token | Only for |
-| --- | --- |
-| `accent` | The selected rail, the primary button's fill, a switch that is on, a meter's fill, the slider thumb's ring. |
-| `accentText` | Links, a menu's current item, the focus ring, the focused edit box's edge. |
-| `text` | Body, titles, values. |
-| `text2` | Secondary labels, the nav at rest, counts, glyphs. |
-| `muted` | Card labels, hints, notes. |
-| `disabled` | Disabled and placeholder text. |
-| `good`, `warn`, `bad` | State, never decoration. |
-| `gold` | Money and quests. |
+1. **Trigger.** A dropdown is a button `T.CONTROL_H` tall: its text left, a `text2` chevron 8 from the right, lit while its menu is open.
+2. **Menu.** The menu attaches to its trigger, with `raised` fill, the soft edge (`T.Menu`: it belongs to the control, so it is not a black box), a card's radius and 4 units of padding; it keeps its shadow.
+3. **Rows.** Rows are 20 tall, 4 in from the menu's edges, with the `hover` wash under the mouse; the current item has a Check glyph in the accent.
 
 ## Every control
 
 | Control | Rule |
 | --- | --- |
-| Window | `panel` at its `T.ALPHA` tier, black edge, radius 8, shadow, `pad` 16, title on the close button's line (`ns.WindowTitle`). |
-| Card | `raised`, soft edge, radius 6, `col` 12 padding, 12 apart, no shadow; first line its `section` label (`W.SectionHeader`). |
-| Stat tile | A card holding one fact: a 26 icon, the label `tight` 4 above the value; a state colour goes on the value, never the tile. |
-| Nav item | 30 tall, radius 4 pill 4 in from the nav's sides. Selected: `controlHover` pill and the 2 px accent rail inset 5 from its top and bottom, text `text` (`T.SelectRow`). Hover: the `hover` wash, text unchanged. Icons one colour, `text2`. |
-| Page tabs | One row that never wraps: a segmented bar with the selected segment lifted (`controlHover`), or a 2 px accent underline. Tabs that don't fit fold into a More dropdown. Game windows keep the attached tab. |
-| Button | `control`, soft edge, radius 4. Hover: `controlHover` with a `borderHi` edge, eased 0.1 s in and 0.13 s out. Press: `shade` 30 % and the label one pixel down. Disabled: label `disabled`, fill unchanged, never an alpha fade. |
-| Primary button | One per window, on the action the window exists for: `accent` fill, `void` label. Never on a destructive confirm. |
-| Danger button | `control` with a `bad` label and edge; never the primary; alone at the far left of a footer. |
-| Window controls | Unchanged: ghost at rest, a 20 x 20 radius-4 tile under the mouse; only close turns `bad`. |
-| Dropdown | A button 20 tall, text left, chevron `text2` 8 from the right, held lit while its menu is open. |
-| Menu | `raised`, black edge, radius 6, 4 padding, shadow; rows 20 tall at radius 3 with the `hover` wash; the current item in `accentText`. |
-| Edit box, search | A well: `inset`, soft edge, radius 4, 20 tall, 8 text inset; placeholder `disabled`; the edge `accentText` while typing. |
-| Check box | 14, radius 3, `inset` with a `borderHi` edge; the mark in `accentText`. |
-| Switch, segments, slider | Unchanged (THEME.md): accent fill with a `void` knob or label for one-of-few; the slider's `borderHi` fill and white round thumb. |
-| Window meter | A 6-tall capsule on a white 7 % track; fill `accent`, or a state colour when it means a state; a tiny value shows as a dot (its width never under its height); an overlay (rested) at 45 %. HUD bars keep the Bar texture setting. |
+| Window | `panel` at its `T.ALPHA` tier, black edge, a window's radius, shadow, `pad` 16, title on the close button's line (`ns.WindowTitle`). |
+| Card | `raised`, soft edge, a card's radius, `col` 12 padding, 12 apart, no shadow; first line its `section` label (`W.SectionHeader`). |
+| Stat tile | A card holding one fact: a 26 icon, the label `tight` 4 above the value; a state value carries its glyph or word as well as its colour. |
+| Nav item | A row (`T.ROW.height`), its pill 4 in from the nav's sides. Selected: the `controlHover` pill and the `accentText` rail inset 5 from its top and bottom, text `text` (`T.SelectRow`). Hover: the `hover` wash, text unchanged. |
+| Button | `control`, soft edge, a control's radius, no bevel or sheen. Hover: `controlHover` with a `borderHi` line inside its top edge, eased 0.1 s in and 0.13 s out. Press: `shade` 30 % and the label one pixel down. Disabled: label `disabled`, fill unchanged, never an alpha fade. |
+| Primary button | One per window, on the action the window exists for: `accent` fill, `onAccent` label. Never on a destructive confirm. |
+| Danger button | `control` with a `bad` label; never the primary. In a question it takes the confirm slot, and Enter never presses it. |
+| Window controls | Ghost at rest, a 20 x 20 tile under the mouse; only close turns `bad`. |
+| Edit box, search | A well: `inset`, the input edge (`borderHi`), a control's radius, 20 tall, 8 text inset; placeholder `disabled`; the edge `accentText` while typing. |
+| Check box | 16, a control's radius, `inset` with the input edge (`text2` under the mouse); the mark in `accentText`. |
+| Radio | 16, a ring in the input edge (`text2` under the mouse) round an `inset` well; the dot in `accentText`. |
+| Switch, segments, slider | THEME.md: accent fill with an `onAccent` label or a `void` knob for one-of-few; the slider's `borderHi` fill and white round thumb. |
+| Window meter | A 6-tall capsule on a faint track; fill `accent`, or a state colour with its glyph or word when it means a state. HUD bars keep the Bar texture setting. |
 | List row | The nav's grammar: 24 to 28 tall, `hover` wash, the selected pill and rail; rows have no fill of their own. |
-| Tooltip | `panel` at 0.94, black edge, radius 6, 8 x 10 padding, a title then a `muted` body. |
-| Badge, scroll thumb | Unchanged: the 14 accent capsule with a `void` count; the 4-wide `text2` thumb. |
-| Section label, divider | `section` role, `muted` capitals, 8 above its content; a divider is one `divider` line, only between groups inside a card. |
-| Dialog footer, empty state | Unchanged (THEME.md window chrome). |
+| Tooltip | `panel` at 0.94, black edge, a card's radius, 8 x 10 padding, a title then a `muted` body. |
+| Badge, scroll thumb | The 14 accent capsule with a `void` count; the 4-wide `text2` thumb. |
+| Section label, divider | `section` role, capitals, 8 above its content; a divider is one `divider` line, only between groups inside a card. |
 
-## Gaps today
+## Numbers the rules use
 
-1. **Corners are square by default and only partly round when switched on.** `corners` defaults to `"square"` (`Core/Theme.lua`); rounded covers panels and buttons, while tabs, slots, tooltips and check boxes stay square.
-2. **Black edges inside windows.** The `edge` token outlines every surface, so each button, box and inset reads as its own block. (Controls: the 2026-12-06 polish pass.)
-3. **One radius for everything.** `T.CORNER_RADIUS` is 4 and the corner art is baked for 4 only.
-4. **Buttons sink.** `T.Button` paints an `inset` fill, darker than the window, so a button reads as a hole; there is no surface token for a control.
-5. **Options pages are one long card** with a hint line under most rows; nothing groups related rows under a label.
-6. **In-page tabs** are plain words with one boxed, and wrap to a second line.
-7. **Game windows still nest boxes** at the game's old offsets (the worst fixed in #919; the bank, profession and guild windows in the 2026-12-06 pass).
-8. **Window meters use the HUD bar** (bright top line, square ends) where a slim capsule would read calmer.
+Every other value is in THEME.md. A test reads this table: change a number here and in the code together.
 
-## Decisions (2026-12-06)
+| Name | Value |
+| --- | --- |
+| `control` | `23272f` |
+| `controlHover` | `2c313a` |
+| `borderHi` | `43484f` |
+| `T.INPUT.rest` | `borderHi` |
+| `T.CORNER_SIZES.control.size` | 4 |
+| `T.CORNER_SIZES.card.size` | 6 |
+| `T.CORNER_SIZES.window.size` | 8 |
+| `T.CHECK.size` | 16 |
+| `T.RADIO.size` | 16 |
+| `T.CONTROL_H` | 20 |
+| `T.BUTTON_H` | 26 |
+| `T.ROW.height` | 28 |
+| `T.SELECT.railUnits` | 1.5 |
+| `T.SPACE.tight` | 4 |
+| `T.SPACE.gap` | 8 |
+| `T.SPACE.col` | 12 |
+| `T.SPACE.pad` | 16 |
+| `T.SPACE.section` | 24 |
+| `T.ACCENT_FLOOR.accentText.ratio` | 4.5 |
 
-1. Rounded corners by default, also on tabs, tooltips and check boxes. Theme settings are saved whole, so every profile holds `corners = "square"` today and a picked Square cannot be told from the old default: the build phase moves everyone to rounded once, with a What's new line that points to General → Look → Corners for anyone who wants square back.
+## Decisions
+
+### 2026-12-06, the style guide
+
+1. Rounded corners by default, also on tabs, tooltips and check boxes, with a one-time move to rounded for every profile.
 2. Radius by size: 4, 6, 8 (not 4 everywhere).
 3. Soft edges inside windows, black outside and on the HUD.
-4. Buttons and dropdowns lifted on the new `control` and `controlHover` tokens; inputs and tracks stay wells.
-5. Options pages regrouped into labelled cards, hints into tooltips, page tabs on one row: a phase of its own, after the polish pass.
+4. Buttons and dropdowns lifted on the `control` and `controlHover` tokens; inputs and tracks stay wells.
+5. Options pages regrouped into labelled cards, hints into tooltips, page tabs on one row.
 6. Slim capsule meters inside windows; HUD bars unchanged.
 
-## Build plan
+### 2026-12-06, the adversarial review (findings 1 to 8, as recommended)
 
-Each phase is one branch and one PR, behind the usual local gate, with a smoke step per visible change. Phases 1 and 2 can ride in the 2026-12-06 polish pass's PR where it already touches those files.
+1. Inputs (edit boxes, check boxes, radios) take `borderHi` at rest and `text2` under the mouse; buttons and dropdowns keep the soft edge.
+2. High contrast meets 3:1 on every edge (`softEdge` and `wellEdge` `6a7280`, `borderHi` `727a88`) and its states move off pure red and green (`good` `41ddb1`, `warn` `ffcb37`, `bad` `ff7647`).
+3. A state always carries a glyph or a word; no accent retune.
+4. Radius, rail and focus ring scale with the screen; arcs baked at 10, 12, 14 and 16 px beside 4, 6 and 8.
+5. Keyboard focus shows the row's tooltip; the ? is drawn in `text2`.
+6. A class or custom accent gets a contrast floor; the primary label picks `void` or `text`; the rail is `accentText`.
+7. This page gained the Accessibility section.
+8. This page keeps rules and decisions; values live in THEME.md; a test checks the numbers above.
 
-- [x] **Phase 1, controls.** 4 px arcs and `softEdge` on buttons, dropdowns, edit boxes, check boxes and radios; `control` and `controlHover` in every variant, with buttons and dropdowns on them (edit boxes and check boxes stay wells); HUD icon buttons (action buttons, flyouts, vehicle exit, quest item, raid marks) stay square with black edges as a `T.Button` icon kind; THEME.md materials table and state matrix updated. Built by the 2026-12-06 polish pass.
-- [x] **Phase 2, radius scale.** Corner art at 6 and 8 (with 2x bakes), a radius per kind (`ROUNDED_KINDS` gains cards, menus, tooltips, tabs, check boxes), the concentric rule in `T.Panel`, and the one-time move to rounded corners with its What's new line. Built 2026-12-06: `T.CORNER_SIZES` and `corner.sizeClass` (a panel's class from its options, or `opts.size`), `CornerLine6` and `CornerLine8`, tabs round (a game window's bottom tab squares its top corners), unit frames, raid tiles, icon edges and HUD bar holders square (`size = "square"`), the `roundedDefault` move. Not built: the 2x bakes (no texture is baked per pixel multiple yet) and a general concentric rule (the classes nest by size: window 8, card 6, control 4).
-- [x] **Phase 3, soft edges past controls.** Cards, wells and tabs inside windows take `softEdge` as their edge; outer edges stay `edge`; High contrast checked. Built 2026-12-06 (`corner.softEdged`; `GW.WELL` and `GW.CELL` on `softEdge`; `opts.outer` for a frame that floats without a shadow, such as a chat bubble), with the selected row on `controlHover`.
-- [x] **Phase 4, window meters.** A capsule meter primitive (6 tall, dot for tiny values, overlay at 45 %) for progress inside windows; the HUD keeps `T.StyleBar`. Built 2026-12-06 as `T.Meter` (flat fill, `MeterCapLeft`/`MeterCapRight` masks, a `meterTrack` capsule) on the quest log's objectives, `GW.SkinProgress`, real reputation and skill status bars and the AFK screen's XP (6 tall there). Not built: the dot for tiny values and the 45 % overlay (no window meter shows one yet); bars keep their game heights where the game prints text on them.
-- [x] **Phase 5, options in cards.** Every options page regrouped into labelled cards, long hints moved into tooltips, page tabs as one segmented row with a More fold; a wireframe per page group first. The largest phase: after 1 to 4 have merged. Built after Cliff approved the wireframe (12-06): each page already had a card per tab, so the tabs became one row in an inset, rounded bar with More (a menu, wearing the shown tab's name), long cards got group labels (a `subhead` row: Look has Colour, Type, Shape, Screen), and a note row under a setting became that setting's tooltip with a ? after its caption (`O.IsHint`). Notes about a whole card stay lines.
+### 2026-12-06, Cliff's in-game look
+
+- Selected tabs lose the bright outline (the soft edge keeps its own faint alpha when a tab's box fades in).
+- Raised buttons keep a gap, stacked or side by side (Cliff: "make sure all buttons get those changes if applicable"); the game menu's buttons light under the mouse.
+- Dropdown menus take the soft edge; the talent search's arrow sits flush with its box.
+- Map zone tabs stay on the control shade.
+- Buttons are lifted by their fill alone (the merchant button directions, https://claude.ai/artifact/CgogXz7R2u6qzbRyGCnsJP: B, Flat lift, recommended and built while Cliff picks).
+
+## History
+
+Phase 1 (controls) was built by the 2026-12-06 polish pass (#925); phases 2 to 5 (radius scale, soft edges past controls, window meters, options in cards) by #926 and #927. Not built: a dot for a tiny meter value and the 45 % overlay (no window meter shows one yet), and a general concentric rule (the size classes nest by themselves). The review's low findings 9 to 18 are open: disabled text on `control` in four looks, the reset arrow's hit area, the smallest-text floor, the meter track's contrast, the painted-frame checks for "a card never holds a card" and "one primary per window", and a gamma smoke step.
 
 ## Sources
 
 - Vanguard: [THEME.md](../THEME.md), [DESIGN-PRINCIPLES.md](DESIGN-PRINCIPLES.md), [VISUAL-POLISH.md](VISUAL-POLISH.md), `Core/Theme.lua`.
+- WCAG 2.2: 4.5:1 for text (1.4.3), 3:1 for control edges and focus indicators (1.4.11), focus appearance (2.4.13), target size (2.5.8), use of colour (1.4.1).
 - Radix Colors, Understanding the scale (separate steps for backgrounds, component fills, borders and text): https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale
 - Material Design 3 shapes (a radius scale by component size): https://developer.android.com/reference/kotlin/androidx/compose/material3/Shapes
 - Cloud Four, The math behind nesting rounded corners: https://cloudfour.com/thinks/the-math-behind-nesting-rounded-corners/
 - Muzli, Dark mode design systems (elevation by lighter surfaces): https://muz.li/blog/dark-mode-design-systems-a-complete-guide-to-patterns-tokens-and-hierarchy/
-- WCAG 2.2: 4.5:1 for text, 3:1 for control edges and focus rings.

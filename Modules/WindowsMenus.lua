@@ -24,7 +24,7 @@ local function menuPanel(menu)
   if not panel then
     panel = CreateFrame("Frame", nil, menu)
     panel:SetAllPoints(menu)
-    T.Tooltip(panel)
+    T.Menu(panel)
     menuPanels[menu] = panel
   end
   local strata, level = ns.PlainText(menu:GetFrameStrata()), ns.PlainNumber(menu:GetFrameLevel())
@@ -102,13 +102,13 @@ GW.DROPDOWN_LISTS = { "DropDownList1", "DropDownList2", "DropDownList3" }
 
 -- One old dropdown list in the theme: both of its backdrops faded (<list>Backdrop, the dark dialog
 -- border also kept as .Border, and <list>MenuBackdrop, the tooltip one; the game shows one or the
--- other by Show/Hide, so their alpha stays), a tooltip panel behind it. Its buttons and their
+-- other by Show/Hide, so their alpha stays), a menu panel behind it (T.Menu). Its buttons and their
 -- highlight are the game's.
 function GW.SkinDropDownList(list)
   local name = list:GetName() or ""
   GW.FadeNamed({ name .. "Backdrop", name .. "MenuBackdrop" })
   if type(list.Border) == "table" and list.Border.SetAlpha then list.Border:SetAlpha(0) end
-  T.Tooltip(list)
+  T.Menu(list)
 end
 
 GW.Add("menus", GW.DROPDOWN_LISTS, GW.SkinDropDownList)

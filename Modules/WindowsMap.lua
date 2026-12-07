@@ -576,7 +576,7 @@ local function skinRole(role)
   local keep = glyphTextures(role)
   if type(role.cover) == "table" then keep[role.cover] = true end
   T.FadeRegions(role, keep)
-  T.Panel(role, { raised = true, noSheen = true })
+  T.Panel(role, { raised = true, noSheen = true, noBevel = true })
   GW.SkinCheck(role.CheckButton)
 end
 
@@ -593,7 +593,7 @@ end
 local function skinCategoryButton(button)
   if not isFrame(button) then return end
   T.FadeRegions(button, GW.KeepKeys(button, { "Icon" }))
-  T.Panel(button, { raised = true, noSheen = true })
+  T.Panel(button, { raised = true, noSheen = true, noBevel = true })
   GW.SkinText(button.Label, "heading", "text")
 end
 
@@ -888,7 +888,7 @@ end
 local function skinTreeCard(card)
   if not isFrame(card) then return end
   T.FadeRegions(card, GW.KeepKeys(card, GW.LEGACY_CARD_KEEP))
-  T.Panel(card, { raised = true, noSheen = true })
+  T.Panel(card, { raised = true, noSheen = true, noBevel = true })
   T.Row(card)
   markTreeCard(card)
   GW.HookAfter(card, "RefreshSelectionVisuals", markTreeCard)
@@ -1020,7 +1020,7 @@ end
 local function skinRewardCard(card)
   if not isFrame(card) then return end
   T.FadeRegions(card, GW.KeepKeys(card, { "Icon", "EarnedCheckmark" }))
-  T.Panel(card, { raised = true, noSheen = true })
+  T.Panel(card, { raised = true, noSheen = true, noBevel = true })
   flattenIcon(card)
   lightTexts(card)
 end

@@ -63,7 +63,8 @@ local surfaceOf = setmetatable({}, { __mode = "k" })
 
 -- How far in from a rounded panel's edge its surface starts (radius r, in units): whole screen pixels, one for the
 -- border, and as many as keep every pixel of the surface's square corner inside the arc (a pixel (d, d) in has its
--- centre inside when d >= r x T.PANEL_SURFACE.arcGap - 0.5): one at radius 4, two at 6 and 8.
+-- centre inside when d >= r x T.PANEL_SURFACE.arcGap - 0.5): one at a radius of 4 px, two at 6 and 8, three at 10, four
+-- at 12 and 14, five at 16.
 local function cornerInset(frame, r)
   local px = T.Pixel(frame)
   return px * math.max(1, math.ceil(math.floor(r / px + 0.5) * T.PANEL_SURFACE.arcGap - 0.5))

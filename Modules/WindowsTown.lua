@@ -387,7 +387,7 @@ GW.Add("town", { "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "Conta
 
 -- The repair, repair-all, guild repair and sell-junk buttons: square tiles with an icon (their slot plate faded).
 local MERCHANT_TILES = { "MerchantRepairItemButton", "MerchantRepairAllButton", "MerchantGuildBankRepairButton", "MerchantSellAllJunkButton" }
--- The page arrows (their arrow is their normal and disabled texture; a PREV or NEXT caption beside it).
+-- The page arrows (their arrow is their normal and disabled texture; a PREV or NEXT caption beside it, faded).
 local MERCHANT_ARROWS = { "MerchantPrevPageButton", "MerchantNextPageButton" }
 -- The gold-edged plates behind the money line and the token line, and the insets under them (both faded).
 local MERCHANT_PLATES = { "MerchantMoneyBg", "MerchantExtraCurrencyBg" }
@@ -434,11 +434,15 @@ local function skinMerchantTiles()
   end
 end
 
--- A page arrow as a theme arrow button pointing `direction`, its caption in the theme font.
+-- A page arrow as a theme arrow button pointing `direction`, its PREV or NEXT caption faded: the game hangs the
+-- caption outside the button, so the word read as a label floating beside a box; the arrow and the page count between
+-- the two say it, as the spellbook's and the quest log's paging do.
 local function skinPageArrow(button, direction)
   if type(button) ~= "table" or not button.GetRegions then return end
   GW.SkinArrow(button, direction)
-  regionFonts(button, "label", "text")
+  for _, region in ipairs({ button:GetRegions() }) do
+    if region.GetObjectType and region:GetObjectType() == "FontString" then region:SetAlpha(0) end
+  end
 end
 
 -- The window's foot: the page arrows and page count, the money line in the theme font, the gold-edged plates

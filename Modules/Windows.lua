@@ -693,6 +693,24 @@ function GW.AlignBeside(button, other)
   button:SetPoint("RIGHT", other, "LEFT", -T.SPACE.tight, 0)
 end
 
+-- A control that belongs to the one before it on its row (a search box's options arrow): its height the other's and its
+-- left edge T.SPACE.tight right of the other's right edge, centred on it, so the two read as one control. Anything that
+-- is not a pair of frames is skipped; a height the client hides is not copied.
+function GW.AlignAfter(button, other)
+  if type(button) ~= "table" or type(other) ~= "table" or not button.SetHeight or not other.GetHeight then return end
+  local height = ns.PlainNumber(other:GetHeight())
+  if height then button:SetHeight(height) end
+  button:ClearAllPoints()
+  button:SetPoint("LEFT", other, "RIGHT", T.SPACE.tight, 0)
+end
+
+-- The talent search's options arrow lined up with its search box (the game hangs it 3 right of the box and 2 lower),
+-- now and each time the game places the box again (ClassTalentsFrameMixin:SetSearchBoxDefaultPosition, after a gamepad
+-- change).
+local function alignTalentSearch(talents)
+  GW.AlignAfter(talents.SearchOptionsDropdown, talents.SearchBox)
+end
+
 -- Puts a search box's part (its magnifier or the game's hint text) at x from the box's left edge.
 local function placeSearchPart(box, part, x)
   if type(part) ~= "table" or not part.SetPoint then return end
@@ -915,10 +933,12 @@ end
 GW.SPINNER_ARROWS = { DecrementButton = "left", IncrementButton = "right" }
 
 -- A number box with a stepper each side as a theme edit box between two theme arrow buttons (the game's gold arrow
--- squares gone); a box without steppers is only the edit box, and anything that is not one is skipped.
+-- squares gone), its number in the middle (the game's sits at the left); a box without steppers is only the edit box,
+-- and anything that is not one is skipped.
 function GW.SkinSpinner(box)
   GW.SkinEditBox(box)
   if type(box) ~= "table" then return end
+  if box.SetJustifyH then ns.Widgets.CentreNumber(box) end
   for key, direction in pairs(GW.SPINNER_ARROWS) do
     local button = box[key]
     if type(button) == "table" and button.CreateTexture then T.ArrowButton(button, direction) end
@@ -1077,11 +1097,18 @@ end
 
 -- One game menu button in the theme, once: the menu takes its buttons from a
 -- pool (made again on every InitButtons, reused ones keep the look), and
--- Vanguard's own button is made from the same template.
+-- Vanguard's own button is made from the same template. Stacked: the menu lays them edge to edge.
 function GW.SkinMenuButton(button)
   if vgMenuSkinned[button] then return end
   vgMenuSkinned[button] = true
-  T.Button(button)
+  T.Button(button, "stacked")
+end
+
+-- A pooled menu button as the menu hands it out again: skinned once, and its hover hooked again, because the menu's
+-- AddButton sets its OnEnter and OnLeave each time (MainMenuFrameTemplates.lua), which drops the hooks.
+function GW.SkinPooledMenuButton(button)
+  if vgMenuSkinned[button] then return T.HookHover(button) end
+  GW.SkinMenuButton(button)
 end
 
 -- The menu's header: the plate behind the title faded (nothing in the game's Lua shows or fades it again, and
@@ -1098,7 +1125,7 @@ end
 function GW.SkinMenu(menu)
   local pool = menu.buttonPool
   if type(pool) == "table" and type(pool.EnumerateActive) == "function" then
-    for button in pool:EnumerateActive() do GW.SkinMenuButton(button) end
+    for button in pool:EnumerateActive() do GW.SkinPooledMenuButton(button) end
   end
   if ns.gameMenuButton then GW.SkinMenuButton(ns.gameMenuButton) end
   dressMenuHeader(menu)
@@ -1613,6 +1640,8 @@ local function skinTalentControls(talents)
   GW.SkinButton(GW.Part(talents, "ActiveSpec.ActivateButton"))
   GW.SkinSearch(talents.SearchBox)
   GW.SkinDropdown(talents.SearchOptionsDropdown)
+  alignTalentSearch(talents)
+  GW.HookAfter(talents, "SetSearchBoxDefaultPosition", alignTalentSearch)
   GW.SkinDropdown(GW.Part(talents, "LoadSystem.Dropdown"))
 end
 
@@ -2127,7 +2156,7 @@ local function skinSearchPreview(box)
   local list = type(box) == "table" and box.SearchPreviewContainer
   if type(list) ~= "table" or not list.GetRegions then return end
   T.FadeRegions(list)
-  T.Tooltip(list)
+  T.Menu(list)
 end
 
 -- The row under the title: its streaks faded, the Back button, the filter, the search box with its preview and the

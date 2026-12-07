@@ -635,7 +635,7 @@ it("H71-g-1 the drawer squares its top and covers the quantity window's rounded 
     local px = T.Pixel(w)
     return { T.CornerAt(d, "TOPLEFT"), T.CornerAt(d, "TOPRIGHT"), math.floor(T.CornerAt(w, "BOTTOMLEFT") / px + 0.5),
       d:GetTop() - (w:GetBottom() - 12) >= T.CornerAt(w, "BOTTOMLEFT") - 0.001, T.CornerAt(d, "BOTTOMLEFT") > 0 }`);
-  expect(out, "the drawer's top square, the window's corners 8, the drawer's top that far above the panel's bottom, its own foot round").toEqual([0, 0, 8, true, true]);
+  expect(out, "the drawer's top square, the window's corners (8 units: 12 px at the harness's scale), the drawer's top that far above the panel's bottom, its own foot round").toEqual([0, 0, 12, true, true]);
 });
 
 it("the cost line is a status on the drawer's panel: small text2, not the outlined bar role (H27-9-1)", () => {

@@ -344,8 +344,8 @@ local function setSelected(row, on)
 end
 
 -- A list row: a Button `height` tall (T.ROW.height unless given), dressed by T.Row: the hover wash under
--- the mouse, the press shade while held and, through row:SetSelected(on), the one selected look: an accent
--- rail T.SELECT.rail screen pixels wide along its left edge (row.rail) over a lighter fill (row.wash).
+-- the mouse, the press shade while held and, through row:SetSelected(on), the one selected look: an accentText
+-- rail (T.RailWidth wide) along its left edge (row.rail) over a lighter fill (row.wash).
 -- opts.width sets its width.
 function W.Row(parent, height, opts)
   local row = CreateFrame("Button", nil, parent)

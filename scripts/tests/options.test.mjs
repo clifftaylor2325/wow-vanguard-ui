@@ -1477,7 +1477,7 @@ it("controls: a primary's accent fill and a selected segment's follow their roun
   expect([parts("__p.fill"), parts("__r.segments[1].fill"), parts("__r.segments[2].fill")], "panels square (the default): controls still round, the fill on the primary and the chosen segment only").toEqual([[7, 7], [7, 7], [7, 0]]);
   expect(isTok(addon, addon.eval("return __p.fill.bg.__vertexColor"), "accent") && isTok(addon, addon.eval("return __p.text.__textColor"), "void"), "the primary's fill is the accent, its label dark").toBe(true);
   addon.eval('ns.Theme.Settings().corners = "rounded" ns.Theme.Refresh()');
-  const r = addon.eval("return ns.Theme.CORNER_RADIUS * ns.Theme.Pixel(__p)");
+  const r = addon.eval("return ns.Theme.ControlRadius(__p)");
   expect([parts("__p.fill"), parts("__r.segments[1].fill"), parts("__r.segments[2].fill")], "rounded: a centre, two strips and four discs, all shown on the primary and the chosen segment, none on the other").toEqual([[7, 7], [7, 7], [7, 0]]);
   expect(addon.eval("local p = __p.fill.bg.__points return { p.TOPLEFT.x + 0, p.BOTTOMRIGHT.x + 0, __p.fill.roundFill.TOPLEFT:GetWidth() }"), "the primary's centre is pulled in r on each side, with an r disc in each corner").toEqual([r, -r, r]);
   expect(addon.eval("local out = {} for i, t in ipairs(__r.segments[1].fill.textures) do out[i] = t.__vertexColor end return out").every((c) => isTok(addon, c, "accent")), "every part of the chosen segment's fill is the accent").toBe(true);
@@ -1556,7 +1556,7 @@ it("options: the sample unit frame shows the player's own name, or You when the 
 // A font string's size and whether its colour is this token, as { size, color match }.
 const lookOf = (addon, expr, token) => [addon.eval(`return select(2, (${expr}):GetFont())`), isTok(addon, addon.eval(`return (${expr}).__textColor`), token)];
 
-it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accent) and the lighter fill (controlHover), which move with the page, and no row is taller than T.ROW.height", () => {
+it("options: the nav is a list of rows (T.ROW): the current page's row shows the rail (accentText) and the lighter fill (controlHover), which move with the page, and no row is taller than T.ROW.height", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   // A nav row's kind, rail shown, wash shown, the wash's alpha, the rail's width, its colour and its height.
@@ -1564,7 +1564,7 @@ it("options: the nav is a list of rows (T.ROW): the current page's row shows the
   const [wash, rail, height] = addon.eval("return { 1, ns.Theme.SELECT.rail, ns.Theme.ROW.height }");
   const here = row("general");
   expect([here[0], here[1], here[2], here[3], here[4]], "a nav entry is a Button; the current page's shows the rail (T.SELECT.rail screen pixels wide) and the fill (opaque)").toEqual(["Button", true, true, wash, rail]);
-  expect(isTok(addon, here[5], "accent"), "the rail is in the accent").toBe(true);
+  expect(isTok(addon, here[5], "accentText"), "the rail is in accentText (floored at 4.5:1 on the pill)").toBe(true);
   expect(row("raid").slice(1, 3), "another page's row shows neither").toEqual([false, false]);
   addon.eval('ns.Options.Show("raid")');
   expect([row("general").slice(1, 3), row("raid").slice(1, 3)], "the selection moves with the page").toEqual([[false, false], [true, true]]);
@@ -1598,6 +1598,21 @@ it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb
   expect([view()[0], view()[6], thumbTop() > 0], "a notch down scrolls 40; the top edge shows and the thumb moves down").toEqual([40, true, true]);
   addon.eval('ns.Options.Show("feedback")');
   expect(view()[2], "a page that fits has no thumb").toBe(false);
+});
+
+// Style guide review, finding 5: Phase 5 moved notes into row tooltips, which showed on hover only.
+it("options: the keyboard's row shows the tooltip hover shows, and takes it along as Tab moves on", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  // The tooltip as the keyboard leaves it: { shown, owned by the keyboard's row, its first line }.
+  const tip = () => addon.eval(`local w = Vanguard_Options.focusRow return { GameTooltip:IsShown(), GameTooltip:GetOwner() == w, (GameTooltip.__lines[1] or {}).text }`);
+  addon.key("Vanguard_Options", "TAB");
+  expect(tip(), "Tab onto Safer colours: its caption and hint, as under the mouse").toEqual([true, true, "Safer colours"]);
+  addon.key("Vanguard_Options", "TAB");
+  const next = tip();
+  expect(next[0] === false || next[1] === true, "Tab on: the tooltip follows the new row or goes").toBe(true);
+  addon.eval("ns.Options.Show('general')");
+  expect(addon.eval("return Vanguard_Options.focusRow == nil or not GameTooltip:IsShown() or GameTooltip:GetOwner() == Vanguard_Options.focusRow"), "and never stays on a row the keyboard left").toBe(true);
 });
 
 it("options: the General page's captions are nouns, with a hint in the tooltip of the two that lost words; search finds a row by its new caption or its hint, and the old captions are gone", () => {
@@ -1735,16 +1750,16 @@ it("a pressed switch drops its knob one pixel and never recolours its track; no 
   expect(src.match(/SetAlpha\([^)]*(disabled|enabled)/gi), "no constructor fades its alpha for a disabled look").toBeNull();
 });
 
-it("an edit box turns its border accentText while it has the typing and back to edge after", () => {
+it("an edit box turns its border accentText while it has the typing and back to the input edge after", () => {
   const addon = loggedIn();
   addon.eval(`__box = ns.Widgets.Input(UIParent, 200)`);
   // The edit box's border colour.
   const border = () => borderOf(addon, "__box");
-  expect(isTok(addon, border(), "softEdge"), "resting: a control's soft edge (softEdge)").toBe(true);
+  expect(isTok(addon, border(), "borderHi"), "resting: the input edge (borderHi), visible on a card").toBe(true);
   addon.eval(`__box.__scripts.OnEditFocusGained(__box)`);
   expect(isTok(addon, border(), "accentText"), "focused: accentText").toBe(true);
   addon.eval(`__box.__scripts.OnEditFocusLost(__box)`);
-  expect(isTok(addon, border(), "softEdge"), "let go: the soft edge again").toBe(true);
+  expect(isTok(addon, border(), "borderHi"), "let go: the input edge again").toBe(true);
 });
 
 it("H66-v-6 a text view's border turns accentText while its edit box has the typing, as a one-line input's does", () => {
@@ -1752,11 +1767,11 @@ it("H66-v-6 a text view's border turns accentText while its edit box has the typ
   addon.eval(`__view = ns.TextView(UIParent, CreateFrame("EditBox", nil, UIParent)) __edit = __view.edit`);
   // The text view's border as borderOf reads it.
   const border = () => borderOf(addon, "__view");
-  expect(isTok(addon, border(), "softEdge"), "resting: a control's soft edge (softEdge)").toBe(true);
+  expect(isTok(addon, border(), "borderHi"), "resting: the input edge (borderHi), visible on a card").toBe(true);
   addon.eval("__edit.__scripts.OnEditFocusGained(__edit)");
   expect(isTok(addon, border(), "accentText"), "focused: accentText on the view's border").toBe(true);
   addon.eval("__edit.__scripts.OnEditFocusLost(__edit)");
-  expect(isTok(addon, border(), "softEdge"), "let go: the soft edge again").toBe(true);
+  expect(isTok(addon, border(), "borderHi"), "let go: the input edge again").toBe(true);
   expect(addon.eval(`local box = CreateFrame("ScrollFrame", nil, UIParent) ns.Theme.EditBox(box) return ns.errors[1] == nil`), "a scroll frame with no edit box in it is left alone").toBe(true);
 });
 
@@ -3085,7 +3100,7 @@ it("H55-1 a /vg command with the options window built but closed re-reads no row
 
 // The options window's tab strips (H66-v-1, H66-v-2). `stripTabsOf` shows a page on a tab and lists each tab as
 // { box: its fill's alpha, mark: one-pixel lines along its foot drawn (alpha above 0) }, with how many fit and whether
-// More shows.
+// More shows. A line's alpha is its region alpha times its colour's (the client keeps one value for both; the harness two).
 const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
   local out = { fit = v.fit, more = v.more:IsShown(), tabs = {} }
   for i, card in ipairs(v.cards) do
@@ -3093,7 +3108,7 @@ const STRIP_TABS_LUA = `${SHOWN_VIEW_LUA}
     local row = { box = 0, mark = 0 }
     for _, r in ipairs({ t:GetRegions() }) do
       local _, b, _, h = r:GetRect()
-      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 and math.abs(b - t:GetBottom()) < 0.01 and r:GetAlpha() > 0 then row.mark = row.mark + 1
+      if r:GetObjectType() == "Texture" and r:IsShown() and h and h < px * 1.1 and math.abs(b - t:GetBottom()) < 0.01 and r:GetAlpha() * (select(4, r:GetVertexColor()) or 1) > 0 then row.mark = row.mark + 1
       elseif r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" then row.box = r:GetAlpha() end
     end
     out.tabs[i] = row
