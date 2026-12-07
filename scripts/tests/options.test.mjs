@@ -3339,3 +3339,30 @@ it("style guide A7: the options window's insets and gaps sit on the theme's spac
   const scale = Object.values(addon.eval("return ns.Theme.SPACE"));
   expect(values.filter(([, v]) => !scale.includes(v)), "every one is a step of T.SPACE").toEqual([]);
 });
+
+it("options: a row that only matters while a switch is on sits one step in under it, greyed with the reason while it is off (G3)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  // The share row's offset from its switch, greyed, enabled, its track enabled and mouse-enabled, and the track's alpha.
+  const look = () => addon.eval(`local r, p = ${share}, ${rowNamed("Glow a buff near its end")}
+    return { r:GetLeft() - p:GetLeft(), r.greyed == true, r:IsEnabled(), r.track:IsEnabled(), r.track.__mouse == true, r.track:GetAlpha() }`);
+  expect(look(), "with the glow off: one step (16) in, greyed, deaf to clicks, its track faded").toEqual([16, true, false, false, false, 0.4]);
+  expect(isTok(addon, addon.eval(`return ${share}.label.__textColor`), "disabled"), "its caption in the disabled tier").toBe(true);
+  addon.eval(`local r = ${share} r:GetScript("OnEnter")(r)`);
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "its tooltip names the switch that frees it").toContain("Turn on Glow a buff near its end to change this.");
+  addon.eval('__click("Glow a buff near its end")');
+  expect(look(), "the switch on: the row is free at once, still set in").toEqual([16, false, true, true, true, 1]);
+  expect(isTok(addon, addon.eval(`return ${share}.label.__textColor`), "text"), "its caption back in the text tier").toBe(true);
+});
+
+it("options: a dependent switch can lead rows of its own, greyed with it while the switch above is off (G3)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("chat") ns.Options.Show("chat")');
+  // Whether each history row hanging on its switch is greyed.
+  const state = () => addon.eval(`local out = {} for _, w in ipairs(__wfgStub.frames) do if w.parent and w.label and (w.label.__text == "Lines kept per chat window" or w.label.__text == "Keep whispers") then out[#out + 1] = w.greyed end end return out`);
+  expect(state().length, "both history rows hang on Keep chat history").toBe(2);
+  const before = state();
+  addon.eval('ns.Options.Search("Keep chat history") __click("Keep chat history")');
+  expect(state(), "a click on the switch flips both").toEqual(before.map((g) => !g));
+});

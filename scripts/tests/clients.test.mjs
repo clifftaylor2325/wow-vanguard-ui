@@ -189,7 +189,7 @@ it("clients: rows added with ns.RetailRows show on the Game windows card, under 
   const rows = labels(addon, "windows");
   const at = rows.indexOf("TEST-ONLY Retail window row");
   expect(at, "the added row is on the page").toBeGreaterThan(0);
-  expect(rows[at + 1], "just above the reset button").toBe("Reset window positions");
+  expect(rows[at + 1], "just above the Moving group (its drag switch and the reset button)").toBe("Moving");
   expect(labels(on(false), "windows"), "nothing adds any today").not.toContain("TEST-ONLY Retail window row");
 });
 

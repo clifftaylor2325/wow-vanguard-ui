@@ -119,6 +119,16 @@ function O.ReloadRow(row)
   return row
 end
 
+-- Marks a row that only matters while the switch above it in its card is on (style guide G3): the window sets it one
+-- step in and greys it while that switch is off. depth 2 hangs it on a dependent switch above it. Returns the row.
+---@param row table
+---@param depth number|nil
+---@return table row
+function O.Under(row, depth)
+  row.under = depth or 1
+  return row
+end
+
 -- True when a module was built this session and is still switched on, so its live callbacks have its settings to read.
 local function moduleRunning(module)
   local def = ns.GetModule(module)
@@ -587,7 +597,7 @@ local function layoutRows()
     { "subhead", L["Moving frames"] },
     O.MoveFramesRow(),
     check(L["Show a grid while moving"], gridSwitch()),
-    { "slider", L["Grid spacing"], GRID_SIZES, gridSpacing() },
+    O.Under({ "slider", L["Grid spacing"], GRID_SIZES, gridSpacing() }),
     check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
@@ -974,8 +984,7 @@ local function currentProfileRows()
     { "text", currentProfileText },
     { "header", L["Share"] },
     { "button", L["Export profile"], function() ns.ShowText(L["Vanguard export  Ctrl+C to copy"], ns.ExportProfile()) end },
-    { "button", L["Choose what to export"], function() ns.ExportDialog() end },
-    { "button", L["Import"], function() ns.ImportDialog() end },
+    { "button", L["Choose what to export"], function() ns.ExportDialog() end }, { "button", L["Import"], function() ns.ImportDialog() end },
     { "header", L["Start again"] },
     { "button", L["Reset profile"], resetProfile, danger = true },
     { "button", L["Start over: reset and run setup"], startOver, danger = true },

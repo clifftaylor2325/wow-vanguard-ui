@@ -180,7 +180,7 @@ const LEAD_STATE = `local v for _, c in ipairs({ Vanguard_Options:GetChildren() 
 it("coexist: the Other addons card comes right under the Modules note and Show choice, at the top of the page's one scroll (H46-23-3)", () => {
   const addon = loggedIn(CLICK_LUA + loadedEnv("Bagnon"));
   addon.eval('ns.Options.Show("modules")');
-  expect(addon.eval(LEAD_STATE), "the untitled lead, then Other addons").toEqual([1, false, "OTHER ADDONS", true]);
+  expect(addon.eval(LEAD_STATE), "the untitled lead, then Other addons").toEqual([1, false, "Other addons", true]);
 });
 it("coexist: with no module to list the empty state is the lead and the Other addons card still comes after it (H46-23-3)", () => {
   const addon = loggedIn(CLICK_LUA + loadedEnv("Bagnon"));
@@ -188,5 +188,5 @@ it("coexist: with no module to list the empty state is the lead and the Other ad
   const texts = addon.eval(`local out = {} for _, r in ipairs(ns.Options.PAGES[2].rows()) do out[#out + 1] = r[1] .. ":" .. tostring(r[2]) end return out`);
   expect(texts.slice(0, 5), "note, Show, empty line, Show all modules, then the card").toEqual([
     "text:A module that's off builds nothing and costs nothing.", "cycle:Show", "text:No module is switched off.", "button:Show all modules", "header:Other addons"]);
-  expect(addon.eval(LEAD_STATE), "the page builds as one scroll: the untitled lead, then Other addons, Show visible").toEqual([1, false, "OTHER ADDONS", true]);
+  expect(addon.eval(LEAD_STATE), "the page builds as one scroll: the untitled lead, then Other addons, Show visible").toEqual([1, false, "Other addons", true]);
 });

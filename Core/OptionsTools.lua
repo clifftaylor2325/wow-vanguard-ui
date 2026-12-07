@@ -90,11 +90,11 @@ local function meterRows()
   local MT = ns.GetModule("Meter")
   local meterVisibility, meterWhen = O.VisibilityRows(L["Vanguard meter visibility"], "Meter", "visibility", "showWhen")
   return {
-    { "header", L["Vanguard meter"] },
-    check(L["Vanguard's own meter"], liveSetting("Meter", "on", paint)),
-    meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint), meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint),
-    { "slider", L["Lines in the meter"], { min = MT.MINROWS, max = MT.MAXROWS, step = 1 }, liveSetting("Meter", "rows", paint) },
-    check(L["Show each line's share"], liveSetting("Meter", "percent", paint)),
+    { "header", L["Vanguard meter"] }, check(L["Vanguard's own meter"], liveSetting("Meter", "on", paint)),
+    O.Under(meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint)),
+    O.Under(meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint)),
+    O.Under({ "slider", L["Lines in the meter"], { min = MT.MINROWS, max = MT.MAXROWS, step = 1 }, liveSetting("Meter", "rows", paint) }),
+    O.Under(check(L["Show each line's share"], liveSetting("Meter", "percent", paint))),
     { "subhead", L["When it shows"] }, meterVisibility, meterWhen,
   }
 end

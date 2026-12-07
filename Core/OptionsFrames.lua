@@ -176,23 +176,29 @@ local function predictionRows()
   }
 end
 
--- Unit frames, and the class bars under the player frame.
-local function unitFrameRows()
-  return append({
-    { "header", L["Unit frames"] },
-    { "subhead", L["Frames"] },
-    reloadRow(check(L["Replace the default unit frames"], reloadSetting("UnitFrames", "hideBlizzard"))),
-    check(L["Boss frames, top left (reload)"], reloadSetting("UnitFrames", "boss")), check(L["Party pets and targets, above the party (reload)"], O.RestartSetting("PartyExtras", "show")),
-    check(L["Group threat panel (reload)"], O.RestartSetting("GroupThreat", "show")),
+-- The unit frames card's text, marks and class rows (unitFrameRows).
+local function unitTextRows()
+  return {
     { "subhead", L["Text"] },
-    check(L["Show health numbers"], unitFrameSetting("healthText")), { "cycle", L["Health as"], TEXT_FORMATS, unitFrameSetting("healthFormat") },
+    check(L["Show health numbers"], unitFrameSetting("healthText")), O.Under({ "cycle", L["Health as"], TEXT_FORMATS, unitFrameSetting("healthFormat") }),
     check(L["Show levels (reload)"], reloadSetting("UnitFrames", "showLevel")),
     { "subhead", L["Marks"] },
     deckRow(), combatRow(), check(L["Tag mark on your target"], unitFrameSetting("tagMark")),
     { "subhead", L["Class"] },
     check(L["Shaman totems above the player frame (reload)"], O.RestartSetting("ClassBars", "totems")),
     O.Renamed(check(O.MANA_BAR_NAME, O.RestartSetting("ClassBars", "druidMana")), O.MANA_BAR_LABEL),
-  }, append(append(append(powerTextRows(), predictionRows()), portraitRows()), sizeRows()))
+  }
+end
+
+-- Unit frames, and the class bars under the player frame.
+local function unitFrameRows()
+  return append(append({
+    { "header", L["Unit frames"] },
+    { "subhead", L["Frames"] },
+    reloadRow(check(L["Replace the default unit frames"], reloadSetting("UnitFrames", "hideBlizzard"))),
+    check(L["Boss frames, top left (reload)"], reloadSetting("UnitFrames", "boss")), check(L["Party pets and targets, above the party (reload)"], O.RestartSetting("PartyExtras", "show")),
+    check(L["Group threat panel (reload)"], O.RestartSetting("GroupThreat", "show")),
+  }, unitTextRows()), append(append(append(powerTextRows(), predictionRows()), portraitRows()), sizeRows()))
 end
 
 -- Cast bars, and the target and focus auras' card (its rows are Modules/FrameAuras.lua's).
@@ -287,22 +293,29 @@ local function layoutSetting(key)
   return get, function(v) set(v); ns.GetModule("RaidFrames").ApplyLayout(); ns.RaidPreview.Refresh() end, initial
 end
 
--- Raid frames: sorting, look and size, then party coverage (folded). The essential rows (Core/OptionsFold.lua) are the
--- ones that lay the whole feature out or replace the game's, under their own labels.
-local function raidRows()
+-- The raid frames' look and size, then party coverage (folded), under their own labels.
+local function raidLookRows()
   return {
-    { "header", L["Raid frames"] },
-    essential({ "subhead", L["Layout"] }),
-    essential(check(L["Sort by role (tanks, healers, damage)"], layoutSetting("sortByRole"))),
-    essential({ "cycle", L["Groups as"], { { "columns", L["Columns"] }, { "rows", L["Rows (wide, for big raids)"] } }, layoutSetting("layout") }),
-    essential(check(L["Stack big raids at the left"], stackSetting())), essential(reloadRow(check(L["Hide the default raid frames"], reloadSetting("RaidFrames", "hideBlizzard")))),
     essential({ "subhead", L["Look"] }),
     essential({ "cycle", L["Style"], { { "soft", L["Class colors, softened"] }, { "dark", L["Dark, class-colored names"] }, { "class", L["Class colors, bright"] } }, raidSetting("look") }),
     essential({ "slider", L["Width"], raidRange("width"), sizeSetting("width") }),
     essential({ "slider", L["Height"], raidRange("height"), sizeSetting("height") }),
     { "subhead", L["Party"] },
-    reloadRow(check(L["Use them for your party too"], reloadSetting("RaidFrames", "showInParty"))), reloadRow(check(L["Include yourself (in a party)"], reloadSetting("RaidFrames", "showPlayer"))),
+    reloadRow(check(L["Use them for your party too"], reloadSetting("RaidFrames", "showInParty"))),
+    O.Under(reloadRow(check(L["Include yourself (in a party)"], reloadSetting("RaidFrames", "showPlayer")))),
   }
+end
+
+-- Raid frames: sorting, then look and size and party coverage (raidLookRows). The essential rows (Core/OptionsFold.lua)
+-- are the ones that lay the whole feature out or replace the game's, under their own labels.
+local function raidRows()
+  return append({
+    { "header", L["Raid frames"] },
+    essential({ "subhead", L["Layout"] }),
+    essential(check(L["Sort by role (tanks, healers, damage)"], layoutSetting("sortByRole"))),
+    essential({ "cycle", L["Groups as"], { { "columns", L["Columns"] }, { "rows", L["Rows (wide, for big raids)"] } }, layoutSetting("layout") }),
+    essential(check(L["Stack big raids at the left"], stackSetting())), essential(reloadRow(check(L["Hide the default raid frames"], reloadSetting("RaidFrames", "hideBlizzard")))),
+  }, raidLookRows())
 end
 
 -- The preview: sample players in the raid tiles, to check them without a group (not saved).
@@ -323,6 +336,11 @@ local function dispelRow()
   return row
 end
 
+-- One raid tile indicator's choice: what its icon at slot n shows.
+local function indicatorRow(caption, n)
+  return { "cycle", caption, ns.GetModule("RaidAuras").SOURCE_CHOICES, O.RestartSetting("RaidAuras", "indicator" .. n) }
+end
+
 -- The raid frames' auras: debuffs, the dispel highlight and your HoTs (the tiles' rows are made again at once, out of combat),
 -- then the three indicators under the note that leads into them (intro: it stays a line, not a tooltip).
 local function raidAuraRows()
@@ -334,9 +352,7 @@ local function raidAuraRows()
     { "subhead", L["Indicators"] },
     { "text", L["Small icons at each tile's right edge under the missing-buff mark; the second and third sit under the name, where they fit."], "note",
       intro = true },
-    { "cycle", L["Right edge, top (reload)"], ns.GetModule("RaidAuras").SOURCE_CHOICES, O.RestartSetting("RaidAuras", "indicator1") },
-    { "cycle", L["Right edge, second (reload)"], ns.GetModule("RaidAuras").SOURCE_CHOICES, O.RestartSetting("RaidAuras", "indicator2") },
-    { "cycle", L["Right edge, third (reload)"], ns.GetModule("RaidAuras").SOURCE_CHOICES, O.RestartSetting("RaidAuras", "indicator3") },
+    indicatorRow(L["Right edge, top (reload)"], 1), indicatorRow(L["Right edge, second (reload)"], 2), indicatorRow(L["Right edge, third (reload)"], 3),
   }
 end
 

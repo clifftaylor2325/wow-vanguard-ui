@@ -59,7 +59,7 @@ local function chatWindowRows()
     { "header", L["Chat"] },
     { "subhead", L["Window"] },
     O.ReloadRow(check(L["Chat background"], reloadSetting("Chat", "background"))),
-    { "cycle", L["Chat background strength"], CH.BACKDROPS, strengthSetting() },
+    O.Under({ "cycle", L["Chat background strength"], CH.BACKDROPS, strengthSetting() }),
     check(L["Keep chat in its bottom-left spot (reload)"], reloadSetting("Chat", "place")),
     { "cycle", L["Chat window size"], CH.WINDOW_SCALES, chatLive("windowScale", "ApplySize") },
   }, chatTextRows())
@@ -99,7 +99,7 @@ local function chatWatchSwitches(CW)
     check(L["Party and raid"], CW.ChannelSetting("party", "raid")), check(L["Whispers"], CW.ChannelSetting("whisper")),
     { "subhead", L["How it tells you"] },
     check(L["Sound"], setting("ChatWatch", "sound")), check(L["Toast"], setting("ChatWatch", "toast")),
-    check(L["Auction price on the toast"], setting("ChatWatch", "prices")),
+    O.Under(check(L["Auction price on the toast"], setting("ChatWatch", "prices"))),
   }
 end
 
@@ -216,9 +216,9 @@ local function chatHistoryRows()
   return {
     { "header", L["Chat history"] }, { "text", L["Your chat comes back after a reload or the next login. Saved for this character only."] },
     check(L["Keep chat history"], setting("ChatHistory", "on")),
-    { "cycle", L["Lines kept per chat window"], CHH.LINE_CHOICES, setting("ChatHistory", "lines") },
-    { "cycle", L["Keep lines for"], CHH.DAY_CHOICES, setting("ChatHistory", "days") },
-    check(L["Keep whispers"], setting("ChatHistory", "whispers")),
+    O.Under({ "cycle", L["Lines kept per chat window"], CHH.LINE_CHOICES, setting("ChatHistory", "lines") }),
+    O.Under({ "cycle", L["Keep lines for"], CHH.DAY_CHOICES, setting("ChatHistory", "days") }),
+    O.Under(check(L["Keep whispers"], setting("ChatHistory", "whispers"))),
     { "button", L["Clear saved chat"], CHH.AskClear },
   }
 end

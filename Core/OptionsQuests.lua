@@ -97,7 +97,7 @@ local function questAutoRows()
   return {
     { "header", L["Automation (hold Shift while talking to skip it)"] },
     check(L["Accept quests"], setting("QuestAuto", "accept")), check(L["Accept shared quests"], setting("QuestAuto", "acceptShared")), check(L["Turn in finished quests"], setting("QuestAuto", "turnIn")),
-    check(L["Pick the reward that sells for most"], setting("QuestAuto", "bestReward")), check(L["Skip chatter for a single quest"], setting("QuestAuto", "skipGossip")),
+    O.Under(check(L["Pick the reward that sells for most"], setting("QuestAuto", "bestReward"))), check(L["Skip chatter for a single quest"], setting("QuestAuto", "skipGossip")),
   }
 end
 

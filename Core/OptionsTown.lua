@@ -75,7 +75,7 @@ local function craftRows()
   return {
     { "header", L["Craft queue"] },
     check(L["Craft queue and recipe ranking"], liveMethod("CraftQueue", "on", "Show")),
-    { "slider", L["Seconds per craft"], { min = 1, max = 60, step = 1 }, setting("CraftQueue", "secs") },
+    O.Under({ "slider", L["Seconds per craft"], { min = 1, max = 60, step = 1 }, setting("CraftQueue", "secs") }),
     { "button", L["List the craft queue in chat"], function() ns.GetModule("CraftQueue").Command("") end },
   }
 end
@@ -125,7 +125,7 @@ end
 local function prepBuffRows()
   return append(append({ { "subhead", ns.DungeonCard.NAME } }, dungeonCardRows()), {
     check(L["Buff checks on the card"], setting("InstancePrep", "buffs")),
-    check(L["World buffs among them"], setting("InstancePrep", "worldBuffs")),
+    O.Under(check(L["World buffs among them"], setting("InstancePrep", "worldBuffs"))),
     { "subhead", L["Supplies"] },
     check(L["Warn when a supply runs low"], setting("InstancePrep", "lowWarn")),
     { "button", L["Set wanted amounts..."], function() ns.GetModule("InstancePrep").Wizard.Open() end, function() return ns.GetModule("InstancePrep").enabled == true end },

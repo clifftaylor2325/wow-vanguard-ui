@@ -410,7 +410,7 @@ end
 function QA.Rows()
   return {
     { "check", L["Show the quest arrow"], setting("show", showChanged) },
-    { "check", L["Follow the nearest quest"], setting("auto", QA.Pick) },
+    ns.Options.Under({ "check", L["Follow the nearest quest"], setting("auto", QA.Pick) }),
   }
 end
 

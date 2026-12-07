@@ -192,17 +192,15 @@ local function showBarRow(n)
   return row
 end
 
--- One action bar's card: on/off, visibility, button count, per row and size.
+-- One action bar's card: on/off, then under it (greyed while the bar is off) visibility, button count, per row and size.
 local function oneBarRows(n)
   local visibility, showWhen = barVisibilityRows(n)
   return {
     { "header", barTitle(n), pick = { set = "bars", index = n } }, showBarRow(n),
-    visibility,
-    { "text", L["Hidden bars keep their keys: a bound key still casts."] },
-    showWhen,
-    { "slider", L["Buttons"], barButtons(), barOption(n, "buttons") },
-    { "slider", L["Buttons per row"], barButtons(), barOption(n, "perRow") },
-    { "slider", L["Button size"], pxSlider(ns.GetModule("ActionBars").LIMITS.size, 2), barSizeOption(n) },
+    O.Under(visibility), O.Under({ "text", L["Hidden bars keep their keys: a bound key still casts."] }), O.Under(showWhen),
+    O.Under({ "slider", L["Buttons"], barButtons(), barOption(n, "buttons") }),
+    O.Under({ "slider", L["Buttons per row"], barButtons(), barOption(n, "perRow") }),
+    O.Under({ "slider", L["Button size"], pxSlider(ns.GetModule("ActionBars").LIMITS.size, 2), barSizeOption(n) }),
   }
 end
 

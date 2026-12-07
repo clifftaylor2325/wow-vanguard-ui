@@ -215,7 +215,7 @@ local function textRow(c, r)
   local fs = W.Text(c, r[2])
   if r[3] == "note" then T.Text(fs, "small", "muted") end
   if r[3] == "empty" then T.Text(fs, "label", "muted") end
-  fs:SetWidth(INNER)
+  fs:SetWidth(INNER - O.Indent(r))
   return fs
 end
 
@@ -425,20 +425,22 @@ end
 -- short beside a long name, and here it reads in full.
 -- A row that keeps a hint (row.hint) shows its caption first, then the tip, as the note under it once read.
 local function showRowTip(w, row)
-  local note = w.ownSwitch and w.ownSwitch:GetText() or ""
-  if not GameTooltip or not (row.tip or note ~= "") then return end
+  local note, why = w.ownSwitch and w.ownSwitch:GetText() or "", O.UnderWhy(w)
+  if not GameTooltip or not (row.tip or note ~= "" or why) then return end
   GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
-  GameTooltip:SetText(row.hint and row[2] or row.tip or row[2], nil, nil, nil, nil, true)
+  GameTooltip:SetText((row.hint or not row.tip) and row[2] or row.tip, nil, nil, nil, nil, true)
   if row.hint then GameTooltip:AddLine(row.tip, T.RGB("text2")) end
   if note ~= "" then GameTooltip:AddLine(note, T.RGB("text2")) end
+  if why then GameTooltip:AddLine(why, T.RGB("text2"), true) end
   GameTooltip:Show()
 end
 
--- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, and a module row with a note beside its
--- name (a live module's has no reload tip) its name and the note in full. The row is kept on the widget (w.tipRow) so
--- keyboard focus shows the same tooltip (style guide review, finding 5: hints moved into tooltips).
+-- Gives a row that carries a tip (row.tip) that tip as its tooltip on hover, a module row with a note beside its name
+-- (a live module's has no reload tip) its name and the note in full, and a dependent row (O.Under) its caption and,
+-- while greyed, the switch that frees it. The row is kept on the widget (w.tipRow) so keyboard focus shows the same
+-- tooltip (style guide review, finding 5: hints moved into tooltips).
 local function addTip(w, row)
-  if not (row.tip or w.ownSwitch) then return end
+  if not (row.tip or w.ownSwitch or (row.under and w.label)) then return end
   w.tipRow = row
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
@@ -518,6 +520,76 @@ local function dressRow(w, row)
   addMarks(w, row)
   addTip(w, row)
   addNote(w, row)
+  O.Lead(w, row)
+end
+
+-- Dependent rows (style guide G3) -----------------------------------------------------------
+
+-- A row that only matters while a switch above it is on (O.Under) sits one indent step further in per step of depth,
+-- and greys while that switch is off: its caption in the disabled tier, its control faded and deaf to clicks and keys.
+O.INDENT = T.SPACE.pad
+
+-- How far in a row sits for its depth under switches above it.
+function O.Indent(row)
+  return (row and row.under or 0) * O.INDENT
+end
+
+-- Why a dependent row is greyed, for its tooltip (the switch that frees it); nil while it is free.
+function O.UnderWhy(w)
+  if not w.greyed then return nil end
+  return ns.Format(L["Turn on {name} to change this."], { name = w.parent.caption })
+end
+
+-- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that
+-- only show its value; both fade while it is greyed.
+function O.RowParts(w)
+  local parts = { w.track, w.dropdown, w.value }
+  for _, s in ipairs(w.segments or w.chips or {}) do parts[#parts + 1] = s end
+  return parts
+end
+
+-- Greys a dependent row while its switch is off (or itself greyed), frees it while on; its caption goes back to the
+-- text tier, or the muted one of a locked slider.
+function O.ShowUnder(w)
+  local parent = w.parent
+  w.greyed = not (parent.get() and not parent.greyed)
+  if w.SetEnabled then w:SetEnabled(not w.greyed) end
+  for _, part in ipairs(O.RowParts(w)) do
+    part:SetAlpha(w.greyed and T.ALPHA.unavailable or T.ALPHA.opaque)
+    if part.SetEnabled then part:SetEnabled(not w.greyed) part:EnableMouse(not w.greyed) end
+  end
+  T.Color(w.label, w.greyed and "disabled" or (w.locked and w.locked() and "muted") or "text")
+end
+
+-- Lists a dependent row on its switch, whose refresh then refreshes it too (a click on the switch greys or frees it).
+function O.AddDependent(parent, w)
+  if not parent.dependents then
+    local refresh = parent.Refresh
+    parent.dependents = {}
+    -- The switch's own refresh, then its dependent rows'.
+    parent.Refresh = function(self) refresh(self) for _, d in ipairs(self.dependents) do d:Refresh() end end
+  end
+  table.insert(parent.dependents, w)
+end
+
+-- Hangs a dependent row on its switch: greyed or freed now and after each refresh of its own.
+function O.Hang(w, parent)
+  local refresh = w.Refresh
+  w.parent = parent
+  -- The row's own refresh, then its greyed or free look.
+  w.Refresh = function(self) refresh(self) O.ShowUnder(self) end
+  O.AddDependent(parent, w)
+  O.ShowUnder(w)
+end
+
+-- Notes a built row as the card's lead at its depth (a switch the rows under it may hang on), and hangs a dependent
+-- control row on the switch one step up. A note under a switch is only set in.
+function O.Lead(w, row)
+  local depth = row.under or 0
+  w.card.leads = w.card.leads or {}
+  w.card.leads[depth] = w
+  local parent = depth > 0 and w.card.leads[depth - 1]
+  if parent and parent.get and w.label and w.Refresh then O.Hang(w, parent) end
 end
 
 -- Cards --------------------------------------------------------------------------------------
@@ -600,12 +672,12 @@ function O.PlaceButton(card, b, y)
   return y + placeHeight(b, "button")
 end
 
--- Places one built row at y in its card (a full-width row at the card's tight inset, another at its pad; a button on
--- a line of buttons, O.PlaceButton); returns the y below it.
+-- Places one built row at y in its card (a full-width row at the card's tight inset, another at its pad, a dependent
+-- row an indent further in; a button on a line of buttons, O.PlaceButton); returns the y below it.
 function O.PlaceRow(card, w, kind, y)
   if kind == "button" then return O.PlaceButton(card, w, y) end
   card.line = nil
-  w:SetPoint("TOPLEFT", card, "TOPLEFT", FULL_WIDTH[kind] and T.SPACE.tight or PAD, -y)
+  w:SetPoint("TOPLEFT", card, "TOPLEFT", (FULL_WIDTH[kind] and T.SPACE.tight or PAD) + O.Indent(w.source), -y)
   return y + placeHeight(w, kind)
 end
 
@@ -613,7 +685,7 @@ end
 -- row keeps its card, its caption and where it sits in the card (for search and the keyboard).
 local function placeRows(card, rows, y)
   for _, row in ipairs(rows) do
-    local w = BUILDERS[row[1]](card, row, row.width or CARD_WIDTH - 2 * T.SPACE.tight)
+    local w = BUILDERS[row[1]](card, row, (row.width or CARD_WIDTH - 2 * T.SPACE.tight) - O.Indent(row))
     w.card, w.caption, w.pageY, w.source = card, row[2], y, row
     dressRow(w, row)
     widgets[#widgets + 1] = w
@@ -1446,7 +1518,7 @@ local function useKey(key)
   if key == "UP" or key == "DOWN" then stepPage(key == "UP" and -1 or 1) return true end
   if key == "TAB" then stepRow(IsShiftKeyDown and IsShiftKeyDown() and -1 or 1) return true end
   local w, dir = shownFocus(), key == "RIGHT" and 1 or -1
-  if (key == "LEFT" or key == "RIGHT") and w and w.Step then w:Step(dir) return true end
+  if (key == "LEFT" or key == "RIGHT") and w and w.Step then if w:IsEnabled() then w:Step(dir) end return true end
   if key == "LEFT" or key == "RIGHT" then return stepTab(dir) end
   if not ((key == "ENTER" or key == "SPACE") and w) then return false end
   if not w:IsEnabled() then return true end
