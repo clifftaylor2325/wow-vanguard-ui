@@ -71,13 +71,13 @@ end
 
 -- The edge around the tile in the debuff's type colour, drawn on `host` and cut to the tile's shaped corners (no wash
 -- over the bar: the edge and the icon's type letter say it). Hidden until a debuff shows it: if the client ever refuses
--- to drive it, it stays hidden rather than showing uncolored. The masks live on `holder`, never on an aura button the
--- client made (it holds those back from addons while aura information is secret): on the engine the debuff row's
--- container, on the fallback Vanguard's own highlight frame; either goes with the row when the module stops.
-function RA.DispelParts(host, b, holder)
+-- to drive it, it stays hidden rather than showing uncolored. The edges join the health fill's masks (made with the
+-- tile, Modules/RaidFrames.lua RF.ShapeBars), never masks on an aura button the client made, which it holds back from
+-- addons while aura information is secret; so no mask comes and goes with this module or with the order rows are made.
+function RA.DispelParts(host, b)
   local edges = {}
   for i, side in ipairs(SIDES) do edges[i] = edge(host, b, side) end
-  T.ShieldMask(b, edges, "TOP", holder)
+  T.ShieldMask(b, edges, "TOP", b.health)
   return edges
 end
 
@@ -85,7 +85,7 @@ end
 -- debuff.
 local function engineDispel(b)
   return function(button)
-    ns.AuraEngine.RegisterDispel(button, RA.DispelParts(button, b, button:GetParent()))
+    ns.AuraEngine.RegisterDispel(button, RA.DispelParts(button, b))
   end
 end
 
@@ -115,7 +115,7 @@ local function legacyDispel(b)
   b.dispel = CreateFrame("Frame", nil, b)
   b.dispel:SetAllPoints()
   b.dispel:SetFrameLevel(b:GetFrameLevel() + RA.LEVEL_ABOVE)
-  b.dispel.edges = RA.DispelParts(b.dispel, b, b.dispel)
+  b.dispel.edges = RA.DispelParts(b.dispel, b)
   b.dispel:Hide()
 end
 
