@@ -483,6 +483,10 @@ end
 -- gave void 4.04:1).
 T.ON_ACCENT = { "void", "text" }
 
+-- The fill a primary button hovers to (token "onAccentHover"), by its label: lighter than the accent under a void
+-- label, darker under a text label, so the label keeps its contrast under the mouse.
+T.ON_ACCENT_HOVER = { void = "accentText", text = "accentDim" }
+
 -- The name of the T.ON_ACCENT colour with the most contrast on the accent now (no tables: it runs on each label paint).
 function T.OnAccent()
   local lit, best, most = T.Luminance(T.RGB("accent")), nil, 0
@@ -523,6 +527,7 @@ function T.RGB(name)
   local c = v and v.tokens[name]
   if not c and T.ACCENT_VARIANTS[name] then c = accentVariant(name, s.accent) end
   if not c and name == "onAccent" then return T.RGB(T.OnAccent()) end
+  if not c and name == "onAccentHover" then return T.RGB(T.ON_ACCENT_HOVER[T.OnAccent()]) end
   if not c and key then c = s[key] end
   if not c and T.ColorAssist(s) then c = T.ASSIST[name] end
   c = c or T.TOKENS[name]
@@ -2469,11 +2474,11 @@ end
 -- The panel options of each button kind: the secondary is a lifted control (the control colour, controlHover under the
 -- mouse), lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded foot (style guide review
 -- decision 6, the merchant button directions: three light lines a button was busy in a row). The primary has no bevel
--- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are controls
+-- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to onAccentHover, the fill that keeps its label readable. Both are controls
 -- (round corners, the softEdge tint).
 local BUTTON_KINDS = {
   secondary = { fill = "control", noBevel = true, noSheen = true, control = true },
-  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
+  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "onAccentHover", control = true },
   -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
   -- control, so square with the edge every HUD frame has.
   icon = { inset = true, bevel = true, size = "square" },

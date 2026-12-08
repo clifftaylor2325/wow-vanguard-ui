@@ -992,6 +992,16 @@ const hexOf = (addon, name) => addon.eval(`return ns.Theme.Hex("${name}")`).slic
 // and the rest. RAID_CLASS_COLORS hex, as the class accent reads them.
 const CLASS_ACCENTS = ["c69b6d", "f48cba", "aad372", "fff468", "ffffff", "c41e3a", "0070dd", "3fc7eb", "8788ee", "00ff98", "ff7c0a", "a330c9", "33937f"];
 
+it("H73-a2-3 a primary button's label keeps 3:1 on its hover fill for every class accent and a dark custom one", () => {
+  const addon = loggedIn();
+  const worst = [...CLASS_ACCENTS, "203070"].map((hex) => {
+    addon.slash(`accent ${hex}`);
+    return addon.eval(`local T = ns.Theme local label = { T.RGB("onAccent") }
+      return { T.Contrast(label, { T.RGB("accent") }), T.Contrast(label, { T.RGB("onAccentHover") }) }`);
+  });
+  expect(worst.filter(([rest, hover]) => rest < 3 || hover < 3), "the label clears 3:1 on the rest fill and on the hover fill").toEqual([]);
+});
+
 it("finding 6: any accent's accentText clears 4.5:1 on controlHover, a primary label takes void or text by contrast", () => {
   const addon = loggedIn();
   const ratios = CLASS_ACCENTS.map((hex) => {
