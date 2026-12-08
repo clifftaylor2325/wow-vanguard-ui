@@ -27,6 +27,8 @@ npm run preview       # preview/*.png (needs Playwright)
 npm run link:wow -- --wow "<Forever folder>"   # link the clone into the game for /reload testing
 ```
 
+How long they take on a 4-core, 15 GB cloud box (measured 2026-12-08), so you can plan around them: `npm run test:quick` about 30 s, `npm run quality` under 10 s, the pre-push hook about 1 minute, `npm run coverage` 16 to 17 minutes (every test). A run that waits for a test slot takes longer.
+
 Before you say a change is done: `npm run quality` and `npm run coverage` must both pass (coverage runs every test, so `npm run verify` on top of it only runs the suite twice). Every new line of addon Lua needs a test that executes it.
 
 **Tests run locally, not on pull requests** (Cliff, 2026-11-10). No PR runs a test in CI: `verify.yml` ("Quick checks") runs only spelling, the code-quality scan, the TOC check, luacheck, Lua 5.1 syntax, the release zip and the baselines against the base (`scripts/check-baselines.mjs`). Before an agent merges a PR, it brings `main` into the branch and runs the whole suite there, `npm run quality` and `npm run coverage` (every test, 100% floor), and the PR body says they passed and on which commit. A PR whose local suite is red does not merge. **For now CI runs no tests by itself** (Cliff, 2026-11-10): the suite took 45 to 60 minutes as one job, so the weekly run is off and `release.yml` runs the raid bench and the checks without the tests, until Cliff says to turn them back on (sharded CI and the Lua 5.1 engine have merged; whether to switch the weekly run back on is his call). The tests still run on the agent's machine before a merge, and from the Actions tab on demand (*full suite* → *Run workflow*, every test with the coverage floor). Before a release, run that hand-started suite on `main` or `scripts/release-local.mjs`, or say in the release thread that it was not run.
@@ -95,7 +97,7 @@ Precedence: where this section and any other rule in this file disagree, the oth
 - Tick the task's checkbox in the work plan in the same commit, when there is one.
 - Check tasks marked `[DECIDE]` with the user before going ahead. For everything else, take the smallest reasonable choice and note it in the commit body.
 - Open one PR per phase. List the tasks, tests added, anything skipped, and a "needs in-game check" list.
-- Plans in `docs/handoff/` refer to the old repo name `wow-forever-ui`. Line numbers in them have drifted. Grep for the identifier they quote rather than trusting the line.
+- Line numbers in the plans in `docs/handoff/` have drifted. Grep for the identifier they quote rather than trusting the line.
 
 ## Usage and cost
 
