@@ -866,7 +866,7 @@ do
   -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number, or the text the
   -- box opened with, changes nothing (a value off the steps, like the weights wizard's, stays as it is).
   local function applyTyped(box)
-    local r, n = box.slider, tonumber((box:GetText() or ""):match("%-?%d+%.?%d*"))
+    local r, n = box.slider, ns.TypedNumber((box:GetText() or ""):match("%-?%d*[%.,]?%d+"))
     if box:GetText() == box.opened then n = nil end
     if n and not (r.locked and r.locked()) then r.set(nearestStep(r, n)) r:Refresh() end
     box:ClearFocus()
