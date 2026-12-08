@@ -3415,6 +3415,7 @@ it("H73-a2-2 a slider's default tick stays one screen pixel wide after a UI scal
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
   const row = rowNamed("Text size");
+  // The default tick's width in screen pixels.
   const widthInPixels = () => addon.eval(`local r = ${row} return r.defaultTick:GetWidth() / ns.Theme.Pixel(r.track)`);
   expect(widthInPixels(), "one pixel at first").toBeCloseTo(1, 3);
   addon.eval("UIParent:SetScale(0.6)");
