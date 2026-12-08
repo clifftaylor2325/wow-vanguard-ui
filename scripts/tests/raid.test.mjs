@@ -1049,9 +1049,9 @@ it("raid tiles take the HUD look: Shield cuts the two left corners so the grid p
   const shield = look("shield");
   expect(shield.corners, "Shield: the left corners cut, the right ones square").toEqual(["8 cut", "0 nil", "8 cut", "0 nil"]);
   const cuts = ["BOTTOMLEFT CornerCutMaskBL", "TOPLEFT CornerCutMask"];
-  expect([shield.health, shield.power, shield.pill, shield.edge], "the health fill, the pill, the power fill and the client's dispel edge masked at both cuts (the edge's masks live on the tile)")
+  expect([shield.health, shield.power, shield.pill, shield.edge], "the health fill, the pill, the power fill and the client's dispel edge masked at both cuts (the edge's masks live on the debuff row)")
     .toEqual([cuts, cuts, 2, cuts]);
-  expect(addon.eval("return Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1].__dispel[7].texture.__masks[1]:GetParent() == Vanguard_RaidUnitButton1"), "never on the client's aura button").toBe(true);
+  expect(addon.eval("return Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1].__dispel[7].texture.__masks[1]:GetParent() == Vanguard_RaidUnitButton1.debuffRow.frame"), "never on the client's aura button: on the debuff row, which goes when the module stops").toBe(true);
   expect(look("rimmed").corners, "Rimmed: four rounds").toEqual(["4 rounded", "4 rounded", "4 rounded", "4 rounded"]);
   for (const name of ["hairline", "tabs", "plain"]) expect(look(name).corners, `${name}: square`).toEqual(["0 nil", "0 nil", "0 nil", "0 nil"]);
   expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
