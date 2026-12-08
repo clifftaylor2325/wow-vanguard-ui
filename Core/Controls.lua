@@ -906,7 +906,8 @@ function W.DefaultTick(r, v)
   local share = math.max(0, math.min(1, (v - r.min) / (r.max - r.min)))
   r.defaultTick = T.Tint(r.track:CreateTexture(nil, "ARTWORK", nil, 7), T.SLIDER.tick)
   r.defaultTick:SetTexture(T.WHITE)
-  r.defaultTick:SetSize(T.Pixel(r.track), SLIDER_HEIGHT + T.SPACE.tight)
+  T.PixelWidth(r.defaultTick, r.track)
+  r.defaultTick:SetHeight(SLIDER_HEIGHT + T.SPACE.tight)
   r.defaultTick:SetPoint("CENTER", r.track, "LEFT", r.track:GetWidth() * share, 0)
 end
 

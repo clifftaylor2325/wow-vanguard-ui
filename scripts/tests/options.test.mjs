@@ -3411,6 +3411,18 @@ it("H73-a-2 a slider's typed value reads the client's decimal comma and a leadin
   expect(typedOn("150%", ".", 2, 'function(x) return string.format("%d%%", x * 100) end'), "a unit after the number still reads").toBeCloseTo(1.5);
 });
 
+it("H73-a2-2 a slider's default tick stays one screen pixel wide after a UI scale change", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const row = rowNamed("Text size");
+  const widthInPixels = () => addon.eval(`local r = ${row} return r.defaultTick:GetWidth() / ns.Theme.Pixel(r.track)`);
+  expect(widthInPixels(), "one pixel at first").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(widthInPixels(), "still one pixel after the scale changed").toBeCloseTo(1, 3);
+});
+
 it("options: a greyed button says why in its tooltip, to the mouse and the keyboard alike (C2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');

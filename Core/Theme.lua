@@ -855,6 +855,16 @@ function T.PixelHeight(line, owner)
   return line
 end
 
+-- Sets a line's width to one screen pixel of `owner`, and again after each scale change (T.Rescale).
+---@param line table
+---@param owner table
+---@return table line
+function T.PixelWidth(line, owner)
+  pixelSized[line] = { place = T.PixelWidth, owner = owner }
+  line:SetWidth(T.Pixel(owner))
+  return line
+end
+
 -- Calls fn() (out of combat) after a UI scale, screen or frame scale change, once
 -- T.PixelSize frames are rounded again: for layouts that place things on whole pixels. Guarded, so one listener
 -- that fails stops no other.
@@ -863,7 +873,7 @@ function T.OnScale(fn)
 end
 
 -- Rounds one T.PixelSize frame's remembered size again for its scale now; a region placed with
--- T.PixelInset or T.PixelHeight is placed again instead.
+-- T.PixelInset, T.PixelHeight or T.PixelWidth is placed again instead.
 local function reround(frame, s)
   if s.place then return s.place(frame, s.owner) end
   frame:SetSize(T.PixelRound(frame, s[1], s[3]), T.PixelRound(frame, s[2], s[3]))
