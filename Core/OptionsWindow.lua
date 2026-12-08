@@ -1136,9 +1136,9 @@ end
 -- folds' changed dots marked.
 local function placePage(view, page, specs)
   addPageBar(view, page)
+  addBarRow(view.bar, specs.bar)
   local sheets = O.Sheets(page.key, specs)
   for i, spec in ipairs(sheets) do view.sheets[i] = O.BuildSheet(view, spec) view.sheets[i].index = i end
-  addBarRow(view.bar, specs.bar)
   addReset(view, specs.reset)
   addTabStrip(view)
   markTabs(view)

@@ -3469,3 +3469,10 @@ it("H73-o-1 a greyed switch the mouse reaches (motion scripts on) does not light
   addon.eval("__wfgStub.hover(nil) __sw:SetEnabled(true) __wfgStub.hover(__sw)");
   expect(knob(), "enabled and hot: the knob lights").not.toBe(rest);
 });
+
+it("H73-o-3 the Modules page's Show choice comes first in the Tab order, before the module switches", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  const first = addon.eval(`local f = Vanguard_Options f.__scripts.OnKeyDown(f, "TAB") return f.focusRow and f.focusRow.caption`);
+  expect(first, "the first row Tab reaches is the Show choice at the top of the page").toBe("Show");
+});
