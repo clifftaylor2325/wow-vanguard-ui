@@ -498,6 +498,13 @@ function T.OnAccent()
   return best
 end
 
+-- The tokens that name another token by the accent now (T.RGB resolves each to the colour it names).
+T.LABEL_TOKENS = {
+  onAccent = T.OnAccent,
+  -- The fill a primary button hovers to under its label now.
+  onAccentHover = function() return T.ON_ACCENT_HOVER[T.OnAccent()] end,
+}
+
 -- Whether the game's own colour-blind mode (the colorblindMode CVar) is on; read once, then kept.
 function T.GameColorBlind()
   if T.gameColorBlind == nil then
@@ -526,8 +533,7 @@ function T.RGB(name)
   local v = T.VARIANTS[s.variant]
   local c = v and v.tokens[name]
   if not c and T.ACCENT_VARIANTS[name] then c = accentVariant(name, s.accent) end
-  if not c and name == "onAccent" then return T.RGB(T.OnAccent()) end
-  if not c and name == "onAccentHover" then return T.RGB(T.ON_ACCENT_HOVER[T.OnAccent()]) end
+  if not c and T.LABEL_TOKENS[name] then return T.RGB(T.LABEL_TOKENS[name]()) end
   if not c and key then c = s[key] end
   if not c and T.ColorAssist(s) then c = T.ASSIST[name] end
   c = c or T.TOKENS[name]
@@ -2474,11 +2480,11 @@ end
 -- The panel options of each button kind: the secondary is a lifted control (the control colour, controlHover under the
 -- mouse), lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded foot (style guide review
 -- decision 6, the merchant button directions: three light lines a button was busy in a row). The primary has no bevel
--- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to onAccentHover, the fill that keeps its label readable. Both are controls
--- (round corners, the softEdge tint).
+-- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to onAccentHover, which keeps its label readable.
+-- Both are controls (round corners, the softEdge tint).
 local BUTTON_KINDS = {
   secondary = { fill = "control", noBevel = true, noSheen = true, control = true },
-  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "onAccentHover", control = true },
+  primary = { inset = true, noBevel = true, noSheen = true, control = true, hoverTo = "onAccentHover" },
   -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
   -- control, so square with the edge every HUD frame has.
   icon = { inset = true, bevel = true, size = "square" },
