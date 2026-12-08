@@ -2,117 +2,8 @@
 
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT, createAddon } from "../lib/lua-harness.mjs";
-import { CLICK_LUA, SETUP_DONE, UI_ENV, borderOf, isTok, loggedIn, setCombat } from "./helpers.mjs";
+import { BAG_FRAME, CLICK_LUA, ITEMS_ENV, SETUP_DONE, UI_ENV, borderOf, cardOfSlot, cardTitles as headers, clickTitle, isTok, loggedIn, setCombat } from "./helpers.mjs";
 
-// TEST-ONLY bags: the backpack (8 slots) holds a Hearthstone, 5 waters, 12
-// linen, a sword, a gray item, a quest letter and an item the client hasn't
-// loaded yet (90999); bag 1 (4 slots) is empty. Tooltips get the item post-call.
-const ITEMS_ENV = `
-  __wfgWorld.bagSizes = { [0] = 8, 4, 0, 0, 0 }
-  local items = __wfgWorld.items
-  items[90001] = { name = "TEST-ONLY Sword", quality = 2, classID = 2, subClassID = 7, sellPrice = 40 }
-  items[90002] = { name = "TEST-ONLY Gray", quality = 0, classID = 15, sellPrice = 3 }
-  items[90003] = { name = "TEST-ONLY Letter", quality = 1, classID = 12, quest = true }
-  __wfgWorld.bags[0] = { { itemID = 6948 }, { itemID = 159, count = 5 }, { itemID = 2589, count = 12 },
-    { itemID = 90001 }, { itemID = 90002 }, { itemID = 90003 }, { itemID = 90999 } }
-  __post = {}
-  TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) __post[kind] = fn end }
-`;
-
-// TEST-ONLY game combined bag, as Blizzard_UIPanels_Game Mainline/ContainerFrame.lua
-// (which Forever loads) builds it: one item button per bag slot (bags 4 to 0,
-// slots last to first); GetColumns() columns (10, or __cols) of 37 px slots 5 px
-// apart, 15 px of padding in its width and 75 px (title and search row) in its
-// height; the money line 8 px inside the sides and bottom (on the currency
-// tracker __token when that shows); the grid laid out from the bottom right on
-// the money line; the search row (the search box at 62 px, 330 wide, the game's
-// sort button at the top right); UpdateItems filling the slots (quality border,
-// stack count); and a slot's tooltip filled as the client does on hover.
-// __openBag() opens it as ContainerFrame_GenerateFrame does, and the game then
-// places it (UpdateContainerFrameAnchors): 10 px from the screen's right, 85 px
-// up, scaled down (to 0.75 at the least) until it fits under the screen's top.
-const BAG_FRAME = `
-  -- The game's search boxes hold 15 letters (letters="15" in ContainerFrame.xml and BankFrame.xml): SetText keeps
-  -- no more than the box's limit, as the client does.
-  function __letters(box)
-    local setText = box.SetText
-    box:SetMaxLetters(15)
-    box.SetText = function(self, text) setText(self, text:sub(1, self:GetMaxLetters())) end
-  end
-  local f = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
-  f:Hide() f:SetSize(430, 200) f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -100, 100)
-  f.MoneyFrame = CreateFrame("Frame", nil, f) f.MoneyFrame:SetHeight(20)
-  f.MoneyFrame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 8) f.MoneyFrame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
-  BagItemSearchBox = CreateFrame("EditBox", "BagItemSearchBox", UIParent) BagItemSearchBox:SetSize(96, 18) __letters(BagItemSearchBox)
-  BagItemAutoSortButton = CreateFrame("Button", "BagItemAutoSortButton", UIParent) BagItemAutoSortButton:SetSize(28, 26)
-  -- A slot's tooltip, as the client fills it on hover.
-  local function enter(self)
-    local info = C_Container.GetContainerItemInfo(self:GetBagID(), self:GetID())
-    GameTooltip:SetOwner(self, "ANCHOR_NONE") GameTooltip.__itemLink = info and info.hyperlink
-    __post[Enum.TooltipDataType.Item](GameTooltip)
-  end
-  f.Items, __slots = {}, {}
-  for bag = 4, 0, -1 do
-    local size = __wfgWorld.bagSizes[bag]
-    for i = 1, size do
-      local b = CreateFrame("Button", nil, f) b:SetSize(37, 37) b:SetID(size - i + 1)
-      b.GetBagID = function() return bag end
-      b.IconBorder, b.icon = b:CreateTexture(nil, "OVERLAY"), b:CreateTexture(nil, "ARTWORK")
-      b.ItemContextOverlay = b:CreateTexture(nil, "OVERLAY")
-      b:SetScript("OnEnter", enter)
-      f.Items[#f.Items + 1], __slots["b" .. bag .. "s" .. b:GetID()] = b, b
-    end
-  end
-  -- The game's enumerator, columns, padding, size and grid.
-  function f:EnumerateValidItems() return ipairs(self.Items) end
-  local function columns() return __cols or 10 end
-  function f:GetColumns() return columns() end
-  function f:GetPaddingWidth() return 15 end
-  function f:GetPaddingHeight() return 75 end
-  function f:CalculateWidth() local c = columns() return c * 37 + (c - 1) * 5 + self:GetPaddingWidth() end
-  function f:CalculateHeight()
-    local rows, token = math.ceil(#self.Items / columns()), __token and __token:IsShown() and __token:GetHeight() or 0
-    return rows * 37 + (rows - 1) * 5 + self:GetPaddingHeight() + token + self.MoneyFrame:GetHeight() + 12
-  end
-  function f:UpdateFrameSize() self:SetSize(self:CalculateWidth(), self:CalculateHeight()) end
-  function f:UpdateItemLayout()
-    local c = columns()
-    for i, b in ipairs(self.Items) do
-      b:ClearAllPoints() b:SetPoint("BOTTOMRIGHT", self.MoneyFrame, "TOPRIGHT", -((i - 1) % c) * 42, 4 + math.floor((i - 1) / c) * 42)
-    end
-  end
-  -- The money line, 8 px in, on the currency tracker when it shows.
-  function f:UpdateCurrencyFrames()
-    local m, t = self.MoneyFrame, __token and __token:IsShown() and __token
-    if t then t:ClearAllPoints() t:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 8, 8) t:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -8, 8) end
-    m:ClearAllPoints()
-    if t then m:SetPoint("BOTTOMRIGHT", t, "TOPRIGHT", 0, 3) m:SetPoint("BOTTOMLEFT", t, "TOPLEFT", 0, 3) return end
-    m:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 8, 8) m:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -8, 8)
-  end
-  -- The search row (UpdateSearchBox, from Update).
-  function f:UpdateSearchBox()
-    BagItemSearchBox:SetParent(self) BagItemSearchBox:ClearAllPoints() BagItemSearchBox:SetPoint("TOPLEFT", self, "TOPLEFT", 62, -37) BagItemSearchBox:SetWidth(330) BagItemSearchBox:Show()
-    BagItemAutoSortButton:SetParent(self) BagItemAutoSortButton:SetPoint("TOPRIGHT", self, "TOPRIGHT", -9, -34) BagItemAutoSortButton:Show()
-  end
-  function f:Update() self:UpdateSearchBox() end
-  -- The game filling its slots: each slot's quality border and stack count.
-  function f:UpdateItems()
-    for _, b in ipairs(self.Items) do
-      local info = C_Container.GetContainerItemInfo(b:GetBagID(), b:GetID())
-      b.count = info and info.stackCount
-      if info and info.quality then local r, g, bl = C_Item.GetItemQualityColor(info.quality) b.IconBorder:SetVertexColor(r, g, bl) else b.IconBorder:SetShown(false) end
-    end
-  end
-  -- The game placing its bag windows (UpdateContainerFrameAnchors, GetContainerScale).
-  function __anchorBags()
-    local s, free = 1, UIParent:GetHeight() - 85
-    while s > 0.75 and free / s < f:GetHeight() do s = s - 0.01 end
-    s = math.max(s, 0.75) f:SetScale(s) f:ClearAllPoints() f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10 / s, 85 / s)
-  end
-  f:SetScript("OnShow", function(self) self:UpdateFrameSize() self:UpdateItemLayout() __anchorBags() self:UpdateCurrencyFrames() end)
-  -- Opening the bag (ContainerFrame_GenerateFrame): shown, its money line, size and grid set again, its search row, placed, then filled.
-  function __openBag() f:Show() f:UpdateCurrencyFrames() f:UpdateFrameSize() f:UpdateItemLayout() f:Update() __anchorBags() f:UpdateItems() end
-`;
 const BAG_ENV = ITEMS_ENV + BAG_FRAME;
 
 // TEST-ONLY items of each section, by section key.
@@ -135,32 +26,17 @@ const openFilled = (sizes, counts, extra = "") => {
 const PAD = 12;
 // The room the Filter and Groups buttons take on the search row: their widths (each fits its label) and a 6 px gap after each.
 const tools = (addon) => addon.eval(`local t = ns.GetModule("Bags").tools return t.filter:GetWidth() + t.groups:GetWidth() + 12`);
-// How far inside the bag window each shown slot, section header, the search
-// box, Sort and the money line lie, at the least: { left, right, top, bottom } in px.
+// How far inside the bag window each shown card, the search box, Sort and the money line lie, at the least:
+// { left, right, top, bottom } in px (a card's slots sit inside it).
 const insets = (addon) => addon.eval(`local f, BG = ContainerFrameCombinedBags, ns.GetModule("Bags")
   local list = { BagItemSearchBox, BG.sort, f.MoneyFrame }
-  for _, b in ipairs(f.Items) do if b:IsShown() then list[#list + 1] = b end end
-  for _, fs in pairs(BG.headers) do if fs:IsShown() then list[#list + 1] = fs end end
+  for _, card in pairs(BG.cards) do if card:IsShown() then list[#list + 1] = card end end
   local m = { left = 1e9, right = 1e9, top = 1e9, bottom = 1e9 }
   for _, w in ipairs(list) do
     m.left, m.right = math.min(m.left, w:GetLeft() - f:GetLeft()), math.min(m.right, f:GetRight() - w:GetRight())
     m.top, m.bottom = math.min(m.top, f:GetTop() - w:GetTop()), math.min(m.bottom, w:GetBottom() - f:GetBottom())
   end
   return m`);
-// The gaps around each shown section header: [above it (from the slots of the
-// section before it, or none on the first row), under it (to its own slots)], by label.
-const headerGaps = (addon) => addon.eval(`local f, out = ContainerFrameCombinedBags, {}
-  local function gaps(fs, above, under)
-    for _, b in ipairs(f.Items) do
-      local overlaps = b:GetLeft() < fs:GetRight() and b:GetRight() > fs:GetLeft()
-      if overlaps and b:GetBottom() >= fs:GetTop() then above = math.min(above or 1e9, b:GetBottom() - fs:GetTop()) end
-      if overlaps and b:GetTop() <= fs:GetBottom() then under = math.min(under, fs:GetBottom() - b:GetTop()) end
-    end
-    return { above, under }
-  end
-  for _, fs in pairs(ns.GetModule("Bags").headers) do if fs:IsShown() then out[fs.text:GetText()] = gaps(fs, false, 1e9) end end
-  return out`);
-
 // Where a slot sits: [px from the bag window's left, px down from its top].
 const spot = (addon, slot) => addon.eval(`local f, b = ContainerFrameCombinedBags, __slots.${slot}
   return { b:GetLeft() - f:GetLeft(), f:GetTop() - b:GetTop() }`);
@@ -168,11 +44,8 @@ const spot = (addon, slot) => addon.eval(`local f, b = ContainerFrameCombinedBag
 // The bag window's height.
 const height = (addon) => addon.eval("return ContainerFrameCombinedBags:GetHeight()");
 
-// The section headers, in order, as they read: small muted capitals (W.SectionHeader).
-const LABELS = ["QUEST ITEMS", "EQUIPMENT", "CONSUMABLES", "TRADE GOODS", "OTHER", "JUNK", "EMPTY"];
-// The section headers showing, in order.
-const headers = (addon) => LABELS.filter((label) => addon.texts(label).length === 1);
-
+// The cards' titles, left column first (what you reach for), each column top to bottom.
+const LABELS = ["Quest items", "Equipment", "Consumables", "Trade goods", "Other", "Junk", "Free space"];
 // Counts the module's layouts (BG.Place calls) from now on; returns a reader that resets the count.
 const countLayouts = (addon) => {
   addon.eval(`__places = 0 local BG = ns.GetModule("Bags") local place = BG.Place
@@ -185,52 +58,64 @@ const sections = (addon) => addon.eval(`local out = {}
   for _, s in ipairs((ns.GetModule("Bags").Group(ContainerFrameCombinedBags.Items))) do out[#out + 1] = { s.label, #s.buttons } end
   return out`);
 
-it("the combined bag in sections: a special bag's empty slots get their own header after Empty, as only its kind of item goes there", () => {
+it("the combined bag in cards: a special bag's free slots get their own card under Free space, as only its kind of item goes there", () => {
   const addon = loggedIn(BAG_ENV);
   addon.eval("__wfgWorld.bagFamilies[1] = 32 __openBag()");
-  expect(sections(addon).slice(-2), "the backpack's free slot under Empty, the herb bag's four under their own").toEqual([["Empty", 1], ["Empty: herb bag", 4]]);
-  expect(addon.texts("EMPTY: HERB BAG").length, "its header shows in the window").toBe(1);
-  expect(spot(addon, "b1s1")[1] > spot(addon, "b0s8")[1], "the herb bag's slots sit below the Empty row").toBe(true);
+  expect(sections(addon).slice(-2), "the backpack's free slot under Free space, the herb bag's four under their own").toEqual([["Free space", 1], ["Free: herb bag", 4]]);
+  expect(headers(addon).slice(-2), "both cards at the foot of the right column").toEqual(["Free space", "Free: herb bag"]);
+  expect([cardOfSlot(addon, "b1s1"), addon.eval("return ns.GetModule('Bags').headers['empty:herb bag'].count:GetText()")], "the herb bag's first slot is its tile; the count says four").toEqual(["Free: herb bag", "4"]);
 });
 
-it("the combined bag in sections: with the general bags full only the special bags' empty slots show, each kind by name", () => {
+it("the combined bag in cards: with the general bags full only the special bags' free slots show, each kind by name", () => {
   const addon = openFilled([4, 2, 2, 2, 0], { trade: 4 }, "__wfgWorld.bagFamilies[1], __wfgWorld.bagFamilies[2], __wfgWorld.bagFamilies[3] = 1, 32, 4096");
-  const want = [["Trade goods", 4], ["Empty: herb bag", 2], ["Empty: quiver", 2], ["Empty: special bag", 2]];
-  expect(sections(addon), "no plain Empty section; a family Vanguard has no name for reads special bag").toEqual(want);
+  const want = [["Trade goods", 4], ["Free: herb bag", 2], ["Free: quiver", 2], ["Free: special bag", 2]];
+  expect(sections(addon), "no plain Free space card; a family Vanguard has no name for reads special bag").toEqual(want);
 });
 
-it("the combined bag in sections: slots the game marks locked stay in Empty, after every other empty slot", () => {
+it("the combined bag in cards: Free space shows one empty slot to drop on, its fold all of them, the locked slot last", () => {
   const addon = loggedIn(BAG_ENV);
   addon.eval("__slots.b0s8.IsExtended = function() return true end __openBag()");
-  const empties = ["b1s1", "b1s4", "b0s8"].map((s) => spot(addon, s));
-  expect(empties, "bag 1's empty slots first, the locked slot last in the same row").toEqual([[194, 160], [320, 160], [362, 160]]);
+  expect(["b1s1", "b1s2", "b0s8"].map((s) => cardOfSlot(addon, s)), "the first free slot is the tile; the rest wait").toEqual(["Free space", null, null]);
+  expect(addon.eval("local h = ns.GetModule('Bags').headers.empty return { h.count:GetText(), h.collapsed }"), "the count says five; the chevron says there is more").toEqual(["5", true]);
+  clickTitle(addon, "empty");
+  const empties = ["b1s1", "b1s2", "b1s3", "b1s4", "b0s8"].map((s) => spot(addon, s));
+  expect(empties, "unfolded: bag 1's free slots first, the locked slot last, in one row").toEqual([[295, 354], [337, 354], [379, 354], [421, 354], [463, 354]]);
+  clickTitle(addon, "empty");
+  expect(cardOfSlot(addon, "b1s2"), "folded again: one tile").toBeNull();
 });
 
-it("the combined bag in sections: each kind of item under its header, packed side by side", () => {
+it("the combined bag in cards: what you reach for in the left column, the bulk and free space in the right, each kind on its card", () => {
   const addon = loggedIn(BAG_ENV);
   expect(addon.eval("return ns.Settings('Bags').sections"), "sections are on by default").toBe(true);
   addon.eval("__openBag()");
-  expect(headers(addon), "every kind present gets its header").toEqual(LABELS);
-  const first = ["b0s6", "b0s4", "b0s2", "b0s3"].map((s) => spot(addon, s));
-  expect(first, "quest items, equipment, consumables and trade goods side by side on the first row, under their headers").toEqual([[12, 93], [103, 93], [194, 93], [285, 93]]);
-  const second = ["b0s1", "b0s7", "b0s5", "b0s8", "b1s1", "b1s4"].map((s) => spot(addon, s));
-  expect(second, "Other (the Hearthstone, the item not loaded yet), Junk and the empty slots on the next").toEqual([[12, 160], [54, 160], [103, 160], [194, 160], [236, 160], [362, 160]]);
-  const frame = addon.frame("ContainerFrameCombinedBags").rect;
-  const band = addon.eval(`local h = ns.GetModule("Bags").headers.quest return { h:GetLeft(), h:GetTop(), h:GetWidth(), h:GetHeight() }`);
-  expect([band[0] - frame.left, frame.top - band[1], band[2], band[3]], "a header band sits over its slots, as wide as its section, W.SectionHeader's 18 tall").toEqual([12, 75, 79, 18]);
-  expect(addon.eval("local f = ContainerFrameCombinedBags return { f:GetWidth(), f:GetHeight() }"), "the window grows by the headers and rows the sections add, and by the padding (the game's 430 x 186)").toEqual([439, 233]);
-  expect(addon.eval("for _, b in ipairs(ContainerFrameCombinedBags.Items) do if not b:IsShown() then return false end end return true"), "no slot is hidden").toBe(true);
+  expect(headers(addon), "every kind present gets its card").toEqual(LABELS);
+  const where = Object.fromEntries(["b0s6", "b0s4", "b0s2", "b0s3", "b0s1", "b0s7", "b0s5", "b0s8", "b1s1"].map((s) => [s, cardOfSlot(addon, s)]));
+  expect(where, "each item on its kind's card; Other holds the Hearthstone and the item not loaded yet; one free tile").toEqual({
+    b0s6: "Quest items", b0s4: "Equipment", b0s2: "Consumables", b0s3: "Trade goods", b0s1: "Other", b0s7: "Other", b0s5: "Junk", b0s8: "Free space", b1s1: null,
+  });
+  expect(["b0s6", "b0s3", "b0s7", "b0s8"].map((s) => spot(addon, s)), "slots a card's padding and title band inside it: the left card at 12 px, the right at 287, rows of cards 8 px apart").toEqual([[20, 105], [295, 105], [337, 188], [295, 354]]);
+  const card = addon.eval(`local f, BG = ContainerFrameCombinedBags, ns.GetModule("Bags") local c, h = BG.cards.quest, BG.headers.quest
+    return { c:GetLeft() - f:GetLeft(), f:GetTop() - c:GetTop(), c:GetWidth(), c:GetHeight(), h:GetLeft() - c:GetLeft(), h:GetWidth(), h:GetHeight() }`);
+  expect(card, "a card: six slots and its padding wide, its title band 8 px in and W.SectionHeader's 18 tall").toEqual([12, 75, 263, 75, 8, 247, 18]);
+  expect(addon.eval("local f = ContainerFrameCombinedBags return { f:GetWidth(), f:GetHeight() }"), "the window: two cards and the gaps wide, the taller column high").toEqual([562, 435]);
+  expect(addon.eval("local n = 0 for _, b in ipairs(ContainerFrameCombinedBags.Items) do if not b:IsShown() then n = n + 1 end end return n"), "only free space's other four slots are hidden").toBe(4);
 });
 
-it("section headers are W.SectionHeader's small muted capitals, not accent text, and take no clicks", () => {
+it("card titles are the card title step with a count; a click folds the card for this character and the bag remembers it", () => {
   const addon = loggedIn(BAG_ENV);
   addon.eval("__openBag()");
-  const quest = addon.texts("QUEST ITEMS")[0];
-  expect([quest.font.size, isTok(addon, quest.textColor, "muted")], "the small role, in the muted colour").toEqual([addon.eval("return ns.Theme.RoleSize('small')"), true]);
-  expect(isTok(addon, quest.textColor, "accentText"), "no longer in the accent").toBe(false);
-  expect(addon.eval(`local h = ns.GetModule("Bags").headers.quest return { h:IsMouseEnabled() and "mouse" or "no mouse", h.text:GetText(), h.chevron == nil }`), "no mouse, upper case, not collapsible").toEqual(["no mouse", "QUEST ITEMS", true]);
+  const quest = addon.texts("Quest items")[0];
+  expect([quest.font.size, isTok(addon, quest.textColor, "text")], "the card title step, in the text colour").toEqual([addon.eval("return ns.Theme.RoleSize('cardTitle')"), true]);
+  expect(addon.eval(`local h = ns.GetModule("Bags").headers.quest return { h.count:GetText(), h.collapsed }`), "its count; open").toEqual(["1", false]);
+  clickTitle(addon, "quest");
+  expect([cardOfSlot(addon, "b0s6"), addon.eval("return VanguardCharDB.bagFolds.quest"), headers(addon)[0]], "folded: its slot hidden, kept for this character, the title still there").toEqual([null, true, "Quest items"]);
+  expect(spot(addon, "b0s4"), "the cards under it move up by its slots").toEqual([20, 147]);
+  addon.eval("ContainerFrameCombinedBags:Hide() __openBag()");
+  expect(cardOfSlot(addon, "b0s6"), "still folded when the bag opens again").toBeNull();
+  clickTitle(addon, "quest");
+  expect([cardOfSlot(addon, "b0s6"), addon.eval("return VanguardCharDB.bagFolds.quest")], "unfolded: back, and nothing kept").toEqual(["Quest items", null]);
   addon.slash("accent ff8000");
-  expect(isTok(addon, addon.texts("QUEST ITEMS")[0].textColor, "muted"), "a new accent leaves them muted").toBe(true);
+  expect(isTok(addon, addon.texts("Quest items")[0].textColor, "text"), "a new accent leaves the titles in the text colour").toBe(true);
 });
 
 it("bag sections follow what you carry; the same items move nothing", () => {
@@ -240,7 +125,7 @@ it("bag sections follow what you carry; the same items move nothing", () => {
   addon.eval("ContainerFrameCombinedBags:UpdateItems()");
   expect(layouts(), "the game filling the same slots again: nothing moves").toBe(0);
   addon.eval("local bags = __wfgWorld.bags bags[1][1], bags[0][2] = bags[0][2], nil ContainerFrameCombinedBags:UpdateItems()");
-  expect([layouts(), spot(addon, "b1s1"), spot(addon, "b0s2")], "water moved to bag 1: its slot joins Consumables, the old one Empty").toEqual([1, [194, 93], [194, 160]]);
+  expect([layouts(), cardOfSlot(addon, "b1s1"), cardOfSlot(addon, "b0s2")], "water moved to bag 1: its slot joins Consumables, the old one is the free tile now").toEqual([1, "Consumables", "Free space"]);
   addon.eval('local b = ns.GetModule("Bags").sort b:GetScript("OnClick")(b)');
   expect(addon.eval("return __wfgWorld.sorted"), "Sort still sorts your bags").toBe(true);
   addon.eval("ContainerFrameCombinedBags:Hide()");
@@ -253,7 +138,7 @@ it("in combat the sections follow your items at once (the bag's slots are not pr
   addon.eval("__openBag()");
   setCombat(addon, true);
   addon.eval("local bags = __wfgWorld.bags bags[1][2], bags[0][5] = bags[0][5], nil ContainerFrameCombinedBags:UpdateItems()");
-  expect([spot(addon, "b1s2"), spot(addon, "b0s5")], "the gray item's new slot is under Junk, its old one with the empty ones").toEqual([[103, 160], [194, 160]]);
+  expect([cardOfSlot(addon, "b1s2"), cardOfSlot(addon, "b0s5")], "the gray item's new slot is on Junk, its old one the free tile").toEqual(["Junk", "Free space"]);
 });
 
 it("opened in combat the bag shows its sections, not the game's plain grid", () => {
@@ -263,7 +148,7 @@ it("opened in combat the bag shows its sections, not the game's plain grid", () 
   setCombat(addon, true);
   addon.eval("ContainerFrameCombinedBags:Hide() __openBag()");
   expect([headers(addon).length, spot(addon, "b0s6"), height(addon)], "the same sections as out of combat").toEqual(before);
-  expect(before, "the sections").toEqual([7, [12, 93], 233]);
+  expect(before, "the cards").toEqual([7, [20, 105], 435]);
 });
 
 it("an item the client hasn't loaded yet waits under Other and moves when its info arrives", () => {
@@ -274,7 +159,7 @@ it("an item the client hasn't loaded yet waits under Other and moves when its in
   expect(layouts(), "another item's info: nothing to do").toBe(0);
   addon.eval("__wfgWorld.items[90999] = { name = 'TEST-ONLY Helm', quality = 3, classID = 4, subClassID = 2 }");
   addon.fire("ITEM_DATA_LOAD_RESULT", 90999, true);
-  expect([layouts(), spot(addon, "b0s7"), addon.eval("return ns.GetModule('Bags').pending[90999] == nil")], "it joins Equipment, beside the sword").toEqual([1, [145, 93], true]);
+  expect([layouts(), spot(addon, "b0s7"), addon.eval("return ns.GetModule('Bags').pending[90999] == nil")], "it joins Equipment, beside the sword").toEqual([1, [62, 188], true]);
   addon.fire("ITEM_DATA_LOAD_RESULT", 90999, true);
   expect(layouts(), "the same item again: nothing to do").toBe(0);
 });
@@ -314,7 +199,7 @@ it("a switch under Bars and bags gives back the plain combined bag at once, and 
   addon.eval("ContainerFrameCombinedBags:UpdateItems() ContainerFrameCombinedBags:Hide() __openBag()");
   expect([headers(addon), spot(addon, "b0s1")], "and it stays plain as the bag fills and opens").toEqual([[], [343, 75]]);
   addon.eval('__click("Combined bag in sections")');
-  expect([headers(addon).length, spot(addon, "b0s1"), height(addon)], "switched on: sections at once").toEqual([7, [12, 160], 233]);
+  expect([headers(addon).length, spot(addon, "b0s1"), height(addon)], "switched on: cards at once").toEqual([7, [295, 188], 435]);
   addon.eval('ContainerFrameCombinedBags:Hide() __click("Combined bag in sections") __click("Combined bag in sections")');
   expect(addon.eval("return ns.FrameState('vgSections')[ContainerFrameCombinedBags] == nil"), "switched off and on while closed: laid out at the next opening").toBe(true);
 });
@@ -327,7 +212,7 @@ it("with the game's gamepad interface on the combined bag is the game's plain gr
   addon.eval("ContainerFrameCombinedBags:UpdateItems() ContainerFrameCombinedBags:Hide() __openBag()");
   expect([headers(addon), spot(addon, "b0s1")], "and it stays plain as the bag fills and opens").toEqual([[], [343, 75]]);
   addon.eval("__pad = false ContainerFrameCombinedBags:Hide() __openBag()");
-  expect([headers(addon).length, spot(addon, "b0s1"), height(addon)], "gamepad off again: the sections are back").toEqual([7, [12, 160], 233]);
+  expect([headers(addon).length, spot(addon, "b0s1"), height(addon)], "gamepad off again: the cards are back").toEqual([7, [295, 188], 435]);
 });
 
 it("a client without the bag window's layout calls keeps the plain combined bag", () => {
@@ -354,19 +239,19 @@ const FULL_BAG = [[16, 18, 18, 18, 18], { quest: 4, equipment: 22, consumables: 
 const slotsRight = (addon) => addon.eval(`local f, m = ContainerFrameCombinedBags, 1e9
   for _, b in ipairs(f.Items) do m = math.min(m, f:GetRight() - b:GetRight()) end return m`);
 
-it("the bag's slots, headers, search row and money line sit the padding inside the window, in bags of every size", () => {
+it("the bag's cards, search row and money line sit the padding inside the window, in bags of every size", () => {
   const inside = { left: PAD, right: PAD, top: 37, bottom: PAD };
   const small = loggedIn(BAG_ENV);
   small.eval("__openBag()");
-  expect(insets(small), "a small bag: slots and money line 12 px in, Sort 12 px in from the right, the search row under the title").toEqual(inside);
+  expect(insets(small), "a small bag: cards and money line 12 px in, Sort 12 px in from the right, the search row under the title").toEqual(inside);
   expect(small.eval("return { ns.GetModule('Bags').PAD, ns.GetModule('Bags').sort:GetHeight(), ns.Theme.SPACE.col, ns.Theme.CONTROL_H }"), "the padding is T.SPACE.col; Sort is an inline control tall (T.CONTROL_H)").toEqual([PAD, 20, PAD, 20]);
   for (const [sizes, counts] of [OWNER_BAG, FULL_BAG]) {
     const addon = openFilled(sizes, counts);
-    expect([insets(addon), slotsRight(addon), addon.eval("return ContainerFrameCombinedBags:GetWidth()")], `${sizes.join("+")} slots: a full row of the game's 10 columns ends 12 px in; the window is the game's 415 px grid and the padding`).toEqual([inside, PAD, 439]);
+    expect([insets(addon), addon.eval("return ContainerFrameCombinedBags:GetWidth()")], `${sizes.join("+")} slots: two cards of six of the game's slots, the gap and the padding`).toEqual([inside, 562]);
   }
   const wide = openFilled(...OWNER_BAG, "__cols = 12");
-  expect([insets(wide), slotsRight(wide), wide.eval("return ContainerFrameCombinedBags:GetWidth()")], "a client with 12 columns: 12 slots a row, the window as wide as its grid and the padding").toEqual([inside, PAD, 12 * 37 + 11 * 5 + 2 * PAD]);
-  expect(wide.eval("return BagItemSearchBox:GetWidth()"), "the search box starts the padding in and narrows so Sort fits beside it").toBe(523 - PAD - 52 - 6 - tools(wide) - PAD);
+  expect([insets(wide), wide.eval("return ContainerFrameCombinedBags:GetWidth()")], "a client with 12 columns: the cards keep six slots a row, the window its width").toEqual([inside, 562]);
+  expect(wide.eval("return BagItemSearchBox:GetWidth()"), "the search box starts the padding in and narrows so Sort fits beside it").toBe(562 - PAD - 52 - 6 - tools(wide) - PAD);
   // H66-f-3: the game's search box is 18 tall (Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml BagItemSearchBox); Sort and the tools are T.CONTROL_H.
   expect(wide.eval("return BagItemSearchBox:GetHeight()"), "the search box is as tall as Sort and the tools beside it").toBe(20);
 });
@@ -386,13 +271,11 @@ it("H66-f-2 the currency tracker's gold-edged box art is faded in the bag it sit
   expect(bare.eval("return #ns.errors"), "a tracker with no Border raises nothing").toBe(0);
 });
 
-it("a clear gap above each section header, its band reaching down to its slots; sections side by side keep theirs", () => {
+it("cards stand 8 px apart down a column and 12 px across; a title band sits 4 px over its card's slots", () => {
   const addon = openFilled(...OWNER_BAG);
-  expect(headerGaps(addon), "12 px from the slots above to a header band; the band reaches down to its own slots, holding the air under its text").toEqual({
-    "QUEST ITEMS": [false, 0], EQUIPMENT: [12, 0], CONSUMABLES: [12, 0], "TRADE GOODS": [12, 0], OTHER: [12, 0], JUNK: [12, 0], EMPTY: [12, 0],
-  });
-  const side = addon.eval(`local h = ns.GetModule("Bags").headers return { h.junk:GetLeft() - h.other:GetRight(), h.junk:GetTop() - h.other:GetTop() }`);
-  expect(side, "Junk 12 px right of Other, on the same line").toEqual([12, 0]);
+  const gaps = addon.eval(`local BG = ns.GetModule("Bags") local c = BG.cards
+    return { c.quest:GetBottom() - c.equipment:GetTop(), c.trade:GetLeft() - c.quest:GetRight(), c.trade:GetBottom() - c.other:GetTop(), BG.headers.trade:GetBottom() - __slots.b1s3:GetTop() }`);
+  expect(gaps, "down a column, across, down the right column, title band to slots").toEqual([8, PAD, 8, 4]);
 });
 
 it("the bag's search box keeps its magnifier after the skin (SearchBoxTemplate's searchIcon, InputBoxTemplates.xml)", () => {
@@ -417,12 +300,13 @@ it("the window grows to fit; on a 768 px screen at UI scale 1 the game keeps eve
   const screen = "__wfgStub.setScreen(1365, 768)";
   // The window's height, the game's scale for it, and whether all of it is on the screen.
   const fitted = (addon) => addon.eval("local f = ContainerFrameCombinedBags local s = f:GetScale() return { f:GetHeight(), math.floor(s * 100 + 0.5) / 100, f:GetTop() * s <= 768, f:GetBottom() * s >= 0 }");
-  expect(fitted(openFilled(...OWNER_BAG, screen)), "the owner's bag: taller by the gaps and padding, still at full size").toEqual([585, 1, true, true]);
-  expect(fitted(openFilled(...FULL_BAG, screen)), "a full bag: taller than the 683 px above the game's bag offset, so the game draws it a little smaller, all of it on screen").toEqual([753, 0.9, true, true]);
+  expect(fitted(openFilled(...OWNER_BAG, screen)), "the owner's bag: at full size").toEqual([561, 1, true, true]);
+  const tall = [[16, 18, 18, 18, 18], { equipment: 46, consumables: 30, trade: 12 }];
+  expect(fitted(openFilled(...tall, screen)), "a bag whose left column runs long: taller than the 683 px above the game's bag offset, so the game draws it a little smaller, all of it on screen").toEqual([731, 0.93, true, true]);
 });
 
 it("a sectioned bag too tall for the screen at the game's smallest scale falls back to the game's plain grid (H47-9-102)", () => {
-  const big = [[16, 36, 36, 36, 36], { equipment: 40, consumables: 40, trade: 40, other: 10, junk: 10 }];
+  const big = [[16, 36, 36, 36, 36], { equipment: 80, consumables: 60, trade: 10 }];
   const tall = openFilled(...big, "__wfgStub.setScreen(1365, 768)");
   expect([headers(tall).length, tall.eval("return ContainerFrameCombinedBags:GetHeight()")], "768 px: no headers, the game's own height").toEqual([0, 774]);
   const roomy = openFilled(...big, "__wfgStub.setScreen(1920, 1080)");
@@ -434,10 +318,10 @@ it("a sectioned bag too tall for the screen at the game's smallest scale falls b
 it("the money line keeps the padding when the game puts it back, and sits on the currency tracker when that shows", () => {
   const addon = loggedIn(BAG_ENV + "__token = CreateFrame('Frame', nil, ContainerFrameCombinedBags) __token:SetHeight(17)");
   addon.eval("__openBag()");
-  // The tracker's left, right and bottom insets, the money line's height over it and left inset, and the slots' height over the money line.
+  // The tracker's left, right and bottom insets, the money line's height over it and left inset, and the cards' height over the money line.
   const rows = () => addon.eval(`local f = ContainerFrameCombinedBags local m = f.MoneyFrame
-    return { __token:GetLeft() - f:GetLeft(), f:GetRight() - __token:GetRight(), __token:GetBottom() - f:GetBottom(), m:GetBottom() - __token:GetTop(), m:GetLeft() - f:GetLeft(), __slots.b0s1:GetBottom() - m:GetTop() }`);
-  expect(rows(), "the tracker 12 px in, the money line 3 px over it as the game puts it, the slots 4 px over that").toEqual([PAD, PAD, PAD, 3, PAD, 4]);
+    return { __token:GetLeft() - f:GetLeft(), f:GetRight() - __token:GetRight(), __token:GetBottom() - f:GetBottom(), m:GetBottom() - __token:GetTop(), m:GetLeft() - f:GetLeft(), ns.GetModule("Bags").cards.empty:GetBottom() - m:GetTop() }`);
+  expect(rows(), "the tracker 12 px in, the money line 3 px over it as the game puts it, the taller column's last card 4 px over that").toEqual([PAD, PAD, PAD, 3, PAD, 4]);
   addon.eval("ContainerFrameCombinedBags:UpdateCurrencyFrames()");
   expect(rows(), "the game anchoring its money line again: the padding again").toEqual([PAD, PAD, PAD, 3, PAD, 4]);
 });
@@ -531,18 +415,18 @@ it("bag categories: your own sections above the built-in ones, in list order, fi
   const chat = () => Array.from(addon.chat()).join("\n");
   addon.slash("bag add Potions |Hitem:159::|h[TEST-ONLY Water]|h");
   addon.slash("bag add Tools 90001");
-  expect(addon.texts("POTIONS").length + addon.texts("TOOLS").length, "both headers show at once, without a reload").toBe(2);
+  expect(addon.texts("Potions").length + addon.texts("Tools").length, "both cards show at once, without a reload").toBe(2);
   expect(addon.eval(`local h = ns.GetModule("Bags").headers
-    return h["cat:potions"]:GetTop() >= h.quest:GetTop() and h["cat:potions"]:GetLeft() < h.quest:GetLeft()`), "categories sit before Quest items").toBe(true);
+    return h["cat:potions"]:GetTop() > h.quest:GetTop() and h["cat:potions"]:GetLeft() == h.quest:GetLeft()`), "categories sit above Quest items, in the left column").toBe(true);
   addon.slash("bag add Tools 159");
   expect(addon.eval(`return ns.Settings("Bags").categories[2].items[159]`), "an item is in one category: the newer move wins").toBe(true);
   expect(addon.eval(`return ns.Settings("Bags").categories[1].items[159]`)).toBeNull();
   addon.slash("bag top Tools");
   expect(addon.eval(`return ns.Settings("Bags").categories[1].name`), "top moves it first").toBe("Tools");
   addon.slash("bag remove 159");
-  expect(addon.texts("POTIONS").length, "an emptied category shows no header").toBe(0);
+  expect(addon.texts("Potions").length, "an emptied category shows no card").toBe(0);
   addon.slash("bag delete tools");
-  expect(addon.texts("TOOLS").length, "a deleted category's header goes").toBe(0);
+  expect(addon.texts("Tools").length, "a deleted category's card goes").toBe(0);
   addon.slash("bag delete Potions");
   addon.slash("bag");
   addon.slash("bag delete Nope");
@@ -589,7 +473,7 @@ it("bag categories: Make first moves the category's section first at once, with 
   addon.slash("bag add Tools 90001");
   addon.slash("bag top Tools");
   expect(addon.eval(`local h = ns.GetModule("Bags").headers
-    return h["cat:tools"]:GetLeft() < h["cat:potions"]:GetLeft()`), "Tools now sits before Potions").toBe(true);
+    return h["cat:tools"]:GetTop() > h["cat:potions"]:GetTop()`), "Tools now sits above Potions").toBe(true);
 });
 it("bag categories ignore an item with no usable ID", () => {
   const addon = openFilled([8, 0, 0, 0, 0], { equipment: 1 });
@@ -988,7 +872,7 @@ it("the bag's Groups button makes groups, files the held item, sends to the bank
   openTool(addon, "groups");
   addon.click("Vanguard_Menu.items[2]");
   expect([addon.eval("return ns.Settings('Bags').categories[1].items[159]"), addon.eval("return __wfgWorld.cursor")], "the held water is in the group and the cursor is clear").toEqual([true, null]);
-  expect(addon.texts("FOOD-ITEMS").length, "its header shows at once").toBe(1);
+  expect(addon.texts("Food-items").length, "its card shows at once").toBe(1);
   addon.eval("ns.GetModule('Bags').NewGroup('Other') __wfgWorld.cursor = { type = 'spell', id = 5 }");
   openTool(addon, "groups");
   addon.click("Vanguard_Menu.items[6]");
@@ -1028,7 +912,7 @@ it("the bag's Groups menu takes the held item out of its group, and its header g
   // The chat so far, as one string.
   const chat = () => Array.from(addon.chat()).join("\n");
   addon.slash("bag add Water 159");
-  expect(addon.texts("WATER").length, "the group's header shows").toBe(1);
+  expect(addon.texts("Water").length, "the group's card shows").toBe(1);
   openTool(addon, "groups");
   addon.click("Vanguard_Menu.items[6]");
   expect(chat(), "nothing in hand: told so").toMatch(/Pick an item up first, then take it out of its group\./);
@@ -1041,29 +925,31 @@ it("the bag's Groups menu takes the held item out of its group, and its header g
   openTool(addon, "groups");
   addon.click("Vanguard_Menu.items[6]");
   expect([addon.eval("return ns.Settings('Bags').categories[1].items[159]"), addon.eval("return __wfgWorld.cursor")], "the water is out of the group and the cursor is clear").toEqual([null, null]);
-  expect(addon.texts("WATER").length, "the empty group's header goes at once").toBe(0);
+  expect(addon.texts("Water").length, "the empty group's card goes at once").toBe(0);
   expect(chat(), "it says so").toMatch(/Refreshing Spring Water is in no category/);
 });
 
 // The Junk header's count text.
 const junkValue = (addon) => addon.eval("return ns.GetModule('Bags').headers.junk.count:GetText()");
 
-it("the Junk header shows what the junk sells for, kept up as a stack changes", () => {
+it("the Junk card's count says what the junk sells for, kept up as a stack changes", () => {
   const addon = openFilled([8, 4, 0, 0, 0], { equipment: 1, junk: 3 });
-  expect(junkValue(addon), "three gray items at 3c each").toBe("· 9c");
+  expect(junkValue(addon), "three gray items at 3c each").toBe("3 · 9c");
   addon.eval("__wfgWorld.bags[0][2].count = 50 ContainerFrameCombinedBags:UpdateItems()");
-  expect(junkValue(addon), "one of them now a stack of 50, with no section moving").toBe("· 1s 56c");
+  expect(junkValue(addon), "one of them now a stack of 50, with no section moving").toBe("3 · 1s 56c");
   addon.eval("__wfgWorld.items[90002].sellPrice = 0 ContainerFrameCombinedBags:UpdateItems()");
-  expect(junkValue(addon), "junk that sells for nothing shows no value").toBe("");
-  expect(addon.eval("return ns.GetModule('Bags').headers.equipment.count"), "no other header has a value").toBeNull();
+  expect(junkValue(addon), "junk that sells for nothing shows its count alone").toBe("3");
+  expect(addon.eval("return ns.GetModule('Bags').headers.equipment.count:GetText()"), "another card's count is its count alone").toBe("1");
 });
 
-it("the Junk value counts a gray item filed in a group, and Junk is wide enough to show it", () => {
+it("the Junk value counts a gray item filed in a group, and a value too wide for the title band is left off", () => {
   const addon = openFilled([8, 4, 0, 0, 0], { equipment: 1, junk: 2 });
   addon.slash("bag add Keep " + addon.eval("return __wfgWorld.bags[0][2].itemID"));
-  expect(junkValue(addon), "the filed gray still sells: 3c + 3c").toBe("· 6c");
+  expect(junkValue(addon), "both grays filed (one item ID): none on Junk, yet they still sell: 3c + 3c").toBe("0 · 6c");
   addon.eval("__wfgWorld.items[90002].sellPrice = 123456 ContainerFrameCombinedBags:UpdateItems()");
-  expect(junkValue(addon), "a value too wide for Junk's narrow header is left off, not drawn over the next header").toBe("");
+  expect(junkValue(addon), "a card's band holds a big value").toBe("0 · 24g 69s");
+  addon.eval("ns.GetModule('Bags').headers.junk:SetWidth(60) __wfgWorld.items[90002].sellPrice = 123457 ContainerFrameCombinedBags:UpdateItems()");
+  expect(junkValue(addon), "a band too narrow for it (a long translation) keeps the count alone, not drawn past the card").toBe("0");
 });
 
 it("Sort shows its whole label in German, Russian and Portuguese, and the search box gives up the room", () => {
@@ -1078,7 +964,7 @@ it("Sort shows its whole label in German, Russian and Portuguese, and the search
   }
 });
 
-it("a section of one or two items is as wide as its translated header, so no header is cut (B10-7)", () => {
+it("a card's title band holds its translated title whole, however few items it has (B10-7)", () => {
   for (const locale of ["deDE", "ruRU"]) {
     const addon = createAddon({ textFit: true, client: `__wfgWorld.locale = "${locale}"`, savedVariables: SETUP_DONE });
     addon.eval([BAG_ENV, fill([8, 4, 0, 0, 0], { quest: 1, consumables: 1, trade: 2 })].join("\n"));
@@ -1086,7 +972,7 @@ it("a section of one or two items is as wide as its translated header, so no hea
     addon.eval("__openBag()");
     const cut = addon.textFit("ns.GetModule('Bags').headers.quest").concat(addon.textFit("ns.GetModule('Bags').headers.consumables"), addon.textFit("ns.GetModule('Bags').headers.trade"));
     expect(cut, `${locale}: no section header is cut`).toEqual([]);
-    expect(addon.eval("local h = ns.GetModule('Bags').headers return { h.quest:GetWidth() > 79, h.other == nil }"), `${locale}: a long header widens its section past two slots`).toEqual([true, true]);
+    expect(addon.eval("local h = ns.GetModule('Bags').headers return { h.quest:GetWidth() > 79, h.other == nil }"), `${locale}: a card of one item is as wide as any`).toEqual([true, true]);
   }
 });
 
@@ -1110,13 +996,13 @@ it("H44-22-50 section headers refit when the Text size changes while the bag is 
   addon.eval(BAG_ENV);
   addon.login();
   addon.eval("__openBag()");
-  // The quest header's width now.
-  const width = () => addon.eval("return ns.GetModule('Bags').headers.quest:GetWidth()");
+  // The quest title's width now.
+  const width = () => addon.eval("return ns.GetModule('Bags').headers.quest.text:GetStringWidth()");
   const before = width();
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
   const keys = ["quest", "equipment", "consumables", "trade", "other", "junk", "empty"];
   expect(keys.flatMap((k) => addon.textFit(`ns.GetModule('Bags').headers.${k}`)), "no header cut at 130%").toEqual([]);
-  expect(width(), "the quest header grew with its text").toBeGreaterThan(before);
+  expect(width(), "the quest title grew with the text size").toBeGreaterThan(before);
 });
 
 it("the sectioned combined bag is clamped to the screen, so a bag taller than a short canvas keeps its title and Sort button; a plain bag is left alone", () => {

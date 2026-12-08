@@ -364,6 +364,7 @@ Vanguard moves little and quietly. Every fade goes through the theme (`T.FadeIn`
 | AFK screen goes (you are back, a click or key, a fight starts) | fade out | 0.2 s | 0.15 s | Reduce motion |
 | Instance prep card shows, then goes after Hide after (20 s) or its close button | fade in / fade out | 0.12 s | - (never opens in a fight; closes in 0.12 s) | Reduce motion |
 | Chat watch toast (a phrase, or an auction price alert) shows, then goes after 8 s or a click; held in a fight until it ends (the newest only) | fade in / fade out | 0.12 s | 0.12 s | Reduce motion |
+| Gained ribbon (Bars and bags, on by default; Modules/BagRibbon.lua): a burst of loot listed beside the bag a second after it ends, then gone `BG.HAUL.ribbonFor` (3 s) later; never shown in a fight | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight (the burst is dropped unseen) | Reduce motion (at once); its switch |
 | Cast bar ends | flash: the bar fills, green for a finished cast, red with the reason (Interrupted, Failed) | held while it fades | held while it fades | Reduce motion (the bar hides at once) |
 | Cast bar ends, then | fade out | 0.35 s | 0.15 s | Reduce motion |
 | Cursor ring (Cast ring at the cursor, Cast bars) | the global cooldown and cast sweeps run with the client's duration objects; the ring shows and hides at once, no fade | the sweep's own length | the sweep's own length | - (the sweeps are information, not decoration) |

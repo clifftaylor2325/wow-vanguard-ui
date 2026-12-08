@@ -1868,6 +1868,20 @@ C_Container = {
   SortBags = function() world.sorted = true end,
 }
 
+-- New items (Blizzard_APIDocumentationGenerated/NewItemsDocumentation.lua, forever and live): world.newItems["bag:slot"]
+-- = true marks a slot the game shows as new; RemoveNewItem clears one slot's mark, ClearAll every slot's.
+world.newItems = {}
+C_NewItems = {}
+-- Whether the game marks a slot new.
+function C_NewItems.IsNewItem(bag, slot) return world.newItems[bag .. ":" .. slot] == true end
+-- Clears one slot's mark.
+function C_NewItems.RemoveNewItem(bag, slot) world.newItems[bag .. ":" .. slot] = nil end
+-- Clears every slot's mark.
+function C_NewItems.ClearAll() world.newItems = {} end
+-- Whether the spell on the cursor waits for an item to target (world.spellTargetsItem): a poison, an enchant, Feed
+-- Pet (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua opens every bag then, forever and live).
+function SpellCanTargetItem() return world.spellTargetsItem == true end
+
 -- Equipped items: world.inventory[slotId] = { itemID, durability, maxDurability }; world.worn[slotId]
 -- = the item's link, for what GetInventoryItemLink gives.
 world.inventory, world.worn = {}, {}
