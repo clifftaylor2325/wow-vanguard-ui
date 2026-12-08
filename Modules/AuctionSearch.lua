@@ -322,11 +322,33 @@ function AH.SearchEnded(s)
   st.answered, st.asked = true, false
 end
 
+-- Whether the rows of the search on the page are no longer what the client pages: another browse query went out since
+-- (a list's name search, an item opened in the game's list, the game's own Buy tab; AH.lastBrowse).
+function AH.SearchStale()
+  local st = AH.search
+  return st ~= nil and st.answered and AH.lastBrowse ~= st.query
+end
+
+-- The page's rows stay but no more are asked for, and the foot says to search again (the client's paging is another search's now).
+function AH.MarkSearchStale()
+  AH.search.stale = true
+  AH.PaintSearch()
+end
+
+-- Sends the next page request of the browse results, unless another search has replaced them (the page is marked stale
+-- and the request is done with, as nothing was sent).
+function AH.MoreBrowse()
+  if not AH.SearchStale() then return C_AuctionHouse.RequestMoreBrowseResults() end
+  AH.MarkSearchStale()
+  AH.Done()
+end
+
 -- Asks for the next page of rows (through the queue, one at a time) when the table is near its last row and the
--- game has more.
+-- game has more, and the client still pages this search.
 local function moreIfNear()
   local st = AH.search
-  if not st or st.full or st.asked or not AH.shopCard.finder.table:NearEnd() then return end
+  if not st or st.full or st.asked or st.stale or not AH.shopCard.finder.table:NearEnd() then return end
+  if AH.SearchStale() then return AH.MarkSearchStale() end
   st.asked = true
   AH.Queue({ moreBrowse = true })
 end
@@ -394,6 +416,7 @@ end
 local function footText()
   local st = AH.search
   if not st or #st.rows == 0 then return "" end
+  if st.stale then return L["Another search replaced these results: press Search to run it again."] end
   local text = st.full and L["{count} found"] or L["{count} found so far"]
   if st.sort then text = st.full and L["Sorted by {column}: all {count} rows"] or L["Sorted by {column}: the {count} rows loaded, not the whole house"] end
   return ns.Format(text, { count = #st.rows, column = st.sort and sortTitle(st.sort) })
@@ -466,12 +489,20 @@ function AH.BuildSearch(c)
   local f = CreateFrame("Frame", nil, c.body)
   f:SetAllPoints()
   c.finder = f
+  AH.HookGameBrowse(AuctionHouseFrame)
   searchBar(f)
   f.table = AH.Table(f, AH.SEARCH_COLUMNS, AH.SEARCH_ROWS, { paintRow = paintResult, onClick = clickResult, onSort = AH.SortSearch,
     onNear = moreIfNear, link = rowLink, footer = footText })
   f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
   f.table:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
   f:Hide()
+end
+
+-- The game's own Buy tab sending a browse query replaces the client's results (a hook on the window's method, run after
+-- the game's own; nothing is written to the window): the page's rows are then another search's to page.
+function AH.HookGameBrowse(w)
+  if type(w) ~= "table" or type(w.SendBrowseQuery) ~= "function" then return end
+  hooksecurefunc(w, "SendBrowseQuery", ns.Guard("hook SendBrowseQuery", function() AH.lastBrowse = "game" end))
 end
 
 -- The auction house events the search follows: the next page of browse rows.
@@ -481,7 +512,7 @@ end
 
 -- The auction house closed: the search is forgotten (its rows are the old house's).
 function AH.ForgetSearch()
-  AH.search = nil
+  AH.search, AH.lastBrowse = nil, nil
 end
 
 AH.OnClose(AH.ForgetSearch)

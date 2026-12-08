@@ -161,6 +161,34 @@ it("paging: more rows are asked for near the end of those loaded, one request at
   expect(asked(), "full: no further request, however far it is scrolled").toBe(2);
 });
 
+// Seven rows in pages of three: the search page has the first three of them after a search for "".
+const SEVEN = "(function() local out = {} for i = 1, 7 do out[i] = { itemKey = C_AuctionHouse.MakeItemKey(10940), minPrice = 100 + i, totalQuantity = i, containsOwnerItem = false } end return out end)()";
+const STALE = "Another search replaced these results: press Search to run it again.";
+
+it("paging stops when another search replaced the client's browse results: an item opened in the game's list, or the game's own Buy tab", () => {
+  for (const other of [`${HELPER}.QueueFirst({ open = C_AuctionHouse.MakeItemKey(10940) })`, "AuctionHouseFrame:SendBrowseQuery('x')"]) {
+    const addon = atHouse(SEVEN, 3);
+    const asked = () => sent(addon).filter((q) => q.startsWith("RequestMore")).length;
+    search(addon, "");
+    addon.eval(other);
+    addon.advance(3);
+    addon.wheel(`${TABLE}.rows[1]`, -1);
+    addon.update(1.1);
+    expect([asked(), foot(addon), addon.eval(`return #${HELPER}.search.rows`), addon.eval(`return ${HELPER}.pending == nil`), addon.eval("return #ns.errors")], `${other}: no request for more, the foot says to search again`).toEqual([0, STALE, 3, true, 0]);
+    search(addon, "");
+    expect([foot(addon), addon.eval(`return ${HELPER}.search.stale`)], "Search again: a fresh search, paged as before").toEqual(["3 found so far", null]);
+  }
+});
+
+it("a request for more that waits in the queue is dropped when another search goes out first", () => {
+  const addon = atHouse(SEVEN, 3);
+  search(addon, "");
+  addon.wheel(`${TABLE}.rows[1]`, -1);
+  addon.eval("AuctionHouseFrame:SendBrowseQuery('x')");
+  addon.update(1.1);
+  expect([sent(addon).filter((q) => q.startsWith("RequestMore")).length, foot(addon), addon.eval(`return ${HELPER}.pending == nil`)], "never sent; the page says so; the queue is free").toEqual([0, STALE, true]);
+});
+
 it("an answer to a request for more that finds no search in hand, a stale answer and an ADDED event with nothing asked do nothing", () => {
   const addon = atHouse();
   addon.fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", {});
@@ -380,7 +408,10 @@ it("text fits: the search bar, the table's headings, rows and footer with every 
   search(addon, "Cloak");
   addon.eval(`${TABLE}.onSort("ilvl")`);
   const findings = addon.textFit("Vanguard_AuctionShopping");
-  expect(findings.map((f) => `${f.kind}: ${f.text}`), "no cut, no overlap in the page").toEqual([]);
+  addon.eval("AuctionHouseFrame:SendBrowseQuery('x')");
+  addon.eval(`${HELPER}.MarkSearchStale()`);
+  findings.push(...addon.textFit("Vanguard_AuctionShopping"));
+  expect(findings.map((f) => `${f.kind}: ${f.text}`), "no cut, no overlap in the page, nor with the stale sentence").toEqual([]);
   const widths = addon.eval(`local f = ${FINDER} return { f.name:GetWidth() > 40, f.go:GetLeft() > f.category:GetRight(), f.category:GetLeft() > f.maxLevel:GetRight(), f.levelCaption:GetRight() <= f.minLevel:GetLeft(), f.name:GetRight() <= f.levelCaption:GetLeft(), f.go:GetRight() <= ${HELPER}.shopCard.body:GetRight() }`);
   expect(widths, "the name box has room, and the controls sit in order inside the card").toEqual([true, true, true, true, true, true]);
   expect(addon.eval(`return ${TABLE}.foot:GetText()`).length > "Sorted by Item level".length, "the footer is the pseudo-locale's longer text").toBe(true);

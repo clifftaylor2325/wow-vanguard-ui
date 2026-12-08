@@ -782,13 +782,13 @@ it("the game's window gets no write from Vanguard's pages: no field, no entry in
   // A Lua list as a JS array (an empty Lua table comes back as {}).
   const list = (v) => (Array.isArray(v) ? v : []);
   expect(tabsBefore, "the window's own Buy, Sell and Auctions were there before").toBe(3);
-  expect(fields, "the window's own fields: only the three post-hooks (each runs the game's method first), and no write").toEqual(["hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
+  expect(fields, "the window's own fields: only the four post-hooks (each runs the game's method first), and no write").toEqual(["hook:SendBrowseQuery", "hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
   expect([list(tabsAdded), list(tabsChanged), tabsAfter], "Tabs: none added, none of the game's changed").toEqual([[], [], 3]);
   expect([list(modesAdded), list(modesChanged)], "tabsForDisplayMode: no new entry, none of the game's changed").toEqual([[], []]);
   expect(numTabs, "numTabs is still the game's three").toBe(3);
   addon.eval(`${HELPER}.ShowPage(2) ${HELPER}.ShowPage(1) AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Auctions) ${HELPER}.ShowPage(2) AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)`);
   addon.eval(SNAPSHOT("__after"));
-  expect(addon.eval(SNAPSHOT_DIFF)[0], "after the pages were shown, switched and put away, still no write").toEqual(["hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
+  expect(addon.eval(SNAPSHOT_DIFF)[0], "after the pages were shown, switched and put away, still no write").toEqual(["hook:SendBrowseQuery", "hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
   expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
 

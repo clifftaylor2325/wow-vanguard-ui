@@ -420,7 +420,7 @@ end
 function AH.SendShop(s)
   local api, term, f = C_AuctionHouse, AH.Term(s.entry)
   if s.browse then return api.SendBrowseQuery(s.browse) end
-  if s.moreBrowse then return api.RequestMoreBrowseResults() end
+  if s.moreBrowse then return AH.MoreBrowse() end
   if s.listings then return api.SendSearchQuery(s.listings, AH.SORTS, false) end
   if s.buy then return api.SendSearchQuery(s.buy.key, AH.SORTS, false) end
   if s.cost then return api.SendSearchQuery(s.cost.key, AH.SORTS, false) end

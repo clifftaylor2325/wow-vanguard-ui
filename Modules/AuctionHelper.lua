@@ -154,12 +154,14 @@ end
 -- Sends one search: an item to open in the game's own list, an item's price check (a sell search),
 -- the next page of an item's listings (the sell card's: more, the shop's view's: page), your
 -- auctions, or the shop's (Modules/AuctionShop.lua: a list entry, an item's listings); always
--- cheapest first.
+-- cheapest first. What replaces the client's browse results is noted (AH.lastBrowse): the search page's own query, else
+-- the search table (a list entry or an item opened in the game's list), so the page can tell its rows are not the client's now.
 function AH.Send(s)
   local api, page = C_AuctionHouse, s.more or s.page
   if s.sell then return api.SendSellSearchQuery(s.sell, AH.SORTS, true) end
   if page then return AH.RequestMore(s.commodity, page) end
   if s.owned then return api.QueryOwnedAuctions(AH.SORTS) end
+  if s.browse or s.entry or s.open then AH.lastBrowse = s.browse or s end
   if s.open then return api.SearchForItemKeys({ s.open }, AH.SORTS) end
   AH.SendShop(s)
 end
