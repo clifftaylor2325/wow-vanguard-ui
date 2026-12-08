@@ -3496,6 +3496,7 @@ it("H73-o2-3 a module switch clicked in a fight moves the card's count at once",
   // The Meter module row's switch, as Lua, and the count text of its card.
   const meter = `(function() for _, w in ipairs(__wfgStub.frames) do
     if w.source and w.source[1] == "module" and w.source[7] == "Meter" and w:IsVisible() then return w end end end)()`;
+  // The count text of the card holding the Meter switch.
   const count = () => addon.eval(`return ${meter}.card.header.count:GetText()`);
   const before = count();
   addon.fire("PLAYER_REGEN_DISABLED");

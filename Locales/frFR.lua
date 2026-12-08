@@ -1420,6 +1420,7 @@ L["Nothing sold: those items are no longer in your bags."] = "Rien n’a été v
 L["Nothing to export: {reason}."] = "Rien à exporter : {reason}."
 L["Nothing to learn here right now."] = "Rien à apprendre ici pour l’instant."
 L["Nothing to rank: open a profession, and the recipes need prices (visit the auction house)."] = "Rien à classer : ouvrez un métier, et les recettes ont besoin de prix (passez à l’hôtel des ventes)."
+L["Nothing to reset: no setting on this page is changed."] = "Rien à réinitialiser : aucun réglage de cette page n’a changé."
 L["Nothing to restock: your class's reagents and your Keep-stocked items (/vg stock) are all in your bags."] = "Rien à réapprovisionner : les composants de votre classe et vos objets gardés en stock (/vg stock) sont tous dans vos sacs."
 L["Nothing to undo: /vg graphics apply hasn't changed anything."] = "Rien à annuler : /vg graphics apply n’a rien changé."
 L["Nothing to undo: Apply graphics first."] = "Rien à annuler : appliquez d'abord les graphismes."
