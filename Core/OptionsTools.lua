@@ -80,7 +80,7 @@ local function meterButtons()
   return {
     { "subhead", L["Report"] },
     { "cycle", L["Report the meter to"], { { "chat", L["Your chat"] }, { "say", L["Say"] }, { "party", L["Party"] }, { "raid", L["Raid"] }, { "instance", L["Instance"] }, { "guild", L["Guild"] } }, liveSetting("Meter", "reportTo", paint) },
-    { "button", L["Report the meter's top lines"], MT.ReportClick, function() return MT.enabled == true end, tip = L["The same as the Report button on the meter."] },
+    { "button", L["Report the meter's top lines"], MT.ReportClick, function() return MT.enabled == true end, why = O.NeedsModule("Meter"), tip = L["The same as the Report button on the meter."] },
     { "button", L["Reset the game's damage meter"], MT.Reset },
   }
 end

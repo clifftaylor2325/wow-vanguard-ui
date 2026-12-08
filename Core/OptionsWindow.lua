@@ -1027,7 +1027,7 @@ local function resetPageRow(page, rows)
   local ask = ns.Format(L["Put the settings on the {page} page back to their defaults?"], { page = page.title })
   return { "button", L["Reset this page"], function()
     O.AskForProfile(ask, L["Reset"], function() resetRows(rows) end)
-  end, function() return anyChanged(rows) end, isReset = true }
+  end, function() return anyChanged(rows) end, isReset = true, why = L["Nothing to reset: no setting on this page is changed."] }
 end
 
 -- Whether a row is a hint: a note ({ "text", words, "note" }) under a setting (or under a hint folded into one), which

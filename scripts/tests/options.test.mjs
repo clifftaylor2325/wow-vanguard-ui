@@ -3422,3 +3422,19 @@ it("H73-o-2 a greyed choice row's dropdown is faded and deaf, and a greyed slide
   const share = rowNamed("Glow when this much is left");
   expect(addon.eval(`local r = ${share} return r.value:GetAlpha()`), "a greyed slider's value text fades").toBe(0.4);
 });
+
+it("H73-p-2 H73-p-R1 H73-o-R1 every greyed button says why: List latest turn-ins (switch off, module off, free), Report the meter, Reset this page", () => {
+  const addon = loggedIn(CLICK_LUA, { savedVariables: "VanguardDB.profiles.Default = { modules = { Meter = false } }" });
+  // The button's enabled flag and the reason the window gives for its grey (nil while it is free).
+  const state = (name) => addon.eval(`local r for _, w in ipairs(__wfgStub.frames) do local fs = w.label or w.text
+    if w.IsEnabled and type(fs) == "table" and fs.__text == "${name}" and ns.Options.RevealRow(w) then r = w end end return { r:IsEnabled(), ns.Options.WhyGreyed(r) or false }`);
+  addon.eval('ns.Settings("QuestHistory").track = false ns.Options.Show("quests")');
+  expect(state("List latest turn-ins"), "switch off: names the switch").toEqual([false, "Turn on Remember who finished each quest to use this."]);
+  addon.eval('ns.Settings("QuestHistory").track = true ns.SetModuleEnabled("QuestHistory", false) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[1], "switch on, module off: names the module").toContain("on the Modules page");
+  addon.eval('ns.SetModuleEnabled("QuestHistory", true) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[0], "both on: free").toBe(true);
+  addon.eval('ns.Options.Show("tools")');
+  expect(state("Report the meter's top lines")[1], "Meter module off: names the module").toContain("on the Modules page");
+  expect(state("Reset this page"), "nothing changed: says so").toEqual([false, "Nothing to reset: no setting on this page is changed."]);
+});
