@@ -694,10 +694,10 @@ function AH.OnSearchEvent(event, arg)
 end
 
 -- Each file's own events.
-local function listenFiles(on)
+local function listenFiles(follow)
   local listeners = { AH.ListenRun, AH.ListenShop, AH.ListenSearch, AH.ListenOwned, AH.ListenLedger, AH.ListenDeals,
     AH.ListenBuy, AH.ListenUpgrades, AH.ListenAlerts, AH.ListenCrafting }
-  for _, each in ipairs(listeners) do each(on) end
+  for _, each in ipairs(listeners) do each(follow) end
 end
 
 -- The auction house's events the helper follows, then each file's own.
