@@ -173,10 +173,19 @@ local function hasWindow(w)
   return type(w.SetDisplayMode) == "function" and type(w.UpdateTitle) == "function" and type(w.SetTitle) == "function"
 end
 
+-- Whether the window's display mode is one of the game's sell pages, which a bag click sets before its SetPostItem hook
+-- runs: a multisell then still runs (the hook's AH.TakeItem refuses the item), so Posting stays shown and nothing is
+-- cancelled. Needs an in-game check: the order of the game's calls here is read from its source, not seen.
+local function sellMode(mode)
+  local modes = AuctionHouseFrameDisplayMode
+  return type(modes) == "table" and mode ~= nil and (mode == modes.ItemSell or mode == modes.CommoditiesSell)
+end
+
 -- The window's display mode was set (by its own tab, a bag click, a search opened in its list, or the house opening): the
 -- host steps aside, the page shown is kept (AH.lastPage) so a bag click can bring Posting back (AH.KeepSelling), and
 -- the helper follows the mode (AH.OnGameMode).
 local function onDisplayMode(_, mode)
+  if AH.Multisell() and sellMode(mode) then return AH.OnGameMode(mode) end
   AH.lastPage = AH.hostPage
   AH.HidePage()
   AH.OnGameMode(mode)

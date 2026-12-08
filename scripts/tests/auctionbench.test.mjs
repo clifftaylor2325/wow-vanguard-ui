@@ -172,6 +172,18 @@ it("the game's own page shown over the host cancels a multisell too", () => {
   expect([queries(addon).filter((q) => q === "CancelSell").length, addon.eval(`return ${HELPER}.sell.done`)], "cancelled, one counted").toEqual([1, 1]);
 });
 
+it("the game's sell page shown by a bag click while a multisell runs cancels nothing and Posting stays", () => {
+  const addon = atPosting();
+  sendBlades(addon);
+  step(addon);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)");
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.CommoditiesSell)");
+  expect([queries(addon).filter((q) => q === "CancelSell").length, addon.eval(`return ${HELPER}.hostPage`), card(addon)[3], addon.eval(`return ${HELPER}.sell.done`)], "still running, Posting shown, nothing counted early").toEqual([0, 2, "Posting 1 of 3...", 0]);
+  step(addon);
+  step(addon);
+  expect([card(addon)[2], errors(addon)], "the multisell finishes as it was").toEqual(["posted 3 of 3", []]);
+});
+
 it("closing the house cancels a multisell and counts what was made", () => {
   const addon = atPosting();
   sendBlades(addon);
@@ -218,6 +230,19 @@ it("an item whose status is Unknown waits and is read again; it goes on the card
   addon.eval("__wfgWorld.items[9999].unknownStatus = nil");
   addon.advance(1);
   expect([card(addon)[0], addon.eval(`return ${HELPER}.statusWait`), queries(addon)[0]], "known: on the card, its price checked").toEqual([true, null, "SendSellSearchQuery"]);
+});
+
+it("a bag click on an Unknown item that left the game's Sell page up brings Posting back at once, and the item lands on it", () => {
+  const addon = atPosting("__wfgWorld.items[9999].unknownStatus = true");
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  expect(addon.eval(`return ${HELPER}.hostPage`), "the game's own page shows").toBe(null);
+  addon.world.postFromBag(0, 2);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  addon.eval(`${HELPER}.TakeItem(ItemLocation:CreateFromBagAndSlot(0, 2))`);
+  expect(addon.eval(`return ${HELPER}.hostPage`), "waiting for the status: Posting is shown again").toBe(2);
+  addon.eval("__wfgWorld.items[9999].unknownStatus = nil");
+  addon.advance(2);
+  expect([addon.eval(`return ${HELPER}.hostPage`), card(addon)[0], errors(addon)], "known: the sale is on the Posting card").toEqual([2, true, []]);
 });
 
 it("an Unknown status that never resolves gives up with a line on the card, and another item takes the wait over", () => {

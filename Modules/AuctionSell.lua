@@ -317,11 +317,13 @@ end
 
 -- Waits for the game to say whether the item at loc is a commodity (its status is Unknown until the client has the
 -- item's data): the card empties and says so, and the status is read again every AH.STATUS_WAIT seconds, up to
--- AH.STATUS_TRIES times; a read sends nothing.
+-- AH.STATUS_TRIES times; a read sends nothing. A bag click that left the game's own Sell page up gets Posting back now,
+-- so the item is not taken onto a page the player is not on.
 function AH.AwaitStatus(loc)
   local wait = { loc = loc, tries = 0 }
   AH.sell, AH.sellStatus, AH.sellAnswer, AH.statusWait = nil, nil, nil, wait
   AH.RereadLater(wait)
+  AH.KeepSelling()
   AH.PaintSell()
 end
 
