@@ -1803,14 +1803,24 @@ end
 world.item = itemOf
 
 C_Item = C_Item or {}
+-- An item's name as a link writes it: with the suffix's words after it ("Cloak of the Bear") when the link is the
+-- game's "item:id:enchant:gem:gem:gem:gem:suffix" and the item lists that suffix id in its `suffixes` ({ [-5] = "of the
+-- Bear" }). UNVERIFIED in game (design dump 12): that GetItemInfo of such a link names the suffix is how Vanguard's search page reads it.
+local function linkedName(key, item)
+  local suffix = type(key) == "string" and tonumber(key:match("item:%d+:%d*:%d*:%d*:%d*:%d*:(-?%d+)"))
+  local words = suffix and item.suffixes and item.suffixes[suffix]
+  return words and (item.name .. " " .. words) or item.name
+end
+
 -- GetItemInfo: name, link, quality, level, minLevel, type, subType, stackCount, equipLoc, icon, sellPrice, classID,
 -- subclassID, bindType, expansionID, setID, isCraftingReagent (Blizzard_APIDocumentationGenerated/ItemDocumentation.lua's
 -- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them.
 function C_Item.GetItemInfo(key)
   local id, item = itemOf(key)
   if not item then return nil end
-  local link = "|cffffffff|Hitem:" .. id .. "|h[" .. item.name .. "]|h|r"
-  return item.name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
+  local name = linkedName(key, item)
+  local link = "|cffffffff|Hitem:" .. id .. "|h[" .. name .. "]|h|r"
+  return name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
 end
 -- itemID, type, subType, equipLoc, icon, classID, subClassID of a known item (nothing for one the client doesn't know).
 function C_Item.GetItemInfoInstant(key)
@@ -2512,8 +2522,10 @@ function C_AuctionHouse.RequestMoreBrowseResults(...)
   answerNextPage()
 end
 
--- Item keys, and what the house knows about one.
+-- Item keys, and what the house knows about one. The level an item key needs to be used (world.items[id].reqLevel;
+-- nothing for an item the test gave none), as GetItemKeyRequiredLevel gives it in both clients.
 function C_AuctionHouse.MakeItemKey(id, level, suffix) return itemKey(id, level, suffix) end
+function C_AuctionHouse.GetItemKeyRequiredLevel(key) return (world.items[key.itemID] or {}).reqLevel end
 function C_AuctionHouse.GetItemKeyInfo(key) return itemKeyInfo(key) end
 -- Item search results for an item key (by its itemID), and commodity results for an itemID.
 function C_AuctionHouse.GetNumItemSearchResults(key) return #(world.ah.items[key.itemID] or {}) end

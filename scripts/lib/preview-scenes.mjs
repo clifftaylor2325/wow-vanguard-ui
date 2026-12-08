@@ -514,7 +514,7 @@ export const SCENES = [
     CC.Add("ctrl-BUTTON2", "spell", "TEST-ONLY Renew") CC.Add("shift-BUTTON1", "spell", "TEST-ONLY Shield")
     CC.Add("SHIFT-1", "spell", "TEST-ONLY Flash Heal") CC.Add("MOUSEWHEELUP", "macro", "/cast [@mouseover] TEST-ONLY Heal")
     ns.Options.Show("clickcast")` },
-  { name: "vanguard-auction", caption: "The auction house's Lists tab: the Lists pane (a shopping list, Deals with two found, Upgrades, the list buttons, the last scan) and the list searched as a table (unit price, how many are up) under its toolbar (TEST-ONLY items and listings)",
+  { name: "vanguard-auction", caption: "The auction house's Search page with a shopping list picked: the Lists pane at its left (the search, a shopping list, Deals with two found, Upgrades, the list buttons, the last scan) and the list searched as a table (unit price, how many are up, a Filters button on each row) under its toolbar (TEST-ONLY items and listings)",
     lua: `time = function() return 1790000000 end
       VanguardDB.ah = { list = "Enchanting mats", lists = { ["Enchanting mats"] = { "Strange Dust", "Soul Dust", 10998, "Vision Dust" } } }
       local house = ns.AuctionPrices.House()

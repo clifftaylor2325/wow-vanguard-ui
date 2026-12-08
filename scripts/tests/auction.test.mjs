@@ -367,12 +367,14 @@ it("two tabs on the page row beside the game's three; each shows its page on the
   const addon = atAuctionHouse();
   const window = addon.frame("AuctionHouseFrame");
   const tabs = addon.eval("local out = {} for i, t in ipairs(AuctionHouseFrame.Tabs) do out[i] = t:GetText() end return out");
-  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs"), addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = t.label:GetText() end return out`)], "the game's three tabs alone; Lists and Posting on the row").toEqual([["Buy", "Sell", "Auctions"], 3, ["Lists", "Posting"]]);
+  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs"), addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = t.label:GetText() end return out`)], "the game's three tabs alone; Search and Posting on the row").toEqual([["Buy", "Sell", "Auctions"], 3, ["Search", "Posting"]]);
   expect(addon.eval(`local row, last = ${HELPER}.tabs[1]:GetParent(), AuctionHouseFrame.Tabs[3] return { row:GetLeft() > last:GetRight(), row:GetParent() == AuctionHouseFrame, select(2, row:GetPoint()) == last }`), "the row beside the game's last tab, on the window, anchored to it").toEqual([true, true, true]);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "the window opens on the Search page (the game's own tabs stay)").toEqual([true, false, "Search"]);
+  pickTab(addon, 1);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "both pages hidden on the game's Buy page").toEqual([false, false, "Browse Auctions"]);
   pickTab(addon, 4);
   const page = addon.frame("Vanguard_AuctionShopping");
-  expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Lists: its page over the content area (under the title, above the money line), the title named, the game's own selected tab untouched").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Lists", 1]);
+  expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Search: its page over the content area (under the title, above the money line), the title named, the game's own selected tab untouched").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Search", 1]);
   const rows = addon.eval(`local AH = ${HELPER} return { AH.SHOP_ROWS, AH.VIEW_ROWS, AH.PANE_ROWS, AH.LIST_ROWS, AH.OWNED_ROWS }`);
   expect(rows, "the rows fill the room their boxes leave: 20 list and view rows, 12 pane entries (three rows of action buttons under them), 8 listings up now, 8 of your auctions").toEqual([20, 20, 12, 8, 8]);
   const fits = addon.eval(`local AH, out = ${HELPER}, {}
@@ -406,14 +408,14 @@ it("two tabs on the page row beside the game's three; each shows its page on the
   expect(addon.frame("Vanguard_AuctionSelling").visible, "hidden with the window").toBe(false);
   addon.world.openAuctionHouse();
   addon.update(0);
-  expect([addon.frame("Vanguard_AuctionSelling").visible, addon.eval("return #AuctionHouseFrame.Tabs"), title(addon)], "open again on the game's Buy page: built once, the game's three tabs still").toEqual([false, 3, "Browse Auctions"]);
+  expect([addon.frame("Vanguard_AuctionSelling").visible, addon.eval("return #AuctionHouseFrame.Tabs"), title(addon)], "open again on the Search page: built once, the game's three tabs still").toEqual([false, 3, "Search"]);
   expect(lastLine(addon), "before any scan").toBe("no scan yet");
 });
 it("every card wears the card chrome (a heading title in its box's corner, the scan line a status), and its controls the control scale", () => {
   const addon = atAuctionHouse();
   pickTab(addon, 4);
   const [heading, small, gap, tight, buttonH, controlH] = addon.eval("local T = ns.Theme return { T.RoleSize('heading'), T.RoleSize('small'), T.SPACE.gap, T.SPACE.tight, T.BUTTON_H, T.CONTROL_H }");
-  const cards = { pane: "Lists", scanCard: "Scan", shopCard: "Shopping", sellCard: "Sell", upCard: "Up now", ownedCard: "Your auctions" };
+  const cards = { pane: "Lists", scanCard: "Scan", shopCard: "Search", sellCard: "Sell", upCard: "Up now", ownedCard: "Your auctions" };
   // A card's title: [its text, the heading role's size, the text colour, on the card's box, how far in from the box's left and down from its top].
   const titleOf = (key) => {
     const t = addon.frame(`${HELPER}.${key}.title`);
@@ -808,10 +810,12 @@ const landsOn = (addon, dx, dy) => {
 it("no click reaches the game's page under the host: the whole content area is the host's, over every page and star of the game's", () => {
   const addon = atAuctionHouse();
   const points = [[400, 200], [15, 40], [395, 250], [5, 35], [790, 505], [400, 500]];
+  expect(points.map(([x, y]) => landsOn(addon, x, y)), "the window opens on the host: every point is its").toEqual(Array(6).fill("host"));
+  pickTab(addon, 1);
   // The center, the star's place, and the content area's corners and edges (4 in from the sides, 30 below the top, 30 above the bottom).
   expect(points.map(([x, y]) => landsOn(addon, x, y)), "the game's Buy page and its star take the clicks while the host is away").toEqual(["game", "star", "game", "game", "game", "game"]);
   pickTab(addon, 4);
-  expect(points.map(([x, y]) => landsOn(addon, x, y)), "Lists on the host over the Buy page: every point is the host's").toEqual(Array(6).fill("host"));
+  expect(points.map(([x, y]) => landsOn(addon, x, y)), "Search on the host over the Buy page: every point is the host's").toEqual(Array(6).fill("host"));
   addon.eval("AuctionHouseFrame:SendBrowseQuery('', 0, 0, {})");
   pickTab(addon, 5);
   for (const mode of ["ItemSell", "CommoditiesSell", "Auctions", "ItemBuy", "CommoditiesBuy"]) {
@@ -833,7 +837,7 @@ it("a bag click with Posting open keeps Posting on the host over the game's sell
   addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
   pickTab(addon, 4);
   addon.world.postFromBag(0, 2);
-  expect([addon.frame("Vanguard_AuctionShopping").visible, title(addon), landsOn(addon, 400, 200)], "from Lists: the game's own sell page shows, not Posting").toEqual([false, "Sell", "game"]);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, title(addon), landsOn(addon, 400, 200)], "from Search: the game's own sell page shows, not Posting").toEqual([false, "Sell", "game"]);
 });
 it("a fight with the host open: pages switch, the game's tabs put it away, and the house closes and opens, with nothing protected touched and no error", () => {
   const addon = atAuctionHouse();
@@ -841,7 +845,7 @@ it("a fight with the host open: pages switch, the game's tabs put it away, and t
   setCombat(addon, true);
   pickTab(addon, 5);
   pickTab(addon, 4);
-  expect([addon.frame("Vanguard_AuctionHost").visible, addon.eval(`return ${HELPER}.hostPage`), title(addon)], "pages switch in the fight").toEqual([true, 1, "Lists"]);
+  expect([addon.frame("Vanguard_AuctionHost").visible, addon.eval(`return ${HELPER}.hostPage`), title(addon)], "pages switch in the fight").toEqual([true, 1, "Search"]);
   pickTab(addon, 3);
   expect([addon.frame("Vanguard_AuctionHost").visible, title(addon)], "the game's Auctions tab in the fight: the host away, the game's title").toEqual([false, "Auctions"]);
   pickTab(addon, 4);

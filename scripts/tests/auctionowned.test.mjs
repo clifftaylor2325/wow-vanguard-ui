@@ -568,7 +568,7 @@ it("deals: a scan lists what's under 70 % of the 7-day market or under vendor pr
   const markets = `, markets = { [${TODAY - 1}] = 1200, [${TODAY - 2}] = 1000, [${TODAY - 8}] = 9000 }`;
   const addon = atAuctionHouse(DUSTS, { savedVariables: dustHistory(1000, markets) });
   pickTab(addon, 4);
-  expect(dealsCard(addon).slice(0, 3), "the entry, with no count yet; a list shown").toEqual([true, 0, "Shopping"]);
+  expect(dealsCard(addon).slice(0, 3), "the entry, with no count yet; the search shown").toEqual([true, 0, "Search"]);
   pick(addon, `${HELPER}.DEALS`);
   expect([dealsCard(addon), dealRow(addon, 1)[0], actions(addon), addon.eval(`return ${HELPER}.shopCard.add:IsShown()`)], "none yet; no list buttons").toEqual([[true, 0, "Deals", "", "None yet: a scan or a search finds them."], false, ["New list", "Import"], false]);
   scan(addon, `{ { itemID = 10940, count = 1, buyoutPrice = 500 }, { itemID = 10940, count = 30, buyoutPrice = 39000 },
@@ -639,16 +639,16 @@ it("deals: each search judges its item again; a low before today stands in for a
   expect(dealsCard(addon), "30 minutes after the house closed they are gone, Deals still shown").toEqual([true, 0, "Deals", "", "None yet: a scan or a search finds them."]);
   addon.eval('ns.Options.Show("town") __click("Deals list")');
   addon.eval("ns.AuctionPrices.RecordSeen(50001, 1)");
-  expect([addon.eval("return ns.Settings('AuctionHelper').deals"), dealsCard(addon).slice(0, 3), addon.eval(`return next(${HELPER}.deals) == nil`)], "switched off under Auction house: the entry goes at once and gives way to no list, nothing is judged").toEqual([false, [false, false, "Shopping"], true]);
+  expect([addon.eval("return ns.Settings('AuctionHelper').deals"), dealsCard(addon).slice(0, 3), addon.eval(`return next(${HELPER}.deals) == nil`)], "switched off under Auction house: the entry goes at once and gives way to the search, nothing is judged").toEqual([false, [false, false, "Search"], true]);
 });
-it("deals: a login with the entry left shown by another character, its switch off here, opens on the list source", () => {
+it("deals: a login with the entry left shown by another character, its switch off here, opens on the search", () => {
   const addon = loggedIn("");
   addon.eval(`local AH = ${HELPER} AH.settings.deals = false VanguardDB.ah.list = AH.DEALS
     VanguardDB.ah.lists.Mats = { "Strange Dust" }`);
   addon.world.openAuctionHouse();
   addon.update(0);
   expect(addon.eval(`local AH = ${HELPER}
-    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources.list, AH.ListKey() == nil }`), "the stored key is dropped too").toEqual(["Shopping", true, true, true]);
+    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources[AH.SEARCH], AH.ListKey() == nil }`), "the stored key is dropped too: the search shows").toEqual(["Search", false, true, true]);
 });
 
 it("deals: what was found is forgotten 30 minutes after closing even if the house isn't opened again", () => {

@@ -257,7 +257,7 @@ it("upgrades: the switch under Auction house, the Gear upgrades module off, and 
   const addon = warrior(CLICK_LUA);
   addon.eval('ns.Options.Show("town") __click("Upgrades list")');
   scan(addon, SCAN);
-  expect([addon.eval("return ns.Settings('AuctionHelper').upgrades"), card(addon).slice(0, 3), addon.eval("return __wfgWorld.ah.linkReads")], "switched off: the entry goes and gives way to no list, no link is read").toEqual([false, [false, false, "Shopping"], 0]);
+  expect([addon.eval("return ns.Settings('AuctionHelper').upgrades"), card(addon).slice(0, 3), addon.eval("return __wfgWorld.ah.linkReads")], "switched off: the entry goes and gives way to the search, no link is read").toEqual([false, [false, false, "Search"], 0]);
   const off = warrior("", { savedVariables: "VanguardDB.profiles = { Default = { modules = { Upgrades = false } } }" });
   scan(off, SCAN);
   expect(card(off), "Gear upgrades off: nothing judged, and the line says what to turn on").toEqual([true, 0, "Upgrades", "", "Turn on Gear upgrades (Town and gear) to judge gear."]);
@@ -266,14 +266,14 @@ it("upgrades: the switch under Auction house, the Gear upgrades module off, and 
   expect([card(bare)[1], addon.eval("return #ns.errors"), chatHas(bare, /Auction house scanned: 11 listings/)], "no links to judge by: the scan still records prices").toEqual([0, 0, true]);
 });
 
-it("upgrades: a login with the entry left shown by another character, its switch off here, opens on the list source", () => {
+it("upgrades: a login with the entry left shown by another character, its switch off here, opens on the search", () => {
   const addon = loggedIn("");
   addon.eval(`local AH = ${HELPER} AH.settings.upgrades = false VanguardDB.ah.list = AH.UPGRADES
     VanguardDB.ah.lists.Mats = { "Strange Dust" }`);
   addon.world.openAuctionHouse();
   addon.update(0);
   expect(addon.eval(`local AH = ${HELPER}
-    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources.list }`)).toEqual(["Shopping", true, true]);
+    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources[AH.SEARCH] }`)).toEqual(["Search", false, true]);
 });
 
 it("Z1-2 the pane's Upgrades count is counted without sorting, and still equals the rows the list shows", () => {

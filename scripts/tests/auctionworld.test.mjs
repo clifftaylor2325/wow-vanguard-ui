@@ -166,6 +166,7 @@ it("a picked row opens the item or the commodity listing page, which keeps what 
 
 it("world.frameAt names the frame a click lands on: the page shown, its HIGH-strata star above the window's own, the window outside the pages", () => {
   const addon = atHouse();
+  mode(addon, "Buy");
   const rect = addon.frame("AuctionHouseFrame").rect;
   // The name of what a click at (dx from the window's left, dy down from its top) lands on.
   const at = (dx, dy) => addon.eval(`local w = __wfgWorld.frameAt(${rect.left + dx}, ${rect.top - dy})

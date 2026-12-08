@@ -386,7 +386,7 @@ it("text fits: the town, quest, auction and group windows of the preview's scene
   expectFits("preview scenes' windows", findings);
 });
 
-it("text fits: the auction house's page row (Lists, Posting) with every string a third longer, at the largest Text size, with either page shown", () => {
+it("text fits: the auction house's page row (Search, Posting) with every string a third longer, at the largest Text size, with either page shown", () => {
   const addon = atLargestText(fitClient());
   addon.world.openAuctionHouse();
   addon.update(0);
@@ -399,7 +399,7 @@ it("text fits: the auction house's page row (Lists, Posting) with every string a
   const labels = addon.eval(`local AH, texts = ns.GetModule("AuctionHelper"), {}
     for i, t in ipairs(AH.tabs) do texts[i] = t.label:GetText() end
     return texts`);
-  expect(labels.map((t, i) => t.length > ["Lists", "Posting"][i].length), "the names are the pseudo-locale's longer ones").toEqual([true, true]);
+  expect(labels.map((t, i) => t.length > ["Search", "Posting"][i].length), "the names are the pseudo-locale's longer ones").toEqual([true, true]);
 });
 
 it("text fits: the errors window's Report a bug button is as wide as its label, and Import gets the usual width back (B1-6)", () => {

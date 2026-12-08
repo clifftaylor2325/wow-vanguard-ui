@@ -22,6 +22,7 @@
       "the Restock list holds what Instance prep and Keep stocked are short of, with how many",
       "the prep card's Buy list waits for the Auction helper, and an ammo row is no item to buy"
     ],
+    "scripts/tests/auctionsearch.test.mjs": [],
     "scripts/tests/auctionsell.test.mjs": [],
     "scripts/tests/auctionshop.test.mjs": [],
     "scripts/tests/auctionupgrades.test.mjs": [],

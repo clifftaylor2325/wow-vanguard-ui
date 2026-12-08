@@ -1112,7 +1112,7 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 
 ### 9.4 Lists and Posting tabs at the auction house
 
-- Do: talk to an auctioneer; click the Lists tab, then Posting, then the game's Buy; on Lists click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
+- Do: talk to an auctioneer; click the Search tab, then Posting, then the game's Buy; on Lists click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
 - Expect: two tabs, Lists and Posting, after the game's Buy, Sell and Auctions, in the same look as the game's; the window's title says Lists or Posting while one is open. Lists: the Lists pane on the left (your lists with their counts, Recent, Deals, Upgrades; six buttons under them; the scan button at the bottom), the list picked on the right as a table with headings (Item, Unit price, Up, Max) under a toolbar (+ Add, Search list, Restock), about twenty rows; a row's listings replace the table with Back and the item above sortable columns; after the scan, Deals shows its rows (Unit price, Under by, Judged against) and Upgrades its rows (Slot, Gain, Unit price) with the counts beside the entries, or a line saying none were found. Posting: the Sell card on the left with one field a row, Up now at the top right (the item's listings, yours flagged; Your history in its place on the toggle), Your auctions at the bottom right with Check undercuts and Cancel next undercut on its heading line; every card inside the window. A listing, deal or upgrade clicked switches to the game's Buy page with the item in its list, and Lists brings back the view where it was; the sell slot takes the dropped item; a bag click with Posting open keeps the window on Posting with the item on the Sell card (from the game's own tabs it shows the game's Sell page, and the item is on the Posting card too). If you know Enchanting, a green or better weapon or armour tooltip shows a "Disenchant: ~" line once its materials are priced (it follows Enchanting from your skills where the game has no profession list).
 - If it fails, paste: a screenshot of each tab and `/vg errors`.
 
@@ -1124,9 +1124,9 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 
 ### 9.4b The scan countdown, a refused scan, and deals kept through the mailbox
 
-- Do: on the Lists tab, Scan the auction house and let it finish; close the auction house and open it again. Within 15 minutes, open the auction house on a second character (or, with another auction addon, run its full scan first) and look at the Scan button; if it can be pressed, press it and wait two minutes. Back on the first character, after a scan with deals found, walk to the mailbox, then come back and open Deals and Upgrades.
+- Do: on the Search tab, Scan the auction house and let it finish; close the auction house and open it again. Within 15 minutes, open the auction house on a second character (or, with another auction addon, run its full scan first) and look at the Scan button; if it can be pressed, press it and wait two minutes. Back on the first character, after a scan with deals found, walk to the mailbox, then come back and open Deals and Upgrades.
 - Expect: the Scan button is greyed and reads "Next scan in N min", counting down, with "Scanned N min ago · N items" under it. On the second character the button is greyed too (the 15 minutes are the account's); if the game refused a scan, after about 90 seconds chat says another character or auction addon may have scanned, the button counts down 15 minutes from the try, and nothing is stuck at "scanning 0 of 0" (the line under the button is never in the warning colour while a scan runs). Note how long a full scan took. The deals and upgrades are still listed, the heading reading "N found, the oldest N min ago" and each tooltip "Found N min ago."
-- If it fails, paste: a screenshot of the Lists tab, the chat lines and `/vg errors`.
+- If it fails, paste: a screenshot of the Search tab, the chat lines and `/vg errors`.
 
 ### 9.5 Sort clear of the backpack icon
 
@@ -2509,7 +2509,7 @@ These steps check what the UI consistency pass changed (docs/THEME.md, Window ch
 
 ### 32.2 Card titles
 
-- Do: at the auction house open the Posting tab and the Lists tab; type `/vg prep` (the Instance prep card) and `/vg meter on`; at a mailbox with the mail tools on, look at the panel beside the mail window; with a profession window open and the Auction helper on, look at the panel to its right.
+- Do: at the auction house open the Posting tab and the Search tab; type `/vg prep` (the Instance prep card) and `/vg meter on`; at a mailbox with the mail tools on, look at the panel beside the mail window; with a profession window open and the Auction helper on, look at the panel to its right.
 - Expect: each card's title is one line of the same smaller bold type in the normal text colour, 8 units in and 8 down from the card's top-left corner: `Sell`, `Up now`, `Your auctions`, `Lists`, `Shopping` and `Scan` on the auction cards, `Instance prep`, `Find mail` (no X: the panel follows the mail window) and `Crafting cost`. Instance prep has an X in its top-right corner with its Buy list button level with it, just left of it. The meter's heading (`Damage per second` or `Healing per second`) is such a title too, and a click anywhere along it still switches the meter.
 - If it fails, paste: a screenshot of the card and `/vg errors`.
 
@@ -2581,7 +2581,7 @@ These steps check what the UI consistency pass changed (docs/THEME.md, Window ch
 
 ### 32.14 Auction filters dialog
 
-- Do: at the auction house open the Lists tab, right-click a row of a list and choose **Filters...**; press Escape; open it again and click the X; open it once more, set a level range and click Save.
+- Do: at the auction house open the Search tab, right-click a row of a list and choose **Filters...**; press Escape; open it again and click the X; open it once more, set a level range and click Save.
 - Expect: a dialog over the auction house titled `Filters: <item>` on one line that ends short of the X, with the X at its top right, Save in the accent and Cancel plain at the bottom right. Its fields (exact name only, a level range, a quality, a max price and the alert switch) sit in rows 28 apart. Escape, the X and Cancel close it without saving; Save saves and closes. [Needs in game: that it opens over the auction house window.]
 - If it fails, paste: a screenshot of the dialog and `/vg errors`.
 
@@ -2859,7 +2859,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.44 Trade windows in a long language, and the Instance prep card at the top
 
-- Do: set the game's language to German, Russian or French (or run a client in one). Open your combined bag; open the auction house on the Posting tab with an item dropped on the sell card, then the Lists tab (after a scan, so the button counts down); open a mailbox with Mail tools on. Then, at the largest UI scale, add a dozen Keep-stocked items you lack (`/vg stock <itemID> 10`) and type `/vg prep`.
+- Do: set the game's language to German, Russian or French (or run a client in one). Open your combined bag; open the auction house on the Posting tab with an item dropped on the sell card, then the Search tab (after a scan, so the button counts down); open a mailbox with Mail tools on. Then, at the largest UI scale, add a dozen Keep-stocked items you lack (`/vg stock <itemID> 10`) and type `/vg prep`.
 - Expect: the bag's Sort button, the sell card's Post, Stop, Skip and Max buttons, the Restock button on the Lists toolbar, the scan button's countdown and each mail row's Take button show their whole label (the search box beside Sort is a little narrower; the guide's four steps follow one another with a gap, none over the next). The Instance prep card's title and close button stay on the screen however long the list grows: the card slides down from the top edge instead. [Needs in-game check: all of it, and whether the clamp moves the card down.] The + Add button in the mail panel's bottom row is checked in 33.58.
 - If it fails, paste: a screenshot of the button or card, the game's language, and `/vg errors`.
 
@@ -2943,7 +2943,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.58 Auction toolbars and lists in a long language, and the mail panel's + Add
 
-- Do: set the game's language to German, Russian or Portuguese. Open the auction house on the Posting tab and look at the Your auctions toolbar (after Check undercuts, so its heading reads like "Your auctions 12 · 3 undercut"); open the Lists tab and look at the pane's buttons, then right-click a list item → Filters... and look at the Quality row. Open a mailbox with Mail tools on and look at + Add with no, one, two and three presets.
+- Do: set the game's language to German, Russian or Portuguese. Open the auction house on the Posting tab and look at the Your auctions toolbar (after Check undercuts, so its heading reads like "Your auctions 12 · 3 undercut"); open the Search tab and look at the pane's buttons, then right-click a list item → Filters... and look at the Quality row. Open a mailbox with Mail tools on and look at + Add with no, one, two and three presets.
 - Expect: Check undercuts and Cancel next undercut are each as wide as their labels, never cut; the count in the heading ("12 · 3 undercut") takes the room they leave, shrinking and ending in "..." in a long language, never over a button; the Lists pane's six buttons are two to a row in three rows and show Umbenennen, Переименовать and Копировать whole; the pane lists two fewer entries than before; the filter dialog is a little wider and "Quality" is one line beside its dropdown; + Add shows its whole label in every place along the mail panel's bottom (the preset buttons are a little narrower) and stays inside the panel. [Needs in-game check: all of it.]
 - If it fails, paste: a screenshot of the toolbar, pane, dialog or panel, the game's language, and `/vg errors`.
 
@@ -4182,7 +4182,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 ### 33.262 API search with a padded callerID (Forever)
 
 - Do: At the auction house type `/run print(Vanguard.API.v1.MultiSearch(" Test", {"Linen Cloth"}))`.
-- Expect: Chat prints true and the Lists tab shows the list "Test search", its Linen Cloth row searched and priced.
+- Expect: Chat prints true and the Search tab shows the list "Test search", its Linen Cloth row searched and priced.
 - If it fails, paste: the chat lines and `/vg ah`
 
 ### 33.263 Delve layout comes off at the delve's door (Retail)
@@ -4991,7 +4991,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.395 Price alert toast opens the Buy page (Forever)
 
-- Do: At the auction house, give a shopping list entry "Alert at or under the max price", search it from the Lists tab so the alert toast shows, then click the toast
+- Do: At the auction house, give a shopping list entry "Alert at or under the max price", search it from the Search tab so the alert toast shows, then click the toast
 - Expect: the window moves to the game's Buy page showing that item's listings
 - If it fails, paste: which tab the window is on after the click, and any Lua error text
 
@@ -6898,7 +6898,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.812 The Upgrades list follows a changed stat weight at once (H46-31-102; WoW Forever and Retail)
 
-- Do: At the auction house, with Upgrades picked on the Lists tab, type /vg weights set STR 0. [Client: Forever and Retail.]
+- Do: At the auction house, with Upgrades picked on the Search tab, type /vg weights set STR 0. [Client: Forever and Retail.]
 - Expect: The list repaints at once, and rows that only gained from Strength are gone.
 - If it fails, paste: the Upgrades rows before and after.
 
@@ -7474,7 +7474,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.908 A long shopping list name ends before the toolbar (H47-18-105; WoW Forever and Retail)
 
-- Do: On the Lists tab, make a list named 'Things to buy for my alts every weekend before the raid night' and add one item. [Client: Forever and Retail.]
+- Do: On the Search tab, make a list named 'Things to buy for my alts every weekend before the raid night' and add one item. [Client: Forever and Retail.]
 - Expect: The card's heading ends in '...' before Restock, with '0 of 1' (or the count) after it, nothing drawn under the buttons.
 - If it fails, paste: A screenshot of the card's top line.
 
@@ -7690,7 +7690,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.944 A list entry typed as an item ID takes its name when the game loads the item (H50-31; WoW Forever and Retail)
 
-- Do: on the Lists tab of the auction house, add an item you have never seen by its ID (+ Add), then right-click its row and open Filters. [Client: Forever and Retail.]
+- Do: on the Search tab of the auction house, add an item you have never seen by its ID (+ Add), then right-click its row and open Filters. [Client: Forever and Retail.]
 - Expect: within a second or two the row shows the item's name and icon and the Filters title names it, without a search.
 - If it fails, paste: /vg errors and the item ID
 
@@ -8626,15 +8626,33 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1109 The page row and the host over the game's window (WoW Forever and Retail)
 
-- Do: open the auction house. Look along the bottom of the window: the game's Buy, Sell and Auctions tabs, and beside them two Vanguard tabs, Lists and Posting. Click Lists, then Posting. With each showing, click and scroll over every part of the window under the title, above the money line (the corners, the empty parts between the cards, and where the game's category list, search bar and star on a result row would be), then click the game's Buy tab, search for an item in the game's own list, and click Posting again. With Posting open, click an item in your bags. Close the house with Posting open and open it again.
-- Expect: the game's three tabs are where they always were, with no extra tab in their row, and they work; the Vanguard row sits beside them with both names whole, at a larger text size and in a long language too. Each page fills the window between the title and the money line with the look of the window (no game page, star or button showing through or taking a click, and the wheel over empty parts of the page scrolls nothing under it); the window's title names the page. The game's own tab clicked puts the page away and shows the game's page, and its title. With Posting open a bag click puts the item on the Sell card and Posting stays; with Lists open it shows the game's own sell page instead. Closing and reopening opens on the game's Buy page with its own title, not "Posting". Nothing in `/vg errors`.
+- Do: open the auction house. Look along the bottom of the window: the game's Buy, Sell and Auctions tabs, and beside them two Vanguard tabs, Search and Posting. Click Search, then Posting. With each showing, click and scroll over every part of the window under the title, above the money line (the corners, the empty parts between the cards, and where the game's category list, search bar and star on a result row would be), then click the game's Buy tab, search for an item in the game's own list, and click Posting again. With Posting open, click an item in your bags. Close the house with Posting open and open it again.
+- Expect: the game's three tabs are where they always were, with no extra tab in their row, and they work; the Vanguard row sits beside them with both names whole, at a larger text size and in a long language too. Each page fills the window between the title and the money line with the look of the window (no game page, star or button showing through or taking a click, and the wheel over empty parts of the page scrolls nothing under it); the window's title names the page. The game's own tab clicked puts the page away and shows the game's page, and its title. With Posting open a bag click puts the item on the Sell card and Posting stays; with Search open it shows the game's own sell page instead. Closing and reopening opens on the Search page. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the window with each page open, which spot let a click through or showed the game's page, the step id and `/vg errors`.
 
 ### 33.1110 The host in a fight, and the game's own Post and Buyout after it (WoW Forever)
 
-- Do: at the auction house, open Posting, then start a fight nearby (a training dummy or a mob) with the window still open. Switch between Lists and Posting, click the game's Sell tab and then Posting again, then close the window and open it. After the fight, click the game's Sell tab, post one item with the game's own Post button, search in the game's Buy tab and buy out one cheap listing with the game's own Buyout. Run `/vg errors`.
+- Do: at the auction house, open Posting, then start a fight nearby (a training dummy or a mob) with the window still open. Switch between Search and Posting, click the game's Sell tab and then Posting again, then close the window and open it. After the fight, click the game's Sell tab, post one item with the game's own Post button, search in the game's Buy tab and buy out one cheap listing with the game's own Buyout. Run `/vg errors`.
 - Expect: in the fight Vanguard's page row, pages and the game's tabs all switch with no "action blocked" line in chat; the window closes and opens as it always does. After it, the game's own Post lists the item and its Buyout buys, with the game's own confirm boxes, and the game's other question boxes (cancelling an auction, deleting a grey item) still work. Nothing in `/vg errors`.
 - If it fails, paste: the chat line that names the blocked action (if any), what you were pressing, the step id and `/vg errors`.
+
+### 33.1111 The Search page: name, level and category searches (WoW Forever)
+
+- Do: open the auction house at an auctioneer. Run three searches on the Search page, each time with the game's own Buy tab for comparison: a name ("Linen Cloth"), a level range (20 to 25) with the category Weapon, and the category Armor alone. Click a column heading, scroll with the wheel and by dragging the bar at the table's left, and hover a row. Click a row. Press Enter in the name box.
+- Expect: each search lists the items the game's Buy tab shows for the same words, with no scan needed; Lvl and iLvl are filled for gear; the footer counts the rows found so far; the sort says whether it covers all rows or only those loaded; the scroll bar thumb follows the wheel and drags; the tooltip is the item's own; a click opens that item's listings (nothing is bought); Enter searches. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the Search page, what you typed, the step id and `/vg errors`.
+
+### 33.1112 A busy category browsed to its end, and a green's suffix (WoW Forever)
+
+- Do: search a busy category (Armor, or Trade Goods) and keep scrolling to the bottom until the footer stops growing; then sort by Price. Look for a green item with a suffix ("of the Bear") in the results.
+- Expect: more rows arrive as you reach the end, one request at a time, and stop at the last page; the sort line says "the rows loaded, not the whole house" until the game reports the whole list. The green's row names its suffix; if it shows the plain name, paste the row. Nothing in `/vg errors`.
+- If it fails, paste: the footer text, the row, the step id and `/vg errors`.
+
+### 33.1113 The Filters button and the window opening on Search (WoW Forever)
+
+- Do: pick a shopping list in the Lists pane; look at the Filters column; click a row's Filters button, then right-click another row. Close the house and open it again.
+- Expect: each list row has a Filters button, with a mark on rows that have filters or alerts set; the button and right-click both open the item's Filters. Reopening opens on the Search page, with the game's tabs still beside it. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
 
 ## 34. Retail
 
