@@ -27,7 +27,7 @@ npm run preview       # preview/*.png (needs Playwright)
 npm run link:wow -- --wow "<Forever folder>"   # link the clone into the game for /reload testing
 ```
 
-How long they take on a 4-core, 15 GB cloud box (measured 2026-12-08), so you can plan around them: `npm run test:quick` about 30 s, `npm run quality` under 10 s, the pre-push hook about 1 minute, `npm run coverage` 16 to 17 minutes (every test). A run that waits for a test slot takes longer.
+How long they take on a 4-core, 15 GB cloud box (measured 2026-12-08), so you can plan around them: `npm run test:quick` about 30 s, `npm run quality` under 10 s, the pre-push hook about 1 minute, `npm run coverage` about 20 minutes (every test). A run that waits for a test slot takes longer.
 
 Before you say a change is done: `npm run quality` and `npm run coverage` must both pass (coverage runs every test, so `npm run verify` on top of it only runs the suite twice). Every new line of addon Lua needs a test that executes it.
 
