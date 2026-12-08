@@ -264,7 +264,8 @@ local function countRows(cardH, paneH)
   AH.VIEW_ROWS = AH.SHOP_ROWS
   AH.PANE_ROWS = fitRows(AH.Inner(paneH) + AH.PANE_ROWS_Y - AH.ACTIONS_H)
   AH.LIST_ROWS = AH.TableRows(AH.Inner(upH) - AH.TOOLBAR_H)
-  AH.OWNED_ROWS = AH.TableRows(AH.Inner(cardH - upH - AH.PAD) - AH.TOOLBAR_H)
+  AH.OWNED_ROWS = AH.TableRows(AH.Inner(cardH - upH - AH.PAD) - AH.TOOLBAR_H - AH.ROW_H)
+  AH.BAG_GRID_ROWS = math.max(1, math.floor((AH.Inner(cardH) - AH.TOOLBAR_H - T.CONTROL_H - T.SPACE.tight) / (AH.BAG_CELL + AH.BAG_GAP)))
 end
 
 -- A column of a page, at its left or right edge (side), width wide and as tall as the page.
@@ -379,6 +380,15 @@ local function keepFound()
   AH.ResumeJudging()
 end
 
+-- Every card painted: the upgrades, the sell card, the scan, your auctions and the bag view.
+function AH.PaintCards()
+  AH.PaintUpgrades()
+  AH.PaintSell()
+  AH.PaintScan()
+  AH.PaintOwned()
+  AH.PaintBags()
+end
+
 -- The auction house opened: the pages go on the window the first time (unless switched off, or
 -- the window has no tab row), the cards are painted, and the window opens on the Search page (design D14: the game's
 -- own tabs stay beside it, and picking one shows its page). The switch applies at the next reload: pages
@@ -388,10 +398,7 @@ function AH.OnShow()
   keepFound()
   if not (AH.pages or AH.settings.panel) or type(AuctionHouseFrame) ~= "table" then return end
   if not AH.pages and not AH.Build() then return end
-  AH.PaintUpgrades()
-  AH.PaintSell()
-  AH.PaintScan()
-  AH.PaintOwned()
+  AH.PaintCards()
   ns.Every("auction scan countdown", AH.COUNTDOWN_TICK, AH.PaintScan, AH.scanCard)
   AH.ShowPage(AH.LISTS)
 end
@@ -680,6 +687,13 @@ function AH.OnSearchEvent(event, arg)
   AH.OnCostResults(event, id, s)
 end
 
+-- Each file's own events.
+local function listenFiles(on)
+  local listeners = { AH.ListenRun, AH.ListenShop, AH.ListenSearch, AH.ListenOwned, AH.ListenLedger, AH.ListenDeals,
+    AH.ListenUpgrades, AH.ListenAlerts, AH.ListenCrafting }
+  for _, each in ipairs(listeners) do each(on) end
+end
+
 -- The auction house's events the helper follows, then each file's own.
 local function listen()
   on("AUCTION_HOUSE_SHOW", function() ns.Soon("auctionhelper", AH.OnShow) end)
@@ -693,8 +707,7 @@ local function listen()
   for _, e in ipairs(AH.SELL_EVENTS) do on(e, function() AH.PaintSell() end) end
   -- What the game answers to a post: said in chat, and the one that lists it counts it.
   AH.ListenPost(on)
-  local listeners = { AH.ListenShop, AH.ListenSearch, AH.ListenOwned, AH.ListenLedger, AH.ListenDeals, AH.ListenUpgrades, AH.ListenAlerts, AH.ListenCrafting }
-  for _, each in ipairs(listeners) do each(on) end
+  listenFiles(on)
 end
 
 -- Module entry point (Core/Modules.lua): prices in tooltips, Recent's old alerts dropped (once), and the panel at the auction house.

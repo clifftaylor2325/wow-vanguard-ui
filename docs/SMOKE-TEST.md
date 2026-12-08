@@ -8672,6 +8672,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: while the game has not said what kind of item it is, the card is empty and the guide says it is waiting; it fills by itself within a few seconds, and if the game never says, the guide says so. Typing a price under what the vendor pays, once the house's 5% cut is taken, turns the price line red ("Under vendor price") and turns Post off with "Raise the price: after the house's cut it's under what a vendor pays." [Needs in-game check: the cut at your auction house (the neutral houses are said to take 15%), and whether the game rounds the cut up as the receipt does.]
 - If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
+### 33.1117 The bag view, and the Not for sale list (WoW Forever and Retail)
+
+- Do: at the auction house, open Posting with a mix in your bags (cloth in two stacks, a few identical pieces of gear, a grey item, a bound item, something you keep stocked with `/vg stock`). Look at the Bags card in the middle, click a row, then press the toggle at the card's top right, and Remove an entry from the list it shows.
+- Expect: the Bags card lists one row for each commodity (all its stacks) and each group of identical items, with their count; a grey item, a bound or quest item, a locked stack and anything on the Not for sale list are not there, and a Keep-stocked item shows only the count above what is kept; the biggest stored total is first. A click on a row puts it on the Sell card (the card fills as a click in your bags does). The toggle reads "Not for sale (n)" and shows the list in the same place with a Remove on each row; the list is there after `/reload` and on your other characters. The Your auctions card still shows its rows, with Cancel next undercut and the count in a row at its foot. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the page, the step id and `/vg errors`.
+
+### 33.1118 A Posting run of ten kinds of item (WoW Forever)
+
+- Do: with about ten kinds in your bags (a commodity with no listings, gear that sells at the auction house, something you have never sold, an item with a stored price, one on Keep stocked), click Posting run on the Sell card with it empty. For each item, read the price source line and the progress line, then press Post, Skip or Not for sale; type a price for one with "No price known". Click an item in the Bags card mid-run.
+- Expect: the first item (the biggest stored total) is on the card with its quantity and price; Post is off for a moment and then on; each Post press lists it and the next item arrives by itself, never a post without a press. The progress line reads "Item 4 of 17 · 2 listed · 1 skipped", the price source line says Cheapest now, market with its age, 7-day low, You last sold it for ..., or No price known (the price box empty with the cursor, Post off until you type a price). Skip moves on; Not for sale moves on and the item is on the list; a click in the Bags card brings that item to the card and the run goes on after it. At the end the line says "Run done: 9 listed, 4 skipped, 2 not for sale". Stop ends it with "Run stopped: ...". Nothing in `/vg errors`. [Needs in-game check: the dwell's length (half a second); that the wait for each offer's price check is not felt; that the Bags card keeps up as each stack leaves your bags.]
+- If it fails, paste: a screenshot of the card at the item that went wrong, the chat lines that begin "Post:", the step id and `/vg errors`.
+
+### 33.1119 A run when things change under it (WoW Forever)
+
+- Do: start a run and, at an offer, (a) move that item out of your bags, (b) split a stack of it, (c) pick something else up into the bags, (d) enter a fight (or have a dummy hit you) and leave it, (e) press Post and then close the auction house while it is posting, (f) press Post on a multisell and click the Search page, (g) click an item in your own bags (not the Bags card).
+- Expect: (a) the offer is dropped with "An item left your bags, so it was dropped." and the next one arrives; (b) the quantity follows the new count and Post is off for a moment; (c) the new item joins the end of the queue; (d) Post is off with "Paused: a fight is on." and nothing posts, and after the fight Post is back after the dwell; (e) the run ends with one chat line of its totals, and the post is settled at the next visit; (f) the multisell stops (the game's progress bar goes away) and what was made counts, and Posting shows the same offer when you come back; (g) the run ends ("Run stopped: ...") and that item is on the card as a plain sale. Nothing in `/vg errors`. [Needs in-game check: whether the house stays open in a fight; whether a multisell cut short by closing the house still goes up.]
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1120 A Posting run on Retail (Retail)
+
+- Do: on Retail 12.1.5, at the auction house, run Posting run through a few items, one of them cheap enough to show the whole-silver rounding.
+- Expect: the same as 33.1118 (the game's three lengths; prices in whole silver where the client takes no copper values; no Forever-only event is registered). Nothing in `/vg errors`.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

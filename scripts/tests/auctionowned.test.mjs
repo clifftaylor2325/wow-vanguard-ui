@@ -157,7 +157,7 @@ it("your auctions: refused cancels, scrolling, unknown names, hidden costs, and 
   addon.hover(`${OWNED_CARD}.table.rows[1].cancel`);
   expect([restrictedLog(addon).length, addon.eval("return #GameTooltip.__lines")], "the game won't cancel it; no cost shown when hidden").toEqual([0, 1]);
   addon.wheel(`${OWNED_CARD}.table.rows[1]`, -5);
-  expect([ownedRow(addon, 1)[2], ownedRow(addon, 7)[0], ownedRow(addon, 8)[0]], "seven auctions (one sold) on seven rows; the wheel has nothing to scroll").toEqual(["1s 50c", true, false]);
+  expect([ownedRow(addon, 1)[2], ownedRow(addon, 7)[0]], "seven auctions (one sold) on seven rows; the wheel has nothing to scroll").toEqual(["1s 50c", true]);
 });
 it("a free cancel goes on the click; a paid one or one whose cost is hidden asks first, and No cancels nothing", () => {
   const addon = atAuctionHouse(BAGS + OWNED + "\n__wfgWorld.ah.cancelCost = 0");

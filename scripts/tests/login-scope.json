@@ -10,6 +10,7 @@
     ],
     "scripts/tests/auction.test.mjs": [],
     "scripts/tests/auctionapi.test.mjs": [],
+    "scripts/tests/auctionbags.test.mjs": [],
     "scripts/tests/auctionbench.test.mjs": [],
     "scripts/tests/auctioncrafting.test.mjs": [],
     "scripts/tests/auctionledger.test.mjs": [],
@@ -23,6 +24,7 @@
       "the Restock list holds what Instance prep and Keep stocked are short of, with how many",
       "the prep card's Buy list waits for the Auction helper, and an ammo row is no item to buy"
     ],
+    "scripts/tests/auctionrun.test.mjs": [],
     "scripts/tests/auctionsearch.test.mjs": [],
     "scripts/tests/auctionsell.test.mjs": [],
     "scripts/tests/auctionshop.test.mjs": [],

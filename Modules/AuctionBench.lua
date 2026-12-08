@@ -1,12 +1,15 @@
 -- Auction workbench, the Posting page, the bench (Modules/AuctionWorkbench.lua is the host it sits on, Modules/AuctionSell.lua
--- the sale and the post): the page that lays the Sell card at the left and the listings up now over your auctions at the
--- right (its middle stays empty, for the bag view), and the card's form, which follows the game's status for the item (design D6):
+-- the sale and the post): the page that lays the Sell card at the left, the bag view (Modules/AuctionBags.lua) in the
+-- middle and the listings up now over your auctions at the right, and the card's form, which follows the game's status for the item (design D6):
 --   * A commodity is a Quantity and a unit Price; one press of Post lists all of it.
 --   * An item is How many identical auctions (the game's own count, GetAvailablePostCount), a buyout price each and an
 --     optional bid; one press of Post lists them all as a multisell, and the card shows its progress.
 --   * The receipt under the length: what the whole post asks, the house's cut and what you receive after it, worked out
 --     again from the price on the card each time it is painted. The deposit is the card's Deposit line, the game's own
 --     (CalculateItemDeposit, CalculateCommodityDeposit), never worked out here.
+--
+-- It also says where the card's price comes from (AH.PriceSource, design 5.1): the cheapest listing now, else the last
+-- scan's market value, else the 7-day low, else the last sale from the ledger, else none ("No price known").
 --
 -- Standing rules here: nothing protected is touched (typing in a box changes the sale on the card and sends nothing), and
 -- a multisell is cancelled (AH.CancelMultisell, AuctionSell.lua) when this page is left or the house closes.
@@ -24,14 +27,15 @@ AH.POST_Y = AH.FORM_Y - (AH.FORM_ROWS + 1) * AH.FORM_ROW - 42
 
 -- The page ----------------------------------------------------------------------------------------
 
--- The Posting page (h tall, w wide): the Sell card in a column on the left (the bag view will sit beside it); on the
+-- The Posting page (h tall, w wide): the Sell card in a column on the left, the bag view beside it; on the
 -- right, the listings up now (with Your history) above your auctions.
 function AH.BuildBench(h, w)
   local f = AH.NewPage("Vanguard_AuctionSelling")
   local cardH = h - 2 * AH.PAD
   local upH = AH.UpHeight(cardH)
   AH.BuildSell(AH.Column(f, "LEFT", AH.WIDTH), cardH)
-  local side = AH.Column(f, "RIGHT", w - AH.WIDTH)
+  AH.BuildBags(AH.MiddleColumn(f), cardH)
+  local side = AH.Column(f, "RIGHT", w - AH.WIDTH - AH.BAGS_W)
   AH.BuildUp(side, upH)
   AH.BuildOwned(side, -(2 * AH.PAD + upH), cardH - upH - AH.PAD)
   return f
@@ -40,6 +44,65 @@ end
 -- Leaving the page (another page, the game's own, or the house closing) cancels a multisell, as the game's own form does
 -- when hidden.
 AH.OnClose(AH.CancelMultisell)
+
+-- Where the price comes from ----------------------------------------------------------------------
+
+-- The units of the sale's item last sold, by the ledger: their price each and when, or nil with no sale.
+local function lastSale(s)
+  for _, r in ipairs(ns.AuctionLedger.History(s.id)) do
+    if r.kind == "sold" and r.qty > 0 then return math.floor(r.amount / r.qty), r.t end
+  end
+end
+
+-- The cheapest listing now for the sale s, from the price check.
+local function cheapestNow(s)
+  return s.cheapest
+end
+
+-- The market value of the sale's item at the last scan of this house, and when it was seen.
+local function marketValue(s)
+  return AP.Market(s.id)
+end
+
+-- The lowest price of the sale's item over the last 7 days.
+local function sevenDayLow(s)
+  return AP.Low7(s.id)
+end
+
+-- The sources of a price in the order design 5.1 gives, each as { kind, read(s) } where read answers a price and
+-- when it was seen (nil without one).
+AH.SOURCES = { { "cheapest", cheapestNow }, { "market", marketValue }, { "low7", sevenDayLow }, { "sale", lastSale } }
+-- The sources whose price is asked as it stands: the undercut rule is for what someone asks now (and the 7-day low,
+-- as before), never for a market value or what the player last sold it for.
+AH.AS_STORED = { market = true, sale = true }
+
+-- The first source with a price for the sale s: its kind, the price (before the undercut rule) and when it was seen.
+function AH.PriceSource(s)
+  for _, source in ipairs(AH.SOURCES) do
+    local price, at = source[2](s)
+    if price then return source[1], price, at end
+  end
+end
+
+-- What the card says of each source's price, from the price and its age.
+AH.SOURCE_TEXT = {
+  -- The cheapest listing now.
+  cheapest = function() return L["Cheapest now"] end,
+  -- The last scan's market value, and how long ago it was seen.
+  market = function(_, at) return ns.Format(L["market, {ago}"], { ago = AP.Ago(at) }) end,
+  -- The lowest price of the last 7 days.
+  low7 = function() return L["7-day low"] end,
+  -- The player's last sale of the item: its price each, and when.
+  sale = function(price, at) return ns.Format(L["You last sold it for {money}, {ago}"], { money = AP.Money(price), ago = AP.Ago(at) }) end,
+}
+
+-- The price source line for the sale s: where its suggestion comes from, "No price known" once the check has ended
+-- with nothing stored; blank for a price typed, no sale or a check still running.
+function AH.SourceText(s)
+  if not s or s.unit or not (s.searched or s.unanswered) then return "" end
+  local kind, price, at = AH.PriceSource(s)
+  return s.searched and kind and AH.SOURCE_TEXT[kind](price, at) or L["No price known"]
+end
 
 -- Typing --------------------------------------------------------------------------------------------
 
@@ -136,7 +199,8 @@ function AH.PaintForm(c, s)
   c.undercut:Refresh()
   c.length:Refresh()
   c.status:SetText(statusText(s))
-  AH.SetEnabled(c.stop, s ~= nil)
+  AH.SetEnabled(c.stop, s ~= nil or AH.run ~= nil)
+  AH.PaintRun(c, s)
 end
 
 -- Building ----------------------------------------------------------------------------------------

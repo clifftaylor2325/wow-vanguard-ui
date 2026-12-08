@@ -31,9 +31,9 @@ AH.GUIDE_ROW = 18
 -- The Up now card (the listings up for the item on the sell card): its rows (how many, until
 -- AH.Build counts them) and its columns: the price each, how many, and the time left.
 AH.LIST_ROWS = 4
-AH.UP_COLUMNS = { { key = "price", title = L["Price each"], width = 100, side = "RIGHT", role = "number", color = "gold" },
-  { key = "qty", title = L["Qty"], width = 60, side = "RIGHT", role = "small", color = "text2" },
-  { key = "time", title = L["Time left"], width = 90, side = "LEFT", role = "small", color = "text2" } }
+AH.UP_COLUMNS = { { key = "price", title = L["Price each"], width = 80, side = "RIGHT", role = "number", color = "gold" },
+  { key = "qty", title = L["Qty"], width = 44, side = "RIGHT", role = "small", color = "text2" },
+  { key = "time", title = L["Time left"], width = 70, side = "LEFT", role = "small", color = "text2" } }
 -- The sell card's settings: the auction length a new item starts with ("last": the last one
 -- used; or "1" to "3"), and lastDuration, the last one picked on the card (none at first).
 AH.defaults.duration = "last"
@@ -86,11 +86,14 @@ function AH.Suggest(cheapest, low7)
 end
 
 -- The unit price the card's item goes up at: the one typed, else the suggestion once the price check
--- has answered (nil: none yet, so Post waits for it).
+-- has answered (AH.PriceSource, in Modules/AuctionBench.lua, says where it comes from; nil: none yet or none known, so
+-- Post waits for it: a check the house never answers leaves no price, whatever is stored).
 function AH.SellPrice(s)
   if s.unit then return forGame(s.unit) end
   if not s.searched then return nil end
-  return AH.Suggest(s.cheapest, AP.Low7(s.id))
+  local kind, base = AH.PriceSource(s)
+  if not kind then return nil end
+  return AH.AS_STORED[kind] and forGame(base) or AH.Suggest(base)
 end
 
 -- Auction lengths ----------------------------------------------------------------------------
@@ -343,6 +346,15 @@ function AH.RereadStatus(wait)
   AH.WaitMore(wait)
 end
 
+-- The item at loc is on the card as a new sale (the run takes it, AH.RunTook), its price check queued first in line.
+function AH.StartSale(loc, commodity)
+  AH.sell, AH.sellStatus, AH.sellAnswer, AH.statusWait = newSale(loc, C_AuctionHouse.GetItemKeyFromItem(loc), commodity), nil, nil, nil
+  AH.RunTook(AH.sell)
+  AH.upCard.table.offset = 0
+  AH.QueueFirst({ sell = AH.sell.search, card = true })
+  AH.PaintSell()
+end
+
 -- Puts an item on the sell card (when the house takes it, no multisell runs and the client knows whether it's a
 -- commodity: an Unknown one is waited for) and checks its price now.
 function AH.TakeItem(loc)
@@ -351,10 +363,7 @@ function AH.TakeItem(loc)
   local status = api.GetItemCommodityStatus(loc)
   if status == AH.UNKNOWN then return AH.AwaitStatus(loc) end
   if status ~= AH.ITEM and status ~= AH.COMMODITY then return end
-  AH.sell, AH.sellStatus, AH.sellAnswer, AH.statusWait = newSale(loc, api.GetItemKeyFromItem(loc), status == AH.COMMODITY), nil, nil, nil
-  AH.upCard.table.offset = 0
-  AH.QueueFirst({ sell = AH.sell.search, card = true })
-  AH.PaintSell()
+  AH.StartSale(loc, status == AH.COMMODITY)
   return true
 end
 
@@ -422,6 +431,8 @@ AH.POST_REASONS = {
   busy = L["waiting for the auction house"],
   sending = L["waiting for the auction house"],
   changed = L["the price or length on the card changed"],
+  dwell = L["a moment, so you can see it first"],
+  combat = L["a fight is on"],
 }
 
 -- A bid as the game takes it (rounded up to silver without copper prices, as the price is), or nil.
@@ -443,14 +454,21 @@ local function canPay(s, loc)
   return not (dep and money) or money >= dep
 end
 
+-- Why nothing can go up whatever the price: nothing left to post ("sold"), a post sent and not answered ("sending"), or the
+-- Posting run holding it (AH.RunHold: "combat" or "dwell"); nil otherwise.
+local function blocked(s)
+  if not (s and s.qty > s.done) then return "sold" end
+  return AH.sending and "sending" or AH.RunHold()
+end
+
 -- Whether Post can put the sale's next stack up now: nil, the unit price and the item's location;
 -- else why not ("sold" when nothing is left to post; a key of AH.POST_REASONS otherwise): a price
 -- (and a bid under it), the item in the bags, not under the vendor's price with "Never post under
 -- vendor price", the deposit covered, nothing sent and still unanswered (AH.sending), and the game's
 -- message throttle ready.
 function AH.PostCheck(s)
-  if not (s and s.qty > s.done) then return "sold" end
-  if AH.sending then return "sending" end
+  local stop = blocked(s)
+  if stop then return stop end
   local why, price = priceCheck(s)
   local loc = not why and AH.SellLocation(s)
   if why or not loc then return why or "bags" end
@@ -619,7 +637,12 @@ function AH.Listed(sent, count)
   local s, shown = sent.sale, AH.sellStatus == AH.PostedText(sent.sale)
   AH.EndSend(sent)
   s.done, s.pending = s.done + (count or sent.qty), nil
-  if s == AH.sell then return AH.NextPost(s) end
+  if s == AH.sell then AH.NextPost(s) else AH.SettleElsewhere(s, shown) end
+  AH.RunAfterPost(s)
+end
+
+-- A sale the card has left was listed: its finished line stays when it is still the card's, and the card is painted.
+function AH.SettleElsewhere(s, shown)
   if shown and not AH.sell then AH.sellStatus = AH.PostedText(s) end
   AH.PaintSell()
 end
@@ -775,7 +798,7 @@ function AH.StopSelling()
   local s = AH.sell
   if s then AH.sellStatus = AH.PostedText(s) end
   AH.sell, AH.statusWait = nil, nil
-  AH.PaintSell()
+  AH.EndRun(false)
 end
 
 -- The sell card --------------------------------------------------------------------------------
@@ -822,6 +845,8 @@ AH.GUIDE = {
   sold = { 4, L["Nothing left to post: raise the quantity, or click Stop."], true },
   busy = { 3, L["Waiting for the auction house to be ready..."] },
   sent = { 3, L["Sent: waiting for the auction house..."] },
+  dwell = { 3, L["Look it over: Post comes on in a moment."] },
+  combat = { 3, L["Paused: a fight is on. Post comes back when it ends."], true },
   progress = { 3, L["Posting {made} of {total}..."] },
   ready = { 3, L["Click Post to list all {count}."] },
   readyItems = { 3, L["Click Post to list {count} auctions, one item each."] },
@@ -1029,14 +1054,17 @@ local function fittedLine(c, y)
 end
 AH.FittedLine = fittedLine
 
--- The posting line: Stop and Post on the right, and the count and the item's history line under them.
+-- The posting line: Post at the right, Skip before it (while a Posting run is on), Stop alone at the left (design
+-- principle 1.10), and the count and the item's history line under them.
 local function postRow(c)
   local y = AH.POST_Y
   c.post = W.Primary(c, L["Post"], function() AH.Post() end, 60)
   c.post:SetPoint("TOPRIGHT", 0, y)
+  c.skip = W.Button(c, L["Skip"], function() AH.RunSkip() end, 44)
+  c.skip:SetPoint("RIGHT", c.post, "LEFT", -T.SPACE.tight, 0)
   c.stop = W.Button(c, L["Stop"], function() AH.StopSelling() end, 44)
-  c.stop:SetPoint("RIGHT", c.post, "LEFT", -T.SPACE.tight, 0)
-  widenAll(c.post, c.stop)
+  c.stop:SetPoint("TOPLEFT", 0, y)
+  widenAll(c.post, c.skip, c.stop)
   c.status, c.historyLine = wideLine(c, y - 32), fittedLine(c, y - 56)
 end
 
@@ -1101,6 +1129,7 @@ function AH.BuildSell(f, h)
   AH.BuildForm(c)
   postRow(c)
   guideRow(c)
+  AH.BuildRunControls(c)
   hooksecurefunc(AuctionHouseFrame, "SetPostItem", ns.Guard("hook SetPostItem", function(_, loc) if AH.TakeItem(loc) then AH.KeepSelling() end end))
 end
 

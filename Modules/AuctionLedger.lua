@@ -423,18 +423,25 @@ local function widenToggle(b)
   for _, text in ipairs({ L["Up now"], L["Your history"] }) do b.text:SetText(text) ns.WidenToLabel(b) end
 end
 
+-- The line beside the heading: one line, ending before the toggle.
+local function buildSummary(c)
+  c.summary = T.Text(c:CreateFontString(nil, "OVERLAY"), "small", "text2")
+  c.summary:SetPoint("LEFT", c.title, "RIGHT", 8, 0)
+  c.summary:SetPoint("RIGHT", c.historyToggle, "LEFT", -6, 0)
+  c.summary:SetWordWrap(false)
+end
+
 -- The history's table in the listings' place (hidden until Your history), its line beside the
 -- heading, and the toggle on the card's heading line.
 function AH.BuildHistory(c)
   c.history = AH.Table(c, AH.HISTORY_COLUMNS, AH.LIST_ROWS, { paintRow = paintRecord })
   AH.TableUnder(c.history, c)
   c.history:Hide()
-  c.summary = T.Text(c:CreateFontString(nil, "OVERLAY"), "small", "text2")
-  c.summary:SetPoint("LEFT", c.title, "RIGHT", 8, 0)
   c.historyToggle = W.Button(c, L["Your history"], function() AH.ToggleHistory() end, 90)
-  c.historyToggle:SetHeight(18)
+  c.historyToggle:SetSize(90, 18)
   c.historyToggle:SetPoint("TOPRIGHT", 0, 2)
   widenToggle(c.historyToggle)
+  buildSummary(c)
 end
 
 -- The ledger's events, through the helper's on: your auctions list, the notices,

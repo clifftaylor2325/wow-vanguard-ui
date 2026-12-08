@@ -405,6 +405,13 @@ function AP.Low7(itemID, now)
   return low
 end
 
+-- An item's market value from the last scan of this house and when it was seen, or nil without one.
+function AP.Market(itemID)
+  local p = AP.House().prices[itemID]
+  local value = p and p.markets and p.markets[AP.Day(p.t)]
+  return value, value and p.t
+end
+
 -- How long ago a time was, in the computer's days: "today", "yesterday", "3 days ago".
 function AP.Ago(t)
   local days = AP.LocalDay(AP.Now()) - AP.LocalDay(t)
