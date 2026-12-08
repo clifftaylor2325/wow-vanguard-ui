@@ -1712,7 +1712,10 @@ end
 
 -- The corners a side's masks cut. A texture takes at most three masks in the client, so a masked
 -- texture is cut on one side only: two masks, its top corners or its bottom ones.
-corner.SIDES = { TOP = { "TOPLEFT", "TOPRIGHT" }, BOTTOM = { "BOTTOMLEFT", "BOTTOMRIGHT" } }
+corner.SIDES = {
+  TOP = { "TOPLEFT", "TOPRIGHT" }, BOTTOM = { "BOTTOMLEFT", "BOTTOMRIGHT" },
+  LEFT = { "TOPLEFT", "BOTTOMLEFT" }, RIGHT = { "TOPRIGHT", "BOTTOMRIGHT" },
+}
 
 -- Each corner's mask art: its own image, since the client ignores a mask texture's tex coords (a
 -- flipped mask cut the wrong corner in game).
@@ -1744,7 +1747,7 @@ end
 -- (never under a pixel) with its corner's art.
 function corner.placeMasks(set, frame, geo)
   local px = T.Pixel(frame)
-  for i, point in ipairs(geo.sides[set.side]) do
+  for i, point in ipairs(geo.sides[set.side] or corner.SIDES[set.side]) do
     local m, r = set.masks[i], corner.at(geo, point)
     m:ClearAllPoints()
     m:SetPoint(point, frame, point)

@@ -1057,6 +1057,28 @@ it("raid tiles take the HUD look: Shield cuts the two left corners so the grid p
   expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
 });
 
+// The masks (point and image) on each of the engine's four dispel edges, top, bottom, left, right (TEST-ONLY).
+const EDGE_MASKS = `local b = Vanguard_RaidUnitButton1
+  local function masks(t) local out = {} for i, m in ipairs(t.__masks or {}) do out[i] = next(m.__points) .. " " .. tostring(m.__texture):match("[^\\\\]+$") end table.sort(out) return out end
+  local d = b.debuffRow.frame.__groups[1].buttons[1].__dispel
+  return { masks(d[#d - 3].texture), masks(d[#d - 2].texture), masks(d[#d - 1].texture), masks(d[#d].texture) }`;
+
+it("H74-r-1 raid tiles: every dispel edge is cut at the corners it runs into, the bottom and side edges too (Rimmed rounds, Shield cuts the left)", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  const round = (a, b) => [`${a} CornerRoundMask${a === "TOPLEFT" ? "" : a === "TOPRIGHT" ? "TR" : a === "BOTTOMLEFT" ? "BL" : "BR"}`, `${b} CornerRoundMask${b === "TOPRIGHT" ? "TR" : b === "BOTTOMLEFT" ? "BL" : "BR"}`].sort();
+  expect(addon.eval(EDGE_MASKS), "Rimmed: top, bottom, left and right edges each masked at the two corners they run into").toEqual([
+    round("TOPLEFT", "TOPRIGHT"), round("BOTTOMLEFT", "BOTTOMRIGHT"), round("TOPLEFT", "BOTTOMLEFT"), round("TOPRIGHT", "BOTTOMRIGHT")]);
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
+  const shield = addon.eval(EDGE_MASKS);
+  const left = ["BOTTOMLEFT CornerCutMaskBL", "TOPLEFT CornerCutMask"];
+  expect([shield[0], shield[1], shield[2]], "Shield: the top, bottom and left edges cut at the left corners").toEqual([left, left, left]);
+  expect(shield[3].every((m) => !m.includes("CornerCut")), "the right edge is cut nowhere").toBe(true);
+  expect(shield.every((e) => e.length === 2), "two masks on each, never more").toBe(true);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("raid tiles: a dispel edge the client holds back keeps its masks through a look change, and takes the new shape once let go", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1") __b = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]');

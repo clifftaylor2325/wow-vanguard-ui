@@ -56,6 +56,10 @@ local SIDES = {
   { "TOPLEFT", "BOTTOMLEFT", 2 }, { "TOPRIGHT", "BOTTOMRIGHT", 2 },
 }
 
+-- The mask set each edge joins (SIDES order), by the side it runs along and the tile part whose masks it shares: an edge
+-- takes the two corners it runs into (a texture takes at most three masks, and never more than two at corners).
+local EDGE_MASKS = { { "TOP", "health" }, { "BOTTOM", "power" }, { "LEFT", "health" }, { "RIGHT", "health" } }
+
 -- Dispel highlight ------------------------------------------------------------------------
 
 -- One 2 px edge along a side of the tile, drawn on `host`, hidden until a debuff shows.
@@ -71,13 +75,13 @@ end
 
 -- The edge around the tile in the debuff's type colour, drawn on `host` and cut to the tile's shaped corners (no wash
 -- over the bar: the edge and the icon's type letter say it). Hidden until a debuff shows it: if the client ever refuses
--- to drive it, it stays hidden rather than showing uncolored. The edges join the health fill's masks (made with the
+-- to drive it, it stays hidden rather than showing uncolored. The edges join the masks of the health and power fills by side (made with the
 -- tile, Modules/RaidFrames.lua RF.ShapeBars), never masks on an aura button the client made, which it holds back from
 -- addons while aura information is secret; so no mask comes and goes with this module or with the order rows are made.
 function RA.DispelParts(host, b)
   local edges = {}
   for i, side in ipairs(SIDES) do edges[i] = edge(host, b, side) end
-  T.ShieldMask(b, edges, "TOP", b.health)
+  for i, mask in ipairs(EDGE_MASKS) do T.ShieldMask(b, { edges[i] }, mask[1], b[mask[2]]) end
   return edges
 end
 
