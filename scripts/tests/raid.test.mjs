@@ -1044,6 +1044,7 @@ const TILE_SHAPE = `local b, T = Vanguard_RaidUnitButton1, ns.Theme
 it("raid tiles take the HUD look: Shield cuts the two left corners so the grid points one way, Rimmed rounds, the rest stay square; the bars and the dispel edge are cut to match", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1")');
+  // The tile's shape (TILE_SHAPE) once the HUD look is `name`.
   const look = (name) => { addon.eval(`ns.Theme.Settings().hudLook = "${name}" ns.Theme.Refresh()`); return addon.eval(TILE_SHAPE); };
   const shield = look("shield");
   expect(shield.corners, "Shield: the left corners cut, the right ones square").toEqual(["8 cut", "0 nil", "8 cut", "0 nil"]);
@@ -1071,6 +1072,7 @@ it("raid tiles: a dispel edge the client holds back keeps its masks through a lo
 it("raid tiles: Dead and Offline are said whole in the middle of the tile, and a centre mark (ready check, summon, rez) takes the middle while it shows", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
   addon.eval('__spawn(3, "raid3")');
+  // Tile 3's down word: its text, shown, the number's text, anchored on the tile, and how far under the middle.
   const down = () => addon.eval("local b = Vanguard_RaidUnitButton3 local p = b.downText.__points.CENTER return { b.downText:GetText(), b.downText:IsShown(), b.status:GetText(), p.rel == b, p.y }");
   expect(down(), "offline: the word in the middle, 4 under it, no number").toEqual(["Offline", true, "", true, -4]);
   addon.eval('GetReadyCheckStatus = function() return "waiting" end');
