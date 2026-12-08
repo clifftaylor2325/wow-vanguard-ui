@@ -785,3 +785,52 @@ it("the game's window gets exactly three writes from Vanguard's tabs: its Tabs l
   expect(numTabs, "numTabs counts the two added tabs").toBe(5);
   expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
+
+// The saved-data size at the price store's caps (A2, design D7): 12000 items over two houses (AP.MAX_ITEMS in
+// each, so AP.MAX_ALL_ITEMS in all), each with a price row of AP.DAYS days of lows, units and market values, with
+// numbers of the size a busy house has (prices up to 50g, units up to 5000, listing counts up to 300, 10-digit
+// times, 5-digit days). Two sizes: Vanguard's own estimate (SettingsGuard.Bytes, what /vg mem and the size audit
+// use) and a faithful SavedVariables text (tab-indented `["key"] = value,` lines, as the game writes the file).
+// The prices may take at most this share of SettingsGuard.BUDGET (the 16 MB the audit keeps the account file
+// under), which leaves the rest for everything else the account file holds and for the audit's own estimate error.
+// Measured with this fixture (2026-12-08): the estimate 6,993,012 bytes (41.7%), the text 7,941,051 bytes (47.3%): the
+// estimate reads about 12% under the text, so the text is the one to watch.
+const PRICES_BUDGET_SHARE = 0.5;
+const FULL_STORE = `local AP, G = ns.AuctionPrices, ns.SettingsGuard
+  local today = math.floor(__now / 86400)
+  local function row(i)
+    local p = { min = 1 + (i * 7919) % 500000, t = __now - (i * 31) % 86400, listings = 1 + (i * 17) % 300, days = {}, qtys = {}, markets = {} }
+    for d = 0, AP.DAYS - 1 do
+      local day, wobble = today - d, 1 + (i * (d + 3)) % 97
+      p.days[day], p.qtys[day], p.markets[day] = p.min + wobble, 1 + (i * (d + 5)) % 5000, p.min + wobble * 3
+    end
+    return p
+  end
+  local function house(first)
+    local prices = {}
+    for i = first, first + AP.MAX_ITEMS - 1 do prices[10000 + i] = row(i) end
+    return { prices = prices, count = AP.MAX_ITEMS, lastScan = __now }
+  end
+  VanguardDB.ah = { lists = {}, houses = { ["ForeverTest-Alliance"] = house(1), ["OtherRealm-Alliance"] = house(AP.MAX_ITEMS + 1) } }
+  -- The game's text for a value: indented one tab a level.
+  local function text(v, indent)
+    if type(v) == "string" then return string.format("%q", v) end
+    if type(v) ~= "table" then return tostring(v) end
+    local out = { "{\\n" }
+    for k, x in pairs(v) do
+      out[#out + 1] = indent .. "\\t[" .. (type(k) == "string" and string.format("%q", k) or tostring(k)) .. "] = " .. text(x, indent .. "\\t") .. ",\\n"
+    end
+    out[#out + 1] = indent .. "}"
+    return table.concat(out)
+  end`;
+it("a price store full to its caps (12000 items, 7 days each, two houses) stays under half of the saved-file budget", () => {
+  const addon = atAuctionHouse();
+  const sizes = addon.eval(`${FULL_STORE}
+    local items = 0 for _, h in pairs(VanguardDB.ah.houses) do items = items + h.count end
+    return { items, AP.MAX_ALL_ITEMS, G.Bytes(VanguardDB.ah), #text(VanguardDB.ah, ""), G.BUDGET }`);
+  const [items, cap, estimate, written, budget] = sizes;
+  expect([items, cap, budget], "the fixture holds the most the store allows, against the 16 MB budget").toEqual([12000, 12000, 16 * 1024 * 1024]);
+  expect(estimate, `Vanguard's estimate is under ${PRICES_BUDGET_SHARE * 100}% of the budget`).toBeLessThan(PRICES_BUDGET_SHARE * budget);
+  expect(written, `the SavedVariables text is under ${PRICES_BUDGET_SHARE * 100}% of the budget`).toBeLessThan(PRICES_BUDGET_SHARE * budget);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
