@@ -1130,6 +1130,23 @@ it("raid tiles: a dispel edge the client holds back keeps its masks through a lo
   expect(addon.eval("return #(__b.__dispel[7].texture.__masks or {})"), "let go: the edge goes square too").toBe(0);
 });
 
+it("H74-r-R1 raid tiles: on a short tile with larger text the Dead / Offline word sits under the name row and over the power bar, never on the name", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  // Where the word's top and bottom fall, from the tile's top, in units, and the name row's bottom and the power bar's top.
+  const span = (h, scale) => addon.eval(`ns.Theme.Settings().textScale = ${scale} ns.Theme.Refresh()
+    local RF = ns.GetModule("RaidFrames") local z = RF.Zones(120, ${h}, 1)
+    return { ${h} / 2 + z.down[1] - z.down[2] / 2, ${h} / 2 + z.down[1] + z.down[2] / 2, z.name[2] + z.name[4], ${h} - 1 - RF.POWER }`);
+  for (const [h, scale] of [[36, 1.15], [36, 1.3], [38, 1.3], [40, 1.3], [48, 1.3], [36, 1]]) {
+    const [top, bottom, nameBottom, powerTop] = span(h, scale);
+    expect(top, `height ${h}, text ${scale}: not over the name row`).toBeGreaterThanOrEqual(nameBottom - 1e-6);
+    expect(bottom, `height ${h}, text ${scale}: not onto the power bar`).toBeLessThanOrEqual(powerTop + 1e-6);
+  }
+  expect(span(48, 1.3).length, "the default tile keeps its place").toBe(4);
+  addon.eval("ns.Theme.Settings().textScale = 1 ns.Theme.Refresh()");
+  expect(addon.eval("local p = Vanguard_RaidUnitButton3.downText.__points.CENTER return p.y"), "the word is placed from its zone (4 under on the default tile)").toBe(-4);
+});
+
 it("raid tiles: Dead and Offline are said whole in the middle of the tile, and a centre mark (ready check, summon, rez) takes the middle while it shows", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
   addon.eval('__spawn(3, "raid3")');

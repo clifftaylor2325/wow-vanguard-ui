@@ -206,7 +206,7 @@ local function updateRole(b, unit)
   RF.PaintRole(b, RF.RoleMark(unit))
 end
 
--- How far under the tile's middle the Dead / Offline word sits, in units: clear of the name row.
+-- How far under the tile's middle the Dead / Offline word sits at least, in units (downZone lowers it on a short tile).
 RF.DOWN_DROP = 4
 
 -- Paints the status: down ("Dead" / "Ghost" / "Offline") said whole in the middle of the tile (b.downText), else the
@@ -451,6 +451,15 @@ local function textZones(z, w, top, size)
   z.statusSize = size
 end
 
+-- The Dead / Offline word's zone: { how far under the tile's middle its centre sits, its size }. It sits RF.DOWN_DROP
+-- under the middle unless that puts its top over the name row (a short tile, larger text), when it is lowered to the
+-- name row's bottom, and it never grows taller than the room from there to the power bar.
+local function downZone(z, h)
+  local nameBottom, powerTop = z.name[2] + z.name[4], h - 1 - RF.POWER
+  local size = math.max(1, math.min(z.statusSize, powerTop - nameBottom))
+  return { math.max(RF.DOWN_DROP, nameBottom + size / 2 - h / 2), size }
+end
+
 -- Every zone of a w x h tile, drawn at scale (1 when not given): the status
 -- text keeps a readable size on screen (RF.StatusSize), so the texts make room for it.
 function RF.Zones(w, h, scale)
@@ -459,6 +468,7 @@ function RF.Zones(w, h, scale)
   local z = { width = w, height = h, icon = icon, per = per, missing = { w - 3 - CORNER, 3, CORNER, CORNER }, power = { 1, h - 1 - RF.POWER, w - 2, RF.POWER } }
   z.debuffs, z.hots = { 2, top, rowW, icon }, { w - 2 - rowW, top, rowW, icon }
   textZones(z, w, top, RF.StatusSize(h, scale or 1))
+  z.down = downZone(z, h)
   return z
 end
 
@@ -524,6 +534,14 @@ local function placeInset(b, px)
   b.health:SetPoint("BOTTOMRIGHT", -px, px)
 end
 
+-- Puts the Dead / Offline word at its zone: the middle of the tile, z.down[1] under it, z.down[2] tall.
+function RF.PlaceDown(b, z)
+  b.downText:ClearAllPoints()
+  b.downText:SetPoint("CENTER", b, "CENTER", 0, -z.down[1])
+  T.TextSize(b.downText, z.down[2])
+  b.downText:SetWidth(z.width - 8)
+end
+
 -- Lays a tile's texts out in its zones: where the name stops, the status
 -- line's spot, width, justification and size, the Dead / Offline word's size, and the class pill's width at the grid's
 -- scale (RF.PillWidth). Again whenever that scale changes.
@@ -534,8 +552,7 @@ local function placeTexts(b, z)
   b.status:SetWidth(z.status[3])
   b.status:SetJustifyH(z.status[5])
   T.TextSize(b.status, z.statusSize)
-  T.TextSize(b.downText, z.statusSize)
-  b.downText:SetWidth(z.width - 8)
+  RF.PlaceDown(b, z)
   b.topLine:SetWidth(RF.PillWidth(T.Pixel(b)))
 end
 -- Lays one tile out for its zones `z` and one screen pixel `px` at its scale now: the health inset, the role mark and
@@ -552,7 +569,6 @@ local function addTexts(b, z)
   addTopRow(b, z)
   b.status = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
   b.downText = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
-  b.downText:SetPoint("CENTER", b, "CENTER", 0, -RF.DOWN_DROP)
   addTopLine(b)
   placeTexts(b, z)
 end
