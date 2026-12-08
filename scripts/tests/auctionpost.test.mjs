@@ -156,14 +156,14 @@ it("Post says in chat what it sends, and what the game answers within 3 seconds 
 
 it("a bag click while on Posting keeps the window on Posting; from the game's Buy or Sell it shows the game's sell page", () => {
   const addon = atPosting();
-  // Which page shows: [Posting's page shown, the window's title, the game's mode named].
+  // Which page shows: [Posting's page showing, the window's title, the game's mode named (under the host, while Posting shows)].
   const page = () => addon.eval(`local w = AuctionHouseFrame
-    local mode = "ours" for k, v in pairs(AuctionHouseFrameDisplayMode) do if v == w.displayMode then mode = k end end
-    return { Vanguard_AuctionSelling:IsShown(), w.TitleContainer.TitleText:GetText(), mode }`);
+    local mode = "none" for k, v in pairs(AuctionHouseFrameDisplayMode) do if v == w.displayMode then mode = k end end
+    return { Vanguard_AuctionSelling:IsVisible(), w.TitleContainer.TitleText:GetText(), mode }`);
   addon.world.postFromBag(0, 3);
   const guide = addon.eval(`local c = ${CARD} return { c.guide:GetBottom() >= c:GetBottom(), c.steps[4]:GetRight() <= c:GetRight() }`);
   expect(guide, "the guide's steps and line inside the Sell card").toEqual([true, true]);
-  expect([page(), card(addon)[0], errors(addon)], "the item on the card, and Posting still open").toEqual([[true, "Posting", "ours"], true, []]);
+  expect([page(), card(addon)[0], errors(addon)], "the item on the card, and Posting still open (the game's own sell page beneath it)").toEqual([[true, "Posting", "CommoditiesSell"], true, []]);
   addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
   addon.world.postFromBag(0, 2);
   expect([page(), card(addon)[0], errors(addon)], "from Buy: the game's own sell page, and the item on the Posting card too").toEqual([[false, "Sell", "ItemSell"], true, []]);

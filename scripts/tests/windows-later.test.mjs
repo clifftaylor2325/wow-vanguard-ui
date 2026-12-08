@@ -1291,7 +1291,7 @@ it("R3.5 the auction house panels: with Vanguard's own page on or off the game's
   off.eval(dress);
   // The window's parts and lists as dressed, the number of tabs and of errors.
   const state = (a) => a.eval("local p = __ahParts(AuctionHouseFrame) return { p.money, p.search, p.categories, p.buttons, p.dialog, __ahLists(AuctionHouseFrame).lists, #AuctionHouseFrame.Tabs, p.errors }");
-  expect(state(on), "the page on: its two tabs built, and the game's panels dressed").toEqual([true, true, true, true, true, 9, 5, 0]);
+  expect(state(on), "the page on: its page row built beside the game's three tabs, and the game's panels dressed").toEqual([true, true, true, true, true, 9, 3, 0]);
   expect(state(off), "the page off: the game's three tabs, the same panels dressed").toEqual([true, true, true, true, true, 9, 3, 0]);
   expect([on.frame("Vanguard_AuctionShopping") !== null, off.frame("Vanguard_AuctionShopping")], "the page exists only while it is on").toEqual([true, null]);
 });

@@ -1294,3 +1294,10 @@ function AH.BuildShop(f, h)
   c.rowMenu:Hide()
   buildView(c)
 end
+
+-- The auction house closed: the list's run in progress is forgotten.
+function AH.ForgetRun()
+  AH.progress = nil
+end
+
+AH.OnClose(AH.ForgetRun)

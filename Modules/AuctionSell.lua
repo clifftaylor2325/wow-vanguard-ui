@@ -1153,3 +1153,10 @@ function AH.BuildSell(f, h)
   guideRow(c)
   hooksecurefunc(AuctionHouseFrame, "SetPostItem", ns.Guard("hook SetPostItem", function(_, loc) if AH.TakeItem(loc) then AH.KeepSelling() end end))
 end
+
+-- The auction house closed: the sale on the card and the game's last answer to it are forgotten.
+function AH.ForgetSale()
+  AH.sell, AH.sellAnswer = nil, nil
+end
+
+AH.OnClose(AH.ForgetSale)

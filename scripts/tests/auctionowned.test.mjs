@@ -41,7 +41,7 @@ function scan(addon, rows) {
   for (let i = 0; i < 10; i++) addon.update(0.01);
 }
 // Picks a tab on the window: 1-3 the game's, 4 Lists, 5 Posting.
-const pickTab = (addon, i) => addon.click(`AuctionHouseFrame.Tabs[${i}]`);
+const pickTab = (addon, i) => addon.click(i > 3 ? `${HELPER}.tabs[${i - 3}]` : `AuctionHouseFrame.Tabs[${i}]`);
 // Shop ---------------------------------------------------------------------------------------
 
 // TEST-ONLY dusts: Strange Dust (a commodity) and a pouch named like it.

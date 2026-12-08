@@ -328,7 +328,7 @@ const statusOf = (addon, table) => {
 };
 it("a table's status line is small text2 while it reports (searching, none up), and label muted when it is an empty-state line", () => {
   const addon = atAuctionHouse(DUSTS + DUST_LISTINGS);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   const [label, small] = addon.eval("return { ns.Theme.RoleSize('label'), ns.Theme.RoleSize('small') }");
   expect(statusOf(addon, TABLE), "no lists: how to start, an empty-state line").toEqual(["No lists yet: New list makes one, Import pastes one.", label, "muted"]);
   const edges = addon.eval(`local t = ${TABLE} return { t.status:GetLeft() - t:GetLeft(), t:GetRight() - t.status:GetRight() }`);
@@ -651,7 +651,7 @@ it("H64-a-1 an item opened in the game's Buy tab during a list search keeps its 
   const atOpen = openDuringListSearch(addon);
   addon.advance(5);
   expect([addon.eval("return AuctionHouseFrame.displayMode == AuctionHouseFrameDisplayMode.Buy"), sent(addon).slice(atOpen)], "on the Buy tab no list search replaces the item").toEqual([true, []]);
-  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.eval(`${HELPER}.ShowPage(1)`);
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "back on Lists the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
 });
@@ -677,7 +677,7 @@ it("H64-CR-4 the list search stays held while the player buys from the opened it
   addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "the buy frame and Back: nothing sent").toEqual([]);
-  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.eval(`${HELPER}.ShowPage(1)`);
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "Lists: the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
 });
@@ -872,7 +872,7 @@ it("a commodity view asks for more with the commodity call; an empty answer says
 it("keys: Up and Down mark a listing, Enter opens it, only while the mouse is over the view; other keys go on", () => {
   const addon = atAuctionHouse(DUSTS + DUST_LISTINGS);
   // The window opens on the game's Buy page: picking the Lists tab brings the page into view, as a player's click does.
-  const showLists = () => addon.click("AuctionHouseFrame.Tabs[4]");
+  const showLists = () => addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   showLists();
   dustFound(addon);
   addon.click(`${TABLE}.rows[1]`);

@@ -592,7 +592,7 @@ function postingTab(locale) {
   addon.login();
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.eval("__wfgStub.click(AuctionHouseFrame.Tabs[5])");
+  addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[2])");
   return addon;
 }
 it("the sell card's Post, Stop, Skip and Max buttons and the guide's steps fit in real translations", () => {
@@ -645,7 +645,7 @@ it("the scan button holds its countdown in Russian, French and Portuguese", () =
     const addon = postingTab(locale);
     addon.eval(`${HELPER}.refusedAt = ns.AuctionPrices.Now() ${HELPER}.PaintScan()`);
     expect(addon.eval(`return ${HELPER}.scanCard.scan.text:GetText():find('15') ~= nil`), `${locale}: the countdown is on the button`).toBe(true);
-    addon.eval("__wfgStub.click(AuctionHouseFrame.Tabs[4])");
+    addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])");
     expect(addon.textFit(`${HELPER}.scanCard`), `${locale}: the countdown is not cut`).toEqual([]);
   }
 });
@@ -690,7 +690,7 @@ it("the Your auctions toolbar buttons keep their labels with the long summary to
 it("the Lists pane's action buttons hold their labels in German and Russian, two to a row in three rows (P10-6)", () => {
   for (const locale of ["deDE", "ruRU"]) {
     const addon = postingTab(locale);
-    addon.eval("__wfgStub.click(AuctionHouseFrame.Tabs[4])");
+    addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])");
     const labels = addon.eval(`local out = {} for i, b in ipairs(${HELPER}.pane.actions) do out[i] = b.text:GetText() end return out`);
     expect(addon.textFit(`${HELPER}.pane`).filter((f) => labels.includes(f.text)), `${locale}: no action label is cut`).toEqual([]);
     const grid = addon.eval(`local a = ${HELPER}.pane.actions return { a[1]:GetLeft() == a[3]:GetLeft(), a[2]:GetLeft() > a[1]:GetRight(), a[3]:GetTop() < a[1]:GetBottom(), a[5]:GetTop() < a[3]:GetBottom(), a[6]:GetRight() <= ${HELPER}.pane:GetRight() }`);
@@ -711,7 +711,7 @@ it("the filter dialog's Quality caption sits on one line beside its dropdown in 
 it("the Lists toolbar buttons hold their labels in French and German", () => {
   for (const locale of ["frFR", "deDE"]) {
     const addon = postingTab(locale);
-    addon.eval("__wfgStub.click(AuctionHouseFrame.Tabs[4])");
+    addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])");
     const toolbar = addon.textFit(`${HELPER}.shopCard`);
     expect(toolbar, `${locale}: nothing on the shopping card is cut`).toEqual([]);
   }
@@ -993,7 +993,7 @@ it("H47-18-104 the sell card's no-history line fits whole on one line in German,
 it("H47-18-105 a long shopping list name ends in an ellipsis before the toolbar's buttons, its count after it; a short one is whole", () => {
   for (const locale of ["enUS", "frFR"]) {
     const addon = postingTab(locale);
-    addon.eval("__wfgStub.click(AuctionHouseFrame.Tabs[4])");
+    addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])");
     const long = "TEST-ONLY Things to buy for my alts every weekend before the raid night";
     addon.eval(`local AH = ${HELPER} AH.NewList("${long}") AH.AddEntry("Strange Dust", "${long}") AH.PaintShop()`);
     const kinds = addon.textFit("Vanguard_AuctionShopping").map((f) => [f.kind, f.text]);
@@ -1081,7 +1081,7 @@ const R1_WORLD = `${BAGS}
 // The Sell card with the dust on it, priced from the low seen six days ago, and the unit prices sent so far.
 function onLowCard() {
   const addon = atAuctionHouse(R1_WORLD);
-  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[2].vgMode) ${AP}.RecordSeen(10940, 8000, __now - 6 * 86400)`);
+  addon.eval(`${HELPER}.ShowPage(2) ${AP}.RecordSeen(10940, 8000, __now - 6 * 86400)`);
   dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
   return addon;
 }

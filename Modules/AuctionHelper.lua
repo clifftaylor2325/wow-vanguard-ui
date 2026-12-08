@@ -1,5 +1,5 @@
--- Auction helper: two Vanguard tabs on the game's auction house window,
--- Lists and Posting (AH.TAB_NAMES), after its own Buy, Sell and Auctions.
+-- Auction helper: two Vanguard pages, Lists and Posting (AH.TAB_NAMES), on a host laid over the game's auction window
+-- (Modules/AuctionWorkbench.lua), beside the game's own Buy, Sell and Auctions tabs.
 --   * Shop: named shopping lists (items by ID or by name); "Search list" runs
 --     the list's searches one after another (one in flight, at most 60 a
 --     minute) and each row shows the item's cheapest price per unit and how
@@ -22,8 +22,9 @@
 --     (Modules/AuctionPrices.lua), which item tooltips then show everywhere.
 --
 -- The module is one table over several files, loaded in this order: this one
--- holds the tabs, their pages and the cards' build order, the search queue and its throttle,
--- event routing, the scan, the slash commands and Enable; Modules/AuctionTable.lua
+-- holds the pages' build order and the cards', the search queue and its throttle,
+-- event routing, the scan, the slash commands and Enable; Modules/AuctionWorkbench.lua
+-- the page host, the page row and what closing the house forgets; Modules/AuctionTable.lua
 -- the table the pages' lists share; Modules/AuctionShop.lua the Shopping page
 -- (the Lists pane and the list shown), Modules/AuctionSell.lua the Sell card
 -- and Modules/AuctionOwned.lua your auctions. Modules/AuctionLedger.lua
@@ -32,26 +33,12 @@
 -- the Deals entry in the Lists pane and Modules/AuctionUpgrades.lua the Upgrades one.
 --
 -- The game's auction house is the modern one (C_AuctionHouse) on WoW Forever.
--- The helper's two tabs join the window's own tab row, each with a display
--- mode of its own that names none of the game's frames, so picking one hides
--- them all while the tab's page shows; a listing opened to buy switches the
--- window to its Buy tab. What the helper writes to the game's window
--- (AuctionHouseFrame), all of it in addTab and addTabs, and nothing else:
---   * its Tabs list: the two tabs, added after the game's (the game's tab
---     template adds each itself; a client whose template doesn't gets the
---     tab added there), because the window's own tab row is that list;
---   * its tabsForDisplayMode lookup: one entry for each tab's display mode,
---     because the window selects a tab by looking its mode up there;
---   * its numTabs, through the game's own PanelTemplates_SetNumTabs, so the
---     tab row counts the two added tabs.
--- Besides those three writes it installs post-hooks with hooksecurefunc,
--- which stand in for the method hooked and run the game's own first
--- (SetDisplayMode and UpdateTitle, to show a page and name the title;
--- SetPostItem, in AuctionSell.lua, to read the item the game's sell frame
--- was given and, when Posting was open, show Posting again). No other field
--- of the window is written and no script of it is replaced; the test "the
--- game's window gets exactly three writes" (scripts/tests/auction.test.mjs)
--- fails on a fourth. Posting and cancelling run only inside a button's
+-- The helper's pages sit on a host of its own over the window's content area, and
+-- the window's tab row is the game's alone: the helper writes nothing to the window
+-- (Modules/AuctionWorkbench.lua says what it does, and the test "the game's window
+-- gets no write from Vanguard's pages" in scripts/tests/auction.test.mjs fails on one).
+-- A listing opened to buy switches the window to its Buy tab, which puts the host away.
+-- Posting and cancelling run only inside a button's
 -- click, and a post the game wants confirmed waits for a second click (Confirm). Every price and
 -- quantity goes through ns.PlainNumber before any arithmetic, and its events are
 -- followed in combat too (no handler touches a protected frame; a scan list or a house opened in a fight
@@ -75,10 +62,10 @@ AH.SCAN_GAP, AH.SCAN_ROWS = 900, 400
 AH.SCAN_WAIT, AH.SCAN_STALE = 90, 86400
 AH.WIDTH, AH.PAD, AH.INSET, AH.SCAN_H = 300, T.SPACE.gap, T.SPACE.gap, 80
 AH.PANE_W, AH.TOOLBAR_H = 240, 24
--- A page's insets on the window: from its sides (T.SPACE.tight), under its title and above its money
+-- The host's insets on the window: from its sides (T.SPACE.tight), under its title and above its money
 -- line (30 each: the room the game's own window leaves for them).
 AH.PAGE_X, AH.PAGE_TOP, AH.PAGE_BOTTOM = T.SPACE.tight, 30, 30
--- The helper's two tabs, as the window's tab row and title name them: the Shopping page (your lists,
+-- The helper's two pages, as the page row and the window's title name them: the Shopping page (your lists,
 -- Deals, Upgrades and the scan) and the Selling page (the Sell card, Up now and your auctions).
 AH.TAB_NAMES = { L["Lists"], L["Posting"] }
 -- Searches: seconds between two (at most 60 a minute), and how long one waits for its results.
@@ -274,16 +261,6 @@ local function countRows(cardH, paneH)
   AH.OWNED_ROWS = AH.TableRows(AH.Inner(cardH - upH - AH.PAD) - AH.TOOLBAR_H)
 end
 
--- A page on the window: a child frame over its content area (under the title, above the money
--- line), hidden until its tab is picked.
-local function page(name)
-  local f = CreateFrame("Frame", name, AuctionHouseFrame)
-  f:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPLEFT", AH.PAGE_X, -AH.PAGE_TOP)
-  f:SetPoint("BOTTOMRIGHT", AuctionHouseFrame, "BOTTOMRIGHT", -AH.PAGE_X, AH.PAGE_BOTTOM)
-  f:Hide()
-  return f
-end
-
 -- A column of a page, at its left or right edge (side), width wide and as tall as the page.
 function AH.Column(f, side, width)
   local c = CreateFrame("Frame", nil, f)
@@ -308,7 +285,7 @@ end
 -- The Lists page (h tall, w wide): the Lists pane with the scan under it in a column on the
 -- left, and the list shown (the Shop card) on the right.
 local function buildShopping(h, w)
-  local f = page("Vanguard_AuctionShopping")
+  local f = AH.NewPage("Vanguard_AuctionShopping")
   local cardH, paneH = h - 2 * AH.PAD, h - 3 * AH.PAD - AH.SCAN_H
   local side = AH.Column(f, "LEFT", AH.PANE_W)
   AH.BuildPane(side, paneH)
@@ -320,7 +297,7 @@ end
 -- The Selling page (h tall, w wide): the Sell card in a column on the left; on the right, the
 -- listings up now (with Your history) above your auctions.
 local function buildSelling(h, w)
-  local f = page("Vanguard_AuctionSelling")
+  local f = AH.NewPage("Vanguard_AuctionSelling")
   local cardH = h - 2 * AH.PAD
   local upH = upHeight(cardH)
   AH.BuildSell(AH.Column(f, "LEFT", AH.WIDTH), cardH)
@@ -330,32 +307,7 @@ local function buildSelling(h, w)
   return f
 end
 
--- Tabs -----------------------------------------------------------------------------------------
-
--- The tab's label, and the tab sized to fit it (the game's tab sizing: 20 px of padding, 70 px at least),
--- so a name never runs past its tab.
-local function labelTab(tab, name)
-  tab:SetText(name)
-  PanelTemplates_TabResize(tab, 20, nil, 70)
-end
-
--- A tab after the window's last, named for its page: its display mode is a table of its own that
--- names none of the game's frames, so picking it hides them all, and the page shows meanwhile.
--- The game's tab template (PanelTabButtonTemplate, parentArray Tabs) puts the new tab in the
--- window's Tabs itself; a client whose template doesn't gets it added here. Writes to the game's
--- window: its Tabs list (the tab) and its tabsForDisplayMode (the tab's mode, so the window can select it).
-local function addTab(name, f)
-  local w = AuctionHouseFrame
-  local last = w.Tabs[#w.Tabs]
-  local tab = CreateFrame("Button", nil, w, "AuctionHouseFrameDisplayModeTabTemplate")
-  if w.Tabs[#w.Tabs] ~= tab then table.insert(w.Tabs, tab) end
-  labelTab(tab, name)
-  tab:SetPoint("LEFT", last, "RIGHT", -15, 0)
-  tab.displayMode = {}
-  w.tabsForDisplayMode[tab.displayMode] = #w.Tabs
-  f.vgMode, f.vgTitle = tab.displayMode, name
-  return tab
-end
+-- The window's tab row and pages -------------------------------------------------------------
 
 -- Whether the window shows the game's Buy list or the buy frame a row of it opens, whose Back returns to that list
 -- (SelectBrowseResult sets ItemBuy or CommoditiesBuy: Interface/AddOns/Blizzard_AuctionHouseUI/Shared/
@@ -365,47 +317,23 @@ local function onGameBuyList(mode)
   return mode ~= nil and type(modes) == "table" and (mode == modes.Buy or mode == modes.ItemBuy or mode == modes.CommoditiesBuy)
 end
 
--- The window's display mode was set: each page shows while the mode is its own; the mode set
--- before is kept (AH.lastMode), so a bag click can bring Posting back (AH.KeepSelling).
--- A list's searches held for an item opened in the game's list (AH.OpenInGame) go on once the window leaves that list
--- and the buy frames it opens.
-local function onDisplayMode(_, mode)
-  AH.lastMode, AH.mode = AH.mode, mode
-  for _, f in ipairs(AH.pages) do f:SetShown(mode == f.vgMode) end
-  AH.PaintSell() -- the game's own Sell tab may have changed the length meanwhile
-  if not AH.heldForGame or onGameBuyList(mode) then return end
+-- The window's display mode was set (AH.BuildWorkbench's hook; the host has stepped aside): the sell card is painted
+-- again (the game's own Sell tab may have changed the length meanwhile). A list's searches held for an item opened in
+-- the game's list (AH.OpenInGame) go on once the window leaves that list and the buy frames it opens (AH.ReleaseHeld).
+function AH.OnGameMode(mode)
+  AH.PaintSell()
+  if not onGameBuyList(mode) then AH.ReleaseHeld() end
+end
+
+-- The searches held for an item opened in the game's list go on: the player has left that list (for another page of the
+-- game's, or for one of Vanguard's, which the host shows over it).
+function AH.ReleaseHeld()
+  if not AH.heldForGame then return end
   AH.heldForGame = nil
   AH.Next()
 end
 
--- The window named its title for the tab picked: a page's name while one of ours is.
-local function onTitle(w)
-  for _, f in ipairs(AH.pages) do
-    if w.displayMode == f.vgMode then w:SetTitle(f.vgTitle) end
-  end
-end
-
--- Whether the window has the tab row the Forever client gives it: its Tabs, the lookup from a
--- display mode to a tab, and the game's tab count call.
-local function hasTabs(w)
-  return type(w) == "table" and type(w.Tabs) == "table" and #w.Tabs > 0
-    and type(w.tabsForDisplayMode) == "table" and type(PanelTemplates_SetNumTabs) == "function"
-end
-
--- The two tabs on the window, the window's tab count (PanelTemplates_SetNumTabs writes its numTabs: the third
--- and last write to the game's window), the post-hooks that show their pages and name the title, and the tabs
--- in the Vanguard look when the Windows module dresses the window's.
-local function addTabs(shopping, selling)
-  local w = AuctionHouseFrame
-  AH.tabs = { addTab(AH.TAB_NAMES[1], shopping), addTab(AH.TAB_NAMES[2], selling) }
-  PanelTemplates_SetNumTabs(w, #w.Tabs)
-  hooksecurefunc(w, "SetDisplayMode", ns.Guard("hook SetDisplayMode", onDisplayMode))
-  hooksecurefunc(w, "UpdateTitle", ns.Guard("hook UpdateTitle", onTitle))
-  local GW = ns.GetModule("Windows")
-  if GW and GW.DressTabsOf then GW.DressTabsOf("AuctionHouseFrame") end
-end
-
--- The game's own Buy page, so an item just searched shows in its list; our tab brings you back. True when it was set.
+-- The game's own Buy page, so an item just searched shows in its list; the page row brings you back. True when it was set.
 function AH.ShowInGame()
   local w, modes = AuctionHouseFrame, AuctionHouseFrameDisplayMode
   if not (type(modes) == "table" and type(w) == "table" and type(w.SetDisplayMode) == "function") then return false end
@@ -417,7 +345,7 @@ end
 -- shown on its Buy page. The list searches still queued wait (AH.Next) until the window leaves that page or closes:
 -- each answer would fill the game's list with another item (its results frame shows every browse answer:
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBrowseResultsFrame.lua). Held only when the
--- page was set and Vanguard's tabs follow the window's mode (onDisplayMode lets them go; with the tabs off nothing
+-- page was set and Vanguard's pages follow the window's mode (AH.OnGameMode lets them go; with the pages off nothing
 -- would), and set after the page change.
 function AH.OpenInGame(key)
   if not AH.open then return end
@@ -425,32 +353,21 @@ function AH.OpenInGame(key)
   AH.heldForGame = AH.ShowInGame() and AH.pages ~= nil or nil
 end
 
--- A bag click the Sell card took while Posting was open: the game showed its own sell page for
--- the item, so Posting shows again.
-function AH.KeepSelling()
-  local f = AH.pages and AH.pages[2]
-  if f and AH.lastMode == f.vgMode and AH.mode ~= f.vgMode then AuctionHouseFrame:SetDisplayMode(f.vgMode) end
-end
-
--- No tab row on the window (another client's): said once in chat, and nothing is built.
-function AH.NoTabRow()
-  if not AH.saidNoTabs then ns.Chat(ns.Format(L["The auction house window has no tab row this client knows, so the {lists} and {posting} tabs can't be added (/vg errors says if something failed)."], { lists = AH.TAB_NAMES[1], posting = AH.TAB_NAMES[2] })) end
-  AH.saidNoTabs = true
-  return false
-end
-
--- The helper's tabs and pages, built the first time the window shows: Lists (the Lists pane
--- with the scan, and the list shown) and Posting (the Sell card and your auctions), sized to the
--- window's content area; Posting has the listings up now and your auctions on its right. Without
--- the tab row (another client's window) nothing is built.
-function AH.Build()
-  if not hasTabs(AuctionHouseFrame) then return AH.NoTabRow() end
-  local h, w = AuctionHouseFrame:GetHeight() - AH.PAGE_TOP - AH.PAGE_BOTTOM, AuctionHouseFrame:GetWidth() - 2 * AH.PAGE_X
+-- The pages, built the first time the window shows: Lists (the Lists pane with the scan, and the list shown) and Posting
+-- (the Sell card and your auctions), sized to the host, which is the window's content area; Posting has the listings up now
+-- and your auctions on its right.
+local function buildPages()
+  local w = AuctionHouseFrame
+  local h, width = w:GetHeight() - AH.PAGE_TOP - AH.PAGE_BOTTOM, w:GetWidth() - 2 * AH.PAGE_X
   countRows(h - 2 * AH.PAD, h - 3 * AH.PAD - AH.SCAN_H)
-  local shopping, selling = buildShopping(h, w), buildSelling(h, w)
-  AH.pages = { shopping, selling }
-  addTabs(shopping, selling)
-  return true
+  AH.AddPage(AH.TAB_NAMES[AH.LISTS], buildShopping(h, width))
+  AH.AddPage(AH.TAB_NAMES[AH.POSTING], buildSelling(h, width))
+end
+
+-- The helper's pages on the window, the first time it shows. Without the window this client knows (its tab row and
+-- methods) nothing is built.
+function AH.Build()
+  return AH.BuildWorkbench(buildPages)
 end
 
 -- A scan stamp from the future (the computer's clock was ahead, then put right) is brought back to
@@ -485,14 +402,13 @@ function AH.OnShow()
 end
 
 -- The auction house closed: searches waiting and a scan still reading listings stop (the pages go with the
--- window), the sale and the game's last answer to it go, and the modes it was in and the undercut marks are
--- forgotten. A scan that has read every listing goes on recording its prices (a few frames), so none are lost.
+-- window), and what each page registered to forget (AH.OnClose) goes. A scan that has read every listing goes on
+-- recording its prices (a few frames), so none are lost.
 function AH.OnClosed()
   local recording = AH.scan and AH.scan.ids and AH.scan
-  AH.open, AH.scan, AH.pending, AH.queue, AH.progress, AH.sell, AH.sellAnswer = false, recording, nil, {}, nil, nil, nil
-  AH.mode, AH.lastMode, AH.lateScan, AH.checkedItems, AH.heldForGame = nil, nil, nil, nil, nil
-  AH.ForgetUndercuts()
-  AH.CloseCancelQuestion()
+  AH.open, AH.scan, AH.pending, AH.queue = false, recording, nil, {}
+  AH.lateScan, AH.heldForGame = nil, nil
+  AH.RunClosers()
   if not recording then AH.walker:Hide() end
   ns.Every("auction scan countdown", nil)
 end

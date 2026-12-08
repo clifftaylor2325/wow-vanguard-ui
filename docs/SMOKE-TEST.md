@@ -8606,10 +8606,10 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after the first click the line stays "posted 0 of 2" and the guide reads "Stack 1 sent: waiting for the auction house..." (Post and Skip off) until the game lists it, then "posted 1 of 2" and "Click Post to list stack 2 of 2." Your auctions shows both stacks. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same stack still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
 - If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
 
-### 33.1106 The game's own Post and Buyout work after a Vanguard tab was open (WoW Forever)
+### 33.1106 The game's own Post and Buyout work after a Vanguard page was open (WoW Forever)
 
-- Do: at the auction house, click Lists, then Posting, then the game's Buy tab. Search for an item, pick a listing and press Buyout (or Bid) in the game's own list. Then open the game's Sell tab, drop an item in and press the game's own Post. Run `/vg errors`.
-- Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes only three things to the game's auction window (its tab list, its display-mode lookup and its tab count) and hooks three of its methods after the game's own code runs.
+- Do: at the auction house, click Lists, then Posting on Vanguard's page row, then the game's Buy tab. Search for an item, pick a listing and press Buyout (or Bid) in the game's own list. Then open the game's Sell tab, drop an item in and press the game's own Post. Run `/vg errors`.
+- Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes nothing to the game's auction window (no tab in its tab row, no field) and only hooks three of its methods, which run after the game's own code.
 - If it fails, paste: the chat line or error that names the blocked action, the step id and `/vg errors`.
 
 ### 33.1107 Prices of the items you use survive a full price store (WoW Forever)
@@ -8623,6 +8623,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: after a scan or a search has priced something, open `/vg` > Town and gear, find Clear prices... under Scans and lists in the Auction house card, and click it. Press No. Click it again and press Forget. Hover the item you saw priced, then run `/vg ah`. Switch the Auction helper off under Modules and look at the button.
 - Expect: the first click shows a question that says it forgets every price on every realm and side, and nothing is lost on No. After Forget chat says "Forgot every auction price.", the item's tooltip has no "AH:" line and `/vg ah` says 0 items; the lists, your sales ledger and your settings are untouched. The button is greyed, with the reason on hover, while the helper is off. The label and the question fit their rows at a larger text size and in a long language. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1109 The page row and the host over the game's window (WoW Forever and Retail)
+
+- Do: open the auction house. Look along the bottom of the window: the game's Buy, Sell and Auctions tabs, and beside them two Vanguard tabs, Lists and Posting. Click Lists, then Posting. With each showing, click and scroll over every part of the window under the title, above the money line (the corners, the empty parts between the cards, and where the game's category list, search bar and star on a result row would be), then click the game's Buy tab, search for an item in the game's own list, and click Posting again. With Posting open, click an item in your bags. Close the house with Posting open and open it again.
+- Expect: the game's three tabs are where they always were, with no extra tab in their row, and they work; the Vanguard row sits beside them with both names whole, at a larger text size and in a long language too. Each page fills the window between the title and the money line with the look of the window (no game page, star or button showing through or taking a click, and the wheel over empty parts of the page scrolls nothing under it); the window's title names the page. The game's own tab clicked puts the page away and shows the game's page, and its title. With Posting open a bag click puts the item on the Sell card and Posting stays; with Lists open it shows the game's own sell page instead. Closing and reopening opens on the game's Buy page with its own title, not "Posting". Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the window with each page open, which spot let a click through or showed the game's page, the step id and `/vg errors`.
+
+### 33.1110 The host in a fight, and the game's own Post and Buyout after it (WoW Forever)
+
+- Do: at the auction house, open Posting, then start a fight nearby (a training dummy or a mob) with the window still open. Switch between Lists and Posting, click the game's Sell tab and then Posting again, then close the window and open it. After the fight, click the game's Sell tab, post one item with the game's own Post button, search in the game's Buy tab and buy out one cheap listing with the game's own Buyout. Run `/vg errors`.
+- Expect: in the fight Vanguard's page row, pages and the game's tabs all switch with no "action blocked" line in chat; the window closes and opens as it always does. After it, the game's own Post lists the item and its Buyout buys, with the game's own confirm boxes, and the game's other question boxes (cancelling an auction, deleting a grey item) still work. Nothing in `/vg errors`.
+- If it fails, paste: the chat line that names the blocked action (if any), what you were pressing, the step id and `/vg errors`.
 
 ## 34. Retail
 

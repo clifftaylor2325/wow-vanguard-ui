@@ -255,6 +255,15 @@ function AH.CloseCancelQuestion()
   ns.CancelAsk(cancelDeclined)
 end
 
+-- The auction house closed: the round of checks, the undercut marks and the cancel question are forgotten.
+function AH.ForgetChecks()
+  AH.checkedItems = nil
+  AH.ForgetUndercuts()
+  AH.CloseCancelQuestion()
+end
+
+AH.OnClose(AH.ForgetChecks)
+
 -- Whether a cancel is still what the question said: the house open, the auction cancellable, the same cost.
 local function stillAsked(id, cost)
   return AH.open and C_AuctionHouse.CanCancelAuction(id) and ns.PlainNumber(C_AuctionHouse.GetCancelCost(id)) == cost

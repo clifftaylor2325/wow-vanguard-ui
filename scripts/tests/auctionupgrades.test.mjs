@@ -42,7 +42,7 @@ function warrior(extra = "", opts) {
   addon.world.setUnit("player", { class: "WARRIOR" });
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   addon.eval(`${HELPER}.PickEntry(${HELPER}.UPGRADES)`);
   return addon;
 }
@@ -188,13 +188,13 @@ it("upgrades: what you wear and the weights change the judgement; kept after clo
   addon.world.closeAuctionHouse();
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(card(addon)[1], "back soon after: the upgrades are kept").toBe(2);
   addon.world.closeAuctionHouse();
   addon.fire("PLAYER_EQUIPMENT_CHANGED", 9);
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(card(addon), "gear changed while away: the kept upgrades are gone").toEqual([true, 0, "Upgrades", "", "None yet: a scan or an item search finds armor and weapons that beat what you wear."]);
   addon.fire("PLAYER_EQUIPMENT_CHANGED", 9);
   expect(addon.eval("return #ns.errors"), "gear changing with nothing seen: no error").toBe(0);
@@ -214,7 +214,7 @@ it("H46-31-102 weights changed away from the house are judged at the next visit"
   addon.slash("weights set STR 0");
   addon.world.openAuctionHouse();
   for (let i = 0; i < 10; i++) addon.update(0.01);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(row(addon, 1)[1], "the bracers are no gain at the next visit").toBe("TEST-ONLY Cheap Helm");
 });
 it("upgrades: a big scan is judged a hundred listings a frame, and closing the house pauses it", () => {
@@ -354,7 +354,7 @@ it("H44-G3-2: after a gear change no upgrade judged against the old gear is list
 const reopen = (addon) => {
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   for (let i = 0; i < 10; i++) addon.update(0.01);
 };
 it("H45-10-1: a gear change's walk cut short by closing the house goes on at the next visit", () => {

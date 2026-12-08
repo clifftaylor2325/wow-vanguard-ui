@@ -528,7 +528,7 @@ export const SCENES = [
       AUCTION_DURATION_ONE = "12 Hours"
       W.openAuctionHouse()
       __wfgStub.update(0)
-      __wfgStub.click(AuctionHouseFrame.Tabs[4])
+      __wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])
       local AH = ns.GetModule("AuctionHelper")
       AH.found = { ["Strange Dust"] = { key = { itemID = 10940 }, price = 1250, qty = 240 }, ["Soul Dust"] = { key = { itemID = 11083 }, price = 4800, qty = 35 },
         [10998] = { key = { itemID = 10998 }, price = 21500, qty = 12 }, ["Vision Dust"] = false }
@@ -549,7 +549,7 @@ export const SCENES = [
       AUCTION_DURATION_ONE = "12 Hours"
       W.openAuctionHouse()
       __wfgStub.update(0)
-      __wfgStub.click(AuctionHouseFrame.Tabs[5])
+      __wfgStub.click(ns.GetModule('AuctionHelper').tabs[2])
       local AH = ns.GetModule("AuctionHelper")
       W.ah.commodities[10940] = { { unitPrice = 120, quantity = 30 }, { unitPrice = 125, quantity = 20, containsOwnerItem = true }, { unitPrice = 140, quantity = 200 } }
       W.cursor = { type = "item", id = 0, bag = 0, slot = 1 }
