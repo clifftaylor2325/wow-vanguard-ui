@@ -1067,7 +1067,9 @@ it("H74-r-1 raid tiles: every dispel edge is cut at the corners it runs into, th
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1")');
   addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
-  const round = (a, b) => [`${a} CornerRoundMask${a === "TOPLEFT" ? "" : a === "TOPRIGHT" ? "TR" : a === "BOTTOMLEFT" ? "BL" : "BR"}`, `${b} CornerRoundMask${b === "TOPRIGHT" ? "TR" : b === "BOTTOMLEFT" ? "BL" : "BR"}`].sort();
+  // The two Rimmed round masks (point and image) the edge between corners `a` and `b` wears, sorted.
+  const art = { TOPLEFT: "", TOPRIGHT: "TR", BOTTOMLEFT: "BL", BOTTOMRIGHT: "BR" };
+  const round = (a, b) => [a, b].map((p) => `${p} CornerRoundMask${art[p]}`).sort();
   expect(addon.eval(EDGE_MASKS), "Rimmed: top, bottom, left and right edges each masked at the two corners they run into").toEqual([
     round("TOPLEFT", "TOPRIGHT"), round("BOTTOMLEFT", "BOTTOMRIGHT"), round("TOPLEFT", "BOTTOMLEFT"), round("TOPRIGHT", "BOTTOMRIGHT")]);
   addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
