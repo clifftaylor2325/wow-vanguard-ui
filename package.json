@@ -8,6 +8,7 @@
     "test": "node scripts/test-slot.mjs",
     "test:slot": "node scripts/test-slot.mjs",
     "test:quick": "node scripts/test-slot.mjs --project quick --project hooks",
+    "test:affected": "node scripts/test-affected.mjs",
     "verify": "npm test && npm run quality",
     "snapshot:update": "node scripts/tests/snapshot.test.mjs --update",
     "freeze:update": "node scripts/tests/freeze.test.mjs --update",
