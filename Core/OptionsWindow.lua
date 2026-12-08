@@ -549,7 +549,8 @@ end
 -- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that
 -- only show its value; both fade while it is greyed.
 function O.RowParts(w)
-  local parts = { w.track, w.dropdown, w.value }
+  local parts = {}
+  for _, key in ipairs({ "track", "dropdown", "value" }) do parts[#parts + 1] = w[key] end
   for _, s in ipairs(w.segments or w.chips or {}) do parts[#parts + 1] = s end
   return parts
 end

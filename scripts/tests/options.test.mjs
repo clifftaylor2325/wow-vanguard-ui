@@ -3408,3 +3408,17 @@ it("options: a greyed button says why in its tooltip, to the mouse and the keybo
   addon.eval('ns.Options.Show("town")');
   expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.source and w.source.why and type(w.source.why) == "function" then return w.source.why() end end`), "a button whose module is off names the module and the Modules page").toMatch(/^Turn on .+ on the Modules page to use this\.$/);
 });
+
+it("H73-o-2 a greyed choice row's dropdown is faded and deaf, and a greyed slider's value text fades; both free again with the switch", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Settings("UnitFrames").healthText = false ns.Options.Show("unitframes")');
+  const row = rowNamed("Health as");
+  // The row's enabled flag, its dropdown's enabled and mouse flags and alpha, and how many parts RowParts lists.
+  const look = () => addon.eval(`local r = ${row} return { r:IsEnabled(), r.dropdown:IsEnabled(), r.dropdown.__mouse == true, r.dropdown:GetAlpha(), #ns.Options.RowParts(r) }`);
+  expect(look(), "greyed: the dropdown is disabled, mouse off, faded").toEqual([false, false, false, 0.4, 1]);
+  addon.eval('__click("Show health numbers")');
+  expect(look(), "the switch on: free again").toEqual([true, true, true, 1, 1]);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  expect(addon.eval(`local r = ${share} return r.value:GetAlpha()`), "a greyed slider's value text fades").toBe(0.4);
+});
