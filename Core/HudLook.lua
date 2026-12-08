@@ -120,11 +120,18 @@ local function roundGeometry(frame)
   return T.UniformCorners(RIM_RADIUS * T.Pixel(frame), "rounded")
 end
 
+-- The most a raid tile's cut takes at its bottom-left corner, in the tile's units: the room its zones leave under the
+-- first debuff icon, whose corner is 2 in (RF.Zones z.debuffs x) and 1 + RF.POWER + 1 up, so the cut line (x + y = cut)
+-- never crosses the icon, and the role mark, whose corner is 9 away, is clear too. The cut is 8 screen pixels
+-- (T.CORNER_CUT) wherever that is less, which is a larger share of a tile drawn at a smaller scale.
+T.RAID_CUT_ROOM = 7
+
 -- A raid tile's cut under the Shield look (Modules/RaidFrames.lua: T.HudPanel role "raid"): its two left corners cut
 -- T.CORNER_CUT deep (never crossing on a short tile), the right ones square, so the whole grid points one way and the
 -- name keeps its room; the tile's bars are masked at those two corners (RF.ShapeBars).
 local function raidCutGeometry(frame, entry)
-  local cut = fitCut(frame, entry, T.CORNER_CUT * T.Pixel(frame))
+  local px = T.Pixel(frame)
+  local cut = fitCut(frame, entry, math.min(T.CORNER_CUT * px, math.floor(T.RAID_CUT_ROOM / px) * px))
   local geo = { r = { TOPLEFT = cut, BOTTOMLEFT = cut, TOPRIGHT = 0, BOTTOMRIGHT = 0 }, art = { TOPLEFT = "cut", BOTTOMLEFT = "cut" } }
   geo.sides = { TOP = OUTER.LEFT, BOTTOM = OUTER.LEFT }
   return T.FinishCorners(geo)

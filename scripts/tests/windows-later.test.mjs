@@ -134,6 +134,35 @@ it("the talent search's options arrow sits flush beside its box, its height, and
   addon.eval("PlayerSpellsFrame.TalentsFrame:SetSearchBoxDefaultPosition()");
   expect(read(), "the game's own placing again is undone").toEqual([true, "RIGHT", 4, 0, 28]);
 });
+
+// H73-w-1: WoW Forever's gamepad interface hangs the talent search box on its face-button icon, which the XML hangs on
+// the options arrow (Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+// PlayerSpellsFrameMixin:InitializeGamepad; Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml SettingsTopFaceIcon).
+// Hanging the arrow on the box then would close an anchor loop: the arrow keeps the game's place.
+it("H73-w-1 under the gamepad interface the talent search's options arrow keeps the game's place, with no anchor loop", () => {
+  const addon = loggedIn(SPELLS_ENV + `
+    local t = PlayerSpellsFrame.TalentsFrame
+    t.SearchBox:SetHeight(28)
+    t.SettingsTopFaceIcon = CreateFrame("Frame", nil, t)
+    t.SettingsTopFaceIcon:SetPoint("RIGHT", t.SearchOptionsDropdown, "LEFT", 0, 1)
+    function t:SetSearchBoxDefaultPosition()
+      self.SearchBox:SetPoint("BOTTOMRIGHT", self.BackgroundBorder, "TOPRIGHT", -32, 4)
+      self.SearchOptionsDropdown:SetPoint("LEFT", self.SearchBox, "RIGHT", 3, -2)
+    end
+    t:SetSearchBoxDefaultPosition()
+    t.SearchOptionsDropdown:ClearAllPoints()
+    t.SearchOptionsDropdown:SetPoint("BOTTOMRIGHT", t.BackgroundBorder, "TOPRIGHT", -5, 4)
+    t.SearchBox:ClearAllPoints()
+    t.SearchBox:SetPoint("RIGHT", t.SettingsTopFaceIcon, "LEFT", -10, 0)`);
+  addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
+  addon.eval("PlayerSpellsFrame:Show()");
+  // The arrow's anchor count, first point, whether it hangs on the tree's border, and the errors logged.
+  const read = () => addon.eval(`local t = PlayerSpellsFrame.TalentsFrame local d = t.SearchOptionsDropdown
+    local p, rel = d:GetPoint(1) return { d:GetNumPoints(), p, rel == t.BackgroundBorder, #ns.errors }`);
+  expect(read(), "the arrow keeps the game's one anchor, no error").toEqual([1, "BOTTOMRIGHT", true, 0]);
+  addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
+  expect(read(), "and again on the next open").toEqual([1, "BOTTOMRIGHT", true, 0]);
+});
 it("H66-a-R3 the spellbook is centred in the window like the talents, once, out of combat", () => {
   const addon = loggedIn(`${SPELLS_ENV} __wfgStub.inCombat = true`);
   addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");

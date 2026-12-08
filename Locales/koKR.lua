@@ -1420,6 +1420,7 @@ L["Nothing sold: those items are no longer in your bags."] = "판매한 것이 �
 L["Nothing to export: {reason}."] = "내보낼 것이 없음: {reason}."
 L["Nothing to learn here right now."] = "지금 여기서 배울 것이 없습니다."
 L["Nothing to rank: open a profession, and the recipes need prices (visit the auction house)."] = "순위를 매길 것이 없습니다: 전문 기술을 열고, 제조법에 가격이 필요합니다 (경매장 방문)."
+L["Nothing to reset: no setting on this page is changed."] = "초기화할 것이 없습니다: 이 페이지에서 변경된 설정이 없습니다."
 L["Nothing to restock: your class's reagents and your Keep-stocked items (/vg stock) are all in your bags."] = "보충할 것이 없습니다: 직업 재료와 비축 아이템(/vg stock)이 모두 가방에 있습니다."
 L["Nothing to undo: /vg graphics apply hasn't changed anything."] = "되돌릴 것이 없음: /vg graphics apply가 아무것도 바꾸지 않았습니다."
 L["Nothing to undo: Apply graphics first."] = "되돌릴 것이 없습니다: 먼저 그래픽 적용을 누르세요."

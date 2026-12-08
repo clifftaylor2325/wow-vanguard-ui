@@ -779,3 +779,20 @@ it("H66-h-3 the meter's header buttons stand a tight margin in from the corner, 
   expect(addon.eval(`local row = Vanguard_Meter.rows[1] local shown = 0
     for _, t in ipairs({ row:GetRegions() }) do if t.__layer == "BORDER" and t:IsShown() then shown = shown + 1 end end return shown`), "a row draws no border edge").toBe(0);
 });
+
+it("H73-p-1 with Vanguard's own meter off, Meter shows and Meter segment stay free (the Report button reports them) and only the panel's rows grey", () => {
+  const addon = loggedIn(METER_ENV + CLICK_LUA);
+  addon.eval('ns.Options.Show("tools")');
+  // Each meter row on the page: [greyed, enabled, the switch it hangs on (false for none)].
+  const state = addon.eval(`local out = {}
+    for _, caption in ipairs({ "Meter shows", "Meter segment", "Lines in the meter", "Show each line's share" }) do
+      for _, w in ipairs(__wfgStub.frames) do
+        if w.label and w.label.__text == caption and ns.Options.RevealRow(w) then out[#out + 1] = { w.greyed == true, w:IsEnabled(), w.parent and w.parent.caption or false } break end
+      end
+    end
+    return out`);
+  expect(addon.eval("return ns.GetModule('Meter').settings.on == true"), "the panel is off by default").toBe(false);
+  expect(state, "the two picks the report reads are free; the panel's lines and share hang on the panel's switch").toEqual([
+    [false, true, false], [false, true, false], [true, false, "Vanguard's own meter"], [true, false, "Vanguard's own meter"],
+  ]);
+});

@@ -8564,6 +8564,42 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a second after the loot, a small card lists it (icons, then names with how many, the most first) left of the open bag along its top, or over the backpack button with the bag shut, and fades a few seconds later (with Reduce motion it shows and goes at once); no ribbon in the fight or for the merchant purchase; none while switched off. The meter's tooltip counts the looted items but not the bought one. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the ribbon, the step id and `/vg errors`.
 
+### 33.1099 Talents: the search box under the gamepad interface (WoW Forever)
+
+- Do: turn on the game's gamepad interface (or play with a gamepad connected), open Talents, close it and open it again.
+- Expect: the talent search box and its options arrow sit at the top right of the tree each time, where the game puts them; nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the top of the talents page, the step id and `/vg errors`.
+
+### 33.1100 Options: a greyed setting says why (WoW Forever and Retail)
+
+- Do: in Options, Cooldowns, leave **Glow a buff near its end** off and point at **Glow when this much is left**; then press Tab until the focus reaches it. On Combat tools, with Vanguard's meter off, open **Meter shows**.
+- Expect: the tooltip says "Turn on Glow a buff near its end to change this." under the mouse and with the keyboard focus, and the greyed switch's knob does not light; Meter shows and Meter segment can still be changed and set what Report sends.
+- If it fails, paste: a screenshot of the tooltip, the step id and `/vg errors`.
+
+### 33.1101 Spellbook school tabs: icon corners inside the tab (WoW Forever)
+
+- Do: on a 1440p or 4K screen (or the highest UI scale you use), open the spellbook and look closely at the school tab corners; enter a fight with the spellbook closed, open it, and leave the fight.
+- Expect: each tab's icon corner sits inside the tab's thin rounded edge, no icon corner over the line; after the fight the tab row is where it was, once.
+- If it fails, paste: a screenshot of the tab row, the step id and `/vg errors`.
+
+### 33.1102 Raid tiles: Rimmed and Shield corners, and Offline under the name (WoW Forever and Retail)
+
+- Do: in a raid of 25 or more (or `/vg preview 25`), pick the Rimmed HUD look, then Shield. Have a member with a dispellable debuff. Set Raid frames Height to 36 and Text size to 130%, with a member offline or dead.
+- Expect: under Rimmed the health fill and the dispel edge are rounded at all four corners like the tile; under Shield the left cut does not run through the first debuff icon or the role mark; Offline or Dead sits under the name, not over it.
+- If it fails, paste: a screenshot of two tiles, the step id and `/vg errors`.
+
+### 33.1103 Appearances: the empty note sits in the grid (WoW Forever)
+
+- Do: open Collections, Appearances, and pick a slot with nothing collected.
+- Expect: "No appearances to show for this slot." sits in the empty grid below the slot buttons, not under the class dropdown.
+- If it fails, paste: a screenshot, the step id.
+
+### 33.1104 A dark accent: primary button labels stay readable on hover (WoW Forever and Retail)
+
+- Do: set a dark accent (`/vg accent 203070`) and point at a primary button such as Done in setup or Apply in Options; set the accent back after.
+- Expect: the label stays readable on the hover fill.
+- If it fails, paste: a screenshot of the button under the mouse, the step id.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

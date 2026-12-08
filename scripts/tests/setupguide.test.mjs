@@ -567,6 +567,22 @@ it("1.0 one-click setup: Use recommended for my role applies your role's layout,
   expect(addon.eval("return { VanguardDB.setupDone == true, ns.Setup.Step() or 0 }"), "Done ends setup").toEqual([true, 0]);
 });
 
+it("H73-s-1 one-click setup leaves what the player set in /vg alone, as the walk does, and the text size follows the screen preset", () => {
+  const saved = "VanguardDB = { version = 2, profiles = { Default = { theme = { textScale = 1.25 } } } }\nVanguardCharDB = {}\n";
+  const env = UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1920, 1080)";
+  const addon = loggedIn(env, { firstRun: true, savedVariables: saved });
+  // Two offered rows the player turned on after setup opened.
+  addon.eval("ns.SetupGuide.ROWS.comfort[4].access[1].set(true) ns.SetupGuide.ROWS.helpers[2].access[1].set(true)");
+  oneClick(addon);
+  expect(addon.eval("return { ns.SetupGuide.ROWS.comfort[4].access[1].get(), ns.SetupGuide.ROWS.helpers[2].access[1].get() }"), "offered rows stay as they are now").toEqual([true, true]);
+  const walk = loggedIn(env, { firstRun: true, savedVariables: saved });
+  walk.eval("local c = Vanguard_Setup.pages.layout.choices[1] c:GetScript('OnClick')(c)");
+  walk.eval("for _, b in ipairs(Vanguard_Setup.pages.screen.choices) do if b.value == '1080' then b:GetScript('OnClick')(b) end end");
+  for (let i = 0; i < 8; i += 1) walk.eval("local b = Vanguard_Setup.next b:GetScript('OnClick')(b, 'LeftButton')");
+  expect(addon.eval("return ns.Theme.Settings().textScale"), "the text size is the walk's").toBe(walk.eval("return ns.Theme.Settings().textScale"));
+  expect(allSet(addon)[0].some((l) => /Larger text/.test(l)), "All set shows no Larger text line the player never asked for").toBe(false);
+});
+
 it("1.0 one-click setup: a tank gets the tanking layout and the threat panel, and Undo setup puts it all back", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + "\n__wfgWorld.spec = 1 GetSpecializationRole = function() return 'TANK' end", { firstRun: true });
   oneClick(addon);

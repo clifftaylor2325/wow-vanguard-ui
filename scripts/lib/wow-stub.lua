@@ -566,6 +566,20 @@ function methods:RegisterForClicks(...) self.__clicks = { ... } end
 -- Buttons: whether they're enabled, recorded.
 function methods:IsEnabled() return self.__disabled ~= true end
 
+-- Buttons: whether the mouse scripts (OnEnter, OnLeave) still run while the button is disabled, recorded
+-- (forever Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua; Blizzard_SharedXML/UIDropDownMenu.lua
+-- "a disabled button doesn't receive any events"; Blizzard_SharedXML/SharedTooltipTemplates.xml motionScriptsWhileDisabled).
+function methods:SetMotionScriptsWhileDisabled(on) self.__motionWhileDisabled = on == true end
+
+-- Buttons: the flag SetMotionScriptsWhileDisabled set (false until set).
+function methods:GetMotionScriptsWhileDisabled() return self.__motionWhileDisabled == true end
+
+-- Whether the mouse moving onto or off a frame reaches its scripts: not for a disabled button, unless it asked for
+-- motion scripts while disabled.
+local function takesMotion(frame)
+  return not (frame.__disabled and not frame.__motionWhileDisabled)
+end
+
 -- Gives a button's label the face and colour of its state's font object (disabled, else
 -- normal), as the client does when the font object or the state changes; no font object, no change.
 local function stateFont(button)
@@ -1482,7 +1496,7 @@ local function leave()
   stub.hovered = nil
   if not last then return end
   last.__mouseOver = false
-  runScript(last, "OnLeave")
+  if takesMotion(last) then runScript(last, "OnLeave") end
 end
 
 -- Moves the mouse onto a frame (nil: off everything): OnLeave on the last one, OnEnter on this.
@@ -1492,7 +1506,7 @@ function stub.hover(frame)
   stub.hovered = frame
   if frame then
     frame.__mouseOver = true
-    runScript(frame, "OnEnter")
+    if takesMotion(frame) then runScript(frame, "OnEnter") end
   end
 end
 

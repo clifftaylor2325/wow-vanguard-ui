@@ -705,10 +705,15 @@ function GW.AlignAfter(button, other)
 end
 
 -- The talent search's options arrow lined up with its search box (the game hangs it 3 right of the box and 2 lower),
--- now and each time the game places the box again (ClassTalentsFrameMixin:SetSearchBoxDefaultPosition, after a gamepad
--- change).
+-- now and each time the game places the box again (ClassTalentsFrameMixin:SetSearchBoxDefaultPosition), only while the
+-- game has the arrow hung on the box. The gamepad layout (PlayerSpellsFrameMixin:InitializeGamepad: the arrow on
+-- BackgroundBorder, the box on SettingsTopFaceIcon, which the XML hangs on the arrow) is left as the game made it:
+-- hanging the arrow on the box there would close an anchor loop.
 local function alignTalentSearch(talents)
-  GW.AlignAfter(talents.SearchOptionsDropdown, talents.SearchBox)
+  local dropdown, box = talents.SearchOptionsDropdown, talents.SearchBox
+  if type(dropdown) ~= "table" or not dropdown.GetPointByName then return end
+  local _, anchor = ns.PlainPoint(dropdown, "LEFT")
+  if anchor == box then GW.AlignAfter(dropdown, box) end
 end
 
 -- Puts a search box's part (its magnifier or the game's hint text) at x from the box's left edge.
@@ -1606,7 +1611,7 @@ function GW.CenterSpellBook(book)
   ns.OutOfCombat(function()
     book:ClearAllPoints()
     book:SetPoint("BOTTOM", window, "BOTTOM", 0, y)
-  end)
+  end, book)
 end
 
 -- The spellbook: its parchment (top bar, pages, bookmark, corner) faded, the page area an inset, the search box,
