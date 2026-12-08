@@ -5,8 +5,10 @@
 -- (Suggest), and the form: quantity and stack size (each with Max; the stack
 -- size starts at the vanilla preset for the item's class, StackPreset), the
 -- number of stacks, a price typed per unit or per stack, a bid for items, and
--- the auction length (Duration). Post puts up one stack per click and loads
--- the next ("posted 3 of 10"); Skip passes a stack, Stop ends the sale.
+-- the auction length (Duration). Post sends one stack per click; the stack
+-- counts, and the next loads ("posted 3 of 10"), only when the game says it was
+-- listed (AH.OnCreated); a refusal or silence counts nothing. Skip passes a
+-- stack, Stop ends the sale.
 --
 -- Standing rules here: PostItem and PostCommodity (and ConfirmPost*) run only
 -- inside Post's click, one call per click; the only hook is a post-hook on the game's
@@ -463,6 +465,7 @@ AH.POST_REASONS = {
   vendor = L["under the vendor price"],
   money = L["not enough money for the deposit"],
   busy = L["waiting for the auction house"],
+  sending = L["waiting for the auction house"],
   changed = L["the price or length on the card changed"],
 }
 
@@ -488,9 +491,11 @@ end
 -- Whether Post can put the sale's next stack up now: nil, the unit price and the item's location;
 -- else why not ("sold" when nothing is left to post; a key of AH.POST_REASONS otherwise): a price
 -- (and a bid under it), the item in the bags, not under the vendor's price with "Never post under
--- vendor price", the deposit covered, and the game's message throttle ready.
+-- vendor price", the deposit covered, nothing sent and still unanswered (AH.sending), and the game's
+-- message throttle ready.
 function AH.PostCheck(s)
   if not (s and s.qty > s.done) then return "sold" end
+  if AH.sending then return "sending" end
   local why, price = priceCheck(s)
   local loc = not why and AH.SellLocation(s)
   if why or not loc then return why or "bags" end
@@ -505,10 +510,15 @@ function AH.PostedText(s)
   return ns.Format(L["posted {posted} of {stacks}"], { posted = s.posted, stacks = AH.StackCount(s) })
 end
 
+-- A stack of n units went up, or was skipped: the sale's counts move on, and the card is not touched.
+function AH.CountStack(s, n)
+  s.passed, s.done, s.pending = s.passed + 1, s.done + n, nil
+end
+
 -- A stack went up, or was skipped: on to the next; after the last, the card empties and its line
 -- keeps the count.
 function AH.NextStack(s, n)
-  s.passed, s.done, s.pending = s.passed + 1, s.done + n, nil
+  AH.CountStack(s, n)
   AH.sellStatus = AH.PostedText(s)
   if s.done >= s.qty then AH.sell = nil end
   AH.PaintSell()
@@ -528,12 +538,20 @@ AH.POST_ANSWERS = {
   AUCTION_HOUSE_POST_WARNING = { L["the game wants it confirmed"] },
   AUCTION_HOUSE_SHOW_ERROR = { L["the auction house sent error {value}"], 1, nil, "ErrorName" },
   AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED = { L["the game dropped it (too many messages at once)"] },
+  AUCTION_MULTISELL_FAILURE = { L["the auction house refused it"] },
   UI_ERROR_MESSAGE = { L["the game said \"{value}\""], 2 },
   ADDON_ACTION_BLOCKED = { L["the game blocked {value}"], 2, true },
   ADDON_ACTION_FORBIDDEN = { L["the game blocked {value}"], 2, true },
 }
 -- Seconds after a click on Post that the game's answers above count as answers to it.
 AH.POST_ANSWER_TIME = 3
+-- The answers that end a post that was sent and not answered yet (AH.sending) with nothing listed: the
+-- others are information (UI_ERROR_MESSAGE) or the ask to confirm (AUCTION_HOUSE_POST_WARNING).
+AH.POST_REFUSALS = { AUCTION_HOUSE_POST_ERROR = true, AUCTION_HOUSE_SHOW_ERROR = true, AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED = true,
+  AUCTION_MULTISELL_FAILURE = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true }
+-- Seconds a post that was sent waits for the game's word (AUCTION_HOUSE_AUCTION_CREATED or a refusal) before
+-- the bags are read to see whether it went up.
+AH.POST_WAIT = 10
 
 -- An auction house error code as chat says it: the code and the client's own name for it
 -- (Enum.AuctionHouseError, e.g. 10 is DatabaseError), or the bare code when the client has none.
@@ -561,20 +579,46 @@ local function keepAnswer(text)
   if not AH.sell then AH.sellAnswer = text elseif AH.sell == AH.postSale then AH.sell.answer = text end
 end
 
--- An answer from the game (event e, its values ...) within AH.POST_ANSWER_TIME of a click on Post:
--- chat says it ("Post: the game said ..."); a secret value shows as "?". The sale's guide shows it, or
--- the finished card's (AH.sellAnswer) when the last stack was the one sent.
-function AH.OnPostAnswer(e, ...)
-  local a = AH.POST_ANSWERS[e]
-  if not (a and AH.postAt and GetTime() - AH.postAt <= AH.POST_ANSWER_TIME) then return end
-  if a[3] and (...) ~= ADDON then return end
+-- The text of the game's answer for the POST_ANSWERS entry a, from the event's values.
+local function answerText(a, ...)
   local v = a[2] and select(a[2], ...)
   if ns.IsSecret(v) then v = "?" end
-  local text = ns.Format(a[1], { value = a[4] and not ns.IsSecret(v) and AH[a[4]](v) or tostring(v) })
+  return ns.Format(a[1], { value = a[4] and not ns.IsSecret(v) and AH[a[4]](v) or tostring(v) })
+end
+
+-- Whether an answer from the game (event e) is the answer to a post: a refusal while one was sent and not
+-- answered yet (whenever it comes within the wait), else any answer within AH.POST_ANSWER_TIME of a click.
+local function answersPost(e)
+  if AH.sending and AH.POST_REFUSALS[e] then return true end
+  return AH.postAt ~= nil and GetTime() - AH.postAt <= AH.POST_ANSWER_TIME
+end
+
+-- A post that was sent ends with nothing listed or counted (the text says why, as the card's sentence): the
+-- same stack stays on the card, with Post on again once the game's throttle is ready.
+function AH.EndSending(text)
+  AH.sending = nil
+  keepAnswer(text)
+  AH.PaintSell()
+end
+
+-- An answer from the game (event e, its values ...): chat says it ("Post: the game said ..."); a secret
+-- value shows as "?". The sale's guide shows it, or the finished card's (AH.sellAnswer) when the last stack
+-- was the one sent. A refusal while a post was sent ends it with nothing counted (AH.EndSending).
+function AH.OnPostAnswer(e, ...)
+  local a = AH.POST_ANSWERS[e]
+  if not (a and answersPost(e)) or (a[3] and (...) ~= ADDON) then return end
+  local text = answerText(a, ...)
   ns.Chat(ns.Format(L["Post: {answer}."], { answer = text }))
+  if AH.sending and AH.POST_REFUSALS[e] then return AH.EndSending(ns.Format(L["nothing was listed: {answer}"], { answer = text })) end
   keepAnswer(text)
   AH.PaintSell()
   if e == "AUCTION_HOUSE_POST_WARNING" then AH.HideGamePostWarning() end
+end
+
+-- Follows what the game answers to a post (each of AH.POST_ANSWERS) and AUCTION_HOUSE_AUCTION_CREATED, which counts it.
+function AH.ListenPost(on)
+  for e in pairs(AH.POST_ANSWERS) do on(e, AH.OnPostAnswer) end
+  on("AUCTION_HOUSE_AUCTION_CREATED", AH.OnCreated)
 end
 
 -- Chat says what a click on Post sends, before the game sees it: the stack's place in the sale,
@@ -593,16 +637,65 @@ local function postCall(s, loc, price)
   return "Item", { loc, d, n, bidFor(s), price, n = 5 }
 end
 
--- A stack went up: counted, and on to the next.
-local function posted(s, n)
-  s.posted = s.posted + 1
-  AH.NextStack(s, n)
+-- What a post waits for once it is sent: the sale it belongs to (it keeps it when the card moves on), the
+-- units it takes and the slot's item count now, to read the bags by if the game never answers.
+local function watchSlot(s, loc, n)
+  local bag, slot = loc:GetBagAndSlot()
+  local info = C_Container.GetContainerItemInfo(bag, slot)
+  return { sale = s, qty = n, at = GetTime(), bag = bag, slot = slot, before = info and ns.PlainNumber(info.stackCount), stack = s.passed + 1 }
+end
+
+-- The game listed the stack that was sent (AH.sending, once): counted for the sale it was posted from,
+-- which the card may have left (Stop, another item): then only that sale's counts and, when the card's
+-- finished line is still this sale's, that line move, and the card's current sale is never touched.
+function AH.Listed(sent)
+  local s, shown = sent.sale, AH.sellStatus == AH.PostedText(sent.sale)
+  AH.sending, s.posted = nil, s.posted + 1
+  if s == AH.sell then return AH.NextStack(s, sent.qty) end
+  AH.CountStack(s, sent.qty)
+  if shown and not AH.sell then AH.sellStatus = AH.PostedText(s) end
+  AH.PaintSell()
+end
+
+-- AUCTION_HOUSE_AUCTION_CREATED: counts the stack that was sent, once however many of these follow it.
+function AH.OnCreated()
+  if AH.sending then AH.Listed(AH.sending) end
+end
+
+-- Whether the units of a post that was sent have left the bags: its slot holds something else now, or the
+-- item's count there fell by at least the quantity sent.
+local function unitsGone(sent)
+  local info = C_Container.GetContainerItemInfo(sent.bag, sent.slot)
+  if not (info and ns.PlainNumber(info.itemID) == sent.sale.id) then return true end
+  local now = ns.PlainNumber(info.stackCount)
+  return sent.before ~= nil and now ~= nil and sent.before - now >= sent.qty
+end
+
+-- No answer came within AH.POST_WAIT (a timer: it only reads the bags, and sends nothing): the units gone
+-- count it as listed; else it ends with nothing counted, and the card says to check Your auctions first.
+function AH.PostWaitEnded(sent)
+  if AH.sending ~= sent then return end
+  if unitsGone(sent) then return AH.Listed(sent) end
+  local text = L["the game did not answer; check Your auctions before posting again"]
+  ns.Chat(ns.Format(L["Post: {answer}."], { answer = text }))
+  AH.EndSending(text)
 end
 
 -- The game wants the post confirmed: the card keeps it and asks, and Post becomes Confirm.
 local function askConfirm(s, kind, args)
   s.pending = { kind = kind, args = args }
   ns.Chat(L["Post: the game asks you to confirm this price; click Confirm to list it."])
+  AH.PaintSell()
+end
+
+-- The restricted call for the sale's next stack (prefix "Post" or "ConfirmPost", then kind): the game asks
+-- to confirm it (a true answer: the card asks), or it is sent, and the sale waits for the game's word
+-- (AH.sending) until it lists it, refuses it, or AH.POST_WAIT runs out.
+local function launch(s, prefix, kind, args)
+  local sent = watchSlot(s, args[1], args[3])
+  if C_AuctionHouse[prefix .. kind](unpack(args, 1, args.n)) then return askConfirm(s, kind, args) end
+  AH.sending, s.pending = sent, nil
+  C_Timer.After(AH.POST_WAIT, ns.Guard("post wait", function() AH.PostWaitEnded(sent) end))
   AH.PaintSell()
 end
 
@@ -619,13 +712,12 @@ function AH.Pending(s)
   return p
 end
 
--- Confirm (Post's click while the game asks): the post it held, confirmed, and on to the next. The
--- game's earlier answer goes, and a refusal of the confirm within AH.POST_ANSWER_TIME is reported.
+-- Confirm (Post's click while the game asks): the post it held, confirmed and sent; the sale then waits for
+-- the game's word like any post. The game's earlier answer goes, and a refusal of the confirm is reported.
 -- AH.postSale is already s: sending() set it for the post the game asked about, and a sale never comes back.
 local function confirmPost(s, p)
   AH.postAt, s.answer = GetTime(), nil
-  C_AuctionHouse["ConfirmPost" .. p.kind](unpack(p.args, 1, p.args.n))
-  posted(s, p.args[3])
+  launch(s, "ConfirmPost", p.kind, p.args)
 end
 
 -- Whether what a post would send (the unit price and the length) is not what the card last painted:
@@ -635,9 +727,9 @@ local function cardChanged(s)
   return not (shown and shown.price == AH.SellPrice(s) and shown.duration == (AH.Duration(s)))
 end
 
--- Post (the button's click, never a timer or an event): puts the next stack up, one restricted
--- call per click. A true answer means the game wants the post confirmed: the card asks, and the
--- next click (Confirm) confirms it.
+-- Post (the button's click, never a timer or an event): sends the next stack, one restricted call per
+-- click, and counts it only when the game says it was listed (AH.OnCreated). A true answer means the game
+-- wants the post confirmed: the card asks, and the next click (Confirm) confirms it.
 function AH.Post()
   local s = AH.sell
   if s and cardChanged(s) then return refused("changed") end
@@ -647,14 +739,13 @@ function AH.Post()
   if why then return refused(why) end
   local kind, args = postCall(s, loc, price)
   sending(s, args[3], price, args[2])
-  if C_AuctionHouse["Post" .. kind](unpack(args, 1, args.n)) then return askConfirm(s, kind, args) end
-  posted(s, args[3])
+  return launch(s, "Post", kind, args)
 end
 
--- Skip: the next stack stays in the bags; on to the one after.
+-- Skip: the next stack stays in the bags; on to the one after (not while a stack is sent and unanswered).
 function AH.SkipStack()
   local s = AH.sell
-  if s and s.qty > s.done then AH.NextStack(s, stackSize(s)) end
+  if s and s.qty > s.done and not AH.sending then AH.NextStack(s, stackSize(s)) end
 end
 
 -- Stop: the sale ends here; the card empties and its line keeps the count.
@@ -723,7 +814,7 @@ local function paintForm(c, s)
   c.undercut:Refresh()
   c.length:Refresh()
   c.status:SetText(statusText(s))
-  enable(c.skip, s ~= nil)
+  enable(c.skip, s ~= nil and not AH.sending)
   enable(c.stop, s ~= nil)
 end
 
@@ -768,6 +859,7 @@ function AH.GuideState(s, why)
   if not s and AH.sellAnswer then return answerState(AH.sellAnswer) end
   if not s then return AH.sellStatus and "done" or "empty", { status = AH.sellStatus } end
   if AH.Pending(s) then return "confirm" end
+  if why == "sending" then return "sent", { stack = AH.sending.stack } end
   if s.answer then return answerState(s.answer) end
   if why == "price" and not (s.searched or s.unanswered) then return "checking" end
   if why == "busy" and s.posted > 0 then return "sent", { stack = s.posted } end

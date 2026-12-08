@@ -2213,7 +2213,19 @@ C_DamageMeter = {
 -- posted bag slot is locked (world.bags entry .locked, GetContainerItemInfo's isLocked) until the
 -- test calls world.finishPost(auctionID): the house took the stack (the units leave the slot),
 -- AUCTION_HOUSE_AUCTION_CREATED, BAG_UPDATE_DELAYED and AUCTION_HOUSE_THROTTLED_SYSTEM_READY fire.
--- Off (the default), the throttle stays ready and nothing leaves the bags.
+-- Off (the default), the house still answers, as the client does: a PostItem or PostCommodity (or a
+-- ConfirmPost*) it takes is answered on the next timer tick (stub.update or advance) with
+-- AUCTION_HOUSE_AUCTION_CREATED (its value is a counter, world.ah.lastAuctionID), the throttle stays
+-- ready and nothing leaves the bags and no bag event fires. Leaving the bags is the throttle model's job
+-- (world.finishPost): the default keeps every slot as the test set it, so the many tests that post
+-- several stacks from one slot need no bookkeeping, and a test that wants the units gone (or a late or
+-- missing answer) says so (world.bags edits, world.ah.refuse, or world.ah.throttle).
+-- world.ah.refuse = "error" | "drop" | "silent" models a house that does not list the post: "error"
+-- answers the next tick with AUCTION_HOUSE_POST_ERROR, "drop" with AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED,
+-- "silent" with nothing at all. A refused post leaves the units where they are and the throttle ready; it
+-- applies in both modes (with world.ah.throttle on, a refused post never locks its slot). A test that
+-- wants another refusal (a show error, a multisell failure, a blocked action) fires that event itself.
+-- This is TEST-ONLY: it is the harness's model of the client's answers, not a record of them.
 -- world.items[id].commodity = true makes an item a commodity, .noAuction one the house won't take (a bag entry's own .noAuction marks one bound copy),
 -- .pending one whose item key info the client hasn't loaded yet, .equipment one the house calls equipment.
 
@@ -2257,16 +2269,40 @@ local function sendPost(loc, quantity)
   stub.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT")
 end
 
+-- The events a refused post is answered with, by world.ah.refuse.
+local REFUSALS = { error = "AUCTION_HOUSE_POST_ERROR", drop = "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" }
+
+-- The house's answer to a post it takes (a Post* or ConfirmPost* call): on the next timer tick, the
+-- refusal world.ah.refuse names (nothing for "silent"), else AUCTION_HOUSE_AUCTION_CREATED.
+local function answerPost()
+  after(0, function()
+    local refuse = world.ah.refuse
+    if refuse == "silent" then return end
+    if REFUSALS[refuse] then return stub.fire(REFUSALS[refuse]) end
+    world.ah.lastAuctionID = (world.ah.lastAuctionID or 0) + 1
+    stub.fire("AUCTION_HOUSE_AUCTION_CREATED", world.ah.lastAuctionID)
+  end)
+end
+
+-- The house takes a post that was sent: answered on the next tick in the default mode (answerPost),
+-- else the throttle model's (sendPost, until world.finishPost), unless world.ah.refuse says it refuses.
+local function takePost(args)
+  if world.ah.refuse then return answerPost() end
+  if world.ah.throttle then return sendPost(args[1], args[3]) end
+  answerPost()
+end
+
 -- A restricted call: logged with whether a click was running and the code path that made it;
 -- a post answers world.ah.needsConfirm (true: the client wants the post confirmed), and one it
--- sends drops the throttle with world.ah.throttle on.
+-- sends is taken by the house (takePost).
 local function restricted(name)
   return function(...)
     local args = { ... }
     table.insert(world.ah.restricted, { fn = name, args = args, clicked = inClick(), path = debug.traceback("", 2) })
-    if name ~= "PostItem" and name ~= "PostCommodity" then return end
-    if world.ah.needsConfirm == true then return true end
-    if world.ah.throttle then sendPost(args[1], args[3]) end
+    local posts = name == "PostItem" or name == "PostCommodity"
+    if not (posts or name == "ConfirmPostItem" or name == "ConfirmPostCommodity") then return end
+    if posts and world.ah.needsConfirm == true then return true end
+    takePost(args)
     return false
   end
 end

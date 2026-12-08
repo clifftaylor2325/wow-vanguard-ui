@@ -70,14 +70,14 @@ it("Post on a commodity, end to end: bag click, price check, each stack up throu
   addon.click(`${CARD}.qtyMax`);
   expect([card(addon), errors(addon)], "priced 1s under 2s: all 45, three stacks of 20, Post on").toEqual([[true, true, "posted 0 of 3", "Click Post to list stack 1 of 3."], []]);
   addon.click(`${CARD}.post`);
-  expect([posts(addon), card(addon), errors(addon)], "the first stack from the click; the throttle drops and Post waits").toEqual([[["PostCommodity", true, "0:3", 1, 20, 100, "nil"]], [true, false, "posted 1 of 3", "Stack 1 sent: waiting for the auction house..."], []]);
+  expect([posts(addon), card(addon), errors(addon)], "the first stack from the click; sent, not counted yet, and Post waits").toEqual([[["PostCommodity", true, "0:3", 1, 20, 100, "nil"]], [true, false, "posted 0 of 3", "Stack 1 sent: waiting for the auction house..."], []]);
   addon.world.finishPost(501);
-  expect([addon.eval("return __wfgWorld.bags[0][3] == nil"), card(addon), errors(addon)], "the house took it: the slot is empty, Post is on again").toEqual([true, [true, true, "posted 1 of 3", "Click Post to list stack 2 of 3."], []]);
+  expect([addon.eval("return __wfgWorld.bags[0][3] == nil"), card(addon), errors(addon)], "the house listed it: counted, the slot is empty, Post is on again").toEqual([true, [true, true, "posted 1 of 3", "Click Post to list stack 2 of 3."], []]);
   addon.click(`${CARD}.post`);
   addon.world.finishPost(502);
   addon.click(`${CARD}.post`);
-  expect([posts(addon).map((p) => [p[0], p[2], p[4]]), card(addon), errors(addon)], "each stack from the next slot; the last 5 empty the card").toEqual([[["PostCommodity", "0:3", 20], ["PostCommodity", "1:1", 20], ["PostCommodity", "1:2", 5]], [false, false, "posted 3 of 3", "Finished: posted 3 of 3. Drop the next item to sell more."], []]);
   addon.world.finishPost(503);
+  expect([posts(addon).map((p) => [p[0], p[2], p[4]]), card(addon), errors(addon)], "each stack from the next slot; the last 5 empty the card once listed").toEqual([[["PostCommodity", "0:3", 20], ["PostCommodity", "1:1", 20], ["PostCommodity", "1:2", 5]], [false, false, "posted 3 of 3", "Finished: posted 3 of 3. Drop the next item to sell more."], []]);
   expect([posts(addon).length, posts(addon).every((p) => p[1]), errors(addon)], "nothing more, every post from a click, no error").toEqual([3, true, []]);
 });
 
@@ -87,9 +87,9 @@ it("Post on an item, end to end: the bid and buyout in whole silver where the ga
   addon.type(`${CARD}.bid`, "10s 50c");
   expect([card(addon), errors(addon)], "one blade; the bid under the buyout").toEqual([[true, true, "posted 0 of 1", "Click Post to list stack 1 of 1."], []]);
   addon.click(`${CARD}.post`);
-  expect([posts(addon), card(addon)], "the blade for the length last used, bid 10s 50c up to 11s, buyout 49s").toEqual([[["PostItem", true, "0:2", 2, 1, 1100, 4900]], [false, false, "posted 1 of 1", "Finished: posted 1 of 1. Drop the next item to sell more."]]);
+  expect([posts(addon), card(addon)], "the blade for the length last used, bid 10s 50c up to 11s, buyout 49s").toEqual([[["PostItem", true, "0:2", 2, 1, 1100, 4900]], [true, false, "posted 0 of 1", "Stack 1 sent: waiting for the auction house..."]]);
   addon.world.finishPost(601);
-  expect([addon.eval("return __wfgWorld.bags[0][2] == nil"), errors(addon)], "the blade went up; no error").toEqual([true, []]);
+  expect([addon.eval("return __wfgWorld.bags[0][2] == nil"), card(addon), errors(addon)], "the blade went up and the house said so: counted, the card finished").toEqual([true, [false, false, "posted 1 of 1", "Finished: posted 1 of 1. Drop the next item to sell more."], []]);
 });
 
 it("Post off says why on the card, and a click the game is too busy for says so in chat", () => {
@@ -148,7 +148,7 @@ it("Post says in chat what it sends, and what the game answers within 3 seconds 
     "the game said \"?\".",
     "the auction house refused it.",
   ]);
-  expect(card(addon).slice(2), "the guide shows the game's last answer until the next click").toEqual(["posted 1 of 4", "The auction house refused it."]);
+  expect(card(addon).slice(2), "the guide shows the game's last answer until the next click").toEqual(["posted 0 of 4", "The auction house refused it."]);
   addon.eval("__wfgStub.now = __wfgStub.now + 4");
   addon.fire("AUCTION_HOUSE_POST_WARNING");
   expect([said().length, errors(addon)], "4 seconds on, an answer is no longer the click's; no error").toEqual([8, []]);
@@ -198,4 +198,148 @@ it("the sell card keeps its item's icon, with no error, once the item's last sta
   addon.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT");
   const icon = addon.eval(`return ${CARD}.icon:GetTexture()`);
   expect([card(addon)[3], icon, errors(addon)], "the slot emptied: the card says so and still shows the blade").toEqual(["It isn't in your bags now: put it on the card again.", "TEST-ONLY-BLADE", []]);
+});
+
+// A sale of 20 linen as four stacks of 5, in the world where the house answers a post itself (the next
+// timer tick) unless `refuse` ("error", "drop" or "silent", as a Lua string) says it does not.
+function linenSale(refuse = "nil", extra = "") {
+  const addon = atPosting(`__wfgWorld.ah.throttle = false __wfgWorld.ah.refuse = ${refuse} ${extra}`);
+  bagClick(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
+  addon.type(`${CARD}.stack`, "5");
+  return addon;
+}
+
+// What a stack sent and not answered shows: the count not moved, Post off, the guide waiting.
+const WAITING = [true, false, "posted 0 of 4", "Stack 1 sent: waiting for the auction house..."];
+// The same stack with Post on again, and the sentence a refusal leaves on the card.
+const again = (sentence) => [true, true, "posted 0 of 4", sentence];
+
+it("a post is counted when the house says it was listed, not when the call returns", () => {
+  const addon = linenSale();
+  addon.click(`${CARD}.post`);
+  expect([card(addon), posts(addon).length], "sent: nothing counted, Post and Skip off").toEqual([WAITING, 1]);
+  expect(addon.eval(`return ${CARD}.skip:IsEnabled()`), "Skip is off while a stack is sent").toBe(false);
+  addon.eval(`${HELPER}.Post() ${HELPER}.SkipStack()`);
+  expect([posts(addon).length, card(addon)[2], chatHas(addon, /Can't post yet: waiting for the auction house\./)], "a second Post or a Skip does nothing").toEqual([1, "posted 0 of 4", true]);
+  addon.update(0);
+  expect([card(addon), errors(addon)], "AUCTION_HOUSE_AUCTION_CREATED: counted, the next stack offered").toEqual([[true, true, "posted 1 of 4", "Click Post to list stack 2 of 4."], []]);
+  addon.advance(30);
+  expect([posts(addon).length, card(addon)[2]], "the wait's timer finds nothing to settle").toEqual([1, "posted 1 of 4"]);
+});
+
+it("two AUCTION_HOUSE_AUCTION_CREATED for one stack count it once", () => {
+  const addon = linenSale('"silent"');
+  addon.click(`${CARD}.post`);
+  addon.fire("AUCTION_HOUSE_AUCTION_CREATED", 1);
+  addon.fire("AUCTION_HOUSE_AUCTION_CREATED", 2);
+  expect([card(addon), addon.eval(`return ${HELPER}.sell.done`), errors(addon)], "one stack of 5 done, the next offered").toEqual([[true, true, "posted 1 of 4", "Click Post to list stack 2 of 4."], 5, []]);
+  addon.fire("AUCTION_HOUSE_AUCTION_CREATED", 3);
+  expect(addon.eval(`return ${HELPER}.sell.done`), "a list event with nothing sent counts nothing").toBe(5);
+});
+
+it("a refused post counts nothing: each of the game's refusals leaves the same stack with Post on and the reason on the card", () => {
+  const refusals = [
+    ["AUCTION_HOUSE_POST_ERROR", [], "Nothing was listed: the auction house refused it."],
+    ["AUCTION_HOUSE_SHOW_ERROR", [10], "Nothing was listed: the auction house sent error 10 (DatabaseError)."],
+    ["AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", [], "Nothing was listed: the game dropped it (too many messages at once)."],
+    ["AUCTION_MULTISELL_FAILURE", [], "Nothing was listed: the auction house refused it."],
+    ["ADDON_ACTION_BLOCKED", ["Vanguard", "C_AuctionHouse.PostCommodity()"], "Nothing was listed: the game blocked C_AuctionHouse.PostCommodity()."],
+    ["ADDON_ACTION_FORBIDDEN", ["Vanguard", "C_AuctionHouse.PostCommodity()"], "Nothing was listed: the game blocked C_AuctionHouse.PostCommodity()."],
+  ];
+  for (const [event, values, sentence] of refusals) {
+    const addon = linenSale('"silent"');
+    addon.click(`${CARD}.post`);
+    addon.fire(event, ...values);
+    expect([card(addon), errors(addon)], `${event}: not counted, the same stack, the reason`).toEqual([again(sentence), []]);
+    addon.advance(30);
+    expect([posts(addon).length, card(addon)[2]], `${event}: nothing sent again, no late count`).toEqual([1, "posted 0 of 4"]);
+    addon.click(`${CARD}.post`);
+    expect(posts(addon).map((p) => [p[0], p[1], p[2], p[4]]), `${event}: the next click posts the same 5 from the same slot`).toEqual([["PostCommodity", true, "0:3", 5], ["PostCommodity", true, "0:3", 5]]);
+  }
+});
+
+it("what is not a refusal leaves a post waiting: another addon's blocked call, the game's error line, the confirm ask", () => {
+  const addon = linenSale('"silent"');
+  addon.click(`${CARD}.post`);
+  addon.fire("ADDON_ACTION_BLOCKED", "TEST-ONLY OtherAddon", "TEST-ONLY Other()");
+  addon.fire("UI_ERROR_MESSAGE", 1, "TEST-ONLY Internal auction error");
+  addon.fire("AUCTION_HOUSE_POST_WARNING");
+  expect([card(addon).slice(0, 3), addon.eval(`return ${HELPER}.sending ~= nil`), errors(addon)], "still sent, not counted, not ended").toEqual([[true, false, "posted 0 of 4"], true, []]);
+});
+
+it("the house's own refusals (world.ah.refuse) end a post the same way", () => {
+  for (const [refuse, sentence] of [["error", "Nothing was listed: the auction house refused it."], ["drop", "Nothing was listed: the game dropped it (too many messages at once)."]]) {
+    const addon = linenSale(`"${refuse}"`);
+    addon.click(`${CARD}.post`);
+    expect(card(addon), `${refuse}: waiting until the house answers`).toEqual(WAITING);
+    addon.update(0);
+    expect([card(addon), errors(addon)], `${refuse}: nothing counted, Post on again`).toEqual([again(sentence), []]);
+  }
+});
+
+it("no answer within AH.POST_WAIT: units gone from the slot count it as listed, units still there do not", () => {
+  const wait = `${HELPER}.POST_WAIT`;
+  // A fresh sale, one stack sent and never answered, `change` made to the bags, and the wait run out.
+  const gone = (change) => {
+    const addon = linenSale('"silent"');
+    addon.click(`${CARD}.post`);
+    addon.eval(change);
+    addon.advance(addon.eval(`return ${wait}`) - 1);
+    expect(card(addon), "still waiting before the wait is over").toEqual(WAITING);
+    addon.advance(2);
+    return addon;
+  };
+  expect(card(gone("__wfgWorld.bags[0][3].count = 15")), "20 down to 15: the 5 sent left, counted").toEqual([true, true, "posted 1 of 4", "Click Post to list stack 2 of 4."]);
+  expect(card(gone("__wfgWorld.bags[0][3] = nil")), "the slot is empty: counted").toEqual([true, true, "posted 1 of 4", "Click Post to list stack 2 of 4."]);
+  const kept = gone("__wfgWorld.bags[0][3].count = 18");
+  expect([card(kept), posts(kept).length, chatHas(kept, /Post: the game did not answer; check Your auctions before posting again\./), errors(kept)], "20 down to 18 is not 5 gone: not counted, the card says to check Your auctions").toEqual([again("The game did not answer; check Your auctions before posting again."), 1, true, []]);
+  const untouched = gone("local x = 1");
+  expect([card(untouched)[2], posts(untouched).length], "the slot unchanged: not counted, and nothing sent again").toEqual(["posted 0 of 4", 1]);
+});
+
+it("a confirmed post is sent, then counted only when the house says it was listed", () => {
+  const addon = linenSale("nil", "__wfgWorld.ah.needsConfirm = true");
+  addon.click(`${CARD}.post`);
+  expect([card(addon), addon.eval(`return ${CARD}.post.text:GetText()`)], "the game asks: nothing sent, nothing counted, Post reads Confirm").toEqual([[true, true, "posted 0 of 4", "The game asks you to confirm this price: click Confirm."], "Confirm"]);
+  addon.click(`${CARD}.post`);
+  expect([posts(addon).map((p) => [p[0], p[1]]), card(addon)], "Confirm: sent, not counted").toEqual([[["PostCommodity", true], ["ConfirmPostCommodity", true]], WAITING]);
+  addon.update(0);
+  expect([card(addon), errors(addon)], "listed: counted").toEqual([[true, true, "posted 1 of 4", "Click Post to list stack 2 of 4."], []]);
+  const refused = linenSale('"error"', "__wfgWorld.ah.needsConfirm = true");
+  refused.click(`${CARD}.post`);
+  refused.click(`${CARD}.post`);
+  refused.update(0);
+  expect(card(refused), "a confirm the house refuses counts nothing").toEqual(again("Nothing was listed: the auction house refused it."));
+});
+
+it("a listing that comes after the card moved on counts for the sale that was posted and never touches the card's sale", () => {
+  const stopped = linenSale('"silent"');
+  stopped.click(`${CARD}.post`);
+  stopped.eval(`__old = ${HELPER}.sell`);
+  stopped.click(`${CARD}.stop`);
+  stopped.fire("AUCTION_HOUSE_AUCTION_CREATED", 1);
+  expect([card(stopped), stopped.eval("return { __old.posted, __old.done, __old.passed }"), stopped.eval(`return ${CARD}.status:GetText()`)], "Stop, then listed: the sale and the finished line count it, the card stays empty").toEqual([[false, false, "posted 1 of 4", "Finished: posted 1 of 4. Drop the next item to sell more."], [1, 5, 1], "posted 1 of 4"]);
+  const moved = linenSale('"silent"');
+  moved.click(`${CARD}.post`);
+  moved.eval(`__old = ${HELPER}.sell`);
+  bagClick(moved, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  expect(card(moved).slice(0, 2), "the blade is on the card, Post off while the linen is unanswered").toEqual([true, false]);
+  moved.fire("AUCTION_HOUSE_AUCTION_CREATED", 1);
+  expect([moved.eval("return { __old.posted, __old.done }"), moved.eval(`local s = ${HELPER}.sell return { s.id, s.posted, s.done, s.passed, s.qty }`), card(moved), errors(moved)], "the linen counted, the blade's sale as it was, Post on").toEqual([[1, 5], [9999, 0, 0, 0, 1], [true, true, "posted 0 of 1", "Click Post to list stack 1 of 1."], []]);
+  const refused = linenSale('"silent"');
+  refused.click(`${CARD}.post`);
+  bagClick(refused, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  refused.fire("AUCTION_HOUSE_POST_ERROR");
+  expect([card(refused), refused.eval(`return ${HELPER}.sell.answer`)], "a refusal of the linen leaves the blade's guide alone").toEqual([[true, true, "posted 0 of 1", "Click Post to list stack 1 of 1."], null]);
+});
+
+it("every restricted call still comes from a click: no retry after a refusal, a silence or a count", () => {
+  for (const refuse of ['"error"', '"silent"', "nil"]) {
+    const addon = linenSale(refuse);
+    addon.click(`${CARD}.post`);
+    addon.advance(30);
+    addon.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY");
+    addon.fire("BAG_UPDATE_DELAYED");
+    expect([posts(addon).length, posts(addon).every((p) => p[1]), errors(addon)], `${refuse}: one call, from the click`).toEqual([1, true, []]);
+  }
 });

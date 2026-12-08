@@ -8564,6 +8564,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a second after the loot, a small card lists it (icons, then names with how many, the most first) left of the open bag along its top, or over the backpack button with the bag shut, and fades a few seconds later (with Reduce motion it shows and goes at once); no ribbon in the fight or for the merchant purchase; none while switched off. The meter's tooltip counts the looted items but not the bought one. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the ribbon, the step id and `/vg errors`.
 
+### 33.1099 A post counts only when the game says it was listed (WoW Forever and Retail)
+
+- Do: at the auction house, on Posting, drop a stackable item (cloth, herbs) on the card, set Stack to 5 and Quantity to 10, and click Post once. Watch the count line and the guide. When the guide says Post is ready, click Post again. Then try to post at a price the game refuses (for instance, with less gold than the deposit needs, or a bid equal to the buyout on a non-stackable item). Last, post one stack and close the auction house at once, then open it again and look at Your auctions.
+- Expect: after the first click the line stays "posted 0 of 2" and the guide reads "Stack 1 sent: waiting for the auction house..." (Post and Skip off) until the game lists it, then "posted 1 of 2" and "Click Post to list stack 2 of 2." Your auctions shows both stacks. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same stack still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
+- If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
