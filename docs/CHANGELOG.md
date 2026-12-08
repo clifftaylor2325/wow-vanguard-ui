@@ -4,6 +4,28 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.15
+
+<!-- SMOKE steps 33.1086, steps 33.1091 to 33.1098 -->
+
+The test build before 1.0.0: raid frames in the HUD look, the combined bag as cards you watch fill, rounded spellbook tabs, and a fix for the talent search with the gamepad interface. None of it has been checked in the game yet.
+
+### Raid frames (0.9.15)
+
+- Raid tiles take the HUD look: Shield cuts their two left corners so the grid points one way, Rimmed rounds them, and Hairline and Tabs keep them square. A class-coloured strip runs down each health bar's left edge.
+- Missing health has room for four digits at 40 players, and Dead, Ghost and Offline show as a whole word in the middle of the tile.
+- A debuff you can dispel shows its type-coloured edge and letter without a wash over the bar, and your target wears an accent ring just outside its tile.
+
+### Bags (0.9.15)
+
+- The combined bag is a set of cards in two columns (fresh loot, your groups, quest items, equipment, consumables, trade goods, other, junk and free space). Click a card's title to fold it; a search opens every card.
+- New loot stays on the Fresh loot card until you press Put away or close the bag, so nothing jumps from under the mouse. Junk shows its count and value, and Free space holds one real empty slot to drop an item on.
+- A meter on the money line shows how many slots are free, turning warning and then danger as the bag fills; its tooltip gives this session's haul. **Gained ribbon beside the bag** (Bars and bags) lists a burst of new loot beside the open bag.
+
+### Spellbook (0.9.15)
+
+- The spellbook's school tabs are rounded squares with their icons cut to match, a small gap above the page.
+
 ## 0.9.14
 
 <!-- SMOKE steps 33.1073 to 33.1085 -->
