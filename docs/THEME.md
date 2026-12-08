@@ -306,6 +306,8 @@ For the game's own windows (`Modules/Windows*.lua`, docs/design/RESKIN.md), and 
 
 Game icons (spells, items, auras) go through `T.Crop(texture, w, h)`: it trims `T.ICON_EDGE` (0.08) off every edge, the art's baked-in bevel, and given a slot that isn't square, crops the long axis further so the icon keeps its aspect ratio (#259). Every slot Vanguard draws today is square.
 
+The one rounded icon is an icon tab (the spellbook's school tabs on WoW Forever, `GW.ICON_TAB` in `Modules/WindowsTabs.lua`): a 40-unit tab that always rounds at the control radius (`opts.round`), its icon one pixel inside the edge under a single mask, `IconRoundMask` (a rounded square, 11 of 128 texels round, about 3 px on the 38 px icon: the inside of the tab's 4 px arc), since a texture takes at most three masks and four corner masks would be one too many.
+
 ## Theme settings
 
 All in the profile's `theme` table (`T.Settings()`), exported with the profile; `/vg theme reset` (or Reset theme under General → Look) puts them all back.

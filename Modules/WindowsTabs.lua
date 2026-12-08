@@ -14,6 +14,7 @@ local vgTabPadded = ns.FrameState("vgTabPadded")
 local vgSeeded = ns.FrameState("vgSeeded")
 local vgUnmasked = ns.FrameState("vgUnmasked")
 local vgLabelled = ns.FrameState("vgLabelled")
+local vgIconMask = ns.FrameState("vgIconMask")
 
 local T = ns.Theme
 
@@ -230,21 +231,59 @@ local function unmaskIcon(button)
   button.Icon:RemoveMaskTexture(button.IconMask)
 end
 
--- An icon tab of a tab system (TabSystemButtonTemplate given an icon: the spellbook's categories) made a square as
--- tall as the tab, its icon filling it one pixel inside the border like an action button's, bevel cropped. The game
--- anchors the icon at the tab's bottom and centre (which stretches it to the tab's height), so it is anchored at the
--- centre alone, the point the game sets again on each selection. The game sizes the tab from its icon as it adds
--- it, so this runs after every AddTab; the spellbook re-adds its tabs and lays them out each time it opens.
-local function fitIconTab(button)
-  local icon, side = button.Icon, ns.PlainNumber(button:GetHeight())
-  if not button.tabIcon or type(icon) ~= "table" or not icon.SetTexCoord or not side or side <= 0 then return end
-  unmaskIcon(button)
+-- An icon tab (a tab system's tab with an icon: WoW Forever's spellbook schools): a square `size` units across, larger
+-- than the game's 32 so the school icons read at a glance (Cliff, 12-08), its icon rounded by `mask`
+-- (Media/Textures/IconRoundMask) inside the tab's arcs; the row sits `gap` units above the page well.
+GW.ICON_TAB = { size = 40, mask = "IconRoundMask", gap = T.SPACE.tight }
+
+-- Rounds an icon tab's icon inside its arcs with one mask over the whole icon (a texture takes at most three masks, so
+-- not one for each corner), made once; the pool reuses the tab, and the mask stays on.
+local function roundIcon(button, icon)
+  if vgIconMask[button] or type(button.CreateMaskTexture) ~= "function" then return end
+  local mask = button:CreateMaskTexture()
+  mask:SetTexture(T.Texture(GW.ICON_TAB.mask), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+  mask:SetAllPoints(icon)
+  icon:AddMaskTexture(mask)
+  vgIconMask[button] = mask
+end
+
+-- An icon tab row's bottom set GW.ICON_TAB.gap above the spellbook's page well (its book's PagedSpellsFrame), at the
+-- game's own left offset, out of combat (the well holds the spell buttons): at the game's anchor, the larger tabs hung
+-- over the well's top edge. A row in another frame, already moved, or whose anchoring the client hides stays.
+local function seatIconRow(row)
+  local book = type(row) == "table" and row.GetParent and row:GetParent()
+  local well = type(book) == "table" and book.PagedSpellsFrame
+  if type(well) ~= "table" then return end
+  local point, rel, _, x = ns.PlainPoint(row, 1)
+  if point ~= "TOPLEFT" or rel ~= book or not x then return end
+  ns.OutOfCombat(function()
+    row:ClearAllPoints()
+    row:SetPoint("BOTTOMLEFT", well, "TOPLEFT", x, GW.ICON_TAB.gap)
+  end)
+end
+
+-- An icon tab's icon filling its `side`-unit square one pixel inside the border like an action button's, bevel cropped
+-- and corners rounded. The game anchors the icon at the tab's bottom and centre (which stretches it to the tab's
+-- height), so it is anchored at the centre alone, the point the game sets again on each selection.
+local function fillIconTab(button, icon, side)
   local inner = T.PixelRound(button, side - 2 * T.Pixel(button))
-  button:SetWidth(side)
   icon:ClearAllPoints()
   icon:SetPoint("CENTER", button, "CENTER")
   icon:SetSize(inner, inner)
   T.Crop(icon)
+  roundIcon(button, icon)
+end
+
+-- An icon tab made a GW.ICON_TAB square with its icon filling it (its game's off-centre mask off) and its row seated
+-- above the page well. The game sizes the tab from its icon as it adds it, so this runs after every AddTab; the
+-- spellbook re-adds its tabs and lays them out each time it opens. A tab with no height yet keeps the game's look.
+local function fitIconTab(button)
+  local icon, height = button.Icon, ns.PlainNumber(button:GetHeight())
+  if not button.tabIcon or type(icon) ~= "table" or not icon.SetTexCoord or not height or height <= 0 then return end
+  unmaskIcon(button)
+  button:SetSize(GW.ICON_TAB.size, GW.ICON_TAB.size)
+  fillIconTab(button, icon, GW.ICON_TAB.size)
+  seatIconRow(button:GetParent())
 end
 
 -- The windows (by name) whose game code anchors its tabs again each time it shows (Retail's Adventure Guide), filled
@@ -347,7 +386,8 @@ local function dressTab(button, window, side)
   GW.ClearPadding(button, window)
   if side == true then GW.TightenSideTab(button) end
   fitIconTab(button)
-  T.Tab(button, { dimIcon = side == true or button.tabIcon ~= nil, joined = tabJoin(button, window, side) })
+  local iconTab = button.tabIcon ~= nil or nil
+  T.Tab(button, { dimIcon = side == true or iconTab, joined = tabJoin(button, window, side), round = iconTab })
   seedChecked(button)
   fadeSideArt(button)
   labelInMiddle(button, side)

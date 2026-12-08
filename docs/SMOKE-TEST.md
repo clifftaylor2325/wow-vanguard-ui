@@ -8510,6 +8510,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each list opens on its own dark backdrop over the popover, none of the X offset, Y offset, Scale or Opacity rows shows through it, and the pick sets the anchor (the popover's title names Top right). `/vg errors` is empty.
 - If it fails, paste: a screenshot of the open list and `/vg errors`.
 
+### 33.1086 The spellbook's school tabs: larger, rounded, above the pages (WoW Forever)
+
+- Do: open the spellbook (P) and look at the row of school tabs at its top left; click each in turn, then pick Square under General → Look → Corners, reopen the spellbook, and set Corners back to Rounded. Then start a fight (a training dummy), open the spellbook, and leave the fight. [Client: Forever.]
+- Expect: each tab is a 40-unit square (about a quarter larger than before), its icon filling it up to a thin soft edge with all four corners rounded, icon and edge alike, with no square icon corner poking past the arc; the unselected tabs' icons are greyed. The row sits just above the page well, its bottom a small gap clear of the well's top edge (no tab hangs over it), clear of the window's title, and the search box still starts a gap right of the last tab. With Corners on Square the tabs stay rounded. In the fight the tabs may sit at the game's spot until it ends, then move above the well; `/vg errors` is empty.
+- If it fails, paste: a screenshot of the tab row and `/vg errors`.
+
 ### 33.1091 Raid tiles take the HUD look (WoW Forever and Retail)
 
 - Do: out of a group, `/vg preview 25`. Under General → HUD set **HUD look** to Shield, then Rimmed, then Hairline, then Plain, looking at the sample tiles each time; set it back to Shield. Then `/vg perf` with `/vg preview 40` showing, and note the frame time. `/vg preview off`. [Client: Forever and Retail.]
