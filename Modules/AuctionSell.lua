@@ -632,10 +632,11 @@ end
 -- The game listed what was sent (AH.sending, once), count units of it (all of it, or what a multisell made before it
 -- failed or was cancelled): counted for the sale it was posted from, which the card may have left (Stop, another
 -- item): then only that sale's count and, when the card's finished line is still this sale's, that line move, and
--- the card's current sale is never touched.
+-- the card's current sale is never touched. The ledger keeps the deposit the game quoted at the post, for what went up.
 function AH.Listed(sent, count)
   local s, shown = sent.sale, AH.sellStatus == AH.PostedText(sent.sale)
   AH.EndSend(sent)
+  ns.AuctionLedger.Posted(s, sent.deposit, count or sent.qty, sent.qty)
   s.done, s.pending = s.done + (count or sent.qty), nil
   if s == AH.sell then AH.NextPost(s) else AH.SettleElsewhere(s, shown) end
   AH.RunAfterPost(s)
@@ -743,6 +744,7 @@ end
 -- refuses it, or AH.POST_WAIT runs out.
 local function launch(s, prefix, kind, args)
   local sent = watchPost(s, args[3])
+  sent.deposit = deposit(s, args[2], args[1])
   if C_AuctionHouse[prefix .. kind](unpack(args, 1, args.n)) then return askConfirm(s, kind, args) end
   AH.sending, s.pending = sent, nil
   C_Timer.After(AH.POST_WAIT, ns.Guard("post wait", function() AH.PostWaitEnded(sent) end))

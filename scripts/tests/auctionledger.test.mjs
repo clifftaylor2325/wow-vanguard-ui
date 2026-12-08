@@ -85,31 +85,32 @@ it("mail: seller invoices and expired mail are noted once however often the inbo
     { subject = "TEST-ONLY Auction won", daysLeft = 30, invoice = { type = "buyer", itemName = "Strange Dust", bid = 90, count = 1 } },
     ${invoice("TEST-ONLY Unknown Thing", 300, 1)}, ${invoice("TEST-ONLY Unknown Thing", 300, 1)} }`);
   addon.world.openMailbox();
-  expect(records(addon), "the sale (its item found by name), the expiry, and two alike sales as two").toEqual([
+  expect(records(addon), "the sale (its item found by name), the expiry, the purchase (the buyer's invoice), and two alike sales as two").toEqual([
     ["sold", 2589, "Linen Cloth", 20, 2000, false, true],
     ["expired", 10940, "Strange Dust", 5, false, false, true],
+    ["bought", 10940, "Strange Dust", 1, 90, false, true],
     ["sold", false, "TEST-ONLY Unknown Thing", 1, 300, false, true],
     ["sold", false, "TEST-ONLY Unknown Thing", 1, 300, false, true],
   ]);
   addon.eval("__now = __now + 600");
   addon.eval("for _, m in ipairs(__wfgWorld.mail) do m.daysLeft = m.daysLeft - 600 / 86400 end");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "read again ten minutes on: the same four").toBe(4);
+  expect(records(addon).length, "read again ten minutes on: the same five").toBe(5);
   addon.eval("__server = __now GetServerTime = function() return __server end");
   addon.fire("MAIL_INBOX_UPDATE");
   addon.eval("__now = __now + 300");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "the computer's clock put right by five minutes, the realm's and the days left unmoved: the same four").toBe(4);
+  expect(records(addon).length, "the computer's clock put right by five minutes, the realm's and the days left unmoved: the same five").toBe(5);
   addon.eval("__now, __server = __now + 300, __server + 300");
   addon.eval("for _, m in ipairs(__wfgWorld.mail) do m.daysLeft = m.daysLeft - 300 / 86400 end");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "both clocks on five minutes, the days left down as much: the same four").toBe(4);
+  expect(records(addon).length, "both clocks on five minutes, the days left down as much: the same five").toBe(5);
   addon.eval("table.remove(__wfgWorld.mail, 1)");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "a mail taken: its record stays").toBe(4);
+  expect(records(addon).length, "a mail taken: its record stays").toBe(5);
   addon.eval(`__wfgWorld.mail = { ${invoice("Linen Cloth", 2000, 20, 29.0)} }`);
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon)[4], "a later mail alike (another expiry time) is another sale").toEqual(["sold", 2589, "Linen Cloth", 20, 2000, false, true]);
+  expect(records(addon)[5], "a later mail alike (another expiry time) is another sale").toEqual(["sold", 2589, "Linen Cloth", 20, 2000, false, true]);
 });
 
 it("mail: three alike mails a minute apart keep one record each however often the inbox is read", () => {

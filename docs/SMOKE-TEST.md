@@ -8702,6 +8702,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no default key. With a run on and Posting showing, the Post key lists the offer exactly as a click on Post does (and, if the game asks you to confirm, the next press is Confirm), the Skip key skips it; typing in a box types. With the Search page showing, with no run, in a fight or in the dwell, nothing happens. A key never posts when the on-screen button is off. [Needs in-game check: that a CLICK binding on a button of ours carries the press the game requires for PostItem/PostCommodity on WoW Forever and on Retail (T2); if the game blocks it (an "action blocked" line in `/vg errors`), the entries are to be removed.]
 - If it fails, paste: the chat lines that begin "Post:", the step id and `/vg errors`.
 
+### 33.1122 The Ledger page after a sale (WoW Forever and Retail)
+
+- Do: at the auction house, post something cheap and let it sell (or have one that sold), open the mailbox so the "Auction successful" mail shows, then go back to the auction house and pick the **Ledger** tab (third in Vanguard's row); switch By day and By item.
+- Expect: the sale is on today's header (and under its item's) once, not twice, at the price after the house's cut (the sale invoice's figure); a deposit row for the post; the line under the table adds them. Nothing changes if you open the mailbox again. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the page, `/dump GetInboxInvoiceInfo(1)` at the mailbox, the step id and `/vg errors`.
+
+### 33.1123 A purchase from the game's Buy tab appears (WoW Forever and Retail)
+
+- Do: buy one item and one commodity from the game's own Buy tab, then open the mailbox so the "Auction won" (or buyout) mails show; then look at the Ledger page.
+- Expect: each purchase is a Bought row with how many and what you paid (`/dump GetInboxInvoiceInfo(1)` on the mail says the amount); the line under the table counts them. [Needs in-game check: which of the invoice's bid and buyout holds the price paid.]
+- If it fails, paste: the `/dump GetInboxInvoiceInfo(1)` line of each mail, a screenshot and `/vg errors`.
+
+### 33.1124 Expired and cancelled mail, and the deposit (WoW Forever and Retail) [trial N5]
+
+- Do: post one cheap auction at the shortest length and let it expire; cancel another. Note your gold before and after each, then open the mailbox and look at the Ledger page.
+- Expect: an Expired row and a Cancelled row, each once, found by the game's own subject lines whoever the mail came from; a Deposit row for each post (the figure the Sell card showed). [Needs in-game check: whether the deposit came back on the expiry and on the cancel (N5); the ledger assumes neither.]
+- If it fails, paste: the mails' subject lines, your gold before and after, a screenshot and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

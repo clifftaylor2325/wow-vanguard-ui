@@ -5,7 +5,7 @@
 --     because the game's list rows have frames of that strata (the favorite star); the game's own dialogs and
 --     Vanguard's menus are higher still. One page shows on it at a time: Lists (the Lists pane with the scan, and
 --     the list shown) or Posting (the bench, Modules/AuctionBench.lua), each registered with AH.AddPage.
---   * The page row is two tabs, Lists and Posting, beside the game's own tabs (it is anchored to the last of them, which
+--   * The page row is three tabs, Lists, Posting and Ledger, beside the game's own tabs (it is anchored to the last of them, which
 --     is only read). The game's tabs stay where they are, visible and working (design D14): picking one of them,
 --     or anything else that sets the window's display mode (a search opened in the game's list, the house opening), puts
 --     the host away and the game's page shows as it always did. The game's own page stays shown and live beneath the host
@@ -32,8 +32,8 @@ local AH = ns.GetModule("AuctionHelper")
 -- The host's strata and its frame level over the window's (above the game's page frames; below the game's own dialog
 -- overlay and buy dialog at 1000).
 AH.HOST_STRATA, AH.HOST_LEVEL = "HIGH", 500
--- The pages by place: Lists first, Posting second.
-AH.LISTS, AH.POSTING = 1, 2
+-- The pages by place: Lists first, Posting second, Ledger third.
+AH.LISTS, AH.POSTING, AH.LEDGER = 1, 2, 3
 -- The page row: the room between the game's last tab and the row, and between the row's tabs; a tab's air each side of its name.
 AH.ROW_GAP, AH.TAB_GAP, AH.TAB_PAD = T.SPACE.col, T.SPACE.tight, T.SPACE.gap
 

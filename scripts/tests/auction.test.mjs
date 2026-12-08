@@ -357,17 +357,17 @@ it("a hidden number skips its listing without an error", () => {
 it("our Lists and Posting tabs are sized to their names, so the labels aren't cut off", () => {
   const addon = atAuctionHouse();
   const sizes = addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = { t:GetWidth(), #t.label:GetText() * 6 } end return out`);
-  expect([sizes.length, sizes.every(([w, text]) => w >= text + 16)], "two tabs, each with 8 px of air each side of its name").toEqual([2, true]);
+  expect([sizes.length, sizes.every(([w, text]) => w >= text + 16)], "three tabs, each with 8 px of air each side of its name").toEqual([3, true]);
 });
 // The window's title text.
 const title = (addon) => addon.eval("return AuctionHouseFrame.TitleContainer.TitleText:GetText()");
 // Picks a tab: 1-3 the game's own on the window, 4 Lists and 5 Posting on Vanguard's page row.
 const pickTab = (addon, i) => addon.click(i > 3 ? `${HELPER}.tabs[${i - 3}]` : `AuctionHouseFrame.Tabs[${i}]`);
-it("two tabs on the page row beside the game's three; each shows its page on the host over the content area and names the title", () => {
+it("three tabs on the page row beside the game's three; each shows its page on the host over the content area and names the title", () => {
   const addon = atAuctionHouse();
   const window = addon.frame("AuctionHouseFrame");
   const tabs = addon.eval("local out = {} for i, t in ipairs(AuctionHouseFrame.Tabs) do out[i] = t:GetText() end return out");
-  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs"), addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = t.label:GetText() end return out`)], "the game's three tabs alone; Search and Posting on the row").toEqual([["Buy", "Sell", "Auctions"], 3, ["Search", "Posting"]]);
+  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs"), addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = t.label:GetText() end return out`)], "the game's three tabs alone; Search, Posting and Ledger on the row").toEqual([["Buy", "Sell", "Auctions"], 3, ["Search", "Posting", "Ledger"]]);
   expect(addon.eval(`local row, last = ${HELPER}.tabs[1]:GetParent(), AuctionHouseFrame.Tabs[3] return { row:GetLeft() > last:GetRight(), row:GetParent() == AuctionHouseFrame, select(2, row:GetPoint()) == last }`), "the row beside the game's last tab, on the window, anchored to it").toEqual([true, true, true]);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "the window opens on the Search page (the game's own tabs stay)").toEqual([true, false, "Search"]);
   pickTab(addon, 1);
@@ -512,7 +512,7 @@ it("a house opened in combat still gets its pages", () => {
   setCombat(fight, true);
   fight.world.openAuctionHouse();
   fight.update(0);
-  expect([fight.eval("return #AuctionHouseFrame.Tabs"), fight.eval(`return #${HELPER}.tabs`), fight.eval("return #ns.errors")], "built in the fight: the game's three tabs alone and our page row's two, no error").toEqual([3, 2, 0]);
+  expect([fight.eval("return #AuctionHouseFrame.Tabs"), fight.eval(`return #${HELPER}.tabs`), fight.eval("return #ns.errors")], "built in the fight: the game's three tabs alone and our page row's three, no error").toEqual([3, 3, 0]);
 });
 it("a scan's list that arrives during a fight is still read", () => {
   const fight = atAuctionHouse(`__wfgWorld.ah.replicate = ${LINEN}`);
@@ -665,7 +665,7 @@ it("H46-31-201 the Lists and Posting tabs switch is a reload row; tabs already b
   addon.eval(`__paints, __paint = 0, ${HELPER}.PaintScan ${HELPER}.PaintScan = function(...) __paints = __paints + 1 return __paint(...) end`);
   addon.world.openAuctionHouse();
   addon.update(0);
-  expect(addon.eval(`return { #${HELPER}.tabs, __paints > 0 }`), "the built page row is still painted at the next opening").toEqual([2, true]);
+  expect(addon.eval(`return { #${HELPER}.tabs, __paints > 0 }`), "the built page row is still painted at the next opening").toEqual([3, true]);
 });
 
 // TEST-ONLY: a house of 1000 items, two listings each, and a count of the price records made in each frame.

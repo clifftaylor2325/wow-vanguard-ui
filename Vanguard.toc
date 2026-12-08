@@ -245,6 +245,7 @@ Modules/AuctionUpgrades.lua
 Modules/AuctionAlerts.lua
 Modules/AuctionAPI.lua
 Modules/AuctionLedger.lua
+Modules/AuctionBook.lua
 Modules/GameTools.lua
 Modules/CooldownGaps.lua
 Modules/CooldownGlow.lua

@@ -9,10 +9,16 @@
 --     name only its ID), the game's notices that one sold or ran out
 --     (AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION), AUCTION_HOUSE_AUCTIONS_EXPIRED
 --     and AUCTION_CANCELED; one auction is one record of each kind;
---   * the mail: each "seller" invoice in the inbox (an auction sold:
---     GetInboxInvoiceInfo) and each mail whose subject is the game's "Auction
---     expired" line (where the client has AUCTION_EXPIRED_MAIL_SUBJECT), read
---     whenever the inbox changes; nothing is opened, taken or deleted.
+--   * the mail: each "seller" invoice in the inbox (an auction sold, with the house's cut
+--     the invoice names: GetInboxInvoiceInfo), each "buyer" invoice (a purchase; a commodity's
+--     invoice names no seller and none is read) and each mail whose subject is the game's
+--     "Auction expired" or "Auction cancelled" line (AUCTION_EXPIRED_MAIL_SUBJECT and
+--     AUCTION_REMOVED_MAIL_SUBJECT, where the client has them), read whenever the inbox
+--     changes; nothing is opened, taken or deleted. A mail is never known by its sender (Forever's
+--     read as one city's house for every player), only by its invoice and its subject.
+--   * a post: the deposit the game quoted when the post was listed (AL.Posted, never worked out
+--     here), a record of kind "posted". Whether a deposit comes back on expiry or cancel is
+--     disputed, so nothing here adds one back.
 -- A mail that tells of an outcome an event already recorded joins that record
 -- (the same item and kind, at the same price each or, for a sale, the mail's price under the buyout
 -- the event knew, read after it within AL.BID_AGE; within AL.LINK_AGE otherwise) rather than adding one, and the mail's figures stand; a mail read again is known by its expiry
@@ -46,10 +52,14 @@ AL.BID_AGE = 3 * 86400
 
 -- The ledger -----------------------------------------------------------------------------------
 
--- This realm and faction's ledger (ns.Home.Key, the ruleset in it when the client names one): { records = { a record, oldest first }, open = { [auctionID] =
+-- This realm and faction's ledger (ns.Home.Key, the ruleset in it when the client names one; a neutral house has no key of its
+-- own until design D9's A1b, so its records share that one, each with the cut its invoice names):
+-- { records = { a record, oldest first }, open = { [auctionID] =
 -- an auction up } }. A record is { kind ("sold", "expired" or "cancelled"), id (the item's ID,
 -- when known), name, qty, amount (a sale's copper for all its units), t (when noted), auction (its
--- auction's ID, from an event), mail (the expiry time of the mail that told of it) }; an auction
+-- auction's ID, from an event), cut (a sale's copper the house kept, from its invoice), mail (the expiry time of the
+-- mail that told of it); a purchase is kind "bought" (amount: what was paid) and a deposit paid at posting kind
+-- "posted" (amount: the deposit, qty: the units or auctions posted); an auction
 -- up is { id, name, qty, unit (price each), t (when first seen) }.
 function AL.Book()
   local books = ns.Fill(AP.Store(), { ledgers = {} }).ledgers
@@ -142,7 +152,7 @@ end
 -- o joins record r from the other source: a mail's units and amount stand (the money it brought),
 -- an event's auction is kept, and what either knows of the item fills in.
 local function join(r, o)
-  if o.mail then r.mail, r.skew, r.qty, r.amount = o.mail, o.skew, o.qty, o.amount else r.auction = o.auction end
+  if o.mail then r.mail, r.skew, r.qty, r.amount, r.cut = o.mail, o.skew, o.qty, o.amount, o.cut else r.auction = o.auction end
   r.id, r.name = r.id or o.id, r.name or o.name
 end
 
@@ -167,9 +177,10 @@ function AL.Note(o, used)
   AL.Changed()
 end
 
--- The ledger changed: the sell card's history and the info strip's auction sales follow.
+-- The ledger changed: the sell card's history, the Ledger page and the info strip's auction sales follow.
 function AL.Changed()
   AH.PaintSell()
+  AH.PaintBook()
   ns.GetModule("InfoStrip").Paint("ahgold")
 end
 
@@ -236,39 +247,70 @@ function AL.OnNotice(_, note, text, auctionID)
   if note == AH.EXPIRED_NOTE then AL.Ended("expired", auctionID, plain(text)) end
 end
 
+-- The deposit ------------------------------------------------------------------------------------
+
+-- A post of sale s (its item's ID and name) was listed, `count` of its `total` units or auctions: the deposit the game
+-- quoted for all of it (deposit, copper; nil when it named none) is kept as paid, in proportion to what went up. The
+-- game's figure is only recorded here, never worked out.
+function AL.Posted(s, deposit, count, total)
+  if not (deposit and deposit > 0 and count > 0 and total > 0) then return end
+  AL.Note({ kind = "posted", id = s.id, name = nameOf(s.id), qty = count, amount = math.floor(deposit * count / total), t = AP.Now() })
+end
+
 -- The mail ---------------------------------------------------------------------------------------
 
--- The game's "Auction expired: %s" subject as a pattern that captures the item's name, or nil
--- where the client has no such line.
-local function expiredPattern()
-  local fmt = plain(_G.AUCTION_EXPIRED_MAIL_SUBJECT)
+-- The kinds a mail's subject can tell of, with the game's global for each line ("Auction expired: %s", "Auction
+-- cancelled: %s"), in the order they are tried.
+AL.SUBJECTS = { { "expired", "AUCTION_EXPIRED_MAIL_SUBJECT" }, { "cancelled", "AUCTION_REMOVED_MAIL_SUBJECT" } }
+
+-- The game's subject line named by global as a pattern that captures the item's name, or nil where the client has
+-- no such line.
+local function subjectPattern(global)
+  local fmt = plain(_G[global])
   if not fmt then return nil end
   local escaped = fmt:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0")
   return "^" .. escaped:gsub("%%s", "(.+)", 1) .. "$"
 end
 
--- Mail i as a sale, or nil: a "seller" invoice (GetInboxInvoiceInfo: the item's name, the amount
--- it went for, how many; Blizzard_MailFrame/MailFrame.lua reads the same).
+-- The ledger kind of each invoice type the game names: a sale (seller) and a purchase (buyer).
+local INVOICE_KINDS = { seller = "sold", buyer = "bought" }
+
+-- What an invoice of this kind says went for: a purchase's bid, else its buyout (when the bid is nothing; nil for no price); a sale's bid.
+local function paidOf(kind, bid, buyout)
+  bid = ns.PlainNumber(bid)
+  if kind ~= "bought" then return bid end
+  local paid = bid and bid > 0 and bid or ns.PlainNumber(buyout)
+  return paid and paid > 0 and paid or nil
+end
+
+-- Mail i as a sale or a purchase, or nil: a "seller" or "buyer" invoice (GetInboxInvoiceInfo: the item's name, the
+-- amount it went for, the house's cut, how many; Blizzard_MailFrame/MailFrame.lua reads the same). The seller or
+-- buyer named on it is not read: a commodity's invoice names none.
 local function invoiceOf(i)
-  local kind, name, _, bid, _, _, _, _, _, _, count = GetInboxInvoiceInfo(i)
-  name, bid = plain(name), ns.PlainNumber(bid)
-  if plain(kind) ~= "seller" or not (name and bid) then return nil end
-  return { kind = "sold", name = name, qty = math.max(1, ns.PlainNumber(count) or 1), amount = bid }
+  local kind, name, _, bid, buyout, _, cut, _, _, _, count = GetInboxInvoiceInfo(i)
+  kind, name = INVOICE_KINDS[plain(kind) or ""], plain(name)
+  local amount = paidOf(kind, bid, buyout)
+  if not (kind and name and amount) then return nil end
+  return { kind = kind, name = name, qty = math.max(1, ns.PlainNumber(count) or 1), amount = amount,
+    cut = kind == "sold" and ns.PlainNumber(cut) or nil }
 end
 
--- A mail with the game's "Auction expired" subject as an expiry of the item it names (how many
--- came back: its first item's count), or nil.
-local function expiryOf(subject, pattern, qty)
-  local name = subject and pattern and subject:match(pattern)
-  if name then return { kind = "expired", name = name, qty = qty or 1 } end
+-- A mail with one of the game's subject lines (AL.SUBJECTS) as an outcome of the item it names (how many came back:
+-- its first item's count), or nil.
+local function subjectOf(subject, qty)
+  for _, line in ipairs(AL.SUBJECTS) do
+    local pattern = subject and subjectPattern(line[2])
+    local name = pattern and subject:match(pattern)
+    if name then return { kind = line[1], name = name, qty = qty or 1 } end
+  end
 end
 
--- What mail i tells of (a sale or an expiry), or nil; its mail is its expiry time (now plus its
+-- What mail i tells of (a sale, a purchase, an expiry or a cancel), or nil; its mail is its expiry time (now plus its
 -- days left, GetInboxHeaderInfo's seventh return), which tells it apart on the next read.
-local function mailOf(i, pattern, now, skew)
+local function mailOf(i, now, skew)
   local _, _, _, subject, _, _, days, _, _, _, _, _, _, firstQty = GetInboxHeaderInfo(i)
   days = ns.PlainNumber(days)
-  local o = days and (invoiceOf(i) or expiryOf(plain(subject), pattern, ns.PlainNumber(firstQty)))
+  local o = days and (invoiceOf(i) or subjectOf(plain(subject), ns.PlainNumber(firstQty)))
   if o then o.mail, o.t, o.id, o.skew = math.floor(now + days * AP.DAY), now, idOf(o.name), skew end
   return o
 end
@@ -283,10 +325,10 @@ end
 -- The inbox changed (MAIL_INBOX_UPDATE): what each mail tells of is noted, once per mail however
 -- often the inbox is read.
 function AL.ReadInbox()
-  local n, pattern, now, used = ns.PlainNumber((GetInboxNumItems())) or 0, expiredPattern(), AP.Now(), {}
+  local n, now, used = ns.PlainNumber((GetInboxNumItems())) or 0, AP.Now(), {}
   local skew = clockSkew(now)
   for i = 1, n do
-    local o = mailOf(i, pattern, now, skew)
+    local o = mailOf(i, now, skew)
     if o then AL.Note(o, used) end
   end
 end
@@ -330,12 +372,15 @@ end
 
 -- Reading ---------------------------------------------------------------------------------------
 
--- An item's records, newest first (its name finds the records a mail named only by name).
+-- The kinds the item's history leaves out: what you bought and the deposits paid are not how it sold.
+AL.NOT_HISTORY = { bought = true, posted = true }
+
+-- An item's records of how it sold, newest first (its name finds the records a mail named only by name).
 function AL.History(itemID)
   local o, records = { id = itemID, name = nameOf(itemID) }, AL.Book().records
   local out = {}
   for i = #records, 1, -1 do
-    if sameItem(records[i], o) then out[#out + 1] = records[i] end
+    if not AL.NOT_HISTORY[records[i].kind] and sameItem(records[i], o) then out[#out + 1] = records[i] end
   end
   return out
 end

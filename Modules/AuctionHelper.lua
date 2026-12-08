@@ -1,4 +1,4 @@
--- Auction helper: two Vanguard pages, Search and Posting (AH.TAB_NAMES), on a host laid over the game's auction window
+-- Auction helper: three Vanguard pages, Search, Posting and Ledger (AH.TAB_NAMES), on a host laid over the game's auction window
 -- (Modules/AuctionWorkbench.lua), beside the game's own Buy, Sell and Auctions tabs.
 --   * Search: a name, level range and category search of the house's own paged browse answers (Modules/AuctionSearch.lua),
 --     then the lists at its left; the window opens on it.
@@ -67,9 +67,10 @@ AH.PANE_W, AH.TOOLBAR_H = 240, 24
 -- The host's insets on the window: from its sides (T.SPACE.tight), under its title and above its money
 -- line (30 each: the room the game's own window leaves for them).
 AH.PAGE_X, AH.PAGE_TOP, AH.PAGE_BOTTOM = T.SPACE.tight, 30, 30
--- The helper's two pages, as the page row and the window's title name them: the Search page (the search, your lists,
--- Deals, Upgrades and the scan) and the Selling page (the Sell card, Up now and your auctions).
-AH.TAB_NAMES = { L["Search"], L["Posting"] }
+-- The helper's three pages, as the page row and the window's title name them: the Search page (the search, your lists,
+-- Deals, Upgrades and the scan), the Posting page (the Sell card, Up now and your auctions) and the Ledger page
+-- (Modules/AuctionBook.lua).
+AH.TAB_NAMES = { L["Search"], L["Posting"], L["Ledger"] }
 -- Searches: seconds between two (at most 60 a minute), and how long one waits for its results.
 AH.SEND_GAP, AH.FALLBACK = 1, 2
 -- A result row's height (the shop's rows and your auctions': as tall as an inline control, T.CONTROL_H,
@@ -356,6 +357,7 @@ local function buildPages()
   countRows(h - 2 * AH.PAD, h - 3 * AH.PAD - AH.SCAN_H)
   AH.AddPage(AH.TAB_NAMES[AH.LISTS], buildShopping(h, width))
   AH.AddPage(AH.TAB_NAMES[AH.POSTING], AH.BuildBench(h, width))
+  AH.AddPage(AH.TAB_NAMES[AH.LEDGER], AH.BuildBook(h))
 end
 
 -- The helper's pages on the window, the first time it shows. Without the window this client knows (its tab row and
