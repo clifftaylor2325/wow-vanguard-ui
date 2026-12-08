@@ -89,7 +89,10 @@ end
 -- debuff.
 local function engineDispel(b)
   return function(button)
-    ns.AuraEngine.RegisterDispel(button, RA.DispelParts(button, b))
+    local edges = RA.DispelParts(button, b)
+    b.engineEdges = b.engineEdges or {}
+    for _, part in ipairs(edges) do b.engineEdges[#b.engineEdges + 1] = part end
+    ns.AuraEngine.RegisterDispel(button, edges)
   end
 end
 
@@ -383,10 +386,13 @@ local function clearTile(b)
   b.auraUnit, b.indUnit = nil, nil
 end
 
--- Puts a tile's rows away for good, so the next update makes them from the settings (Vanguard never reshapes one).
+-- Puts a tile's rows away for good, so the next update makes them from the settings (Vanguard never reshapes one); the
+-- dispel edges on the rows' buttons leave the tile's mask lists with them.
 function retireRows(b)
   clearTile(b)
   for _, row in ipairs(tileRows(b)) do ns.Auras.Retire(row) end
+  T.UnshieldMask(b, b.engineEdges or {})
+  b.engineEdges = nil
   b.debuffRow, b.hotRow, b.indRows, b.auraSignature, b.auraStale = nil, nil, nil, nil, nil
 end
 

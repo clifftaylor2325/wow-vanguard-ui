@@ -1079,6 +1079,22 @@ it("H74-r-1 raid tiles: every dispel edge is cut at the corners it runs into, th
   expect(addon.eval("return #ns.errors")).toBe(0);
 });
 
+it("H74-r-3 raid tiles: rows made again forget their retired dispel edges, so the health fill's masks cover no more textures than at login", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  // How many textures wear the health fill's first mask (every widget the stub made, retired rows' edges included).
+  const wearing = () => addon.eval(`local m = Vanguard_RaidUnitButton1.health:GetStatusBarTexture().__masks[1] local n = 0
+    for _, w in ipairs(__wfgStub.frames) do if w.__masks and w.__masks[1] == m then n = n + 1 end end return n`);
+  const atLogin = wearing();
+  expect(atLogin, "the fill, the pill and the edges").toBeGreaterThan(1);
+  for (let i = 0; i < 4; i++) {
+    addon.eval('local s = ns.GetModule("RaidAuras").settings s.debuffs = (s.debuffs == 2) and 3 or 2 ns.RestartModule("RaidAuras")');
+    addon.update(0.5);
+  }
+  expect(wearing(), "after four rebuilds of the rows").toBe(atLogin);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("raid tiles: a dispel edge the client holds back keeps its masks through a look change, and takes the new shape once let go", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1") __b = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]');

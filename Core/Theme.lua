@@ -1799,6 +1799,21 @@ function T.ShieldMask(frame, regions, side, holder)
   corner.paintMasks(frame, entry)
 end
 
+-- Takes `regions` out of a shield frame's masked textures (T.ShieldMask), their masks off, for textures that are
+-- retired for good (a row's dispel edges): the list would otherwise grow with every row made again.
+---@param frame table a frame painted with opts.shield
+---@param regions table the textures to forget
+function T.UnshieldMask(frame, regions)
+  local entry = painted[frame]
+  if not entry or not entry.masked then return end
+  for _, region in ipairs(regions) do
+    for i = #entry.masked, 1, -1 do
+      if entry.masked[i].region == region then corner.maskTexture(entry.masked[i], false) table.remove(entry.masked, i) end
+    end
+    entry.maskedBy[region] = nil
+  end
+end
+
 -- Lists a texture to mask with a set of masks (once per texture).
 function corner.addMasked(entry, region, set)
   entry.maskedBy[region] = true
