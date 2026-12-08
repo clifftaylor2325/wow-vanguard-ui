@@ -8533,7 +8533,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: in a group with someone who has a debuff you can dispel (a Magic one for a priest or paladin, a Curse for a mage or druid), look at their tile in and out of a fight, under Shield and under Plain. Target a player whose tile shows, then another. [Client: Forever and Retail.]
 - Expect: the tile's edge goes the debuff type's colour, cut with the tile's corners under Shield, and nothing washes over the health bar; the debuff icon carries its type letter. Your target's tile gets an accent ring one pixel outside its black edge that follows the cut corners, and it moves with your target; a tile both targeted and dispellable shows both, the ring outside, the type colour inside. `/vg errors` is empty, in a fight too.
 - If it fails, paste: a screenshot of a dispellable tile and your target's tile, and `/vg errors`.
-                                     
+
 ### 33.1094 The bag as cards: two columns, folds and every card open for a search or a poison (WoW Forever and Retail)
 
 - Do: open your bags (B) with items of several kinds. Click the **Quest items** title (any card's), close the bags and open them again, then type a word into the search box and clear it. On a rogue, or with any item that targets an item (a poison, a sharpening stone, an enchant), use it with the Quest items card still folded, then cancel it. In a fight, open the bags and drink a potion from them. [Client: Forever and Retail.]
