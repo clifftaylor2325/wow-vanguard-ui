@@ -742,3 +742,46 @@ it("H48-8-2 /vg ah prices reads clear in any case", () => {
   addon.slash("ah prices CLEAR");
   expect(list(houses(addon)), "CLEAR forgot every house").toEqual([]);
 });
+
+// The game's window as Vanguard's tabs find it: its own fields (by value), the entries of its Tabs list and
+// of its tabsForDisplayMode lookup, copied into __before or __after.
+const SNAPSHOT = (name) => `local w = AuctionHouseFrame
+  local own, tabs, modes = {}, {}, {}
+  for k, v in pairs(__wfgStub.gameFields[w]) do own[k] = v end
+  for i, t in ipairs(w.Tabs) do tabs[i] = t end
+  for k, v in pairs(w.tabsForDisplayMode) do modes[k] = v end
+  ${name} = { own = own, tabs = tabs, modes = modes }`;
+// What changed between the two snapshots, as plain lists: "write:numTabs" for a field of the window that is new or
+// changed, "hook:SetDisplayMode" for a method that hooksecurefunc stood a hook in for, the Tabs entries added at the
+// end and any earlier entry changed, the display-mode entries added and any earlier one changed.
+const SNAPSHOT_DIFF = `local out, before, after = { fields = {}, tabsAdded = {}, tabsChanged = {}, modesAdded = {}, modesChanged = {} }, __before, __after
+  for k, v in pairs(after.own) do
+    if before.own[k] ~= v then out.fields[#out.fields + 1] = (__wfgStub.transparent[v] and "hook:" or "write:") .. tostring(k) end
+  end
+  for k in pairs(before.own) do if after.own[k] == nil then out.fields[#out.fields + 1] = "removed:" .. tostring(k) end end
+  table.sort(out.fields)
+  for i, t in ipairs(after.tabs) do
+    if i > #before.tabs then out.tabsAdded[#out.tabsAdded + 1] = i elseif before.tabs[i] ~= t then out.tabsChanged[#out.tabsChanged + 1] = i end
+  end
+  for k, v in pairs(after.modes) do
+    if before.modes[k] == nil then out.modesAdded[#out.modesAdded + 1] = v elseif before.modes[k] ~= v then out.modesChanged[#out.modesChanged + 1] = v end
+  end
+  for k in pairs(before.modes) do if after.modes[k] == nil then out.modesChanged[#out.modesChanged + 1] = -1 end end
+  table.sort(out.modesAdded)
+  return { out.fields, out.tabsAdded, out.tabsChanged, out.modesAdded, out.modesChanged, #before.tabs, after.own.numTabs, #after.tabs }`;
+it("the game's window gets exactly three writes from Vanguard's tabs: its Tabs list, its tabsForDisplayMode lookup and numTabs", () => {
+  const addon = loggedIn(AH_ENV);
+  addon.world.openAuctionHouse();
+  addon.eval(SNAPSHOT("__before"));
+  addon.update(0);
+  addon.eval(SNAPSHOT("__after"));
+  const [fields, tabsAdded, tabsChanged, modesAdded, modesChanged, tabsBefore, numTabs, tabsAfter] = addon.eval(SNAPSHOT_DIFF);
+  // A Lua list as a JS array (an empty Lua table comes back as {}).
+  const list = (v) => (Array.isArray(v) ? v : []);
+  expect(tabsBefore, "the window's own Buy, Sell and Auctions were there before").toBe(3);
+  expect(fields, "the window's own fields: numTabs written, and the three post-hooks (each runs the game's method first); no other").toEqual(["hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle", "write:numTabs"]);
+  expect([list(tabsAdded), list(tabsChanged), tabsAfter], "Tabs: the two tabs added after the game's, none of the game's changed").toEqual([[4, 5], [], 5]);
+  expect([list(modesAdded), list(modesChanged)], "tabsForDisplayMode: one new entry for each tab, none of the game's changed").toEqual([[4, 5], []]);
+  expect(numTabs, "numTabs counts the two added tabs").toBe(5);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});

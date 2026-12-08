@@ -12,8 +12,8 @@
 --
 -- Standing rules here: PostItem and PostCommodity (and ConfirmPost*) run only
 -- inside Post's click, one call per click; the only hook is a post-hook on the game's
--- SetPostItem that reads the item it was given (and keeps Posting open), and nothing writes into the
--- game's auction frames; price checks go through AH.Queue (one in flight, at
+-- SetPostItem that reads the item it was given (and keeps Posting open), and no field of the game's auction
+-- frames is written here (the three the tab row takes are written in AuctionHelper.lua); price checks go through AH.Queue (one in flight, at
 -- most 60 a minute); every price and quantity goes through ns.PlainNumber
 -- before arithmetic; and both paths work: a commodity at a unit price, or an
 -- item (each auction one item) with a buyout and an optional bid.

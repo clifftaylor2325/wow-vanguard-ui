@@ -8570,6 +8570,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after the first click the line stays "posted 0 of 2" and the guide reads "Stack 1 sent: waiting for the auction house..." (Post and Skip off) until the game lists it, then "posted 1 of 2" and "Click Post to list stack 2 of 2." Your auctions shows both stacks. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same stack still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
 - If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
 
+### 33.1100 The game's own Post and Buyout work after a Vanguard tab was open (WoW Forever)
+
+- Do: at the auction house, click Lists, then Posting, then the game's Buy tab. Search for an item, pick a listing and press Buyout (or Bid) in the game's own list. Then open the game's Sell tab, drop an item in and press the game's own Post. Run `/vg errors`.
+- Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes only three things to the game's auction window (its tab list, its display-mode lookup and its tab count) and hooks three of its methods after the game's own code runs.
+- If it fails, paste: the chat line or error that names the blocked action, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

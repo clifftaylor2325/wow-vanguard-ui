@@ -1,4 +1,4 @@
--- Auction helper, buy lists (Modules/AuctionHelper.lua holds the panel and
+-- Auction helper, buy lists (Modules/AuctionHelper.lua holds the tabs and
 -- the search queue, Modules/AuctionShop.lua the Shop card): what Instance
 -- prep and Keep stocked say you're short of (Modules/InstancePrep.lua's
 -- PR.BuyRows: your class's reagents and the Keep-stocked items under their

@@ -1,4 +1,4 @@
--- Auction helper, the sales ledger (Modules/AuctionHelper.lua holds the panel,
+-- Auction helper, the sales ledger (Modules/AuctionHelper.lua holds the tabs,
 -- the search queue and the event routing): what became of your auctions, each
 -- sale (when, the item, how many, for how much), expiry and cancel, kept per
 -- realm and faction beside the prices (VanguardDB.ah.ledgers["Realm-Faction"],

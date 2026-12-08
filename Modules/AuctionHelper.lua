@@ -32,14 +32,26 @@
 -- the Deals entry in the Lists pane and Modules/AuctionUpgrades.lua the Upgrades one.
 --
 -- The game's auction house is the modern one (C_AuctionHouse) on WoW Forever.
--- The helper's two tabs join the window's own tab row (its Tabs list and its
--- display-mode lookup, as the game's OnLoad fills them), each with a display
+-- The helper's two tabs join the window's own tab row, each with a display
 -- mode of its own that names none of the game's frames, so picking one hides
 -- them all while the tab's page shows; a listing opened to buy switches the
--- window to its Buy tab. Nothing else of the game's is touched: the other
--- hooks are post-hooks (SetDisplayMode and UpdateTitle, to show a page and
--- name the title; SetPostItem, to read the item the game's sell frame was
--- given and, when Posting was open, show Posting again). Posting and cancelling run only inside a button's
+-- window to its Buy tab. What the helper writes to the game's window
+-- (AuctionHouseFrame), all of it in addTab and addTabs, and nothing else:
+--   * its Tabs list: the two tabs, added after the game's (the game's tab
+--     template adds each itself; a client whose template doesn't gets the
+--     tab added there), because the window's own tab row is that list;
+--   * its tabsForDisplayMode lookup: one entry for each tab's display mode,
+--     because the window selects a tab by looking its mode up there;
+--   * its numTabs, through the game's own PanelTemplates_SetNumTabs, so the
+--     tab row counts the two added tabs.
+-- Besides those three writes it installs post-hooks with hooksecurefunc,
+-- which stand in for the method hooked and run the game's own first
+-- (SetDisplayMode and UpdateTitle, to show a page and name the title;
+-- SetPostItem, in AuctionSell.lua, to read the item the game's sell frame
+-- was given and, when Posting was open, show Posting again). No other field
+-- of the window is written and no script of it is replaced; the test "the
+-- game's window gets exactly three writes" (scripts/tests/auction.test.mjs)
+-- fails on a fourth. Posting and cancelling run only inside a button's
 -- click, and a post the game wants confirmed waits for a second click (Confirm). Every price and
 -- quantity goes through ns.PlainNumber before any arithmetic, and its events are
 -- followed in combat too (no handler touches a protected frame; a scan list or a house opened in a fight
@@ -330,7 +342,8 @@ end
 -- A tab after the window's last, named for its page: its display mode is a table of its own that
 -- names none of the game's frames, so picking it hides them all, and the page shows meanwhile.
 -- The game's tab template (PanelTabButtonTemplate, parentArray Tabs) puts the new tab in the
--- window's Tabs itself; a client whose template doesn't gets it added here.
+-- window's Tabs itself; a client whose template doesn't gets it added here. Writes to the game's
+-- window: its Tabs list (the tab) and its tabsForDisplayMode (the tab's mode, so the window can select it).
 local function addTab(name, f)
   local w = AuctionHouseFrame
   local last = w.Tabs[#w.Tabs]
@@ -379,7 +392,8 @@ local function hasTabs(w)
     and type(w.tabsForDisplayMode) == "table" and type(PanelTemplates_SetNumTabs) == "function"
 end
 
--- The two tabs on the window, the hooks that show their pages and name the title, and the tabs
+-- The two tabs on the window, the window's tab count (PanelTemplates_SetNumTabs writes its numTabs: the third
+-- and last write to the game's window), the post-hooks that show their pages and name the title, and the tabs
 -- in the Vanguard look when the Windows module dresses the window's.
 local function addTabs(shopping, selling)
   local w = AuctionHouseFrame
