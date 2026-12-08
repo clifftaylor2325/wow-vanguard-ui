@@ -456,10 +456,12 @@ local function canPay(s, loc)
   return not (dep and money) or money >= dep
 end
 
--- Why nothing can go up whatever the price: nothing left to post ("sold"), a post sent and not answered ("sending"), or the
+-- Why nothing can go up whatever the price: nothing left to post ("sold"), a purchase asked or sent and not answered
+-- ("busy": the game's answers must be one's alone), a post sent and not answered ("sending"), or the
 -- Posting run holding it (AH.RunHold: "combat" or "dwell"); nil otherwise.
 local function blocked(s)
   if not (s and s.qty > s.done) then return "sold" end
+  if AH.BuyBusy() then return "busy" end
   return AH.sending and "sending" or AH.RunHold()
 end
 
@@ -565,7 +567,7 @@ end
 -- A post that was sent ends with nothing listed or counted (the text says why, as the card's sentence): the
 -- same sale stays on the card, with Post on again once the game's throttle is ready.
 function AH.EndSending(text)
-  AH.EndSend(AH.sending)
+  AH.EndSend()
   keepAnswer(text)
   AH.PaintSell()
 end
@@ -637,7 +639,7 @@ end
 -- the card's current sale is never touched. The ledger keeps the deposit the game quoted at the post, for what went up.
 function AH.Listed(sent, count)
   local s, shown = sent.sale, AH.sellStatus == AH.PostedText(sent.sale)
-  AH.EndSend(sent)
+  AH.EndSend()
   ns.AuctionLedger.Posted(s, sent.deposit, count or sent.qty, sent.qty)
   s.done, s.pending = s.done + (count or sent.qty), nil
   if s == AH.sell then AH.NextPost(s) else AH.SettleElsewhere(s, shown) end
@@ -656,10 +658,10 @@ function AH.Multisell()
 end
 
 -- A post that was sent is over (listed, refused, cancelled or given up on): nothing is in flight now, and the searches
--- that waited for a multisell go on.
-function AH.EndSend(sent)
+-- that waited for it go on.
+function AH.EndSend()
   AH.sending = nil
-  if sent.parts > 1 then AH.Next() end
+  AH.Next()
 end
 
 -- What the post that was sent has made: all of it for a commodity once listed, else the auctions made so far.
@@ -706,7 +708,7 @@ function AH.CancelMultisell()
   if not AH.Multisell() then return end
   C_AuctionHouse.CancelSell()
   if AH.Made(sent) > 0 then return AH.Listed(sent, sent.made) end
-  AH.EndSend(sent)
+  AH.EndSend()
   AH.PaintSell()
 end
 

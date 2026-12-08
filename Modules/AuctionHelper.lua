@@ -198,11 +198,12 @@ end
 
 -- Sends the next queued search: one in flight at a time, and AH.SEND_GAP seconds apart (at most
 -- 60 a minute, well under the client's 100). The one after follows its results, or AH.FALLBACK seconds (the
--- timer starts before the send, so a send that raises still frees the queue). None goes while a multisell runs: the game
--- is using the message throttle, and AH.EndSend sends the next when it is over.
+-- timer starts before the send, so a send that raises still frees the queue). None goes while a post is sent and not
+-- answered: the game is using the message throttle, and the answers it sends (an error, a dropped message) must be the
+-- post's alone; AH.EndSend sends the next when it is over.
 function AH.Next()
   local place = nextPlace()
-  if AH.pending or not place or not AH.open or AH.Multisell() then return end
+  if AH.pending or not place or not AH.open or AH.sending then return end
   local wait = AH.lastSent + AH.SEND_GAP - GetTime()
   if wait > 0 then return sendLater(wait) end
   local s = table.remove(AH.queue, place)

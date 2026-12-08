@@ -51,9 +51,10 @@ local function inFight()
   if ns.InCombat() then return L["Can't buy during a fight."] end
 end
 
--- Why a buy can't go yet: the game's message throttle is busy (the offer stays for another press).
+-- Why a buy can't go yet: a post is sent and not answered (the game's errors are then the post's alone), or the game's
+-- message throttle is busy (the offer stays for another press).
 local function busy()
-  if not C_AuctionHouse.IsThrottledMessageSystemReady() then return L["The auction house is busy: press again in a moment."] end
+  if AH.sending or not C_AuctionHouse.IsThrottledMessageSystemReady() then return L["The auction house is busy: press again in a moment."] end
 end
 
 -- Says a sentence in chat and on the strip, the offer kept.

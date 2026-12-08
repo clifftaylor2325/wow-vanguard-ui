@@ -320,12 +320,17 @@ it("a listing that comes after the card moved on counts for the sale that was po
   moved.eval(`__old = ${HELPER}.sell`);
   bagClick(moved, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   expect(card(moved).slice(0, 2), "the blade is on the card, Post off while the linen is unanswered").toEqual([true, false]);
+  expect(posts(moved).length + moved.eval("local n = 0 for _, q in ipairs(__wfgWorld.ah.queries) do if q.fn == 'SendSellSearchQuery' then n = n + 1 end end return n"), "the blade's price check waits in the queue while the linen post is unanswered: only the linen's check and its post were sent").toBe(2);
   moved.fire("AUCTION_HOUSE_AUCTION_CREATED", 1);
+  moved.advance(1);
+  moved.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   expect([moved.eval("return __old.done"), moved.eval(`local s = ${HELPER}.sell return { s.id, s.done, s.qty }`), card(moved), errors(moved)], "the linen counted, the blade's sale as it was, Post on").toEqual([5, [9999, 0, 1], [true, true, "posted 0 of 1", "Click Post to list it."], []]);
   const refused = linenSale('"silent"');
   refused.click(`${CARD}.post`);
   bagClick(refused, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   refused.fire("AUCTION_HOUSE_POST_ERROR");
+  refused.advance(1);
+  refused.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   expect([card(refused), refused.eval(`return ${HELPER}.sell.answer`)], "a refusal of the linen leaves the blade's guide alone").toEqual([[true, true, "posted 0 of 1", "Click Post to list it."], null]);
 });
 
@@ -349,4 +354,32 @@ it("a post waiting for the game's word when the house closes is forgotten: the n
   addon.update(0);
   addon.advance(addon.eval(`return ${HELPER}.POST_WAIT`) + 1);
   expect([addon.eval(`return ${HELPER}.sending`), errors(addon), chatHas(addon, /the game did not answer/)], "no wait ending in the new visit").toEqual([null, [], false]);
+});
+
+it("while a post waits for the game's word no search goes out and no purchase is sent, so the next error is the post's alone", () => {
+  const addon = linenSale('"silent"');
+  addon.click(`${CARD}.post`);
+  const before = addon.eval("return #__wfgWorld.ah.queries");
+  addon.eval(`${HELPER}.Queue({ owned = true })`);
+  addon.advance(2);
+  expect(addon.eval("return #__wfgWorld.ah.queries"), "the commodity post holds the queue, as a multisell does").toBe(before);
+  addon.eval(`${HELPER}.buy = { phase = "confirm", commodity = true, itemID = 2589, quantity = 1, unit = 1, total = 1, key = C_AuctionHouse.MakeItemKey(2589) }`);
+  addon.eval(`${HELPER}.PressConfirm()`);
+  expect([addon.eval(`return ${HELPER}.buy.phase`), addon.eval(`return ${HELPER}.buyNote`), posts(addon).length], "Buy is refused while the post is out: the offer stays, nothing sent").toEqual(["confirm", "The auction house is busy: press again in a moment.", 1]);
+  addon.eval(`${HELPER}.buy = nil`);
+  addon.fire("AUCTION_HOUSE_AUCTION_CREATED", 1);
+  addon.advance(2);
+  expect([addon.eval("return #__wfgWorld.ah.queries") > before, errors(addon)], "the post answered: the held search goes").toEqual([true, []]);
+});
+
+it("a post is refused while a purchase waits for the game's word", () => {
+  const addon = linenSale();
+  addon.eval(`${HELPER}.buy = { phase = "sending", commodity = true, itemID = 2589, quantity = 1 }`);
+  addon.eval(`${HELPER}.PaintSell()`);
+  addon.click(`${CARD}.post`);
+  expect([posts(addon).length, card(addon)[3]], "no post is sent while the purchase is out").toEqual([0, "Waiting for the auction house to be ready..."]);
+  addon.eval(`${HELPER}.buy = nil`);
+  addon.eval(`${HELPER}.PaintSell()`);
+  addon.click(`${CARD}.post`);
+  expect(posts(addon).length, "the purchase over: the post goes").toBe(1);
 });
