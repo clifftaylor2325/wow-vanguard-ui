@@ -10,6 +10,21 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.15", groups = {
+    { module = "RaidFrames", label = "Raid frames", items = {
+      { text = "Raid tiles take the HUD look, with a class strip down each bar and Dead or Offline as a whole word.", page = "general", row = "HUD look" },
+    } },
+    { module = "Bags", label = "Bags", items = {
+      { text = "The combined bag is cards you fold by their title; new loot waits on Fresh loot until you put it away." },
+      { text = "A meter shows the free slots, and a ribbon beside the bag lists new loot.", page = "bars", row = "Gained ribbon beside the bag" },
+    } },
+    { module = "Other", label = "Spellbook", items = {
+      { text = "The spellbook's school tabs are rounded squares with their icons cut to match." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "With the gamepad interface, the talents page's search box stays in place, with no error." },
+    } },
+  } },
   { version = "0.9.14", groups = {
     { module = "Other", label = "Setup", items = {
       { text = "Setup's Use recommended for my role sets your role's layout, screen preset and switches in one click.", page = "general", row = "Run setup" },
