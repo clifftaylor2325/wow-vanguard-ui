@@ -1296,9 +1296,14 @@ end
 -- slot can be empty; the game has no line of its own for that).
 GW.APPEARANCES_EMPTY = L["No appearances to show for this slot."]
 
+-- Where the appearances grid's model rows start, down from the top of the grid (Blizzard_Wardrobe.xml, ModelR1C1):
+-- the class dropdown and the slot buttons sit above it, so the empty note starts here and covers none of them.
+GW.APPEARANCES_GRID_TOP = 94
+
 -- The appearances grid's empty note: shown while the game's filtered list for the slot and search is empty
 -- (not before the game has made that list).
 local function noteAppearances(items)
+  GW.EmptyNote(items, GW.APPEARANCES_GRID_TOP)
   local list = type(items.GetFilteredVisualsList) == "function" and items:GetFilteredVisualsList()
   GW.SetEmptyNote(items, type(list) == "table" and #list == 0, GW.APPEARANCES_EMPTY)
 end

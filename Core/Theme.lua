@@ -483,6 +483,10 @@ end
 -- gave void 4.04:1).
 T.ON_ACCENT = { "void", "text" }
 
+-- The fill a primary button hovers to (token "onAccentHover"), by its label: lighter than the accent under a void
+-- label, darker under a text label, so the label keeps its contrast under the mouse.
+T.ON_ACCENT_HOVER = { void = "accentText", text = "accentDim" }
+
 -- The name of the T.ON_ACCENT colour with the most contrast on the accent now (no tables: it runs on each label paint).
 function T.OnAccent()
   local lit, best, most = T.Luminance(T.RGB("accent")), nil, 0
@@ -493,6 +497,13 @@ function T.OnAccent()
   end
   return best
 end
+
+-- The tokens that name another token by the accent now (T.RGB resolves each to the colour it names).
+T.LABEL_TOKENS = {
+  onAccent = T.OnAccent,
+  -- The fill a primary button hovers to under its label now.
+  onAccentHover = function() return T.ON_ACCENT_HOVER[T.OnAccent()] end,
+}
 
 -- Whether the game's own colour-blind mode (the colorblindMode CVar) is on; read once, then kept.
 function T.GameColorBlind()
@@ -522,7 +533,7 @@ function T.RGB(name)
   local v = T.VARIANTS[s.variant]
   local c = v and v.tokens[name]
   if not c and T.ACCENT_VARIANTS[name] then c = accentVariant(name, s.accent) end
-  if not c and name == "onAccent" then return T.RGB(T.OnAccent()) end
+  if not c and T.LABEL_TOKENS[name] then return T.RGB(T.LABEL_TOKENS[name]()) end
   if not c and key then c = s[key] end
   if not c and T.ColorAssist(s) then c = T.ASSIST[name] end
   c = c or T.TOKENS[name]
@@ -855,6 +866,16 @@ function T.PixelHeight(line, owner)
   return line
 end
 
+-- Sets a line's width to one screen pixel of `owner`, and again after each scale change (T.Rescale).
+---@param line table
+---@param owner table
+---@return table line
+function T.PixelWidth(line, owner)
+  pixelSized[line] = { place = T.PixelWidth, owner = owner }
+  line:SetWidth(T.Pixel(owner))
+  return line
+end
+
 -- Calls fn() (out of combat) after a UI scale, screen or frame scale change, once
 -- T.PixelSize frames are rounded again: for layouts that place things on whole pixels. Guarded, so one listener
 -- that fails stops no other.
@@ -863,7 +884,7 @@ function T.OnScale(fn)
 end
 
 -- Rounds one T.PixelSize frame's remembered size again for its scale now; a region placed with
--- T.PixelInset or T.PixelHeight is placed again instead.
+-- T.PixelInset, T.PixelHeight or T.PixelWidth is placed again instead.
 local function reround(frame, s)
   if s.place then return s.place(frame, s.owner) end
   frame:SetSize(T.PixelRound(frame, s[1], s[3]), T.PixelRound(frame, s[2], s[3]))
@@ -2459,11 +2480,11 @@ end
 -- The panel options of each button kind: the secondary is a lifted control (the control colour, controlHover under the
 -- mouse), lifted by its fill alone, a step lighter than the surface: no bevel, sheen or shaded foot (style guide review
 -- decision 6, the merchant button directions: three light lines a button was busy in a row). The primary has no bevel
--- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to accentText. Both are controls
--- (round corners, the softEdge tint).
+-- or sheen either (ns.DialogButton lays its accent fill under the hover), and hovers to onAccentHover, which keeps its label readable.
+-- Both are controls (round corners, the softEdge tint).
 local BUTTON_KINDS = {
   secondary = { fill = "control", noBevel = true, noSheen = true, control = true },
-  primary = { inset = true, noBevel = true, noSheen = true, hoverTo = "accentText", control = true },
+  primary = { inset = true, noBevel = true, noSheen = true, control = true, hoverTo = "onAccentHover" },
   -- An icon button on the HUD (an action button, a flyout's spell, the vehicle exit, a raid mark): a slot more than a
   -- control, so square with the edge every HUD frame has.
   icon = { inset = true, bevel = true, size = "square" },

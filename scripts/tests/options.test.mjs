@@ -3397,6 +3397,33 @@ it("options: a click on a slider's value lets it be typed, Enter taking the near
   expect(tick, "the tick sits where the reset dot puts the value back").toEqual([true, true]);
 });
 
+it("H73-a-2 a slider's typed value reads the client's decimal comma and a leading point, and a unit after the number", () => {
+  const addon = loggedIn();
+  // A slider from 0 to 3 in tenths (the weights wizard's), its value typed as text on a client with that decimal mark.
+  const typedOn = (text, mark, start = 2, format = "nil") => addon.eval(`DECIMAL_SEPERATOR = "${mark}"
+    local v = ${start}
+    local r = ns.Widgets.Slider(UIParent, "TEST-ONLY", { min = 0, max = 3, step = 0.1, format = ${format} }, function() return v end, function(x) v = x end, 300)
+    r.valueHit:GetScript("OnClick")(r.valueHit) r.typed:SetText("${text}") r.typed:GetScript("OnEnterPressed")(r.typed)
+    DECIMAL_SEPERATOR = "." return v`);
+  expect(typedOn("1,5", ","), "1,5 on a comma client is 1.5").toBeCloseTo(1.5);
+  expect(typedOn(".5", "."), ".5 is a half").toBeCloseTo(0.5);
+  expect(typedOn("1,5", "."), "1,5 on a point client is no number: nothing changes").toBe(2);
+  expect(typedOn("150%", ".", 2, 'function(x) return string.format("%d%%", x * 100) end'), "a unit after the number still reads").toBeCloseTo(1.5);
+});
+
+it("H73-a2-2 a slider's default tick stays one screen pixel wide after a UI scale change", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const row = rowNamed("Text size");
+  // The default tick's width in screen pixels.
+  const widthInPixels = () => addon.eval(`local r = ${row} return r.defaultTick:GetWidth() / ns.Theme.Pixel(r.track)`);
+  expect(widthInPixels(), "one pixel at first").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(widthInPixels(), "still one pixel after the scale changed").toBeCloseTo(1, 3);
+});
+
 it("options: a greyed button says why in its tooltip, to the mouse and the keyboard alike (C2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');

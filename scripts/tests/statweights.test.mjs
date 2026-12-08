@@ -340,6 +340,18 @@ it("H58-63 a weight typed with a decimal comma is taken on a client whose decima
   expect(addon.eval("return (ns.GetModule('Upgrades').Current()).STR"), "/vg weights set takes it").toBe(2.5);
 });
 
+it("H73-a-1 Enter on a wizard slider's number, left as it opened, keeps a weight typed past the slider's end or between its steps", () => {
+  const addon = loggedIn(GEAR);
+  addon.slash("weights wizard");
+  // Types w in the first row's own box, then clicks the slider's number and presses Enter on it untouched.
+  const enterUntouched = (w) => addon.eval(`local r = Vanguard_WeightsWizard.rows[1]
+    r.box:SetText("${w}") r.box:GetScript("OnEnterPressed")(r.box)
+    r.valueHit:GetScript("OnClick")(r.valueHit) local shown = r.typed:GetText()
+    r.typed:GetScript("OnEnterPressed")(r.typed) return { shown, r.get(), r.typed:IsShown() }`);
+  expect(enterUntouched(5), "5 shows as 3.0's place on the slider's own box, and stays 5").toEqual(["5", 5, false]);
+  expect(enterUntouched(1.25)[1], "1.25 stays 1.25, not the step 1.2").toBe(1.25);
+});
+
 it("H65-m-3 the weights wizard names the role its weights were loaded for after the role changed while it was open", () => {
   const addon = loggedIn(`__wfgWorld.units.player.class = "WARRIOR"`);
   addon.slash("weights wizard");

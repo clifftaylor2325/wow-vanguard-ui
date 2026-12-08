@@ -279,9 +279,10 @@ local function useRecommended(page)
 end
 
 -- Use recommended for my role (setup's first page): every guided step's recommended rows take their recommendation,
--- then each step applies its picks as leaving it would (an offered row stays as it started).
+-- then each step applies its picks as leaving it would (an offered row stays as it is now, as when the step shows).
 function G.UseAll()
   for _, key in ipairs(GUIDED) do
+    G.Show(key)
     for _, spec in ipairs(G.ROWS[key]) do
       if spec.access and recommended(spec) then picks[spec.key], touched[spec.key] = true, true end
     end
