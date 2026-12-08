@@ -112,7 +112,6 @@ const post = (addon) => {
 it("the sell card suggests an undercut", () => {
   const addon = atAuctionHouse(BAGS + DUST_UP);
   dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
-  addon.click(`${CARD}.stackMax`);
   const q = addon.eval("local q = __wfgWorld.ah.queries[1] return { q.fn, q.args[1].itemID, q.args[1].itemLevel, q.args[3] }");
   expect(q, "a sell search for the dust, owner listings apart").toEqual(["SendSellSearchQuery", 10940, 0, true]);
   expect(card(addon), "cheapest 100 (your 95 left out), which the 7-day low now has too; 1 silver under, but not under 1 silver; deposit for 20").toEqual([["1s 0c", "1s 0c", "3s 0c · TEST-ONLY 12 Hours", "1s 0c"], "TEST-ONLY-DUST", true]);
@@ -131,9 +130,8 @@ it("a listing whose owner flag the client hides is left out of the price to beat
 it("posting calls the right function from a click, never from a timer", () => {
   const addon = atAuctionHouse(BAGS + DUST_UP);
   dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
-  addon.click(`${CARD}.stackMax`);
   post(addon);
-  expect(restrictedLog(addon), "the stack of 20 (in one: the stack size's Max) at 1s a unit, for the first length").toEqual([["PostCommodity", true, "0:1", 1, 20, 100, "nil"]]);
+  expect(restrictedLog(addon), "the lot of 20, all of it in one call, at 1s a unit, for the first length").toEqual([["PostCommodity", true, "0:1", 1, 20, 100, "nil"]]);
   expect(card(addon), "the card is empty again").toEqual([["", "", "", ""], false, false]);
   addon.advance(5);
   addon.world.fireAuctionEvents({ itemID: 10940 }, 10940);
@@ -159,11 +157,20 @@ it("an item posted with a quantity above one sends its bid and buyout as the pri
   const addon = atAuctionHouse(BAGS + "__wfgWorld.bags[0][2] = { itemID = 9999, count = 3 } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   addon.type(`${CARD}.qty`, "2");
-  addon.type(`${CARD}.stack`, "2");
   addon.type(`${CARD}.bid`, "10s");
   post(addon);
   expect(restrictedLog(addon)[0], "two items at 49s each: PostItem takes each one's price, not the pair's").toEqual(["PostItem", true, "0:2", 1, 2, 1000, 4900]);
 });
+// TEST-ONLY linen as a commodity: 20 in bag 0 slot 3, 20 in bag 1 slot 1 and 5 in bag 1 slot 2; someone asks 2s a unit.
+const LINEN_BAGS = `__wfgWorld.items[2589].commodity = true
+  __wfgWorld.bags[0][3] = { itemID = 2589, count = 20 }
+  __wfgWorld.bags[1][1] = { itemID = 2589, count = 20 }
+  __wfgWorld.bags[1][2] = { itemID = 2589, count = 5 }
+  __wfgWorld.ah.commodities[2589] = { { unitPrice = 200, quantity = 10 } }`;
+// The sell form: [quantity, price box, bid box, bid shown, the quantity's caption, count line, the receipt's three lines].
+const form = (addon) => addon.eval(`local c = ${CARD}
+  return { c.qty:GetText(), c.price:GetText(), c.bid:GetText(), c.bid:IsShown(), c.qty.label:GetText(), c.status:GetText(),
+    c.receipt[1]:GetText(), c.receipt[2]:GetText(), c.receipt[3]:GetText() }`);
 it("a true return asks for a confirm, and the next click on Post (Confirm) confirms it", () => {
   const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.needsConfirm = true __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
@@ -176,7 +183,7 @@ it("a true return asks for a confirm, and the next click on Post (Confirm) confi
   expect(restrictedLog(addon).map((c) => c[0]), "posted once, nothing confirmed without a click").toEqual(["PostItem"]);
   post(addon);
   expect(restrictedLog(addon).map((c) => c.slice(0, 7)), "the click confirms the same post").toEqual([["PostItem", true, "0:2", 1, 1, "nil", 4900], ["ConfirmPostItem", true, "0:2", 1, 1, "nil", 4900]]);
-  expect([card(addon)[1], form(addon)[7], asking()[0]], "the blade is listed: the card empties, Post again").toEqual([false, "posted 1 of 1", "Post"]);
+  expect([card(addon)[1], form(addon)[5], asking()[0]], "the blade is listed: the card empties, Post again").toEqual([false, "posted 1 of 1", "Post"]);
 });
 it("Confirm never posts what moved into the held post's bag slot", () => {
   const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.needsConfirm = true __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
@@ -203,7 +210,7 @@ it("a new undercut rule after the game asks to confirm turns Confirm back into P
   post(addon);
   addon.eval(`local AH = ${HELPER} AH.settings.undercut = "match" AH.PaintSell()`);
   const asking = addon.eval(`local c = ${CARD} return { c.post.text:GetText(), c.guide:GetText() }`);
-  expect(asking, "the suggestion moved to 50s, so the held 49s confirm no longer applies").toEqual(["Post", "Click Post to list stack 1 of 1."]);
+  expect(asking, "the suggestion moved to 50s, so the held 49s confirm no longer applies").toEqual(["Post", "Click Post to list it."]);
 });
 it("the addon never writes into the game's auction window", () => {
   const addon = atAuctionHouse(BAGS + DUST_UP);
@@ -224,7 +231,6 @@ it("what the sell card won't take, and when it can't post", () => {
   expect([card(addon)[1], addon.eval("return #__wfgWorld.ah.queries")], "nothing on the cursor, a bound item, one the client doesn't know, an empty slot").toEqual([false, 0]);
   addon.eval("__wfgWorld.ah.ready = false");
   dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
-  addon.click(`${CARD}.stackMax`);
   expect([card(addon)[0], card(addon)[2], addon.eval("return __wfgWorld.cursor")], "nothing up, no 7-day low: no price, no Post; the cursor emptied").toEqual([["none up", "none", "3s 0c · TEST-ONLY 12 Hours", ""], false, null]);
   addon.eval(`ns.AuctionPrices.Record(10940, 300, __now) ${HELPER}.PaintSell()`);
   expect([card(addon)[0][3], card(addon)[2]], "the 7-day low gives a price; Post waits for the game").toEqual(["2s 0c", false]);
@@ -236,7 +242,7 @@ it("what the sell card won't take, and when it can't post", () => {
 it("hidden numbers and stray results", () => {
   const addon = atAuctionHouse(BAGS + `__wfgWorld.ah.commodities[10940] = { { unitPrice = __wfgWorld.secret(1), quantity = 5 }, { unitPrice = 400, quantity = 1 } }
     C_AuctionHouse.CalculateCommodityDeposit = function() return __wfgWorld.secret(1) end
-    C_Item.GetStackCount = function() return __wfgWorld.secret(20) end
+    C_AuctionHouse.GetAvailablePostCount = function() return __wfgWorld.secret(20) end
     SetCVar("auctionHouseDurationDropdown", 7)`);
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
   dropAndAnswer(addon, 1, "COMMODITY_SEARCH_RESULTS_UPDATED", 555);
@@ -244,82 +250,49 @@ it("hidden numbers and stray results", () => {
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
   expect([card(addon)[0], addon.eval("return #ns.errors")], "the hidden price skipped (the 7-day low takes the plain one), no deposit shown, no error").toEqual([["4s 0c", "4s 0c", "", "3s 0c"], 0]);
   post(addon);
-  expect(restrictedLog(addon)[0], "a hidden stack size posts one; an unknown length is the first").toEqual(["PostCommodity", true, "0:1", 1, 1, 300, "nil"]);
+  expect(restrictedLog(addon)[0], "a hidden count of what can go up posts one; an unknown length is the first").toEqual(["PostCommodity", true, "0:1", 1, 1, 300, "nil"]);
 });
-it("stack presets for vanilla: by item class and subclass, else one", () => {
-  const addon = loggedIn(AH_ENV + `
-    __wfgWorld.items[9001] = { name = "TEST-ONLY Potion", classID = 0, subClassID = 1 }
-    __wfgWorld.items[9002] = { name = "TEST-ONLY Elixir", classID = 0, subClassID = 2 }
-    __wfgWorld.items[9003] = { name = "TEST-ONLY Flask", classID = 0, subClassID = 3 }
-    __wfgWorld.items[9004] = { name = "TEST-ONLY Scroll", classID = 0, subClassID = 4 }
-    __wfgWorld.items[9005] = { name = "TEST-ONLY Leather", classID = 7, subClassID = 6 }
-    __wfgWorld.items[9006] = { name = "TEST-ONLY Ore", classID = 7, subClassID = 7 }
-    __wfgWorld.items[9007] = { name = "TEST-ONLY Herb", classID = 7, subClassID = 9 }
-    __wfgWorld.items[9008] = { name = "TEST-ONLY Dust", classID = 7, subClassID = 12 }
-    __wfgWorld.items[9009] = { name = "TEST-ONLY Hidden", classID = __wfgWorld.secret(7), subClassID = 5 }`);
-  const presets = addon.eval(`local out = {} for i, id in ipairs({ 2589, 159, 9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 6948, 4242, 9009, "item:2589" }) do out[i] = ${HELPER}.StackPreset(id) end return out`);
-  expect(presets, "cloth, food, potion, elixir, flask, scroll, leather, ore, herb 20/5; dust, a hearthstone, an unknown item, a hidden class 1; a link works").toEqual([20, 20, 5, 5, 5, 5, 20, 20, 20, 1, 1, 1, 1, 20]);
-});
-it("the next stack is found in the reagent bag too", () => {
+it("the game's count of identical items includes the reagent bag, and one press posts them all as one multisell", () => {
   const addon = atAuctionHouse(BAGS + "__wfgWorld.bagSizes[5] = 4 __wfgWorld.bags[5] = { [1] = { itemID = 9999, count = 1 } } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  addon.click(`${CARD}.qtyMax`);
+  expect(form(addon).slice(0, 5), "two blades up (bag 0 and the reagent bag): How many starts at 2").toEqual(["2", "49s 0c", "", true, "How many"]);
   post(addon);
-  addon.eval("__wfgWorld.bags[0][2] = nil");
-  post(addon);
-  expect(restrictedLog(addon).map((c) => c[2]), "the blade in bag 0, then the one in the reagent bag").toEqual(["0:2", "5:1"]);
+  expect(restrictedLog(addon).map((c) => [c[0], c[2], c[4]]), "one call: two auctions from the first slot").toEqual([["PostItem", "0:2", 2]]);
 });
-// TEST-ONLY linen as a commodity: 20 in bag 0 slot 3, 20 in bag 1 slot 1 and 5 in bag 1 slot 2; someone asks 2s a unit.
-const LINEN_BAGS = `__wfgWorld.items[2589].commodity = true
-  __wfgWorld.bags[0][3] = { itemID = 2589, count = 20 }
-  __wfgWorld.bags[1][1] = { itemID = 2589, count = 20 }
-  __wfgWorld.bags[1][2] = { itemID = 2589, count = 5 }
-  __wfgWorld.ah.commodities[2589] = { { unitPrice = 200, quantity = 10 } }`;
-// The sell form: [quantity, stack size, stacks, price box, bid box, bid shown, toggle, count line].
-const form = (addon) => addon.eval(`local c = ${CARD}
-  return { c.qty:GetText(), c.stack:GetText(), c.stacks:GetText(), c.price:GetText(), c.bid:GetText(), c.bid:IsShown(), c.perStack.text:GetText(), c.status:GetText() }`);
-it("the sell form: quantity and stack size with Max, the preset stack, one stack posted per click and the next loaded", () => {
+it("the sell form: a commodity is a quantity and a unit price, and one press posts all of it", () => {
   const addon = atAuctionHouse(BAGS + LINEN_BAGS);
   dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
-  expect(form(addon), "the dropped stack, cloth's preset of 20: one stack; no bid for a commodity").toEqual(["20", "20", "1", "1s 0c", "", false, "per unit", "posted 0 of 1"]);
+  expect(form(addon).slice(0, 6), "all 45 in the bags (the game's count), no bid for a commodity, no stack or stacks").toEqual(["45", "1s 0c", "", false, "Quantity", "posted 0 of 45"]);
+  expect(addon.eval(`local c = ${CARD} return { c.stack == nil, c.stacks == nil, c.perStack == nil, c.skip == nil }`), "the stack controls are gone").toEqual([true, true, true, true]);
+  addon.type(`${CARD}.qty`, "30");
   addon.click(`${CARD}.qtyMax`);
-  expect(form(addon).slice(0, 3), "Max: all 45 in the bags, three stacks").toEqual(["45", "20", "3"]);
+  expect(form(addon)[0], "Max: all of it again").toBe("45");
   post(addon);
-  expect([restrictedLog(addon), form(addon)[7]], "the first stack of 20, from the click").toEqual([[["PostCommodity", true, "0:3", 1, 20, 100, "nil"]], "posted 1 of 3"]);
-  addon.eval("__wfgWorld.bags[0][3] = nil");
-  post(addon);
-  addon.eval("__wfgWorld.bags[1][1] = nil");
-  addon.fire("BAG_UPDATE_DELAYED");
-  expect(card(addon)[0][2], "the deposit is the next stack's: the last 5").toBe("75c · TEST-ONLY 12 Hours");
+  expect([restrictedLog(addon), form(addon)[5]], "one call for all 45, from the click").toEqual([[["PostCommodity", true, "0:3", 1, 45, 100, "nil"]], "posted 45 of 45"]);
   addon.advance(5);
-  expect(restrictedLog(addon).length, "a timer posts nothing").toBe(2);
-  post(addon);
-  expect(restrictedLog(addon).map((c) => [c[0], c[1], c[2], c[4]]), "each stack from the next bag slot, one call per click").toEqual([["PostCommodity", true, "0:3", 20], ["PostCommodity", true, "1:1", 20], ["PostCommodity", true, "1:2", 5]]);
-  expect([card(addon), form(addon)[7]], "all up: the card empties and the line keeps the count").toEqual([[["", "", "", ""], false, false], "posted 3 of 3"]);
   post(addon);
   addon.world.fireAuctionEvents({ itemID: 2589 }, 2589);
-  expect(restrictedLog(addon).length, "nothing left to post; events post nothing").toBe(3);
+  expect([restrictedLog(addon).length, card(addon)], "all up: the card is empty, nothing left to post, events post nothing").toEqual([1, [["", "", "", ""], false, false]]);
 });
-it("the sell form: typed counts and prices, per unit or per stack, Skip and Stop", () => {
+it("the sell form: the deposit is the game's for what is left to post, and an unlisted rest stays on the card", () => {
+  const addon = atAuctionHouse(BAGS + LINEN_BAGS);
+  dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
+  expect(card(addon)[0][2], "deposit for 45 at 15c each, for the first length").toBe("6s 75c · TEST-ONLY 12 Hours");
+  addon.type(`${CARD}.qty`, "20");
+  expect(card(addon)[0][2], "typing 20 changes the deposit the game works out").toBe("3s 0c · TEST-ONLY 12 Hours");
+});
+it("the sell form: typed counts and prices, Stop", () => {
   const addon = atAuctionHouse(BAGS + LINEN_BAGS);
   addon.type(`${CARD}.qty`, "12");
   expect(addon.eval(`return { ${HELPER}.sell == nil, #ns.errors }`), "nothing on the card: typing does nothing").toEqual([true, 0]);
   dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
   addon.type(`${CARD}.qty`, "999");
-  addon.type(`${CARD}.stack`, "10");
-  expect(form(addon).slice(0, 3), "at most what can go up; stacks of 10").toEqual(["45", "10", "5"]);
+  expect(form(addon)[0], "at most what can go up").toBe("45");
   addon.type(`${CARD}.qty`, "TEST-ONLY");
-  addon.type(`${CARD}.stacks`, "2");
-  expect(form(addon).slice(0, 3), "a word changes nothing; two stacks make 20").toEqual(["20", "10", "2"]);
+  expect(form(addon)[0], "a word changes nothing").toBe("45");
+  addon.type(`${CARD}.qty`, "20");
   addon.type(`${CARD}.price`, "1g 2s 3c");
-  expect([form(addon)[3], card(addon)[0][3]], "a typed price per unit").toEqual(["1g 2s 3c", "1g 2s 3c"]);
-  addon.click(`${CARD}.perStack`);
-  expect([form(addon)[3], form(addon)[6]], "per stack: the box shows a stack's price").toEqual(["10g 20s 30c", "per stack"]);
-  addon.type(`${CARD}.price`, "5s");
-  expect(card(addon)[0][3], "5s for a stack of 10 is 50c a unit").toBe("50c");
-  addon.type(`${CARD}.price`, "55c");
-  expect([card(addon)[0][3], form(addon)[3]], "a stack price that doesn't divide is rounded up, never under what was typed (6c a unit, 60c a stack)").toEqual(["6c", "60c"]);
-  addon.click(`${CARD}.perStack`);
+  expect([form(addon)[1], card(addon)[0][3]], "a typed price per unit").toEqual(["1g 2s 3c", "1g 2s 3c"]);
   addon.type(`${CARD}.price`, "1.5");
   expect(card(addon)[0][3], "a bare number is gold, as in the shop's max price").toBe("1g 50s 0c");
   addon.type(`${CARD}.price`, "150c");
@@ -328,21 +301,16 @@ it("the sell form: typed counts and prices, per unit or per stack, Skip and Stop
     addon.type(`${CARD}.price`, text);
     expect(card(addon)[0][3], `"${text}": back to the suggestion`).toBe("1s 0c");
   }
-  addon.click(`${CARD}.skip`);
-  expect([form(addon)[7], restrictedLog(addon).length], "Skip passes a stack without posting it").toEqual(["posted 0 of 2", 0]);
-  post(addon);
-  expect([restrictedLog(addon)[0][4], card(addon)[1], form(addon)[7]], "the second stack goes up, and that's all").toEqual([10, false, "posted 1 of 2"]);
-  dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
   addon.click(`${CARD}.stop`);
-  expect([card(addon)[1], form(addon)[7], addon.eval(`return { ${CARD}.stop:IsEnabled(), ${CARD}.skip:IsEnabled() }`)], "Stop empties the card").toEqual([false, "posted 0 of 1", [false, false]]);
-  addon.click(`${CARD}.stackMax`);
-  addon.eval(`${HELPER}.SkipStack() ${HELPER}.StopSelling()`);
-  expect(addon.eval("return #ns.errors"), "Max, Skip and Stop with nothing on the card do nothing").toBe(0);
+  expect([card(addon)[1], form(addon)[5], addon.eval(`return ${CARD}.stop:IsEnabled()`), restrictedLog(addon).length], "Stop empties the card and keeps the count").toEqual([false, "posted 0 of 20", false, 0]);
+  addon.eval(`${HELPER}.StopSelling()`);
+  addon.click(`${CARD}.qtyMax`);
+  expect(addon.eval("return #ns.errors"), "Max and Stop with nothing on the card do nothing").toBe(0);
 });
 it("the sell form: an item's bid, and the auction length picked, remembered or fixed", () => {
   const addon = atAuctionHouse(BAGS + "AUCTION_DURATION_THREE = 'TEST-ONLY 48 Hours' __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  expect(form(addon).slice(0, 6), "an item: one, one at a time, a bid box").toEqual(["1", "1", "1", "49s 0c", "", true]);
+  expect(form(addon).slice(0, 5), "an item: how many (one), the price, a bid box").toEqual(["1", "49s 0c", "", true, "How many"]);
   addon.type(`${CARD}.bid`, "50s");
   expect(card(addon)[2], "a bid at or over the buyout: no Post").toBe(false);
   addon.type(`${CARD}.bid`, "10s");
@@ -368,21 +336,24 @@ it("a fixed Auction length picked in the options survives the next login", () =>
   const again = loggedIn("", { savedVariables: `VanguardDB.profiles.Default = { AuctionHelper = ${luaValue(saved)} }` });
   expect(again.eval("return ns.Settings('AuctionHelper').duration"), "24 hours, not put back to Last used").toBe("2");
 });
-it("the next stack is the same item: another variant or a locked slot is passed over", () => {
-  const addon = atAuctionHouse(BAGS + `__wfgWorld.bags[1][1] = { itemID = 9999, count = 1 } __wfgWorld.bags[1][2] = { itemID = 9999, count = 1 }
-    __wfgWorld.bags[1][3] = { itemID = 9999, count = 1 } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }
-    local key, info = C_AuctionHouse.GetItemKeyFromItem, C_Container.GetContainerItemInfo
-    C_AuctionHouse.GetItemKeyFromItem = function(loc) local k = key(loc) if loc.bagID == 1 and loc.slotIndex == 1 then k.itemSuffix = 99 end return k end
-    C_Container.GetContainerItemInfo = function(bag, slot) local i = info(bag, slot) if i and bag == 1 and slot == 2 then i.isLocked = true end return i end`);
-  dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  addon.click(`${CARD}.qtyMax`);
-  post(addon);
-  addon.eval("__wfgWorld.bags[0][2] = nil");
-  post(addon);
-  expect(restrictedLog(addon).map((c) => c[2]), "the blade in bag 0, then the one in bag 1 slot 3").toEqual(["0:2", "1:3"]);
-  addon.eval("__wfgWorld.bags[1][3] = nil");
-  addon.fire("BAG_UPDATE_DELAYED");
-  expect([card(addon)[2], card(addon)[0][2], form(addon)[7], addon.eval(`return ${CARD}.guide:GetText()`)], "none left in the bags (the card follows the bags): no Post, no deposit, and the guide says why").toEqual([false, "", "posted 2 of 4", "It isn't in your bags now: put it on the card again."]);
+it("the post comes from the first slot that holds the sale's item: another variant or a locked slot is passed over", () => {
+  // The blade dropped on the card with the bags' other blades and `extra` done to the bags, the bags then read again.
+  const variants = (extra) => {
+    const addon = atAuctionHouse(BAGS + `__wfgWorld.bags[1][1] = { itemID = 9999, count = 1 } __wfgWorld.bags[1][2] = { itemID = 9999, count = 1 }
+      __wfgWorld.bags[1][3] = { itemID = 9999, count = 1 } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }
+      local key, info = C_AuctionHouse.GetItemKeyFromItem, C_Container.GetContainerItemInfo
+      C_AuctionHouse.GetItemKeyFromItem = function(loc) local k = key(loc) if loc.bagID == 1 and loc.slotIndex == 1 then k.itemSuffix = 99 end return k end
+      C_Container.GetContainerItemInfo = function(bag, slot) local i = info(bag, slot) if i and bag == 1 and slot == 2 then i.isLocked = true end return i end`);
+    dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+    addon.eval(`__wfgWorld.bags[0][2] = nil ${extra}`);
+    addon.fire("BAG_UPDATE_DELAYED");
+    return addon;
+  };
+  const moved = variants("");
+  post(moved);
+  expect(restrictedLog(moved).map((c) => [c[2], c[4]]), "the blade left bag 0: bag 1 slot 3, not the variant or the locked one; the game's count of 4").toEqual([["1:3", 4]]);
+  const none = variants("__wfgWorld.bags[1][3] = nil");
+  expect([card(none)[2], card(none)[0][2], form(none)[5], none.eval(`return ${CARD}.guide:GetText()`)], "none left in the bags (the card follows the bags): no Post, no deposit, and the guide says why").toEqual([false, "", "posted 0 of 4", "It isn't in your bags now: put it on the card again."]);
 });
 // TEST-ONLY linen up now: someone's at 2s (2 hours left), yours at 2s 50c, someone's at 3s (20
 // minutes left), and one with a hidden price.
@@ -429,7 +400,7 @@ it("the Up now card lists what's up for the item on the sell card: price each, h
   expect(card(addon)[0][3], "your own 2s 50c, as it is").toBe("2s 50c");
   addon.click(`${CARD}.undercut.segments[1]`);
   addon.click(`${UP}.table.rows[1]`);
-  expect([card(addon)[0][3], form(addon)[3]], "2s less 1 copper, in the price box too").toEqual(["1s 99c", "1s 99c"]);
+  expect([card(addon)[0][3], form(addon)[1]], "2s less 1 copper, in the price box too").toEqual(["1s 99c", "1s 99c"]);
   addon.click(`${CARD}.stop`);
   addon.click(`${UP}.table.rows[1]`);
   expect([listingRow(addon, 1)[0], addon.eval("return #ns.errors")], "no sale: no rows, a click does nothing").toEqual([false, 0]);
@@ -524,12 +495,14 @@ it("vendor floor: the price line turns red under the vendor's price, and Post wa
   post(addon);
   expect(restrictedLog(addon).length, "nothing posted").toBe(0);
   addon.type(`${CARD}.price`, "13c");
-  expect([priceLine(addon), card(addon)[2]], "at the vendor's price: fine").toEqual([["Your price", "13c", false, false], true]);
+  expect([priceLine(addon), card(addon)[2]], "at the vendor's price you receive less than the vendor pays once the house takes its cut: red").toEqual([["Under vendor price", "13c", true, true], false]);
+  addon.type(`${CARD}.price`, "14c");
+  expect([priceLine(addon), card(addon)[2]], "14c a unit leaves 13c after the 5% cut on all 45: fine").toEqual([["Your price", "14c", false, false], true]);
   addon.eval("ns.Settings('AuctionHelper').vendorFloor = false");
   addon.type(`${CARD}.price`, "11c");
   expect([priceLine(addon)[2], card(addon)[2]], "the option off: still red, but Post works").toEqual([true, true]);
   post(addon);
-  expect([restrictedLog(addon)[0].slice(0, 6), priceLine(addon)], "posted at 11c; the card empties").toEqual([["PostCommodity", true, "0:3", 1, 20, 11], ["Your price", "", false, false]]);
+  expect([restrictedLog(addon)[0].slice(0, 6), priceLine(addon)], "posted at 11c; the card empties").toEqual([["PostCommodity", true, "0:3", 1, 45, 11], ["Your price", "", false, false]]);
 });
 it("vendor floor: an item the vendor won't buy, or a hidden vendor price, is never under", () => {
   const addon = atAuctionHouse(BAGS + LINEN_BAGS + "__wfgWorld.items[2589].sellPrice = __wfgWorld.secret(13) __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
@@ -595,7 +568,7 @@ function postingTab(locale) {
   addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[2])");
   return addon;
 }
-it("the sell card's Post, Stop, Skip and Max buttons and the guide's steps fit in real translations", () => {
+it("the sell card's Post, Stop and Max buttons, the form, the receipt and the guide's steps fit in real translations", () => {
   for (const locale of ["frFR", "deDE", "ruRU", "itIT", "esES"]) {
     const addon = postingTab(locale);
     expect(addon.textFit(CARD), `${locale}: nothing on the sell card is cut or overlaps`).toEqual([]);
@@ -629,11 +602,11 @@ it("the posting guide's steps wrap to a second row inside the card at larger tex
 it("the sell card's count and history lines sit under the buttons and end inside the card in real translations (B10-2, B10-3)", () => {
   for (const locale of ["frFR", "deDE", "ruRU"]) {
     const addon = postingTab(locale);
-    addon.eval(`local c = ${CARD} c.status:SetText(ns.Format(ns.L["posted {posted} of {stacks}"], { posted = 12, stacks = 12 })) c.historyLine:SetText(ns.L["No sales or expiries of this item yet."])`);
+    addon.eval(`local c = ${CARD} c.status:SetText(ns.Format(ns.L["posted {posted} of {total}"], { posted = 12, total = 12 })) c.historyLine:SetText(ns.L["No sales or expiries of this item yet."])`);
     const place = addon.eval(`local c = ${CARD} local out = {}
-      for i, fs in ipairs({ c.status, c.historyLine }) do out[i] = { fs:GetRight() <= c:GetRight(), fs:GetTop() <= c.skip:GetBottom() } end
+      for i, fs in ipairs({ c.status, c.historyLine }) do out[i] = { fs:GetRight() <= c:GetRight(), fs:GetTop() <= c.stop:GetBottom() } end
       return { out[1][1], out[1][2], out[2][1], out[2][2], c.status:GetBottom() >= c.historyLine:GetTop() }`);
-    expect(place, `${locale}: both lines end inside the card, under the Skip button, the count above the history`).toEqual([true, true, true, true, true]);
+    expect(place, `${locale}: both lines end inside the card, under the Stop button, the count above the history`).toEqual([true, true, true, true, true]);
     const history = addon.eval(`return ${CARD}.historyLine:GetText()`);
     const found = addon.textFit(CARD).filter((f) => f.text !== history || f.kind !== "cut");
     expect(found, `${locale}: nothing overlaps or spills; the long history sentence ends in an ellipsis at the card's edge`).toEqual([]);
@@ -733,45 +706,25 @@ it("the sell slot's accent edge follows the mouse: brighter on hover, darker hel
   addon.eval(`__wfgStub.runScript(${SLOT}, 'OnMouseUp')`);
   expect([hover !== rest, held !== rest, held !== hover, edges(addon, SLOT)], "hover and pressed repaint the accent edge, and leaving brings it back").toEqual([true, true, true, rest]);
 });
-it("H44-21-50: a per-stack price is for the stack that goes up next, a short one included", () => {
-  const addon = atAuctionHouse(BAGS + LINEN_BAGS + "__wfgWorld.bags[0][3] = { itemID = 2589, count = 7 }");
-  dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
-  addon.type(`${CARD}.stack`, "20");
-  addon.click(`${CARD}.perStack`);
-  addon.type(`${CARD}.price`, "7g");
-  expect(form(addon).slice(0, 4), "7 go up as one short stack: the box keeps the 7g typed").toEqual(["7", "20", "1", "7g 0s 0c"]);
-  post(addon);
-  expect(restrictedLog(addon).map((c) => [c[0], c[4], c[5]]), "7 units at a seventh of 7g each").toEqual([["PostCommodity", 7, 10000]]);
-});
-it("H44-21-R2: a quantity typed down to what has gone up says so in the guide, not 'Click Post'", () => {
+it("the receipt: the whole post's price, the house's cut at a faction house and what you receive, from the price on the card", () => {
   const addon = atAuctionHouse(BAGS + LINEN_BAGS);
   dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
-  addon.click(`${CARD}.qtyMax`);
+  expect(form(addon).slice(6), "45 at 1s is 45s; a 5% cut of 2s 25c leaves 42s 75c").toEqual(["Price for all: 45s 0c", "Cut at a faction house (5%): 2s 25c", "You receive: 42s 75c"]);
+  addon.type(`${CARD}.qty`, "10");
+  addon.type(`${CARD}.price`, "3c");
+  expect(form(addon).slice(6), "10 at 3c: 30c, the cut rounded up to 2c").toEqual(["Price for all: 30c", "Cut at a faction house (5%): 2c", "You receive: 28c"]);
+  addon.click(`${CARD}.stop`);
+  expect(form(addon).slice(6), "no sale: no receipt").toEqual(["", "", ""]);
+});
+it("H44-21-R2: a quantity typed down to what has gone up (a multisell that failed part-way) says so in the guide, not 'Click Post'", () => {
+  const addon = atAuctionHouse(BAGS + "__wfgWorld.bags[0][2] = { itemID = 9999, count = 4 } __wfgWorld.ah.multisellStop = 2 __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
+  dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   post(addon);
-  addon.eval("__wfgWorld.bags[0][3] = nil");
-  addon.fire("BAG_UPDATE_DELAYED");
-  addon.type(`${CARD}.qty`, "20");
+  expect(addon.eval(`return ${CARD}.guide:GetText()`), "2 of the 4 went up before the failure: counted, the rest stays").toBe("Only 2 of 4 were listed: the auction house refused it.");
+  addon.type(`${CARD}.qty`, "2");
+  addon.eval(`${HELPER}.sell.answer = nil ${HELPER}.PaintSell()`);
   const after = addon.eval(`local c = ${CARD} return { c.post:IsEnabled(), c.guide:GetText() }`);
-  expect(after, "Post is off and the guide says why").toEqual([false, "Nothing left to post: raise Quantity, or click Stop."]);
-});
-it("H44-21-50: a per-stack price typed with nothing left to post stays finite, and posts at its share once Quantity is raised", () => {
-  const addon = atAuctionHouse(BAGS + LINEN_BAGS);
-  dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
-  addon.click(`${CARD}.qtyMax`);
-  addon.click(`${CARD}.perStack`);
-  post(addon);
-  addon.eval("__wfgWorld.bags[0][3] = nil");
-  addon.fire("BAG_UPDATE_DELAYED");
-  const boxes = [];
-  for (const qty of ["20", "10"]) {
-    addon.type(`${CARD}.qty`, qty);
-    addon.type(`${CARD}.price`, "7g");
-    boxes.push(form(addon)[3]);
-  }
-  expect(boxes, "at done and below done the typed 7g stays a number").toEqual(["7g 0s 0c", "7g 0s 0c"]);
-  addon.type(`${CARD}.qty`, "40");
-  post(addon);
-  expect(restrictedLog(addon).map((c) => [c[0], c[4], c[5]]).pop(), "20 more at a twentieth of 7g each").toEqual(["PostCommodity", 20, 3500]);
+  expect(after, "Post is off and the guide says why").toEqual([false, "Nothing left to post: raise the quantity, or click Stop."]);
 });
 it("H44-21-51: the card's cheapest and suggestion are those of the sale's random-suffix variant; Up now lists every variant", () => {
   const addon = atAuctionHouse(BAGS + `__wfgWorld.ah.items[9999] = {
@@ -781,17 +734,14 @@ it("H44-21-51: the card's cheapest and suggestion are those of the sale's random
   const out = addon.eval(`local c = ${CARD} return { c.lines[1].value:GetText(), c.lines[4].value:GetText(), #${HELPER}.sell.rows }`);
   expect(out, "cheapest and price from the suffix-7 listing; both variants up").toEqual(["50s 0c", "49s 0c", 2]);
 });
-it("H44-21-52: after Confirm the guide leaves the game's 'wants it confirmed' answer and shows the next stack", () => {
-  const addon = atAuctionHouse(BAGS + "__wfgWorld.bags[1][1] = { itemID = 9999, count = 1 } __wfgWorld.ah.needsConfirm = true __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
+it("H44-21-52: after Confirm the guide leaves the game's 'wants it confirmed' answer and shows the sale again once it is refused", () => {
+  const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.needsConfirm = true __wfgWorld.ah.refuse = 'error' __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  addon.click(`${CARD}.qtyMax`);
   post(addon);
   addon.fire("AUCTION_HOUSE_POST_WARNING");
   addon.advance(0.1);
   post(addon);
-  addon.eval("__wfgWorld.bags[0][2] = nil");
-  addon.fire("BAG_UPDATE_DELAYED");
-  expect(addon.eval(`return ${CARD}.guide:GetText()`), "stack 2 is next").toBe("Click Post to list stack 2 of 2.");
+  expect(addon.eval(`return ${CARD}.guide:GetText()`), "the confirm was refused: its reason, not the old ask").toBe("Nothing was listed: the auction house refused it.");
 });
 // TEST-ONLY: Strange Dust with a recorded 7-day low (50c), the sell card's check not yet answered.
 const dropUnanswered = (addon) => {
@@ -808,7 +758,7 @@ it("H44-21-150: Post waits for the price check, then posts at the cheapest's und
   post(addon);
   expect(restrictedLog(addon).length, "a click posts nothing").toBe(0);
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
-  expect(postGuide(addon), "answered: the silver rule never asks under 1s").toEqual(["1s 0c", true, "Click Post to list stack 1 of 20."]);
+  expect(postGuide(addon), "answered: the silver rule never asks under 1s").toEqual(["1s 0c", true, "Click Post to list all 20."]);
 });
 it("H44-21-150: a check the game never answers says no price was found, and a typed price still posts", () => {
   const addon = atAuctionHouse(BAGS + DUST_UP);
@@ -835,7 +785,7 @@ it("H44-21-151: a refusal of the last stack stays on the finished card until the
   addon.eval("__wfgWorld.bags[0][2] = { itemID = 9999, count = 1 }");
   addon.advance(5);
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  expect(addon.eval(`return ${CARD}.guide:GetText()`), "a new sale starts clean").toBe("Click Post to list stack 1 of 1.");
+  expect(addon.eval(`return ${CARD}.guide:GetText()`), "a new sale starts clean").toBe("Click Post to list it.");
 });
 it("H44-G3-6: the game's answer to the last stack goes when the house closes", () => {
   const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
@@ -858,14 +808,13 @@ it("H46-31-103 a refusal of the last stack that comes after another item was dro
   expect(addon.eval(`return ${CARD}.guide:GetText()`), "the dust was never posted").not.toBe("The auction house refused it.");
   expect(chatHas(addon, /Post: the auction house refused it/), "chat still says it").toBe(true);
 });
-it("H46-31-103 the answer to the stack posted still lands on its own sale's guide", () => {
-  const addon = atAuctionHouse(BAGS + "__wfgWorld.bags[0][2] = { itemID = 9999, count = 3 } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
+it("H46-31-103 the answer to the post still lands on its own sale's guide", () => {
+  const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.refuse = 'silent' __wfgWorld.bags[0][2] = { itemID = 9999, count = 3 } __wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
   dropAndAnswer(addon, 2, "ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   addon.type(`${CARD}.qty`, "2");
-  addon.type(`${CARD}.stack`, "1");
   post(addon);
   addon.fire("AUCTION_HOUSE_POST_ERROR");
-  expect(addon.eval(`return ${HELPER}.sell.answer`), "the sale in progress keeps it").toBe("the auction house refused it");
+  expect(addon.eval(`return ${HELPER}.sell.answer`), "the sale in progress keeps it").toBe("nothing was listed: the auction house refused it");
 });
 it("H46-31-R2 an answer that comes after the house closed is not kept for the next visit", () => {
   const addon = atAuctionHouse(BAGS + "__wfgWorld.ah.items[9999] = { { buyoutAmount = 5000, quantity = 1 } }");
@@ -1035,7 +984,7 @@ it("H47-18-101 the Up now card's Your history toggle keeps its whole label, a th
 // H51-32: a click that changes the sale ends the typing in the box it changes, so the box shows the sale. Typing in a
 // box is still its own (the box a player is typing in keeps its text). Whether a click on a button takes the typing
 // from a box in the game is not in Blizzard's source, so the addon clears it itself.
-it("H51-32 Max, a listing click and the per unit toggle replace the text of the box that has the typing", () => {
+it("H51-32 Max and a listing click replace the text of the box that has the typing", () => {
   const addon = atAuctionHouse(BAGS + LINEN_BAGS + LINEN_UP);
   dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
   addon.eval(`${CARD}.qty:SetFocus()`);
@@ -1043,26 +992,10 @@ it("H51-32 Max, a listing click and the per unit toggle replace the text of the 
   expect(form(addon)[0], "while typing the box keeps what was typed").toBe("5");
   addon.click(`${CARD}.qtyMax`);
   expect([form(addon)[0], addon.eval(`return ${CARD}.qty:HasFocus()`)], "Max: the box reads the sale, the typing ended").toEqual(["45", false]);
-  addon.eval(`${CARD}.stack:SetFocus()`);
-  addon.type(`${CARD}.stack`, "7");
-  addon.click(`${CARD}.stackMax`);
-  expect(form(addon)[1], "the stack box too").toBe("45");
   addon.eval(`${CARD}.price:SetFocus()`);
   addon.type(`${CARD}.price`, "9g");
   addon.click(`${UP}.table.rows[1]`);
-  expect([form(addon)[3], addon.eval(`return ${CARD}.price:HasFocus()`)], "a listing: the price box takes its price").toEqual(["1s 0c", false]);
-  addon.eval(`${CARD}.price:SetFocus()`);
-  addon.click(`${CARD}.perStack`);
-  expect([form(addon)[3], form(addon)[6]], "the toggle: the box shows a stack's price").toEqual(["45s 0c", "per stack"]);
-});
-
-it("H51-G3 Max ends the typing in whichever form box has it, the Stacks box included", () => {
-  const addon = atAuctionHouse(BAGS + LINEN_BAGS + LINEN_UP);
-  dropAndAnswer(addon, 3, "COMMODITY_SEARCH_RESULTS_UPDATED", 2589);
-  addon.eval(`${CARD}.stacks:SetFocus()`);
-  addon.type(`${CARD}.stacks`, "2");
-  addon.click(`${CARD}.qtyMax`);
-  expect([form(addon)[2], addon.eval(`return ${CARD}.stacks:HasFocus()`)], "Max on Quantity: the Stacks box reads the sale, the typing ended").toEqual(["3", false]);
+  expect([form(addon)[1], addon.eval(`return ${CARD}.price:HasFocus()`)], "a listing: the price box takes its price").toEqual(["1s 0c", false]);
 });
 
 it("H58-32 the undercut choices show the client's coin letters, as the prices beside them", () => {

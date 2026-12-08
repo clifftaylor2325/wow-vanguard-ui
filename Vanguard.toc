@@ -235,6 +235,7 @@ Modules/AuctionSearch.lua
 Modules/AuctionRestock.lua
 Modules/AuctionCrafting.lua
 Modules/AuctionSell.lua
+Modules/AuctionBench.lua
 Modules/AuctionOwned.lua
 Modules/AuctionDeals.lua
 Modules/AuctionUpgrades.lua

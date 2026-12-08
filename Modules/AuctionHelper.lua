@@ -12,8 +12,8 @@
 --     the card takes the item the game's window is given) and it shows the
 --     cheapest price someone else asks now, the 7-day low from your scans,
 --     the deposit, and the price to ask (undercut by 1 copper, 1 silver, 1 %,
---     or matched); a form sets the quantity, stack size, stacks, a typed
---     price, a bid and the length; Post puts up one stack per click only.
+--     or matched); a form sets the quantity (an item's is how many auctions), a typed
+--     price, a bid and the length; one press of Post lists all of it (Modules/AuctionBench.lua).
 --   * Your auctions: "Check undercuts" asks for your auctions, checks each
 --     item's price now, and marks the ones someone else asks less for; each
 --     row's Cancel (its cost on hover) cancels that auction, from the click only.
@@ -29,7 +29,7 @@
 -- the page host, the page row and what closing the house forgets; Modules/AuctionTable.lua
 -- the table the pages' lists share; Modules/AuctionShop.lua the shopping lists and the
 -- results view, Modules/AuctionSearch.lua the search page and the Lists pane, Modules/AuctionSell.lua the Sell card
--- and Modules/AuctionOwned.lua your auctions. Modules/AuctionLedger.lua
+-- and the post, Modules/AuctionBench.lua the Posting page and the card's form, and Modules/AuctionOwned.lua your auctions. Modules/AuctionLedger.lua
 -- adds the sales ledger and the sell card's Your history,
 -- Modules/AuctionRestock.lua the Restock buy list, Modules/AuctionDeals.lua
 -- the Deals entry in the Lists pane and Modules/AuctionUpgrades.lua the Upgrades one.
@@ -195,10 +195,11 @@ end
 
 -- Sends the next queued search: one in flight at a time, and AH.SEND_GAP seconds apart (at most
 -- 60 a minute, well under the client's 100). The one after follows its results, or AH.FALLBACK seconds (the
--- timer starts before the send, so a send that raises still frees the queue).
+-- timer starts before the send, so a send that raises still frees the queue). None goes while a multisell runs: the game
+-- is using the message throttle, and AH.EndSend sends the next when it is over.
 function AH.Next()
   local place = nextPlace()
-  if AH.pending or not place or not AH.open then return end
+  if AH.pending or not place or not AH.open or AH.Multisell() then return end
   local wait = AH.lastSent + AH.SEND_GAP - GetTime()
   if wait > 0 then return sendLater(wait) end
   local s = table.remove(AH.queue, place)
@@ -249,15 +250,15 @@ local function fitRows(h)
   return math.max(1, math.floor(h / AH.ROW_H))
 end
 
--- The Up now card's height on the Selling page: half the column, less the padding between the cards.
-local function upHeight(cardH)
+-- The Up now card's height on the Posting page: half the column, less the padding between the cards.
+function AH.UpHeight(cardH)
   return math.floor((cardH - AH.PAD) / 2)
 end
 
 -- How many rows each card gets, from a card's height and the Lists pane's: set before the cards
 -- are built, so the lists grow to the room their page has.
 local function countRows(cardH, paneH)
-  local upH = upHeight(cardH)
+  local upH = AH.UpHeight(cardH)
   AH.SHOP_ROWS = AH.TableRows(AH.Inner(cardH) - AH.TOOLBAR_H)
   AH.SEARCH_ROWS = math.max(1, AH.SHOP_ROWS - 2)
   AH.VIEW_ROWS = AH.SHOP_ROWS
@@ -296,19 +297,6 @@ local function buildShopping(h, w)
   AH.BuildPane(side, paneH)
   buildScan(side, -(2 * AH.PAD + paneH))
   AH.BuildShop(AH.Column(f, "RIGHT", w - AH.PANE_W), cardH)
-  return f
-end
-
--- The Selling page (h tall, w wide): the Sell card in a column on the left; on the right, the
--- listings up now (with Your history) above your auctions.
-local function buildSelling(h, w)
-  local f = AH.NewPage("Vanguard_AuctionSelling")
-  local cardH = h - 2 * AH.PAD
-  local upH = upHeight(cardH)
-  AH.BuildSell(AH.Column(f, "LEFT", AH.WIDTH), cardH)
-  local side = AH.Column(f, "RIGHT", w - AH.WIDTH)
-  AH.BuildUp(side, upH)
-  AH.BuildOwned(side, -(2 * AH.PAD + upH), cardH - upH - AH.PAD)
   return f
 end
 
@@ -358,15 +346,15 @@ function AH.OpenInGame(key)
   AH.heldForGame = AH.ShowInGame() and AH.pages ~= nil or nil
 end
 
--- The pages, built the first time the window shows: Lists (the Lists pane with the scan, and the list shown) and Posting
--- (the Sell card and your auctions), sized to the host, which is the window's content area; Posting has the listings up now
+-- The pages, built the first time the window shows: Search (the Lists pane with the scan, and the list shown) and Posting
+-- (the bench, Modules/AuctionBench.lua), sized to the host, which is the window's content area; Posting has the listings up now
 -- and your auctions on its right.
 local function buildPages()
   local w = AuctionHouseFrame
   local h, width = w:GetHeight() - AH.PAGE_TOP - AH.PAGE_BOTTOM, w:GetWidth() - 2 * AH.PAGE_X
   countRows(h - 2 * AH.PAD, h - 3 * AH.PAD - AH.SCAN_H)
   AH.AddPage(AH.TAB_NAMES[AH.LISTS], buildShopping(h, width))
-  AH.AddPage(AH.TAB_NAMES[AH.POSTING], buildSelling(h, width))
+  AH.AddPage(AH.TAB_NAMES[AH.POSTING], AH.BuildBench(h, width))
 end
 
 -- The helper's pages on the window, the first time it shows. Without the window this client knows (its tab row and
@@ -701,7 +689,7 @@ local function listen()
   on("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", AH.OnBrowse)
   for _, e in ipairs(AH.SEARCH_EVENTS) do on(e, AH.OnSearchEvent) end
   -- The sell card again when the game goes busy (a message sent) or is ready for a post again, or a
-  -- stack left the bags, so Post is on only while it can post.
+  -- post left the bags, so Post is on only while it can post.
   for _, e in ipairs(AH.SELL_EVENTS) do on(e, function() AH.PaintSell() end) end
   -- What the game answers to a post: said in chat, and the one that lists it counts it.
   AH.ListenPost(on)

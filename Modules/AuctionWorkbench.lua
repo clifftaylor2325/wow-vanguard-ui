@@ -4,7 +4,7 @@
 --     money line), opaque and taking the mouse, so no click reaches the game's page under it. It is in the HIGH strata
 --     because the game's list rows have frames of that strata (the favorite star); the game's own dialogs and
 --     Vanguard's menus are higher still. One page shows on it at a time: Lists (the Lists pane with the scan, and
---     the list shown) or Posting (the Sell card and your auctions), each registered with AH.AddPage.
+--     the list shown) or Posting (the bench, Modules/AuctionBench.lua), each registered with AH.AddPage.
 --   * The page row is two tabs, Lists and Posting, beside the game's own tabs (it is anchored to the last of them, which
 --     is only read). The game's tabs stay where they are, visible and working (design D14): picking one of them,
 --     or anything else that sets the window's display mode (a search opened in the game's list, the house opening), puts
@@ -109,6 +109,7 @@ end
 -- opened in its list go on, as the host now covers that list.
 function AH.ShowPage(i)
   AH.hostPage = i
+  if i ~= AH.POSTING then AH.CancelMultisell() end
   AH.host:Show()
   for n, f in ipairs(AH.pages) do f:SetShown(n == i) end
   paintTabs()
@@ -119,6 +120,7 @@ end
 -- Puts the host away, so the game's page shows, and has the game name the title again.
 function AH.HidePage()
   if not AH.hostPage then return end
+  AH.CancelMultisell()
   AH.hostPage = nil
   AH.host:Hide()
   paintTabs()

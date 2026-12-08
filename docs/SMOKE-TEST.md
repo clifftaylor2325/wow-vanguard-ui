@@ -1118,8 +1118,8 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 
 ### 9.4a Typing a price on the Posting tab
 
-- Do: on the Posting tab drop an item on the Sell card. In the Price box type `1e5`, then `0x10`, then `99999999`, then `1g 50s`; switch the button beside it to per stack and type `55c` with a stack size of 10.
-- Expect: the first three are not taken as prices (the box goes back to the suggestion; nothing posts at 100,000 gold or 16 gold); `1g 50s` is the price. With per stack on, `55c` for a stack of 10 shows `60c` in the box (6c a unit, rounded up) and the stack posts at 60c, never under the 55c typed. [Needs in-game check: what the client does with a posted price near the highest it takes.]
+- Do: on the Posting tab drop an item on the Sell card. In the Price box type `1e5`, then `0x10`, then `99999999`, then `1g 50s`; then type `55c`.
+- Expect: the first three are not taken as prices (the box goes back to the suggestion; nothing posts at 100,000 gold or 16 gold); `1g 50s` is the price, and `55c` is 55c a unit. [Needs in-game check: what the client does with a posted price near the highest it takes.]
 - If it fails, paste: a screenshot of the Sell card and `/vg errors`.
 
 ### 9.4b The scan countdown, a refused scan, and deals kept through the mailbox
@@ -2009,8 +2009,8 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 
 ### 14.9.5 Post from the Posting tab
 
-- Do: on Posting, click a stack of cloth (a commodity) in a bag (the window stays on Posting), set Stack to 5 and Quantity to 10, and click Post twice, the second time as soon as Post lights again; then drop a piece of gear on the sell slot, type a bid under its price and click Post.
-- Expect: the guide under Post lights 1 Item, then 2 Price ("Checking what it sells for..."), then 3 Post ("Click Post to list stack 1 of 2."). Each click says "Post: sending stack 1 of 2 (5 at ... each, ...)" in chat and puts one stack up (the game's "Auction created" line in chat); the guide says "Stack 1 sent: waiting for the auction house..." until the game is ready, then "Click Post to list stack 2 of 2." with Post lit; after the second the card empties, the count keeps "posted 2 of 2" and the guide says "Finished: ...". The gear goes up with its bid and price (both in whole silver if the game takes no copper). If the game asks to confirm a price, Post reads Confirm and the next click lists it. Post never stays lit without posting: when it is off the guide says why. `/vg errors` stays empty.
+- Do: on Posting, click a stack of cloth (a commodity) in a bag (the window stays on Posting), type 10 in Quantity, and click Post; then drop a piece of gear on the sell slot, type a bid under its price and click Post.
+- Expect: the guide under Post lights 1 Item, then 2 Price ("Checking what it sells for..."), then 3 Post ("Click Post to list all 10."). The click says "Post: sending 10 at ... each, ..." in chat and puts all 10 up in one call (the game's "Auction created" line in chat); the guide says "Sent: waiting for the auction house..." until the game answers, then the card empties, the count keeps "posted 10 of 10" and the guide says "Finished: ...". The gear goes up with its bid and price (both in whole silver if the game takes no copper). If the game asks to confirm a price, Post reads Confirm and the next click lists it. Post never stays lit without posting: when it is off the guide says why. `/vg errors` stays empty.
 - If it fails, paste: a screenshot of the Posting tab, every chat line starting "Post:" (none at all after a click means the click never reached Post), and `/vg errors`.
 
 ### 14.9.5a A price changed after the game asks to confirm
@@ -2860,7 +2860,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 ### 33.44 Trade windows in a long language, and the Instance prep card at the top
 
 - Do: set the game's language to German, Russian or French (or run a client in one). Open your combined bag; open the auction house on the Posting tab with an item dropped on the sell card, then the Search tab (after a scan, so the button counts down); open a mailbox with Mail tools on. Then, at the largest UI scale, add a dozen Keep-stocked items you lack (`/vg stock <itemID> 10`) and type `/vg prep`.
-- Expect: the bag's Sort button, the sell card's Post, Stop, Skip and Max buttons, the Restock button on the Lists toolbar, the scan button's countdown and each mail row's Take button show their whole label (the search box beside Sort is a little narrower; the guide's four steps follow one another with a gap, none over the next). The Instance prep card's title and close button stay on the screen however long the list grows: the card slides down from the top edge instead. [Needs in-game check: all of it, and whether the clamp moves the card down.] The + Add button in the mail panel's bottom row is checked in 33.58.
+- Expect: the bag's Sort button, the sell card's Post, Stop and Max buttons, the Restock button on the Lists toolbar, the scan button's countdown and each mail row's Take button show their whole label (the search box beside Sort is a little narrower; the guide's four steps follow one another with a gap, none over the next). The Instance prep card's title and close button stay on the screen however long the list grows: the card slides down from the top edge instead. [Needs in-game check: all of it, and whether the clamp moves the card down.] The + Add button in the mail panel's bottom row is checked in 33.58.
 - If it fails, paste: a screenshot of the button or card, the game's language, and `/vg errors`.
 
 ### 33.45 HUD spacing: swing timer, hunter pet, bar 5, rolls, meter title
@@ -5553,10 +5553,10 @@ The order is the order to play in: looks you can check quickly first, then the g
 - Expect: unticking "1 in Battle Stance" also unticks "1 in Defensive Stance"; after Apply key 1 opens your bags in both stances. [Needs in-game check: all of it.]
 - If it fails, paste: the step 3 list before and after the untick, what key 1 did, and `/vg errors`.
 
-### 33.605 A per-stack price is for the stack that goes up next
+### 33.605 The price box is a price for each unit
 
-- Do: at the auction house, drop a stack of 7 of a commodity on the Posting sell card, set Stack to 20, press the per-unit button so it reads per stack, type 7g in Price, then click Post once. Look at the Price box before the click and at the chat line after it. [Client: Forever and Retail.]
-- Expect: the Price box keeps 7g and chat says the 7 go up at 1g each; your auction shows 7 at 1g each. Not 7 at 35s each.
+- Do: at the auction house, drop a stack of 7 of a commodity on the Posting sell card, type 7g in Price, then click Post once. Look at the Price box before the click, at the receipt lines under the length row, and at the chat line after the click. [Client: Forever and Retail.]
+- Expect: the Price box keeps 7g and is a price for each unit (there is no per stack switch any more); the receipt says "Price for all: 49g" and chat says the 7 go up at 7g each; your auction shows 7 at 7g each.
 - If it fails, paste: the chat line, the Price box and `/vg errors`.
 
 ### 33.606 The Sell card's cheapest price is for the item's own variant
@@ -8602,8 +8602,8 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1105 A post counts only when the game says it was listed (WoW Forever and Retail)
 
-- Do: at the auction house, on Posting, drop a stackable item (cloth, herbs) on the card, set Stack to 5 and Quantity to 10, and click Post once. Watch the count line and the guide. When the guide says Post is ready, click Post again. Then try to post at a price the game refuses (for instance, with less gold than the deposit needs, or a bid equal to the buyout on a non-stackable item). Last, post one stack and close the auction house at once, then open it again and look at Your auctions.
-- Expect: after the first click the line stays "posted 0 of 2" and the guide reads "Stack 1 sent: waiting for the auction house..." (Post and Skip off) until the game lists it, then "posted 1 of 2" and "Click Post to list stack 2 of 2." Your auctions shows both stacks. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same stack still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
+- Do: at the auction house, on Posting, drop a stackable item (cloth, herbs) on the card, type 5 in Quantity, and click Post once. Watch the count line and the guide. Then try to post at a price the game refuses (for instance, with less gold than the deposit needs, or a bid equal to the buyout on a non-stackable item). Last, post a lot and close the auction house at once, then open it again and look at Your auctions.
+- Expect: after the click the line stays "posted 0 of 5" and the guide reads "Sent: waiting for the auction house..." (Post off) until the game lists it, then "posted 5 of 5" and "Finished: ...". Your auctions shows the one lot of 5. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same sale still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
 - If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
 
 ### 33.1106 The game's own Post and Buyout work after a Vanguard page was open (WoW Forever)
@@ -8653,6 +8653,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: pick a shopping list in the Lists pane; look at the Filters column; click a row's Filters button, then right-click another row. Close the house and open it again.
 - Expect: each list row has a Filters button, with a mark on rows that have filters or alerts set; the button and right-click both open the item's Filters. Reopening opens on the Search page, with the game's tabs still beside it. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1114 One press posts a whole commodity lot (WoW Forever and Retail)
+
+- Do: at the auction house, on Posting, click cloth or herbs that you have in two or more stacks in your bags (or in the reagent bag). Look at Quantity, the price, the receipt lines and the Deposit line, then click Post once. Check Your auctions.
+- Expect: the label says Quantity and holds everything in your bags (the game's count), and there are no Stack, Stacks, per-unit toggle or Skip controls. The receipt under the length says the price for all, "Cut at a faction house (5%)" and "You receive"; the Deposit line is the game's. One click puts the whole lot up as one auction at the unit price, the count line reads "posted 40 of 40" and Your auctions shows one lot. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the card, the chat lines that begin "Post:", the step id and `/vg errors`.
+
+### 33.1115 Identical items post as one multisell, with progress and Stop (WoW Forever and Retail)
+
+- Do: with three identical pieces of gear that the house takes as items, put one on Posting. Look at the quantity's label, click Post once and watch the guide. Do it again with three more, and press Stop while the progress shows. Then post three again and click the Search page while it runs.
+- Expect: the label says How many and starts at 3, with a bid box; one click posts all three ("Posting 1 of 3...", "2 of 3", then the card finishes at "posted 3 of 3"; the game's own progress bar is not needed). No price check goes out while it runs. Stop or the Search page stops the rest (the game's own progress bar goes away) and the count line says how many went up. If you can make the house refuse part of it (for instance, run out of gold for the deposits partway), the card says "Only 2 of 3 were listed: ..." and Post lists the one left. Nothing in `/vg errors`. [Needs in-game check: whether the game fires AUCTION_HOUSE_AUCTION_CREATED for each auction, and whether what is left still goes up after Stop or after the house closes.]
+- If it fails, paste: the chat lines that begin "Post:", a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1116 An item the game has not loaded yet, and the receipt against the vendor's price (WoW Forever and Retail)
+
+- Do: at the auction house, click an item you have just been given or never seen (a new drop, or after a fresh login) on Posting; if the card waits, watch it. Then put an item with a vendor sell price a little under what the auction house asks and type a price just over the vendor's.
+- Expect: while the game has not said what kind of item it is, the card is empty and the guide says it is waiting; it fills by itself within a few seconds, and if the game never says, the guide says so. Typing a price under what the vendor pays, once the house's 5% cut is taken, turns the price line red ("Under vendor price") and turns Post off with "Raise the price: after the house's cut it's under what a vendor pays." [Needs in-game check: the cut at your auction house (the neutral houses are said to take 15%), and whether the game rounds the cut up as the receipt does.]
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
 ## 34. Retail
 

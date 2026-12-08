@@ -2265,6 +2265,15 @@ C_DamageMeter = {
 -- "silent" with nothing at all. A refused post leaves the units where they are and the throttle ready; it
 -- applies in both modes (with world.ah.throttle on, a refused post never locks its slot). A test that
 -- wants another refusal (a show error, a multisell failure, a blocked action) fires that event itself.
+-- A PostItem (or ConfirmPostItem) of more than one auction is a multisell (B3, from Blizzard_AuctionHouseItemSellFrame.lua and the
+-- documentation's events; whether the client also fires AUCTION_HOUSE_AUCTION_CREATED for each auction is UNVERIFIED, so the
+-- model fires it for each, and AUCTION_MULTISELL_UPDATE as well): on the next tick AUCTION_MULTISELL_START(total) fires, the throttle is busy,
+-- and each auction made fires CREATED and UPDATE(made, total); the house then says it is ready. The house makes them all at once
+-- unless world.ah.multisellManual is true (then the test calls world.multisellStep() for each one); world.ah.multisellStop = k makes it
+-- fail after k auctions with AUCTION_MULTISELL_FAILURE. C_AuctionHouse.CancelSell() ends one (nothing more is made) and is
+-- recorded in world.ah.queries. world.ah.refuse still wins over all of this. The units do not leave the bags (as with any post in the default mode).
+-- world.items[id].unknownStatus = true makes GetItemCommodityStatus answer Unknown (the client has not loaded the item's data yet)
+-- until the test clears it.
 -- This is TEST-ONLY: it is the harness's model of the client's answers, not a record of them.
 -- world.items[id].commodity = true makes an item a commodity, .noAuction one the house won't take (a bag entry's own .noAuction marks one bound copy),
 -- .pending one whose item key info the client hasn't loaded yet, .equipment one the house calls equipment.
@@ -2324,10 +2333,49 @@ local function answerPost()
   end)
 end
 
+-- The multisell the house is running (world.ah.multi = { total, made }), ended: nothing is in flight, and the house is ready.
+local function endMultisell()
+  world.ah.multi, world.ah.ready = nil, true
+  stub.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+end
+
+-- The multisell fails (world.ah.multisellStop auctions were made): it ends, with AUCTION_MULTISELL_FAILURE.
+local function failMultisell()
+  endMultisell()
+  stub.fire("AUCTION_MULTISELL_FAILURE")
+  return false
+end
+
+-- The house makes the next auction of the multisell it runs (false when none runs or it is over): CREATED and UPDATE, or
+-- the failure world.ah.multisellStop asks for.
+function world.multisellStep()
+  local m = world.ah.multi
+  if not m then return false end
+  if world.ah.multisellStop and m.made >= world.ah.multisellStop then return failMultisell() end
+  m.made, world.ah.lastAuctionID = m.made + 1, (world.ah.lastAuctionID or 0) + 1
+  stub.fire("AUCTION_HOUSE_AUCTION_CREATED", world.ah.lastAuctionID)
+  stub.fire("AUCTION_MULTISELL_UPDATE", m.made, m.total)
+  if m.made >= m.total then endMultisell() return false end
+  return true
+end
+
+-- A multisell of total auctions starts on the next tick (START), and runs on its own unless world.ah.multisellManual.
+local function startMultisell(total)
+  local m = { total = total, made = 0 }
+  world.ah.multi, world.ah.ready = m, false
+  after(0, function()
+    if world.ah.multi ~= m then return end
+    stub.fire("AUCTION_MULTISELL_START", total)
+    while not world.ah.multisellManual and world.multisellStep() do end
+  end)
+end
+
 -- The house takes a post that was sent: answered on the next tick in the default mode (answerPost),
--- else the throttle model's (sendPost, until world.finishPost), unless world.ah.refuse says it refuses.
-local function takePost(args)
+-- else the throttle model's (sendPost, until world.finishPost), unless world.ah.refuse says it refuses; an
+-- item post of more than one auction is a multisell.
+local function takePost(name, args)
   if world.ah.refuse then return answerPost() end
+  if name:find("Item$") and args[3] > 1 then return startMultisell(args[3]) end
   if world.ah.throttle then return sendPost(args[1], args[3]) end
   answerPost()
 end
@@ -2342,7 +2390,7 @@ local function restricted(name)
     local posts = name == "PostItem" or name == "PostCommodity"
     if not (posts or name == "ConfirmPostItem" or name == "ConfirmPostCommodity") then return end
     if posts and world.ah.needsConfirm == true then return true end
-    takePost(args)
+    takePost(name, args)
     return false
   end
 end
@@ -2420,7 +2468,7 @@ end
 local function commodityStatus(loc)
   local it = itemAtLocation(loc)
   local item = it and world.items[it.itemID]
-  if not item then return Enum.ItemCommodityStatus.Unknown end
+  if not item or item.unknownStatus then return Enum.ItemCommodityStatus.Unknown end
   return item.commodity and Enum.ItemCommodityStatus.Commodity or Enum.ItemCommodityStatus.Item
 end
 
@@ -2453,6 +2501,8 @@ C_AuctionHouse = {
   SendSearchQuery = query("SendSearchQuery"), SendSellSearchQuery = query("SendSellSearchQuery"),
   QueryOwnedAuctions = query("QueryOwnedAuctions"), ReplicateItems = query("ReplicateItems"),
   CloseAuctionHouse = query("CloseAuctionHouse"),
+  -- Stops a multisell: nothing more is made (the harness's model of it, above).
+  CancelSell = function() table.insert(world.ah.queries, { fn = "CancelSell", args = {} }) if world.ah.multi then endMultisell() end end,
   RequestMoreCommoditySearchResults = query("RequestMoreCommoditySearchResults"), RequestMoreItemSearchResults = query("RequestMoreItemSearchResults"),
   -- Restricted to a hardware event: logged with the code path.
   PostItem = restricted("PostItem"), PostCommodity = restricted("PostCommodity"),
