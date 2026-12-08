@@ -40,11 +40,11 @@ local AH = ns.GetModule("AuctionHelper")
 local AL = {}
 ns.AuctionLedger = AL
 
--- Records kept per realm and faction, and days a record is kept; how far apart (seconds) a mail
+-- Records kept per realm and faction (sales and the like; deposits and purchases have their own, smaller cap), and days a record is kept; how far apart (seconds) a mail
 -- and an event's record of one outcome may be, and how far a mail's expiry time may drift between
 -- two reads of the inbox (past any change in the computer's clock, a mail's skew); how long an
 -- auction seen up is remembered (the longest lasts 48 hours).
-AL.MAX, AL.MAX_AGE = 2000, 90
+AL.MAX, AL.MAX_BOOKKEEPING, AL.MAX_AGE = 2000, 500, 90
 AL.LINK_AGE, AL.SAME_MAIL, AL.OPEN_AGE = 30 * 86400, 120, 3 * 86400
 -- How far apart (seconds) an event's sale and a mail's are read at most to be one bid win (a cheaper mail weeks
 -- from the event is another sale of the item).
@@ -156,10 +156,23 @@ local function join(r, o)
   r.id, r.name = r.id or o.id, r.name or o.name
 end
 
--- A new record, the oldest going past AL.MAX.
+-- Drops the oldest records of o's class past that class's cap: deposits and purchases (AL.NOT_HISTORY) have their own
+-- (AL.MAX_BOOKKEEPING), so a long Posting run cannot push sales out of the book.
+local function trim(book, o)
+  local bookkeeping = AL.NOT_HISTORY[o.kind] == true
+  local cap, kept = bookkeeping and AL.MAX_BOOKKEEPING or AL.MAX, 0
+  for i = #book.records, 1, -1 do
+    if (AL.NOT_HISTORY[book.records[i].kind] == true) == bookkeeping then
+      kept = kept + 1
+      if kept > cap then table.remove(book.records, i) end
+    end
+  end
+end
+
+-- A new record, the oldest of its class going past that class's cap.
 local function add(book, o)
   book.records[#book.records + 1] = o
-  while #book.records > AL.MAX do table.remove(book.records, 1) end
+  trim(book, o)
 end
 
 -- Notes the outcome o tells of (a record's fields; o.auction or o.mail says where from): nothing

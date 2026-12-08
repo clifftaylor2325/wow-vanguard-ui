@@ -131,7 +131,7 @@ read_globals = {
   -- #208 Quest guidance: the client's quest lines (quest-start spots on a map).
   "C_QuestLine",
   -- F6 Auction helper: the auction house API and the game's auction house window.
-  "C_AuctionHouse", "AuctionHouseFrame",
+  "C_AuctionHouse", "AuctionHouseFrame", "AuctionCategories",
   -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes.
   "AuctionHouseFrameDisplayMode",
   -- F6 Auction helper, sell card: the item on the cursor.

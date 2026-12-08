@@ -190,6 +190,16 @@ it("the ledger is kept per realm and faction, capped, and old records go at logi
   expect(records(addon).length, "forgetting the prices keeps the ledger").toBe(3);
 });
 
+it("deposits and purchases have their own cap, so a long Posting run does not push sales out of the ledger", () => {
+  const addon = atAuctionHouse();
+  addon.eval(`local AL = ns.AuctionLedger AL.MAX, AL.MAX_BOOKKEEPING = 3, 2
+    for i = 1, 3 do AL.Note({ kind = "sold", id = 10940, name = "Strange Dust", qty = 1, amount = 100 + i, auction = 200 + i, t = __now + i }) end
+    for i = 1, 5 do AL.Note({ kind = "posted", id = 10940, name = "Strange Dust", qty = 1, amount = 10 + i, t = __now + 10 + i }) end
+    AL.Note({ kind = "bought", id = 10940, name = "Strange Dust", qty = 1, amount = 99, t = __now + 20 })`);
+  const kinds = addon.eval("local out = {} for i, r in ipairs(ns.AuctionLedger.Book().records) do out[i] = r.kind .. ':' .. r.amount end return out");
+  expect(kinds, "all 3 sales kept; the deposits and purchase keep their newest 2 apart").toEqual(["sold:101", "sold:102", "sold:103", "posted:15", "bought:99"]);
+});
+
 it("a login with the computer's clock far ahead of the realm's prunes nothing", () => {
   const saved = `VanguardDB.ah = { ledgers = { ["ForeverTest-Alliance"] = { records = { { kind = "sold", id = 9999, name = "TEST-ONLY Blade", qty = 1, amount = 200, t = 1790000000 - 86400 }, "junk" },
     open = { [1] = { t = 1790000000 - 3600 } } } } }`;
