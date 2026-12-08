@@ -230,9 +230,9 @@ it("a multisell that is stopped part-way records the deposit of the auctions tha
   expect(records(addon).length, "none added").toBe(1);
 });
 
-it("the ledger keeps purchases and deposits inside its one cap, oldest first", () => {
+it("the ledger keeps purchases and deposits inside their own cap, oldest first", () => {
   const addon = atLedger();
-  addon.eval("ns.AuctionLedger.MAX = 5");
+  addon.eval("ns.AuctionLedger.MAX_BOOKKEEPING = 5");
   for (let i = 1; i <= 8; i++) note(addon, i % 2 ? "bought" : "posted", "Strange Dust", i, i * 100, "nil", 100 - i);
   expect(records(addon).map((r) => r[2]), "the last five of eight").toEqual([4, 5, 6, 7, 8]);
 });

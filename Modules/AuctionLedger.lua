@@ -40,8 +40,8 @@ local AH = ns.GetModule("AuctionHelper")
 local AL = {}
 ns.AuctionLedger = AL
 
--- Records kept per realm and faction (sales and the like; deposits and purchases have their own, smaller cap), and days a record is kept; how far apart (seconds) a mail
--- and an event's record of one outcome may be, and how far a mail's expiry time may drift between
+-- Records kept per realm and faction (sales and the like; deposits and purchases have their own, smaller cap), and days
+-- a record is kept; how far apart (seconds) a mail and an event's record of one outcome may be, and how far a mail's expiry time may drift between
 -- two reads of the inbox (past any change in the computer's clock, a mail's skew); how long an
 -- auction seen up is remembered (the longest lasts 48 hours).
 AL.MAX, AL.MAX_BOOKKEEPING, AL.MAX_AGE = 2000, 500, 90

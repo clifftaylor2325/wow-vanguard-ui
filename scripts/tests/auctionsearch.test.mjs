@@ -168,6 +168,7 @@ const STALE = "Another search replaced these results: press Search to run it aga
 it("paging stops when another search replaced the client's browse results: an item opened in the game's list, or the game's own Buy tab", () => {
   for (const other of [`${HELPER}.QueueFirst({ open = C_AuctionHouse.MakeItemKey(10940) })`, "AuctionHouseFrame:SendBrowseQuery('x')"]) {
     const addon = atHouse(SEVEN, 3);
+    // How many more-results requests were sent.
     const asked = () => sent(addon).filter((q) => q.startsWith("RequestMore")).length;
     search(addon, "");
     addon.eval(other);
