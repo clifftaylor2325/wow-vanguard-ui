@@ -394,7 +394,14 @@ local function addOvershield(b)
   b.overshield:SetPoint("BOTTOMRIGHT", b.health, "BOTTOMRIGHT")
 end
 
--- Adds the heal, shield, threat and buff parts to a raid button (RF setup hook).
+-- Cuts the heal and shield fills and the threat strip to the tile's shaped corners (Shield's cut, Rimmed's round), as
+-- the health fill is (RF.ShapeBars).
+local function shapeParts(b)
+  T.ShieldMask(b, { b.heal:GetStatusBarTexture(), b.shield:GetStatusBarTexture() }, "TOP", b.health)
+  T.ShieldMask(b, { b.threat }, "TOP")
+end
+
+-- Adds the heal, shield, threat and buff parts to a raid button (RF setup hook), cut to the tile's shaped corners.
 local function setup(b)
   b.health:SetClipsChildren(true)
   b.heal = overlay(b, b.health, "heal", T.BarTexture())
@@ -405,6 +412,7 @@ local function setup(b)
   addThreat(b)
   addBuffMarker(b)
   addOvershield(b)
+  shapeParts(b)
 end
 
 -- Updating ----------------------------------------------------------------------------------

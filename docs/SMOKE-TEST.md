@@ -8516,6 +8516,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each tab is a 40-unit square (about a quarter larger than before), its icon filling it up to a thin soft edge with all four corners rounded, icon and edge alike, with no square icon corner poking past the arc; the unselected tabs' icons are greyed. The row sits just above the page well, its bottom a small gap clear of the well's top edge (no tab hangs over it), clear of the window's title, and the search box still starts a gap right of the last tab. With Corners on Square the tabs stay rounded. In the fight the tabs may sit at the game's spot until it ends, then move above the well; `/vg errors` is empty.
 - If it fails, paste: a screenshot of the tab row and `/vg errors`.
 
+### 33.1091 Raid tiles take the HUD look (WoW Forever and Retail)
+
+- Do: out of a group, `/vg preview 25`. Under General → HUD set **HUD look** to Shield, then Rimmed, then Hairline, then Plain, looking at the sample tiles each time; set it back to Shield. Then `/vg perf` with `/vg preview 40` showing, and note the frame time. `/vg preview off`. [Client: Forever and Retail.]
+- Expect: under Shield every tile's two left corners are cut, the same way across the whole grid, the right corners square; the green health fill, the class pill, the power line and the black edge all follow the cut, nothing pokes past it. Under Rimmed every corner rounds; under Hairline and Plain the tiles are square as before. With 40 sample tiles the frame time is no worse than with Plain (the cuts are masks on every bar). `/vg errors` is empty.
+- If it fails, paste: a screenshot of the 25 preview under Shield, the `/vg perf` lines under Shield and Plain, and `/vg errors`.
+
+### 33.1092 Raid tiles: class pill, the whole number, Dead and Offline in the middle (WoW Forever and Retail)
+
+- Do: `/vg preview 25`, then `/vg preview 40`, and read the tank Aldren's tile and the dead and offline sample players. Then in a real raid of 25 or more, look at a tank who has lost over 1,000 health, and at a player who dies and one who goes offline. [Client: Forever and Retail.]
+- Expect: a strip in the full class colour runs down the left edge of each health bar (at least two screen pixels wide); a four-digit missing health such as "-1440" shows whole at the right of the name row at 25 and 40, with no "..."; the name keeps about seven letters. A dead or offline player's tile says Dead or Offline whole, a little under the middle of the tile, with no number beside the name; a ready check, summon or resurrection mark takes the middle while it shows, and the word comes back after. In instanced combat the number still shows. `/vg errors` is empty.
+- If it fails, paste: a screenshot of the tiles and `/vg errors`.
+
+### 33.1093 Raid tiles: the dispel edge has no wash, and your target is ringed outside (WoW Forever and Retail)
+
+- Do: in a group with someone who has a debuff you can dispel (a Magic one for a priest or paladin, a Curse for a mage or druid), look at their tile in and out of a fight, under Shield and under Plain. Target a player whose tile shows, then another. [Client: Forever and Retail.]
+- Expect: the tile's edge goes the debuff type's colour, cut with the tile's corners under Shield, and nothing washes over the health bar; the debuff icon carries its type letter. Your target's tile gets an accent ring one pixel outside its black edge that follows the cut corners, and it moves with your target; a tile both targeted and dispellable shows both, the ring outside, the type colour inside. `/vg errors` is empty, in a fight too.
+- If it fails, paste: a screenshot of a dispellable tile and your target's tile, and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -258,7 +258,7 @@ local function readyMarkFor(unit)
 end
 
 -- The marks that come and go in the center, one at a time: the ready check answer, else the summon,
--- else the resurrection (the last two under one switch). The status text (missing health, Dead) hides while
+-- else the resurrection (the last two under one switch). The status texts (missing health, and Dead in the middle) hide while
 -- one shows: worked out from what was just set, never read back from the marks (a secret IsShown raises here).
 local function updateCenter(b, unit)
   local s = RS.settings
@@ -266,7 +266,9 @@ local function updateCenter(b, unit)
   local summon = showAtlas(b.summon, s.resurrect and not ready and RS.SummonAtlas(unit) or nil)
   local rez = s.resurrect == true and not ready and not summon and RS.Resurrecting(unit)
   b.rez:SetShown(rez)
-  b.status:SetShown(not (ready or summon or rez))
+  local free = not (ready or summon or rez)
+  b.status:SetShown(free)
+  b.downText:SetShown(free)
 end
 
 -- The leader crown or assistant mark.
@@ -411,6 +413,7 @@ end
 local function clearTile(b)
   for _, part in ipairs({ b.raidIcon, b.ready, b.ready.shadow, b.rez, b.summon, b.leader, b.leader.shadow }) do part:Hide() end
   b.status:Show()
+  b.downText:Show()
   b.rangeAlpha = nil
   b:SetAlpha(1)
 end
