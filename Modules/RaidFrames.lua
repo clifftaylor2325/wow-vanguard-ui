@@ -727,11 +727,13 @@ end
 
 -- Cuts a tile's own bar textures to the corners its HUD look shapes (Core/HudLook.lua role "raid": Shield's two cut
 -- left corners, Rimmed's round ones): the health fill, the class pill and the hover wash at the tile's top corners
--- set, the power fill at its bottom one (the sets name the same two corners under Shield).
+-- set, the power fill at its bottom one (the sets name the same two corners under Shield). The side sets the dispel
+-- edges take (Modules/RaidAuras.lua) are made here too, so the tile is the same with that module off.
 function RF.ShapeBars(b)
   T.ShieldMask(b, { b.health:GetStatusBarTexture(), b.topLine }, "TOP")
   T.ShieldMask(b, { b.hover }, "TOP")
   T.ShieldMask(b, { b.power:GetStatusBarTexture() }, "BOTTOM")
+  T.ShieldSets(b, b.health, { "LEFT", "RIGHT" })
 end
 
 -- Insecure setup for a button the header created (called from RF.INIT).

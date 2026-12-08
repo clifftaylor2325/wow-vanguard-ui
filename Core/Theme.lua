@@ -1792,10 +1792,29 @@ function T.ShieldMask(frame, regions, side, holder)
   if not entry then return end
   entry.masked, entry.maskSets, entry.maskedBy = entry.masked or {}, entry.maskSets or {}, entry.maskedBy or {}
   for _, region in ipairs(regions) do
-    local key = tostring(holder or region:GetParent()) .. side
-    entry.maskSets[key] = entry.maskSets[key] or corner.maskSet(holder or region:GetParent(), side)
-    if not entry.maskedBy[region] then corner.addMasked(entry, region, entry.maskSets[key]) end
+    local set = corner.setFor(entry, holder or region:GetParent(), side)
+    if not entry.maskedBy[region] then corner.addMasked(entry, region, set) end
   end
+  corner.paintMasks(frame, entry)
+end
+
+-- A frame's mask set for a side on a holder, made once.
+function corner.setFor(entry, holder, side)
+  local key = tostring(holder) .. side
+  entry.maskSets[key] = entry.maskSets[key] or corner.maskSet(holder, side)
+  return entry.maskSets[key]
+end
+
+-- Makes a shield frame's mask sets for `sides` on `holder` now, with no texture to mask yet, so a module that masks
+-- textures later (the dispel edges, with the aura rows) leaves no new frames of the frame's own behind when it stops.
+---@param frame table a frame painted with opts.shield
+---@param holder table the frame whose masks they are
+---@param sides table the sides, as T.ShieldMask takes
+function T.ShieldSets(frame, holder, sides)
+  local entry = painted[frame]
+  if not entry then return end
+  entry.masked, entry.maskSets, entry.maskedBy = entry.masked or {}, entry.maskSets or {}, entry.maskedBy or {}
+  for _, side in ipairs(sides) do corner.setFor(entry, holder, side) end
   corner.paintMasks(frame, entry)
 end
 
