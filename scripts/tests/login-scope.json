@@ -45,6 +45,7 @@
       "your buffs: the enchant switch, and clients without enchant info",
       "your buffs: the game's external defensives and deadly debuff frames go with its buff frames"
     ],
+    "scripts/tests/baghaul.test.mjs": [],
     "scripts/tests/bagsections.test.mjs": [],
     "scripts/tests/bars.test.mjs": [
       "A3-2 bars: Auto Shot flashes while it repeats, and a hidden answer flashes nothing",

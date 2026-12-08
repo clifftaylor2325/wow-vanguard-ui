@@ -169,6 +169,10 @@ Modules/ChatWindows.lua
 Modules/ChatBubbles.lua
 Modules/Bags.lua
 Modules/BagSections.lua
+Modules/BagCards.lua
+Modules/BagHaul.lua
+Modules/BagRibbon.lua
+Modules/BagPouches.lua
 Modules/BagCategories.lua
 Modules/BagSearch.lua
 Modules/BagTools.lua

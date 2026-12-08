@@ -28,6 +28,7 @@ local function bagRows()
     check(L["Combined bag (reload)"], reloadSetting("Bags", "combined")), check(L["Bank in the Vanguard look (reload)"], reloadSetting("Bags", "bank")),
     check(L["Combined bag in sections"],
       liveMethod("Bags", "sections", "SectionsChanged")),
+    check(L["Gained ribbon beside the bag"], liveMethod("Bags", "ribbon", "RibbonChanged")),
   }
 end
 
