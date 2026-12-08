@@ -5,12 +5,13 @@
 -- "Hairline" takes the unit frames' plates away (no fill, no border) and closes each with a brass line under it;
 -- "Rimmed" rounds every frame and tool four pixels and draws a two-line rim, the border outside and brass inside.
 -- "Tabs" squares every frame and tool and lifts each unit frame's name onto a tab over its outer corner, the body
--- holding the bars alone. A look is a table: corners (a shape by a painted frame's role, T.HudPanel opts.role: the
--- frame and its painted entry give a corner geometry, Core/Theme.lua, false for square corners, or nil for the plain
--- corners), bare (the roles drawn without a plate), hair (a hairline token by role), hairSides (the hairline's sides,
--- when not all four), open (by role, the edges a frame leaves undrawn: a tab's bottom, where it joins its frame),
--- tab (the roles that wear a name tab), outlined (the frames' texts take the outlined roles) and backing (the bar
--- backing's Auto comes on).
+-- holding the bars alone. The raid tiles (role "raid") take the look's corners only: Shield cuts their two left
+-- corners, Rimmed rounds them, the others keep them square; no plate is bared, no hairline or tab is added. A look
+-- is a table: corners (a shape by a painted frame's role, T.HudPanel opts.role: the frame and its painted entry give
+-- a corner geometry, Core/Theme.lua, false for square corners, or nil for the plain corners), bare (the roles drawn
+-- without a plate), hair (a hairline token by role), hairSides (the hairline's sides, when not all four), open (by
+-- role, the edges a frame leaves undrawn: a tab's bottom, where it joins its frame), tab (the roles that wear a name
+-- tab), outlined (the frames' texts take the outlined roles) and backing (the bar backing's Auto comes on).
 
 local ADDON, ns = ...
 
@@ -119,16 +120,35 @@ local function roundGeometry(frame)
   return T.UniformCorners(RIM_RADIUS * T.Pixel(frame), "rounded")
 end
 
+-- A raid tile's cut under the Shield look (Modules/RaidFrames.lua: T.HudPanel role "raid"): its two left corners cut
+-- T.CORNER_CUT deep (never crossing on a short tile), the right ones square, so the whole grid points one way and the
+-- name keeps its room; the tile's bars are masked at those two corners (RF.ShapeBars).
+local function raidCutGeometry(frame, entry)
+  local cut = fitCut(frame, entry, T.CORNER_CUT * T.Pixel(frame))
+  local geo = { r = { TOPLEFT = cut, BOTTOMLEFT = cut, TOPRIGHT = 0, BOTTOMRIGHT = 0 }, art = { TOPLEFT = "cut", BOTTOMLEFT = "cut" } }
+  geo.sides = { TOP = OUTER.LEFT, BOTTOM = OUTER.LEFT }
+  return T.FinishCorners(geo)
+end
+
 -- The looks. Plain shapes nothing: every frame keeps its corner look. Shield points the unit frames and cuts the
 -- tools. Hairline bares the unit frames and runs its brass line along their bottom edge only. Rimmed rounds units and
 -- tools alike and gives each the brass line inside its border. Tabs squares units, tools and the tabs, each unit
 -- frame wearing a name tab whose bottom edge is left open where it joins the frame.
 local LOOKS = {
   plain = { corners = {} },
-  shield = { corners = { unit = pointGeometry, tool = cutGeometry }, backing = true },
-  hairline = { corners = { unit = squareGeometry }, bare = { unit = true }, hair = { unit = "accentDim" }, hairSides = { bottom = true }, outlined = true },
-  rimmed = { corners = { unit = roundGeometry, tool = roundGeometry }, hair = { unit = "accentDim", tool = "accentDim" }, outlined = true, backing = true },
-  tabs = { corners = { unit = squareGeometry, tool = squareGeometry, tab = squareGeometry }, tab = { unit = true }, open = { tab = { bottom = true } } },
+  shield = { corners = { unit = pointGeometry, tool = cutGeometry, raid = raidCutGeometry }, backing = true },
+  hairline = {
+    corners = { unit = squareGeometry, raid = squareGeometry }, bare = { unit = true }, hair = { unit = "accentDim" },
+    hairSides = { bottom = true }, outlined = true,
+  },
+  rimmed = {
+    corners = { unit = roundGeometry, tool = roundGeometry, raid = roundGeometry }, hair = { unit = "accentDim", tool = "accentDim" },
+    outlined = true, backing = true,
+  },
+  tabs = {
+    corners = { unit = squareGeometry, tool = squareGeometry, tab = squareGeometry, raid = squareGeometry }, tab = { unit = true },
+    open = { tab = { bottom = true } },
+  },
 }
 
 -- The HUD look in force ("plain" for a saved name no release knows).

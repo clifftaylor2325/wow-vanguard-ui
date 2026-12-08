@@ -1,12 +1,12 @@
 -- Raid frame auras, in the tile's zones (Modules/RaidFrames.lua):
 --   * debuffs bottom left: first one you can dispel, then the others;
 --   * your HoTs bottom right, lit while they're in their refresh window;
---   * a debuff you can dispel also washes the tile in its type's color
---     (rising from the bottom, clear of the name) and colors its edge.
+--   * a debuff you can dispel also colors the tile's edge in its type's color
+--     (its icon carries the type's letter).
 -- No timer numbers on these small icons: the sweep shows time left.
 --
 -- The icons are aura containers (Core/Auras.lua). On the client's engine the
--- wash and edge are handed to the client too, so they keep their color while
+-- edge is handed to the client too, so it keeps its color while
 -- the client hides debuff types in instanced combat; on the fallback they are
 -- painted here. The client's filters decide what counts: "HARMFUL|RAID" is
 -- what YOU can dispel, and your HoTs are read through RA.HOT_FILTERS (on WoW
@@ -47,7 +47,7 @@ RA.SOURCE_CHOICES = {
 }
 -- An indicator icon's side, and how many slots there are.
 RA.IND_SIZE, RA.IND_SLOTS = 9, 3
--- The aura layers (the dispel wash and the indicators) sit this many frame levels above the tile.
+-- The aura layers (the dispel edge and the indicators) sit this many frame levels above the tile.
 RA.LEVEL_ABOVE = 10
 
 -- The dispel edge's sides: two anchor points and a width (vertical) or height (horizontal).
@@ -69,40 +69,33 @@ local function edge(host, b, side)
   return t
 end
 
--- The wash rising from the tile's bottom and the edge around it, drawn on
--- `host`. Hidden until a debuff shows them: if the client ever refuses to
--- drive them, they stay hidden rather than showing uncolored. The wash's faintness is its own
--- alpha, since the client's color map carries none.
+-- The edge around the tile in the debuff's type colour, drawn on `host` and cut to the tile's shaped corners (no wash
+-- over the bar: the edge and the icon's type letter say it). Hidden until a debuff shows it: if the client ever refuses
+-- to drive it, it stays hidden rather than showing uncolored. The edges join the health fill's masks (made with the
+-- tile, Modules/RaidFrames.lua RF.ShapeBars), never masks on an aura button the client made, which it holds back from
+-- addons while aura information is secret; so no mask comes and goes with this module or with the order rows are made.
 function RA.DispelParts(host, b)
-  local wash = T.Snap(host:CreateTexture(nil, "ARTWORK"))
-  wash:SetTexture(T.Texture("Fade"))
-  wash:SetAlpha(T.ALPHA.dispelWash)
-  wash:SetAllPoints(b.health)
-  wash:Hide()
   local edges = {}
   for i, side in ipairs(SIDES) do edges[i] = edge(host, b, side) end
-  return wash, edges
+  T.ShieldMask(b, edges, "TOP", b.health)
+  return edges
 end
 
--- On the engine: each "you can dispel" button carries the tile's wash and
--- edge, and the client shows and colors them with the debuff.
+-- On the engine: each "you can dispel" button carries the tile's edge, and the client shows and colors it with the
+-- debuff.
 local function engineDispel(b)
   return function(button)
-    local wash, edges = RA.DispelParts(button, b)
-    ns.AuraEngine.RegisterDispel(button, { wash })
-    ns.AuraEngine.RegisterDispel(button, edges)
+    ns.AuraEngine.RegisterDispel(button, RA.DispelParts(button, b))
   end
 end
 
--- Paints the fallback wash and edge for the first debuff you can dispel, or hides them (on the dead
--- and offline too, whose icons are hidden; on the engine the wash hides with its icon).
+-- Paints the fallback edge for the first debuff you can dispel, or hides it (on the dead and offline too, whose icons
+-- are hidden; on the engine the edge hides with its icon).
 local function paintDispel(b, unit)
   local aura = RA.settings.dispel and not b.down and ns.Auras.Get(unit, 1, RA.DISPELLABLE)
   b.dispel:SetShown(aura ~= nil and aura ~= false)
   if not aura then return end
   local r, g, bl = ns.Auras.DispelColor(unit, aura)
-  b.dispel.wash:SetVertexColor(r, g, bl)
-  b.dispel.wash:Show()
   for _, t in ipairs(b.dispel.edges) do t:SetVertexColor(r, g, bl); t:Show() end
 end
 
@@ -114,7 +107,7 @@ end
 -- Each fallback tile's UNIT_AURA subscription (RF.OnTileUnit), and the tiles whose one is paused while the module is off.
 RA.dispelSubs, RA.dispelPaused = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 
--- On the fallback: the tile's own wash and edge, painted on each refresh.
+-- On the fallback: the tile's own edge, painted on each refresh.
 -- Only these need UNIT_AURA here (the rows follow their own units), and each tile
 -- listens for its own unit's only (RF.OnTileUnit).
 local function legacyDispel(b)
@@ -122,7 +115,7 @@ local function legacyDispel(b)
   b.dispel = CreateFrame("Frame", nil, b)
   b.dispel:SetAllPoints()
   b.dispel:SetFrameLevel(b:GetFrameLevel() + RA.LEVEL_ABOVE)
-  b.dispel.wash, b.dispel.edges = RA.DispelParts(b.dispel, b)
+  b.dispel.edges = RA.DispelParts(b.dispel, b)
   b.dispel:Hide()
 end
 
