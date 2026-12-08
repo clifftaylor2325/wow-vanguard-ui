@@ -28,6 +28,8 @@ globals = {
   -- The game's chat tab alphas, set to 1 while Keep chat tabs visible is on (Modules/Chat.lua)
   "CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_ALERTING_MOUSEOVER_ALPHA",
   "CHAT_FRAME_TAB_ALERTING_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA",
+  -- The Key Bindings window's header for Vanguard's entries (Modules/AuctionKeys.lua, Bindings.xml)
+  "BINDING_HEADER_VANGUARD",
   SlashCmdList = { other_fields = true },
 }
 

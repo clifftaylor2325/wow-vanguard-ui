@@ -371,3 +371,52 @@ it("text fits: the run's lines and buttons, the end line, the note and the longe
   findings.push(...addon.textFit(CARD));
   expect(findings.map((f) => `${f.kind}: ${f.text}`), "nothing cut, spilling or over another text").toEqual([]);
 });
+
+// The key bindings (B4b): a key press is a click on one of Vanguard's own buttons, as the game's CLICK bindings make it.
+const POST_KEY = "Vanguard_AuctionRunPost";
+const SKIP_KEY = "Vanguard_AuctionRunSkip";
+
+it("keys: Post and Skip are in the Key Bindings window under Vanguard as CLICK bindings, with no key set", () => {
+  const xml = readFileSync(new URL("../../Bindings.xml", import.meta.url), "utf8");
+  for (const name of [POST_KEY, SKIP_KEY]) expect(xml, `${name} is declared in Bindings.xml under the Vanguard header`).toMatch(new RegExp(`<Binding name="CLICK ${name}:LeftButton" header="VANGUARD"`));
+  const addon = atBench();
+  start(addon);
+  expect(addon.eval(`return { BINDING_HEADER_VANGUARD, _G["BINDING_NAME_CLICK ${POST_KEY}:LeftButton"], _G["BINDING_NAME_CLICK ${SKIP_KEY}:LeftButton"] }`), "named for the window").toEqual(["Vanguard", "Posting run: Post", "Posting run: Skip"]);
+  expect(addon.eval(`return select("#", GetBindingKey("CLICK ${POST_KEY}:LeftButton")) + select("#", GetBindingKey("CLICK ${SKIP_KEY}:LeftButton"))`), "no default key: Enter is chat and Space is jump").toBe(0);
+});
+
+it("keys: a press of the Post key posts once, through the card's own button, and does nothing while that button is off", () => {
+  const addon = atBench();
+  start(addon);
+  answer(addon);
+  addon.click(POST_KEY);
+  expect(posts(addon), "one restricted call, made in the click the key is").toEqual([["PostItem", true, "0:2", 3, 4900]]);
+  addon.click(POST_KEY);
+  expect(posts(addon).length, "the button is off while the post waits: a second press sends nothing").toBe(1);
+  addon.advance(0.1);
+  addon.click(POST_KEY);
+  expect(posts(addon).length, "the next offer is in its dwell: still nothing").toBe(1);
+  expect(errors(addon)).toEqual([]);
+});
+
+it("keys: a press of the Skip key skips the offer; no key acts without a run, on another page, in a fight or in the dwell", () => {
+  const addon = atBench();
+  addon.click(POST_KEY);
+  addon.click(SKIP_KEY);
+  expect(posts(addon), "no run: nothing").toEqual([]);
+  start(addon);
+  answer(addon);
+  addon.click(`${HELPER}.tabs[1]`);
+  addon.click(POST_KEY);
+  expect(posts(addon), "the Search page is showing: nothing").toEqual([]);
+  addon.click(`${HELPER}.tabs[2]`);
+  addon.world.combat(true);
+  addon.click(POST_KEY);
+  addon.click(SKIP_KEY);
+  expect([posts(addon), card(addon)[2]], "in a fight neither key acts").toEqual([[], "Item 1 of 6 · 0 listed · 0 skipped"]);
+  addon.world.combat(false);
+  addon.click(SKIP_KEY);
+  expect(card(addon)[2], "after the fight a Skip press skips").toBe("Item 2 of 6 · 0 listed · 1 skipped");
+  addon.click(POST_KEY);
+  expect(posts(addon), "and the new offer's dwell holds Post").toEqual([]);
+});

@@ -8696,6 +8696,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the same as 33.1118 (the game's three lengths; prices in whole silver where the client takes no copper values; no Forever-only event is registered). Nothing in `/vg errors`.
 - If it fails, paste: a screenshot, the step id and `/vg errors`.
 
+### 33.1121 Keys for the run (WoW Forever and Retail) [trial T2]
+
+- Do: in Game Menu > Options > Key Bindings > AddOns, find "Vanguard" with "Posting run: Post" and "Posting run: Skip". Check that no key is set. Bind a key you do not use in chat or movement to each, start a run, and press them; then press Post's key with the pointer anywhere, with the Search page showing, in a fight and in the first moment of a new offer; press the key while typing a price.
+- Expect: no default key. With a run on and Posting showing, the Post key lists the offer exactly as a click on Post does (and, if the game asks you to confirm, the next press is Confirm), the Skip key skips it; typing in a box types. With the Search page showing, with no run, in a fight or in the dwell, nothing happens. A key never posts when the on-screen button is off. [Needs in-game check: that a CLICK binding on a button of ours carries the press the game requires for PostItem/PostCommodity on WoW Forever and on Retail (T2); if the game blocks it (an "action blocked" line in `/vg errors`), the entries are to be removed.]
+- If it fails, paste: the chat lines that begin "Post:", the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

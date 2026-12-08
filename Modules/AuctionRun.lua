@@ -13,6 +13,7 @@
 --     checks the offer on the card first (gone: dropped with a line; count changed: the quantity follows and the dwell runs
 --     again), then rebuilds the rest of the queue; a click on an item in the bag view brings it to the card ahead of its
 --     turn; a click in the game's own bags ends the run and takes that item; typing a price or quantity changes nothing in the run.
+--   * Keys for Post and Skip (Modules/AuctionKeys.lua, the Key Bindings window) have no default key.
 --
 -- Standing rules here: nothing protected is touched and nothing is sent from here (every post goes through the card's Post
 -- button and AH.Post); the run reads no price or count without ns.PlainNumber; its timers only repaint.
@@ -344,4 +345,5 @@ function AH.BuildRunControls(c)
   c.runButton = bottomButton(c, L["Posting run"], function() AH.StartRun() end)
   c.notButton = bottomButton(c, L["Not for sale"], function() AH.RunNotForSale() end)
   c.notButton:Hide()
+  AH.BuildKeys()
 end

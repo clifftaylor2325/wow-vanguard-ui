@@ -293,6 +293,14 @@ local function cellParts(cell)
   cell:HookScript("OnLeave", ns.Guard("bag offer tip", function() GameTooltip:Hide() end))
 end
 
+-- The grid's cells, one per slot of its rows.
+local function fillCells(grid)
+  for i = 1, grid.rows * AH.BAG_COLS do
+    grid.cells[i] = newCell(grid, i)
+    cellParts(grid.cells[i])
+  end
+end
+
 -- The grid under the card's heading: as many whole rows as the card has room for, its wheel scrolling them.
 local function newGrid(c, rows)
   local grid = CreateFrame("Frame", nil, c)
@@ -301,10 +309,7 @@ local function newGrid(c, rows)
   grid:SetSize(AH.BAG_COLS * (AH.BAG_CELL + AH.BAG_GAP) - AH.BAG_GAP, rows * (AH.BAG_CELL + AH.BAG_GAP))
   grid:EnableMouseWheel(true)
   grid:SetScript("OnMouseWheel", ns.Guard("scroll bag view", function(_, delta) scrollGrid(grid, delta) end))
-  for i = 1, rows * AH.BAG_COLS do
-    grid.cells[i] = newCell(grid, i)
-    cellParts(grid.cells[i])
-  end
+  fillCells(grid)
   return grid
 end
 
