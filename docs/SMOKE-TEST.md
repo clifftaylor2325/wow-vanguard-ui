@@ -8576,6 +8576,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes only three things to the game's auction window (its tab list, its display-mode lookup and its tab count) and hooks three of its methods after the game's own code runs.
 - If it fails, paste: the chat line or error that names the blocked action, the step id and `/vg errors`.
 
+### 33.1101 Prices of the items you use survive a full price store (WoW Forever)
+
+- Do: put a few items you do not have in your bags on a shopping list (by link or ID) and on Keep stocked (`/vg stock`), keep one more in your bags, and scan a busy auction house (Lists tab, Scan the auction house). Run `/vg ah` and `/vg mem`, then hover each of those items in a bag or a list.
+- Expect: if the house priced more than 6000 items, `/vg ah` says about 5400 are kept (more only if your lists, Keep stocked and bags hold more), and every item on your lists, on Keep stocked or in your bags still has its "AH:" price in its tooltip; `/vg mem` shows the account file's estimate well under its 16 MB budget (note the "ah" size). Nothing in `/vg errors`.
+- If it fails, paste: `/vg ah`, `/vg mem`, which item lost its price, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

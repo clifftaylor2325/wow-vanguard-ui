@@ -23,6 +23,14 @@ local AH = ns.GetModule("AuctionHelper")
 -- The buy list's name.
 AH.RESTOCK = "Restock"
 
+-- The Keep-stocked items (Errands, /vg stock), for AP.Evict: a price prune keeps what you restock.
+function AH.ProtectStock(add)
+  local ER = ns.GetModule("Errands")
+  if not (ER and ER.settings) then return end
+  for id in pairs(ER.StockList()) do add(id) end
+end
+AP.Protect(AH.ProtectStock)
+
 -- Making the list ----------------------------------------------------------------------------
 
 -- The filters each item had on the old list (its max price...), by item.

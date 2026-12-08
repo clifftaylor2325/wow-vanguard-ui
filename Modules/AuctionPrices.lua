@@ -9,7 +9,8 @@
 -- keeps no price history of its own (its item info has no prices), so this is
 -- the only one there is. A price not seen for 30 days is dropped at login (and
 -- a realm and faction left with none), and past AP.MAX_ITEMS items in one
--- house the ones priced longest ago go (the least listed of a scan's). Shopping lists stay account-wide.
+-- house the ones priced longest ago go (the least listed of a scan's), never an item on a shopping list, on
+-- Keep stocked or in your bags (AP.Evict). Shopping lists stay account-wide.
 -- From these prices it also works out what disenchanting a piece of gear is
 -- worth (AP.Disenchant, vanilla's disenchanting tables), for a tooltip line.
 
@@ -253,14 +254,52 @@ local function keptFirst(a, b)
   return a[3] > b[3]
 end
 
--- Forgets the items priced longest ago (the least listed among those priced together), down to AP.KEEP of AP.MAX_ITEMS.
-function AP.Evict()
-  local store, ids = AP.House(), {}
-  for id, p in pairs(store.prices) do ids[#ids + 1] = { id, tonumber(p.t) or 0, tonumber(p.listings) or 0 } end
+-- What names the items a prune must keep: functions that take add(itemID) and call it for each item
+-- they hold (AP.Protect). The other modules register them, so this file reads none of their data.
+AP.protectors = {}
+
+-- Adds fn(add) to what names the items AP.Evict never drops: the ones on a shopping list, on Keep
+-- stocked and in your bags (each is registered by the file that knows its data).
+function AP.Protect(fn)
+  AP.protectors[#AP.protectors + 1] = fn
+end
+
+-- The item IDs AP.Evict never drops, as a set; nil when a protector failed (it is reported), so a prune
+-- never drops an item it could not vouch for.
+function AP.Protected()
+  local set = {}
+  -- What a protector calls for each item it holds.
+  local function add(id)
+    id = ns.PlainNumber(id)
+    if id then set[id] = true end
+  end
+  for _, fn in ipairs(AP.protectors) do
+    if not ns.Try("auction price protectors", fn, add) then return nil end
+  end
+  return set
+end
+
+-- The house's items that are not protected as { itemID, time, listings } in the order they are kept,
+-- and how many are protected.
+local function unprotectedRows(prices, protected)
+  local ids, held = {}, 0
+  for id, p in pairs(prices) do
+    if protected[id] then held = held + 1 else ids[#ids + 1] = { id, tonumber(p.t) or 0, tonumber(p.listings) or 0 } end
+  end
   table.sort(ids, keptFirst)
-  local keep = math.floor(AP.MAX_ITEMS * AP.KEEP)
-  for k = keep + 1, #ids do store.prices[ids[k][1]] = nil end
-  store.count = math.min(#ids, keep)
+  return ids, held
+end
+
+-- Forgets the items priced longest ago (the least listed among those priced together), down to AP.KEEP
+-- of AP.MAX_ITEMS, but never an item on a shopping list, on Keep stocked or in your bags (AP.Protect): those
+-- count toward the target and stay even when they alone are over it, and only the rest is dropped.
+function AP.Evict()
+  local store, protected = AP.House(), AP.Protected()
+  if not protected then return end
+  local ids, held = unprotectedRows(store.prices, protected)
+  local room = math.max(0, math.floor(AP.MAX_ITEMS * AP.KEEP) - held)
+  for k = room + 1, #ids do store.prices[ids[k][1]] = nil end
+  store.count = held + math.min(#ids, room)
 end
 
 -- Drops an item's day values (lows, units, market values) older than AP.DAYS days before today.

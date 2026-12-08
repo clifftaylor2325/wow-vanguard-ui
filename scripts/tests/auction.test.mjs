@@ -834,3 +834,38 @@ it("a price store full to its caps (12000 items, 7 days each, two houses) stays 
   expect(written, `the SavedVariables text is under ${PRICES_BUDGET_SHARE * 100}% of the budget`).toBeLessThan(PRICES_BUDGET_SHARE * budget);
   expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
+
+// A house over its cap (AP.MAX_ITEMS 100, so a prune keeps 90) of items 1001 to 1101, priced one second apart,
+// 1001 the longest ago, with `extra` Lua run first (the protections); the IDs that are left, as a sorted list.
+function pruned(extra, count = 101, max = 100) {
+  const addon = atAuctionHouse();
+  addon.eval(`local AP = ns.AuctionPrices AP.MAX_ITEMS = ${max} ${extra}
+    for i = 1, ${count} do AP.Record(1000 + i, 5, __now + i, { listings = 1 }) end AP.Cap()`);
+  const left = addon.eval("local out = {} for id in pairs(ns.AuctionPrices.House().prices) do out[#out + 1] = id end table.sort(out) return { ns.AuctionPrices.House().count, out }");
+  return { addon, count: left[0], ids: left[1] };
+}
+// The IDs from `from` to `to`, as the list a house has.
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+it("a prune never drops an item on a shopping list, on Keep stocked or in your bags, though they are the oldest; the rest goes by the old rule", () => {
+  const { addon, count, ids } = pruned(`AP.Store().lists.Shopping = { 1001, { term = 1005, exact = false }, "TEST-ONLY Linen" }
+    ns.GetModule("Errands").StockList()[1002] = 3
+    __wfgWorld.bags[0][1] = { itemID = 1003, count = 1 } __wfgWorld.bags[5] = { { itemID = 1004, count = 1 } } __wfgWorld.bagSizes[5] = 1`);
+  // 5 protected oldest: 1001 to 1005 (a list, a list entry with filters, Keep stocked, a bag, the reagent bag). The other 96 keep
+  // the 85 priced last (1017 to 1101), which with the 5 make the 90 a prune keeps; 1006 to 1016 go, the oldest of the rest.
+  expect([count, ids], "90 kept: the five protected and the 85 newest of the others").toEqual([90, [...range(1001, 1005), ...range(1017, 1101)]]);
+  expect(addon.eval("return #ns.errors"), "a name on a list is no item ID: kept by nothing, and no error").toBe(0);
+});
+it("with nothing protected a prune is the old rule: the 90 priced last stay", () => {
+  const { count, ids } = pruned("");
+  expect([count, ids], "1001 to 1011 go").toEqual([90, range(1012, 1101)]);
+});
+it("when the protected items alone are over the target, a prune keeps them all and drops only the rest", () => {
+  const { addon, count, ids } = pruned(`AP.MAX_ITEMS = 10 local list = {} for id = 1001, 1012 do list[#list + 1] = id end AP.Store().lists.Shopping = list`, 20, 10);
+  expect([count, ids], "12 protected, over the 9 a prune keeps: all 12 stay, all 8 others go").toEqual([12, range(1001, 1012)]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+it("a protector that fails stops the prune, reported, so nothing it should keep is dropped", () => {
+  expectErrors("auction price protectors: eval:2: TEST-ONLY protector");
+  const { addon, count } = pruned("AP.Protect(function() error('TEST-ONLY protector') end)");
+  expect([count, addon.eval("return #ns.errors")], "all 101 kept, one error").toEqual([101, 1]);
+});

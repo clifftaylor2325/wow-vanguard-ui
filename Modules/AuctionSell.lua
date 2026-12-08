@@ -198,6 +198,17 @@ AH.Holds = holds
 -- The bags searched for a sale's or an expired auction's item: the backpack (0) through the reagent bag (5).
 AH.LAST_BAG = 5
 
+-- The items in your bags (the backpack through the reagent bag), for AP.Evict: a price prune keeps what you carry.
+function AH.ProtectBagItems(add)
+  for bag = 0, AH.LAST_BAG do
+    for slot = 1, ns.PlainNumber(C_Container.GetContainerNumSlots(bag)) or 0 do
+      local info = C_Container.GetContainerItemInfo(bag, slot)
+      if info then add(info.itemID) end
+    end
+  end
+end
+AP.Protect(AH.ProtectBagItems)
+
 -- Where the sale's item is now: its own slot while it's still there, else the first bag slot
 -- that holds it (the next stack, once the one before went up); nil when none does.
 function AH.SellLocation(s)

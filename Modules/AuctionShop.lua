@@ -131,6 +131,18 @@ function AH.Term(entry)
   return entry
 end
 
+-- The items the shopping lists hold, for AP.Evict: each entry that is an item ID (an entry by name has no
+-- ID to keep a price by, so a name is not kept).
+function AH.ProtectListItems(add)
+  for _, list in pairs(AP.Store().lists) do
+    for _, entry in ipairs(list) do
+      local term = AH.Term(entry)
+      if type(term) == "number" then add(term) end
+    end
+  end
+end
+AP.Protect(AH.ProtectListItems)
+
 -- A copy of an entry (its own filters table), for another list.
 local function copyEntry(entry)
   if type(entry) ~= "table" then return entry end
