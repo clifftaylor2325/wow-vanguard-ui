@@ -24,4 +24,4 @@ The harness (`scripts/lib/wow-*.lua`) models the 12.1 client. Anything the addon
 
 - Add a method to make a test pass. The method is nil because the client may lack it.
 - Model a return value you have not seen documented; a wrong model hides a real error until the game.
-- Change `scripts/lib/wow-taint.lua` or the secret helpers in `wow-world.lua` without saying so in the thread first; those are the harness's rules, and a change there is an Opus-level task in `CLAUDE.md`.
+- Change `scripts/lib/wow-taint.lua` or the secret helpers in `wow-world.lua` without saying so in the thread first; those are the harness's rules, and a change there is a Fable-level task in `CLAUDE.md`.
