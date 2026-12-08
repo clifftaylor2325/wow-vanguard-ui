@@ -1,6 +1,7 @@
 // windows-tabs: the tabs group of game windows (Modules/WindowsTabs.lua), in the
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { borderOf, expectErrors, isTok, loggedIn, px, setCombat, squareCorners, WINDOWS_ENV } from "./helpers.mjs";
@@ -163,19 +164,39 @@ const ICON_TABS_ENV = TABS_ENV + `
 it("icon tabs: the spellbook's category tabs are 40-unit squares with the icon filling them one pixel inside the border", () => {
   const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV);
   addon.eval("TestOnlyBook:Show()");
-  const inner = addon.eval("local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme return T.PixelRound(b, 40 - 2 * T.Pixel(b))");
+  const inner = addon.eval("local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme return T.PixelRound(b, T.PixelRound(b, 40) - 2 * T.Pixel(b))");
   const tabs = addon.eval("local s = TestOnlyBook.CategoryTabSystem return { __iconTab(s:GetTabButton(1)), __iconTab(s:GetTabButton(2)) }");
-  expect(tabs.map((t) => [t.width, t.height]), "each tab a square larger than the game's 32").toEqual([[40, 40], [40, 40]]);
+  const side = addon.eval("local b = TestOnlyBook.CategoryTabSystem:GetTabButton(1) return ns.Theme.PixelRound(b, 40)");
+  expect(tabs.map((t) => [t.width, t.height]), "each tab a square of whole pixels, larger than the game's 32").toEqual([[side, side], [side, side]]);
   expect(tabs.map((t) => t.icon), "its icon fills it one pixel in").toEqual([[inner, inner], [inner, inner]]);
   expect(tabs.map((t) => t.crop), "with the baked-in bevel cropped").toEqual([[0.08, 0.92, 0.08, 0.92], [0.08, 0.92, 0.08, 0.92]]);
   expect(tabs.map((t) => [t.masks, t.mask, t.maskOn]), "the game's mask off, the round one on over the whole icon").toEqual([[1, "IconRoundMask", 2], [1, "IconRoundMask", 2]]);
   expect(tabs.map((t) => t.dim), "the unselected tab's icon is greyed").toEqual([false, true]);
   expect(tabs.map((t) => t.anchor), "anchored at the centre alone, so the bottom anchor no longer stretches it").toEqual(["1 CENTER", "1 CENTER"]);
   addon.eval("TestOnlyBook.CategoryTabSystem:AddTab(nil, 132089)");
-  expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(3)).width"), "a tab the game adds later is squared too").toBe(40);
+  expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(3)).width"), "a tab the game adds later is squared too").toBe(side);
   addon.eval("TestOnlyBook:Hide() TestOnlyBook:Show()");
   expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(1)).masks"), "dressing again adds no mask").toBe(1);
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
+});
+
+it("H74-t-1 icon tabs: the icon's rounded corner stays inside the tab's arc within a fifth of a pixel at every screen height", () => {
+  const texels = Number(/IconRoundMask: \(\) => roundSquare\(128, (\d+)\)/.exec(readFileSync("scripts/lib/media-sources.mjs", "utf8"))[1]);
+  for (const height of [768, 1080, 1440, 2160]) {
+    const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV + `__wfgStub.setScreen(${height * 16 / 9}, ${height})`);
+    addon.eval("TestOnlyBook:Show()");
+    // Tab pixels: the arc's radius R, the line one pixel thick, the icon inset from the tab by `inset` pixels on each side.
+    const [arc, px, icon, size] = addon.eval(`local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme
+      return { (T.CornerPixels(b, "control")), T.Pixel(b), __iconTab(b).icon[1], __iconTab(b).width }`);
+    const iconPx = icon / px, inset = (size / px - iconPx) / 2, round = (texels / 128) * iconPx;
+    // The farthest point of the icon's corner arc (centre `inset + round` in from the tab's corner) from the tab arc's centre.
+    const centre = inset + round - arc;
+    const reach = Math.max(...Array.from({ length: 91 }, (_, d) => {
+      const a = ((180 + d) * Math.PI) / 180;
+      return Math.hypot(centre + round * Math.cos(a), centre + round * Math.sin(a));
+    }));
+        expect(reach, `${height} tall: reach ${reach.toFixed(2)} px against the line's inner edge ${arc - 1}`).toBeLessThanOrEqual(arc - 1 + 0.25);
+  }
 });
 
 it("icon tabs: round at the control radius whatever the Corners setting, as the rounded icon inside them is", () => {

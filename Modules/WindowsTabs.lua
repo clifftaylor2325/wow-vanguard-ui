@@ -236,7 +236,7 @@ end
 -- (Media/Textures/IconRoundMask) inside the tab's arcs; the row sits `gap` units above the page well.
 GW.ICON_TAB = { size = 40, mask = "IconRoundMask", gap = T.SPACE.tight }
 
--- Rounds an icon tab's icon inside its arcs with one mask over the whole icon (a texture takes at most three masks, so
+-- Rounds an icon tab's icon inside its arcs (within a fifth of a pixel at every UI scale) with one mask over the whole icon (a texture takes at most three masks, so
 -- not one for each corner), made once; the pool reuses the tab, and the mask stays on.
 local function roundIcon(button, icon)
   if vgIconMask[button] or type(button.CreateMaskTexture) ~= "function" then return end
@@ -282,8 +282,9 @@ local function fitIconTab(button)
   local icon, height = button.Icon, ns.PlainNumber(button:GetHeight())
   if not button.tabIcon or type(icon) ~= "table" or not icon.SetTexCoord or not height or height <= 0 then return end
   unmaskIcon(button)
-  button:SetSize(GW.ICON_TAB.size, GW.ICON_TAB.size)
-  fillIconTab(button, icon, GW.ICON_TAB.size)
+  local side = T.PixelRound(button, GW.ICON_TAB.size)
+  button:SetSize(side, side)
+  fillIconTab(button, icon, side)
   seatIconRow(button:GetParent())
 end
 
