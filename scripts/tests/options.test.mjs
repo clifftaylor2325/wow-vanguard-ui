@@ -1704,7 +1704,7 @@ it("options: the General page's buttons are T.BUTTON_H tall on one line at the c
   expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is a sentence: body size, never the small labels' (H5), muted").toEqual([addon.eval("return ns.Theme.RoleSize('label')"), true]);
 });
 
-it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to accentText; danger a secondary with a bad label), and the control column is 200 wide", () => {
+it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to onAccentHover; danger a secondary with a bad label), and the control column is 200 wide", () => {
   const addon = loggedIn();
   const out = addon.eval(`local W = ns.Widgets
     local plain, primary, danger = W.Button(UIParent, "Go", print), W.Primary(UIParent, "Go", print), W.Danger(UIParent, "Go", print)
@@ -1713,7 +1713,7 @@ it("buttons: kinds share one shape (primary accent fill without bevel or sheen, 
     return { plain.text.__textColor, primary.text.__textColor, danger.text.__textColor, e.fill.token, ns.Theme.HoverParts(plain).fill.token,
       W.COLUMN, W.VALUE_SLOT, r.track:GetWidth(), r.value:GetWidth(), r.label:GetWidth(), primary.Refresh ~= nil }`);
   expect(out.slice(0, 3), "the labels: text, void, bad").toEqual([tok(addon, "text"), tok(addon, "void"), tok(addon, "bad")]);
-  expect(out.slice(3, 5), "a primary hovers to accentText, a secondary (a lifted control) to controlHover").toEqual(["accentText", "controlHover"]);
+  expect(out.slice(3, 5), "a primary hovers to onAccentHover (H73-a2-3: the fill its label reads on), a secondary (a lifted control) to controlHover").toEqual(["onAccentHover", "controlHover"]);
   expect(out.slice(5, 9), "the column, the value slot, the track (column less slot and gap) and the value text").toEqual([200, 60, 132, 60]);
   expect(out[9], "a caption stops a gap short of the column").toBe(400 - 200 - 16 - 8);
 });
@@ -2507,7 +2507,7 @@ it("options tabs: Reset this page is a quiet button sized to its label at the fo
   // what the notice ends against.
   const foot = () => addon.eval(`local o, v = Vanguard_Options for _, c in ipairs({ o:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
     local b, p = v.foot.button, v.foot.__points.RIGHT
-    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b and v.foot or o.reload) }`);
+    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b or o.reload) }`);
   const [shown, text, width, at, notice] = foot();
   expect([shown, text, width >= 96 && width < 220, at, notice], "Chat: the button in the footer, at its right edge, 96 or more but under the old 220").toEqual([true, "Reset this page", true, "footer", true]);
   expect(addon.eval('return __click("Reset this page") and Vanguard_Question:IsShown()'), "and the button still asks first").toBe(true);
