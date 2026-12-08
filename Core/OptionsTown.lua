@@ -9,7 +9,21 @@ local L = ns.L
 local O = ns.Options
 local setting, reloadSetting, liveMethod, check, append = O.Setting, O.ReloadSetting, O.LiveMethod, O.Check, O.Append
 
--- The auction helper's scan, auction check, disenchant, crafting, deals and upgrades rows.
+-- Asks before forgetting every auction price (/vg ah prices clear, which doesn't ask): the prices of every realm
+-- and faction, which can't be undone.
+local function askClearPrices()
+  ns.Ask(
+    L["Forget every auction price Vanguard has recorded, on every realm and side? Tooltips and the sell card know them again as you scan and search."],
+    L["Forget"], function() ns.GetModule("AuctionHelper").ClearPrices() end, function() end, "danger")
+end
+
+-- The Clear prices button: on while the auction helper is.
+local function clearPricesRow()
+  return { "button", L["Clear prices..."], askClearPrices, function() return ns.GetModule("AuctionHelper").settings ~= nil end,
+    why = O.NeedsModule("AuctionHelper") }
+end
+
+-- The auction helper's scan, deals, upgrades and crafting rows, and the button that forgets the prices.
 local function auctionScanRows()
   return {
     { "subhead", L["Scans and lists"] },
@@ -17,6 +31,13 @@ local function auctionScanRows()
     check(L["Deals list"], liveMethod("AuctionHelper", "deals", "PaintDeals")),
     check(L["Upgrades list"], liveMethod("AuctionHelper", "upgrades", "PaintUpgrades")),
     check(L["Crafting costs and profit"], liveMethod("AuctionHelper", "crafting", "PaintCrafting")),
+    clearPricesRow(),
+  }
+end
+
+-- The auction helper's tooltip rows: the prices and the disenchant values.
+local function auctionTooltipRows()
+  return {
     { "subhead", L["Tooltips"] },
     check(L["Auction prices in tooltips"], setting("AuctionHelper", "tooltip")),
     check(L["Disenchant values in tooltips"], ns.AuctionPrices.DisenchantSetting()),
@@ -26,7 +47,7 @@ end
 -- The auction helper: its tabs, the sell card's undercut, length, vendor floor and recheck, then the scan, the lists
 -- and the tooltip prices.
 local function auctionRows()
-  return append({
+  return append(append({
     { "header", L["Auction house"] },
     O.ReloadRow(check(L["Lists and Posting tabs"], reloadSetting("AuctionHelper", "panel"))),
     { "subhead", L["Selling"] },
@@ -34,7 +55,7 @@ local function auctionRows()
     { "cycle", L["Auction length"], ns.GetModule("AuctionHelper").DurationSettingChoices(), liveMethod("AuctionHelper", "duration", "PaintSell") },
     check(L["Never post under vendor price"], setting("AuctionHelper", "vendorFloor")),
     check(L["Recheck undercuts after posting"], setting("AuctionHelper", "recheck")),
-  }, auctionScanRows())
+  }, auctionScanRows()), auctionTooltipRows())
 end
 
 -- Asks before forgetting every merchant Vanguard remembers (/vg vendors clear), which can't be undone.

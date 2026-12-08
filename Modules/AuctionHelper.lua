@@ -716,10 +716,16 @@ AH.COMMANDS = {
   -- Forgets every price (of every realm and faction).
   prices = function(arg)
     if arg:lower() ~= "clear" then return AH.Status() end
-    AP.Store().houses = {}
-    ns.Chat(L["Forgot every auction price."])
+    AH.ClearPrices()
   end,
 }
+
+-- Forgets every price Vanguard has recorded (of every realm and faction) and says so: /vg ah prices clear,
+-- and the Clear prices button in the options window (which asks first).
+function AH.ClearPrices()
+  AP.Store().houses = {}
+  ns.Chat(L["Forgot every auction price."])
+end
 
 -- What the helper knows: how many prices on this realm and faction, and the last scan there.
 function AH.Status()

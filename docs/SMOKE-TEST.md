@@ -8582,6 +8582,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: if the house priced more than 6000 items, `/vg ah` says about 5400 are kept (more only if your lists, Keep stocked and bags hold more), and every item on your lists, on Keep stocked or in your bags still has its "AH:" price in its tooltip; `/vg mem` shows the account file's estimate well under its 16 MB budget (note the "ah" size). Nothing in `/vg errors`.
 - If it fails, paste: `/vg ah`, `/vg mem`, which item lost its price, the step id and `/vg errors`.
 
+### 33.1102 The Clear prices button (WoW Forever and Retail)
+
+- Do: after a scan or a search has priced something, open `/vg` > Town and gear, find Clear prices... under Scans and lists in the Auction house card, and click it. Press No. Click it again and press Forget. Hover the item you saw priced, then run `/vg ah`. Switch the Auction helper off under Modules and look at the button.
+- Expect: the first click shows a question that says it forgets every price on every realm and side, and nothing is lost on No. After Forget chat says "Forgot every auction price.", the item's tooltip has no "AH:" line and `/vg ah` says 0 items; the lists, your sales ledger and your settings are untouched. The button is greyed, with the reason on hover, while the helper is off. The label and the question fit their rows at a larger text size and in a long language. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
