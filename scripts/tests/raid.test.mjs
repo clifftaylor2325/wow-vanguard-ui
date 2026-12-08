@@ -1095,6 +1095,29 @@ it("H74-r-3 raid tiles: rows made again forget their retired dispel edges, so th
   expect(addon.eval("return #ns.errors")).toBe(0);
 });
 
+it("H74-r-2 raid tiles: Shield's cut is no deeper than the room the first debuff icon and role mark leave, in whole pixels", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1920, 1080) __members = 0 GetNumGroupMembers = function() return __members end");
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh() __spawn(1, "raid1")');
+  // The room under the first debuff icon's bottom-left corner, from the zones: its x, and 1 + power bar + 1 up.
+  const room = addon.eval('local RF = ns.GetModule("RaidFrames") local z = RF.Zones(100, 48, 1) return z.debuffs[1] + 1 + RF.POWER + 1');
+  expect(room, "the 7 units the cap names").toBe(7);
+  for (const pixelScale of [false, true]) {
+    addon.eval(`ns.Theme.SetPixelScale(${pixelScale})`);
+    for (const n of [5, 25, 40]) {
+      addon.eval(`__members = ${n}`);
+      addon.fire("GROUP_ROSTER_UPDATE");
+      addon.update(0.5);
+      addon.eval("ns.Theme.Refresh()");
+      const [cut, px] = addon.eval('local b, T = Vanguard_RaidUnitButton1, ns.Theme return { T.CornerAt(b, "BOTTOMLEFT"), T.Pixel(b) }');
+      const label = `${n} players, pixel scale ${pixelScale}`;
+      expect(cut, label).toBeLessThanOrEqual(room + 1e-6);
+      expect(cut, `${label}: whole pixels`).toBeCloseTo(Math.round(cut / px) * px, 6);
+      expect(cut, `${label}: not flattened`).toBeGreaterThan(0);
+    }
+  }
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("raid tiles: a dispel edge the client holds back keeps its masks through a look change, and takes the new shape once let go", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1") __b = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]');
