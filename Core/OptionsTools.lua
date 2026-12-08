@@ -85,16 +85,18 @@ local function meterButtons()
   }
 end
 
--- Vanguard's own damage and healing meter: its switches (applied at once) and its visibility.
+-- Vanguard's own damage and healing meter: its switches (applied at once) and its visibility. Lines and share only
+-- draw on the panel, so they hang on its switch; the kind and segment also pick what Report sends, so they stay free
+-- (below them, or they would lead the two).
 local function meterRows()
   local MT = ns.GetModule("Meter")
   local meterVisibility, meterWhen = O.VisibilityRows(L["Vanguard meter visibility"], "Meter", "visibility", "showWhen")
   return {
     { "header", L["Vanguard meter"] }, check(L["Vanguard's own meter"], liveSetting("Meter", "on", paint)),
-    O.Under(meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint)),
-    O.Under(meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint)),
     O.Under({ "slider", L["Lines in the meter"], { min = MT.MINROWS, max = MT.MAXROWS, step = 1 }, liveSetting("Meter", "rows", paint) }),
     O.Under(check(L["Show each line's share"], liveSetting("Meter", "percent", paint))),
+    meterCycle(L["Meter shows"], "kind", MT.KIND_ORDER, MT.KINDS, paint),
+    meterCycle(L["Meter segment"], "session", MT.SESSION_ORDER, MT.SESSIONS, paint),
     { "subhead", L["When it shows"] }, meterVisibility, meterWhen,
   }
 end
