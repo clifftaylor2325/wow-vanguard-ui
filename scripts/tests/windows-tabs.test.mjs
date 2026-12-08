@@ -215,6 +215,30 @@ it("icon tabs: in a fight the row waits for the fight's end before it moves (the
   expect(addon.eval("return __rowAnchor()[3]"), "on the well after it").toBe("well");
 });
 
+it("H74-t-2 icon tabs: tabs the game adds again in a fight queue one move of the row, not one each", () => {
+  const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV + BOOK_WELL);
+  // The game's anchor again, with the row's ClearAllPoints counted (a TEST-ONLY frame), then three tabs added in a fight.
+  addon.eval(`local s = TestOnlyBook.CategoryTabSystem s:ClearAllPoints() s:SetPoint("TOPLEFT", TestOnlyBook, "TOPLEFT", 70, -26)
+    __clears = 0 local clear = s.ClearAllPoints function s:ClearAllPoints() __clears = __clears + 1 return clear(self) end`);
+  setCombat(addon, true);
+  addon.eval("for i = 1, 3 do TestOnlyBook.CategoryTabSystem:AddTab(nil, 132089 + i) end");
+  setCombat(addon, false);
+  expect(addon.eval("return __clears"), "one move after the fight").toBe(1);
+  expect(addon.eval("return { __rowAnchor()[2], __rowAnchor()[3] }"), "onto the well").toEqual(["BOTTOMLEFT", "well"]);
+});
+
+it("H74-t-2 the spellbook: opened again in a fight, it is centred once after the fight, not once each time", () => {
+  const addon = loggedIn(WINDOWS_ENV);
+  addon.eval(`__window("TestOnlyWindow") __book = CreateFrame("Frame", nil, TestOnlyWindow)
+    __book:SetPoint("BOTTOMLEFT", TestOnlyWindow, "BOTTOMLEFT", 10, 20)
+    __moves = 0 local clear = __book.ClearAllPoints function __book:ClearAllPoints() __moves = __moves + 1 return clear(self) end`);
+  setCombat(addon, true);
+  addon.eval("for _ = 1, 3 do ns.GetModule('Windows').CenterSpellBook(__book) end");
+  setCombat(addon, false);
+  expect(addon.eval("return __moves"), "one move after the fight").toBe(1);
+  expect(addon.eval("local p, rel, rp, x, y = __book:GetPoint(1) return { p, rel == TestOnlyWindow, rp, x, y }")).toEqual(["BOTTOM", true, "BOTTOM", 0, 20]);
+});
+
 it("icon tabs: a row whose anchor is not the game's (another frame's, or none) stays where it is", () => {
   const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV + BOOK_WELL + `
     TestOnlyBook.CategoryTabSystem:ClearAllPoints() TestOnlyBook.CategoryTabSystem:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 70, -26)`);

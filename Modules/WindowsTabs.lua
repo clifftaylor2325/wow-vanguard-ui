@@ -249,7 +249,8 @@ end
 
 -- An icon tab row's bottom set GW.ICON_TAB.gap above the spellbook's page well (its book's PagedSpellsFrame), at the
 -- game's own left offset, out of combat (the well holds the spell buttons): at the game's anchor, the larger tabs hung
--- over the well's top edge. A row in another frame, already moved, or whose anchoring the client hides stays.
+-- over the well's top edge. A row in another frame, already moved, or whose anchoring the client hides stays. Keyed
+-- by the row: the game adds its tabs again on each SPELLS_CHANGED, and a fight queues one move, not one per tab.
 local function seatIconRow(row)
   local book = type(row) == "table" and row.GetParent and row:GetParent()
   local well = type(book) == "table" and book.PagedSpellsFrame
@@ -259,7 +260,7 @@ local function seatIconRow(row)
   ns.OutOfCombat(function()
     row:ClearAllPoints()
     row:SetPoint("BOTTOMLEFT", well, "TOPLEFT", x, GW.ICON_TAB.gap)
-  end)
+  end, row)
 end
 
 -- An icon tab's icon filling its `side`-unit square one pixel inside the border like an action button's, bevel cropped

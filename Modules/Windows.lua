@@ -1611,7 +1611,7 @@ function GW.CenterSpellBook(book)
   ns.OutOfCombat(function()
     book:ClearAllPoints()
     book:SetPoint("BOTTOM", window, "BOTTOM", 0, y)
-  end)
+  end, book)
 end
 
 -- The spellbook: its parchment (top bar, pages, bookmark, corner) faded, the page area an inset, the search box,
