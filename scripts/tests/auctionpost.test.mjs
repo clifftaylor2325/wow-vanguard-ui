@@ -339,3 +339,14 @@ it("every restricted call still comes from a click: no retry after a refusal, a 
     expect([posts(addon).length, posts(addon).every((p) => p[1]), errors(addon)], `${refuse}: one call, from the click`).toEqual([1, true, []]);
   }
 });
+
+it("a post waiting for the game's word when the house closes is forgotten: the next visit is not blocked, the old timer is quiet", () => {
+  const addon = linenSale('"silent"');
+  addon.click(`${CARD}.post`);
+  addon.world.closeAuctionHouse();
+  expect(addon.eval(`return ${HELPER}.sending == nil and ${HELPER}.postSale == nil and ${HELPER}.postAt == nil`), "nothing in flight after the close").toBe(true);
+  addon.world.openAuctionHouse();
+  addon.update(0);
+  addon.advance(addon.eval(`return ${HELPER}.POST_WAIT`) + 1);
+  expect([addon.eval(`return ${HELPER}.sending`), errors(addon), chatHas(addon, /the game did not answer/)], "no wait ending in the new visit").toEqual([null, [], false]);
+});
