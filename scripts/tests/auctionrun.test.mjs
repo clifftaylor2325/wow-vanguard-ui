@@ -257,6 +257,31 @@ it("the bags change under it: the offer's item gone is dropped with a line, its 
   expect(errors(addon)).toEqual([]);
 });
 
+it("an item gone from the bags before its turn (the bags' event not in yet) is dropped with a line, and the next is offered", () => {
+  const addon = atBench();
+  start(addon);
+  addon.eval("__wfgWorld.bags[0][1], __wfgWorld.bags[1][1], __wfgWorld.bags[1][2] = nil, nil, nil");
+  addon.click(`${CARD}.skip`);
+  expect(card(addon).slice(0, 3), "the linen is gone, so the gem is offered, and the card's line says why").toEqual([8888, false, "An item left your bags, so it was dropped."]);
+  expect(addon.eval(`return ${HELPER}.run.total`), "five left to offer").toBe(5);
+  expect(errors(addon)).toEqual([]);
+});
+
+it("an item the house refuses as it is put on the card (its sell check fails on its turn) is dropped, and the next is offered", () => {
+  const addon = atBench();
+  start(addon);
+  addon.eval(`local valid = C_AuctionHouse.IsSellItemValid
+    C_AuctionHouse.IsSellItemValid = function(loc, ...)
+      local offer = ${HELPER}.run and ${HELPER}.run.offer
+      if offer and offer.id == 2589 and C_Item.GetItemID(loc) == 2589 then return false end
+      return valid(loc, ...)
+    end`);
+  addon.click(`${CARD}.skip`);
+  expect(card(addon)[0], "the linen was not put on the card; the gem is").toBe(8888);
+  expect(addon.eval(`local out = {} for i, e in ipairs(${HELPER}.run.queue) do out[i] = e.id end return out`), "the linen left the queue").not.toContain(2589);
+  expect(errors(addon)).toEqual([]);
+});
+
 it("a price or quantity typed on the card is what Post sends, and the run waits", () => {
   const addon = atBench();
   start(addon);

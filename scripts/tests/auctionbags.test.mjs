@@ -86,6 +86,34 @@ it("the bag view repaints when the bags change", () => {
   expect(rows(addon).map((r) => r[0]), "the blades are gone from the view").not.toContain("TEST-ONLY Blade");
 });
 
+// TEST-ONLY: 60 more items, each of its own kind, in bag 4, so the offers run past the view's rows.
+const MANY = `__wfgWorld.bagSizes[4] = 60
+  for i = 1, 60 do
+    __wfgWorld.items[7000 + i] = { name = "TEST-ONLY Trinket " .. i, icon = "TEST-ONLY-TRINKET" }
+    __wfgWorld.bags[4][i] = { itemID = 7000 + i, count = 1 }
+  end`;
+
+it("the wheel over the bag view scrolls it a row at a time, and never past its first or last row", () => {
+  const addon = atBench(MANY);
+  // The item in the view's first cell.
+  const first = () => addon.eval(`return ${BAGS_CARD}.grid.cells[1].item.id`);
+  // The view's scroll offset, in rows.
+  const offset = () => addon.eval(`return ${BAGS_CARD}.grid.offset`);
+  // One turn of the wheel over the view (negative: down).
+  const wheel = (delta) => addon.eval(`local g = ${BAGS_CARD}.grid g.__scripts.OnMouseWheel(g, ${delta})`);
+  const top = first();
+  wheel(-1);
+  expect(offset(), "down one row").toBe(1);
+  expect(first(), "the first cell shows the fourth offer").toBe(addon.eval(`return ${HELPER}.BagQueue()[4].id`));
+  wheel(1);
+  wheel(1);
+  expect([offset(), first()], "up past the top stays on the first row").toEqual([0, top]);
+  for (let i = 0; i < 40; i += 1) wheel(-1);
+  const last = addon.eval(`local g = ${BAGS_CARD}.grid return math.ceil(#g.items / 3) - g.rows`);
+  expect(offset(), "down past the end stops on the last row").toBe(last);
+  expect(errors(addon)).toEqual([]);
+});
+
 it("the Not for sale list shows in the bag view's place, is saved for the account, and each entry can be removed", () => {
   const addon = atBench();
   addon.eval(`${HELPER}.SetNotForSale(9999, true) ${HELPER}.SetNotForSale(2222, true) ${HELPER}.PaintBags()`);
