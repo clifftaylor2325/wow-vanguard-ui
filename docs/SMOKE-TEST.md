@@ -8510,6 +8510,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each list opens on its own dark backdrop over the popover, none of the X offset, Y offset, Scale or Opacity rows shows through it, and the pick sets the anchor (the popover's title names Top right). `/vg errors` is empty.
 - If it fails, paste: a screenshot of the open list and `/vg errors`.
 
+### 33.1086 The spellbook's school tabs: larger, rounded, above the pages (WoW Forever)
+
+- Do: open the spellbook (P) and look at the row of school tabs at its top left; click each in turn, then pick Square under General → Look → Corners, reopen the spellbook, and set Corners back to Rounded. Then start a fight (a training dummy), open the spellbook, and leave the fight. [Client: Forever.]
+- Expect: each tab is a 40-unit square (about a quarter larger than before), its icon filling it up to a thin soft edge with all four corners rounded, icon and edge alike, with no square icon corner poking past the arc; the unselected tabs' icons are greyed. The row sits just above the page well, its bottom a small gap clear of the well's top edge (no tab hangs over it), clear of the window's title, and the search box still starts a gap right of the last tab. With Corners on Square the tabs stay rounded. In the fight the tabs may sit at the game's spot until it ends, then move above the well; `/vg errors` is empty.
+- If it fails, paste: a screenshot of the tab row and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
