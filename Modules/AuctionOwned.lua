@@ -421,13 +421,26 @@ local function clipName(fs, name, room)
   end
 end
 
--- Shrinks a row's item name to the room the narrow card leaves it (T.Refit's rule), then ends it in "…" when even
--- the smallest size is too long: the game's name is not ours to wrap, and the card has no room to spare.
-local function fitName(fs, name)
+-- Shrinks a text to its width at most down to T.FIT_FLOOR; returns that width, or nil when it has none.
+local function shrinkToRoom(fs)
   local room, full = ns.PlainNumber(fs:GetWidth()), T.FullWidth(fs)
   if not room or room <= 0 then return end
   fs:SetTextScale(full > room and math.max(T.FIT_FLOOR, room / full) or 1)
-  clipName(fs, name, room)
+  return room
+end
+
+-- Shrinks a row's item name to the room the narrow card leaves it (T.Refit's rule), then ends it in "…" when even
+-- the smallest size is too long: the game's name is not ours to wrap, and the card has no room to spare.
+local function fitName(fs, name)
+  local room = shrinkToRoom(fs)
+  if room then clipName(fs, name, room) end
+end
+
+-- The price column's text, shrunk to the column when a long translation's status line is wider than it.
+local function paintPrice(fs, color, text)
+  T.Color(fs, color):SetText(text)
+  fs:SetWidth(AH.OWNED_COLUMNS[1].width - 4)
+  shrinkToRoom(fs)
 end
 
 -- An auction's row: the item, what the price column says by status, the flag and the button.
@@ -439,7 +452,7 @@ local function paintOwnedRow(r, a)
   r.icon:SetTexture(icon)
   r.name:SetText(name)
   fitName(r.name, name)
-  T.Color(r.cells.price, color):SetText(text)
+  paintPrice(r.cells.price, color, text)
   paintActions(r, a, home)
 end
 
