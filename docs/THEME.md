@@ -306,6 +306,8 @@ For the game's own windows (`Modules/Windows*.lua`, docs/design/RESKIN.md), and 
 
 Game icons (spells, items, auras) go through `T.Crop(texture, w, h)`: it trims `T.ICON_EDGE` (0.08) off every edge, the art's baked-in bevel, and given a slot that isn't square, crops the long axis further so the icon keeps its aspect ratio (#259). Every slot Vanguard draws today is square.
 
+The one rounded icon is an icon tab (the spellbook's school tabs on WoW Forever, `GW.ICON_TAB` in `Modules/WindowsTabs.lua`): a 40-unit tab that always rounds at the control radius (`opts.round`), its icon one pixel inside the edge under a single mask, `IconRoundMask` (a rounded square, 11 of 128 texels round, about 3 px on the 38 px icon: the inside of the tab's 4 px arc), since a texture takes at most three masks and four corner masks would be one too many.
+
 ## Theme settings
 
 All in the profile's `theme` table (`T.Settings()`), exported with the profile; `/vg theme reset` (or Reset theme under General → Look) puts them all back.
@@ -362,6 +364,7 @@ Vanguard moves little and quietly. Every fade goes through the theme (`T.FadeIn`
 | AFK screen goes (you are back, a click or key, a fight starts) | fade out | 0.2 s | 0.15 s | Reduce motion |
 | Instance prep card shows, then goes after Hide after (20 s) or its close button | fade in / fade out | 0.12 s | - (never opens in a fight; closes in 0.12 s) | Reduce motion |
 | Chat watch toast (a phrase, or an auction price alert) shows, then goes after 8 s or a click; held in a fight until it ends (the newest only) | fade in / fade out | 0.12 s | 0.12 s | Reduce motion |
+| Gained ribbon (Bars and bags, on by default; Modules/BagRibbon.lua): a burst of loot listed beside the bag a second after it ends, then gone `BG.HAUL.ribbonFor` (3 s) later; never shown in a fight | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight (the burst is dropped unseen) | Reduce motion (at once); its switch |
 | Cast bar ends | flash: the bar fills, green for a finished cast, red with the reason (Interrupted, Failed) | held while it fades | held while it fades | Reduce motion (the bar hides at once) |
 | Cast bar ends, then | fade out | 0.35 s | 0.15 s | Reduce motion |
 | Cursor ring (Cast ring at the cursor, Cast bars) | the global cooldown and cast sweeps run with the client's duration objects; the ring shows and hides at once, no fade | the sweep's own length | the sweep's own length | - (the sweeps are information, not decoration) |

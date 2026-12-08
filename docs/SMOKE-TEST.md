@@ -8510,6 +8510,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each list opens on its own dark backdrop over the popover, none of the X offset, Y offset, Scale or Opacity rows shows through it, and the pick sets the anchor (the popover's title names Top right). `/vg errors` is empty.
 - If it fails, paste: a screenshot of the open list and `/vg errors`.
 
+### 33.1086 The spellbook's school tabs: larger, rounded, above the pages (WoW Forever)
+
+- Do: open the spellbook (P) and look at the row of school tabs at its top left; click each in turn, then pick Square under General → Look → Corners, reopen the spellbook, and set Corners back to Rounded. Then start a fight (a training dummy), open the spellbook, and leave the fight. [Client: Forever.]
+- Expect: each tab is a 40-unit square (about a quarter larger than before), its icon filling it up to a thin soft edge with all four corners rounded, icon and edge alike, with no square icon corner poking past the arc; the unselected tabs' icons are greyed. The row sits just above the page well, its bottom a small gap clear of the well's top edge (no tab hangs over it), clear of the window's title, and the search box still starts a gap right of the last tab. With Corners on Square the tabs stay rounded. In the fight the tabs may sit at the game's spot until it ends, then move above the well; `/vg errors` is empty.
+- If it fails, paste: a screenshot of the tab row and `/vg errors`.
+
 ### 33.1091 Raid tiles take the HUD look (WoW Forever and Retail)
 
 - Do: out of a group, `/vg preview 25`. Under General → HUD set **HUD look** to Shield, then Rimmed, then Hairline, then Plain, looking at the sample tiles each time; set it back to Shield. Then `/vg perf` with `/vg preview 40` showing, and note the frame time. `/vg preview off`. [Client: Forever and Retail.]
@@ -8527,6 +8533,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: in a group with someone who has a debuff you can dispel (a Magic one for a priest or paladin, a Curse for a mage or druid), look at their tile in and out of a fight, under Shield and under Plain. Target a player whose tile shows, then another. [Client: Forever and Retail.]
 - Expect: the tile's edge goes the debuff type's colour, cut with the tile's corners under Shield, and nothing washes over the health bar; the debuff icon carries its type letter. Your target's tile gets an accent ring one pixel outside its black edge that follows the cut corners, and it moves with your target; a tile both targeted and dispellable shows both, the ring outside, the type colour inside. `/vg errors` is empty, in a fight too.
 - If it fails, paste: a screenshot of a dispellable tile and your target's tile, and `/vg errors`.
+
+### 33.1094 The bag as cards: two columns, folds and every card open for a search or a poison (WoW Forever and Retail)
+
+- Do: open your bags (B) with items of several kinds. Click the **Quest items** title (any card's), close the bags and open them again, then type a word into the search box and clear it. On a rogue, or with any item that targets an item (a poison, a sharpening stone, an enchant), use it with the Quest items card still folded, then cancel it. In a fight, open the bags and drink a potion from them. [Client: Forever and Retail.]
+- Expect: fresh loot, your groups, quest items, equipment and consumables on cards down the left, trade goods, other, junk and free space down the right, each card titled with its count; the click folds the card (chevron right, its slots gone) and it stays folded after reopening; while the search box has words, and while the poison waits for its target, every card shows its slots; the potion drinks; nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the open bag, the step id and `/vg errors`.
+
+### 33.1095 Fresh loot and Put away (WoW Forever and Retail)
+
+- Do: with the bags shut, loot a few items (kill a mob, open a box). Open the bags and pass the mouse over the new items, then press **Put away**. Loot again, open the bags, then close and open them.
+- Expect: the new items sit on a **Fresh loot** card at the top left with a Put away button on its title band, and they stay there when the mouse passes over them (the game's glow may go); Put away sends them to their own cards and the card goes; after closing and opening the bags the second loot is on its own cards too. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the Fresh loot card, the step id and `/vg errors`.
+
+### 33.1096 Free space, the capacity meter and its tooltip (WoW Forever and Retail)
+
+- Do: open the bags and look at the **Free space** card, then drag an item onto its one slot. Click the Free space title. Hover the meter at the left of the money line. Fill your bags until 5 or fewer slots are free, then until they are full. If you carry a herb bag (or any bag for one kind of thing), look for its card.
+- Expect: Free space shows one empty slot and its count says how many are free; the dragged item lands in that slot; the title click shows every free slot; the meter reads "N free", turns the warning colour at 5 free and reads "Bags full" in the danger colour when full; its tooltip says "N of M slots used" and "This session: N gained, worth … at a vendor"; a herb bag's free slots have their own "Free: herb bag" card and are left out of the meter.
+- If it fails, paste: a screenshot of the bag with the tooltip, the step id and `/vg errors`.
+
+### 33.1097 The herb pouch and keyring dock in the bag (WoW Forever)
+
+- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) and a key on the keyring, open all bags (B), click the combined bag, then the pouch, then the keyring. Close the bags. Switch **Combined bag in sections** off under Bars and bags, open the bags, and switch it back on. Run `/dump GetContainerNumSlots(-2)` and paste the answer.
+- Expect: the pouch and keyring windows sit in the bag's left column under its cards, inside the bag's edges, and stay on top when the bag is clicked; closing the bags closes them; with sections off they stand beside the bag where the game puts them, and with sections on they dock again. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot, the `/dump` answer, the step id and `/vg errors`.
+
+### 33.1098 The Gained ribbon (WoW Forever and Retail)
+
+- Do: out of combat, loot a few items with the bags open, then with them shut. Loot during a fight. Buy something from a merchant. Switch **Gained ribbon beside the bag** off under Bars and bags and loot again; switch it back on. Then turn on Reduce motion and loot once more.
+- Expect: a second after the loot, a small card lists it (icons, then names with how many, the most first) left of the open bag along its top, or over the backpack button with the bag shut, and fades a few seconds later (with Reduce motion it shows and goes at once); no ribbon in the fight or for the merchant purchase; none while switched off. The meter's tooltip counts the looted items but not the bought one. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the ribbon, the step id and `/vg errors`.
 
 ## 34. Retail
 
