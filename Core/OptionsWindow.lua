@@ -117,6 +117,7 @@ local function moduleSetter(row)
     local parent = ns.ModuleMissingParent(row[7])
     if parent then return O.JumpToModule(parent) end
     row[4](v)
+    O.MarkChanged(O.current)
   end
 end
 

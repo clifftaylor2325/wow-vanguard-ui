@@ -3489,3 +3489,17 @@ it("H73-o2-1 the footer notice keeps clear of the Reset this page button after T
   expect(edges[0], "the notice shows").toBe(true);
   expect(edges[1], "it ends a column or more left of the button, which grew").toBeGreaterThanOrEqual(addon.eval("return ns.Theme.SPACE.col") - 0.5);
 });
+
+it("H73-o2-3 a module switch clicked in a fight moves the card's count at once", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  // The Meter module row's switch, as Lua, and the count text of its card.
+  const meter = `(function() for _, w in ipairs(__wfgStub.frames) do
+    if w.source and w.source[1] == "module" and w.source[7] == "Meter" and w:IsVisible() then return w end end end)()`;
+  const count = () => addon.eval(`return ${meter}.card.header.count:GetText()`);
+  const before = count();
+  addon.fire("PLAYER_REGEN_DISABLED");
+  setCombat(addon, true);
+  addon.eval(`local w = ${meter} w:GetScript("OnClick")(w, "LeftButton")`);
+  expect(count(), "the count follows the switch inside the fight").not.toBe(before);
+});
