@@ -1733,7 +1733,10 @@ end
 
 -- The corners a side's masks cut. A texture takes at most three masks in the client, so a masked
 -- texture is cut on one side only: two masks, its top corners or its bottom ones.
-corner.SIDES = { TOP = { "TOPLEFT", "TOPRIGHT" }, BOTTOM = { "BOTTOMLEFT", "BOTTOMRIGHT" } }
+corner.SIDES = {
+  TOP = { "TOPLEFT", "TOPRIGHT" }, BOTTOM = { "BOTTOMLEFT", "BOTTOMRIGHT" },
+  LEFT = { "TOPLEFT", "BOTTOMLEFT" }, RIGHT = { "TOPRIGHT", "BOTTOMRIGHT" },
+}
 
 -- Each corner's mask art: its own image, since the client ignores a mask texture's tex coords (a
 -- flipped mask cut the wrong corner in game).
@@ -1765,7 +1768,7 @@ end
 -- (never under a pixel) with its corner's art.
 function corner.placeMasks(set, frame, geo)
   local px = T.Pixel(frame)
-  for i, point in ipairs(geo.sides[set.side]) do
+  for i, point in ipairs(geo.sides[set.side] or corner.SIDES[set.side]) do
     local m, r = set.masks[i], corner.at(geo, point)
     m:ClearAllPoints()
     m:SetPoint(point, frame, point)
@@ -1810,11 +1813,45 @@ function T.ShieldMask(frame, regions, side, holder)
   if not entry then return end
   entry.masked, entry.maskSets, entry.maskedBy = entry.masked or {}, entry.maskSets or {}, entry.maskedBy or {}
   for _, region in ipairs(regions) do
-    local key = tostring(holder or region:GetParent()) .. side
-    entry.maskSets[key] = entry.maskSets[key] or corner.maskSet(holder or region:GetParent(), side)
-    if not entry.maskedBy[region] then corner.addMasked(entry, region, entry.maskSets[key]) end
+    local set = corner.setFor(entry, holder or region:GetParent(), side)
+    if not entry.maskedBy[region] then corner.addMasked(entry, region, set) end
   end
   corner.paintMasks(frame, entry)
+end
+
+-- A frame's mask set for a side on a holder, made once.
+function corner.setFor(entry, holder, side)
+  local key = tostring(holder) .. side
+  entry.maskSets[key] = entry.maskSets[key] or corner.maskSet(holder, side)
+  return entry.maskSets[key]
+end
+
+-- Makes a shield frame's mask sets for `sides` on `holder` now, with no texture to mask yet, so a module that masks
+-- textures later (the dispel edges, with the aura rows) leaves no new frames of the frame's own behind when it stops.
+---@param frame table a frame painted with opts.shield
+---@param holder table the frame whose masks they are
+---@param sides table the sides, as T.ShieldMask takes
+function T.ShieldSets(frame, holder, sides)
+  local entry = painted[frame]
+  if not entry then return end
+  entry.masked, entry.maskSets, entry.maskedBy = entry.masked or {}, entry.maskSets or {}, entry.maskedBy or {}
+  for _, side in ipairs(sides) do corner.setFor(entry, holder, side) end
+  corner.paintMasks(frame, entry)
+end
+
+-- Takes `regions` out of a shield frame's masked textures (T.ShieldMask), their masks off, for textures that are
+-- retired for good (a row's dispel edges): the list would otherwise grow with every row made again.
+---@param frame table a frame painted with opts.shield
+---@param regions table the textures to forget
+function T.UnshieldMask(frame, regions)
+  local entry = painted[frame]
+  if not entry or not entry.masked then return end
+  for _, region in ipairs(regions) do
+    for i = #entry.masked, 1, -1 do
+      if entry.masked[i].region == region then corner.maskTexture(entry.masked[i], false) table.remove(entry.masked, i) end
+    end
+    entry.maskedBy[region] = nil
+  end
 end
 
 -- Lists a texture to mask with a set of masks (once per texture).
