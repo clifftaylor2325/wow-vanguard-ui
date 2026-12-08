@@ -170,7 +170,7 @@ it("a bag click while on Posting keeps the window on Posting; from the game's Bu
   addon.click(`${HELPER}.tabs[2]`);
   addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell)");
   addon.world.postFromBag(0, 3);
-  expect(page(), "Posting, then the game's Sell: a bag click stays on the game's sell page").toEqual([false, "Sell", "ItemSell"]);
+  expect(page(), "Posting, then the game's Sell: a bag click on a commodity stays on the game's sell page, its commodity one (B0)").toEqual([false, "Sell", "CommoditiesSell"]);
 });
 
 it("the game's own confirm box is closed when it answers a Vanguard post, and left alone outside the click's 3 seconds", () => {
