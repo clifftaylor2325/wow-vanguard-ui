@@ -1002,7 +1002,7 @@ it("options: Up and Down walk the pages, Tab the rows, Enter presses one; other 
   press(addon, "TAB");
   addon.keys({ shift: false });
   const last = keyRow(addon);
-  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed, so it is skipped").toEqual(["Interface sounds", true, true]);
+  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed but says why, so Tab stops on it (H73-o-1)").toEqual(["Reset this page", true, true]);
   press(addon, "TAB");
   expect(keyRow(addon), "and Tab from the last wraps to the first, scrolled back up").toEqual(["Safer colours", true, true]);
   press(addon, "TAB");
@@ -3437,4 +3437,35 @@ it("H73-p-2 H73-p-R1 H73-o-R1 every greyed button says why: List latest turn-ins
   addon.eval('ns.Options.Show("tools")');
   expect(state("Report the meter's top lines")[1], "Meter module off: names the module").toContain("on the Modules page");
   expect(state("Reset this page"), "nothing changed: says so").toEqual([false, "Nothing to reset: no setting on this page is changed."]);
+});
+
+it("H73-o-1 a greyed row's reason shows to the mouse (a disabled button gets no OnEnter unless motion scripts are on) and to Tab", () => {
+  // Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua: "a disabled button doesn't receive any events";
+  // Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.xml: motionScriptsWhileDisabled="true" is what lets one through.
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  addon.eval(`__wfgStub.hover(${share})`);
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "pointing at the greyed row says what frees it").toContain("Turn on Glow a buff near its end to change this.");
+  addon.eval("__wfgStub.hover(nil)");
+  const plain = addon.eval('local b = CreateFrame("Button") local ran = false b:SetScript("OnEnter", function() ran = true end) b:Disable() __wfgStub.hover(b) local off = ran b:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(nil) __wfgStub.hover(b) return { off, ran, b:GetMotionScriptsWhileDisabled() }');
+  expect(plain, "the harness: a disabled button's OnEnter runs only once motion scripts are on").toEqual([false, true, true]);
+  const reached = addon.eval(`local f, seen = Vanguard_Options, {}
+    for n = 1, 60 do f.__scripts.OnKeyDown(f, "TAB") if f.focusRow then seen[f.focusRow.caption or "?"] = f.focusRow:IsEnabled() end end
+    return seen`);
+  expect(Object.keys(reached), "Tab reaches a greyed row that has a reason").toContain("Glow when this much is left");
+  expect(reached["Glow when this much is left"], "and it is still greyed").toBe(false);
+});
+
+it("H73-o-1 a greyed switch the mouse reaches (motion scripts on) does not light its knob", () => {
+  const addon = loggedIn();
+  addon.eval(`local on = false
+    __sw = ns.Widgets.Check(UIParent, "A caption", function() return on end, function(v) on = v end, 300)`);
+  // The knob's colour, as a string.
+  const knob = () => addon.eval("return table.concat({ tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[1]), tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[2]) }, ',')");
+  const rest = knob();
+  addon.eval("__sw:SetEnabled(false) __sw:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(__sw)");
+  expect([addon.eval("return __sw.hot == true"), knob()], "hot, yet greyed: still the resting knob").toEqual([true, rest]);
+  addon.eval("__wfgStub.hover(nil) __sw:SetEnabled(true) __wfgStub.hover(__sw)");
+  expect(knob(), "enabled and hot: the knob lights").not.toBe(rest);
 });

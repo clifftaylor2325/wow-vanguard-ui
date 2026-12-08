@@ -444,6 +444,7 @@ end
 local function addTip(w, row)
   if not (row.tip or w.ownSwitch or row.why or (row.under and w.label)) then return end
   w.tipRow = row
+  if w.SetMotionScriptsWhileDisabled then w:SetMotionScriptsWhileDisabled(true) end
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
 end
@@ -1469,12 +1470,13 @@ local function stepPage(dir)
 end
 
 -- The current page's rows that do something when pressed (switches, choices, sliders, buttons), top to bottom.
--- A greyed-out button does nothing, so the keyboard skips it.
+-- A greyed-out button does nothing (useKey refuses it), but one with a reason still takes the keyboard, so its tooltip
+-- says what frees it (style guide C2); one with no reason is skipped.
 local function pressableRows()
   local view, out = pages[O.current], {}
   for _, w in ipairs(widgets) do
     local button = w.GetObjectType and w:GetObjectType() == "Button"
-    if view and button and w.card.child == view.child and w:IsVisible() and w:IsEnabled() then out[#out + 1] = w end
+    if view and button and w.card.child == view.child and w:IsVisible() and (w:IsEnabled() or O.WhyGreyed(w)) then out[#out + 1] = w end
   end
   return out
 end

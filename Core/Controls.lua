@@ -105,7 +105,7 @@ local function refreshSwitch(r)
   r.fill:SetShown(on)
   T.Tint(r.fill, "accent")
   T.Glide(r, on and SWITCH_WIDTH - KNOB_SIZE - 2 or 2, function(x) placeKnob(r, x) end)
-  T.Tint(r.knob, (on or r.hot) and "white" or "muted")
+  T.Tint(r.knob, (on or (r.hot and r:IsEnabled())) and "white" or "muted")
 end
 
 -- Keeps r.hot (mouse over) and r.pressed (button down) up to date, redrawing the switch on each change.
