@@ -376,7 +376,7 @@ it("three tabs on the page row beside the game's three; each shows its page on t
   const page = addon.frame("Vanguard_AuctionShopping");
   expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Search: its page over the content area (under the title, above the money line), the title named, the game's own selected tab untouched").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Search", 1]);
   const rows = addon.eval(`local AH = ${HELPER} return { AH.SHOP_ROWS, AH.VIEW_ROWS, AH.PANE_ROWS, AH.LIST_ROWS, AH.OWNED_ROWS }`);
-  expect(rows, "the rows fill the room their boxes leave: 20 list and view rows, 12 pane entries (three rows of action buttons under them), 8 listings up now, 7 of your auctions (a row less: Cancel next undercut sits under them)").toEqual([20, 20, 12, 8, 7]);
+  expect(rows, "the rows fill the room their boxes leave: 19 list and view rows (a row less than the card holds: the Buy strip is under them), 12 pane entries (three rows of action buttons under them), 8 listings up now, 7 of your auctions (a row less: Cancel next undercut sits under them)").toEqual([19, 19, 12, 8, 7]);
   const fits = addon.eval(`local AH, out = ${HELPER}, {}
     for i, c in ipairs({ AH.pane, AH.scanCard, AH.shopCard, AH.sellCard, AH.ownedCard, AH.shopCard.body.table, AH.pane.actions[6], AH.upCard, AH.upCard.table, AH.ownedCard.table }) do out[i] = { c:GetLeft(), c:GetRight(), c:GetTop(), c:GetBottom() } end return out`);
   const [l, r, t, b] = [page.rect.left, page.rect.right, page.rect.top, page.rect.bottom];

@@ -8720,6 +8720,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: an Expired row and a Cancelled row, each once, found by the game's own subject lines whoever the mail came from; a Deposit row for each post (the figure the Sell card showed). [Needs in-game check: whether the deposit came back on the expiry and on the cancel (N5); the ledger assumes neither.]
 - If it fails, paste: the mails' subject lines, your gold before and after, a screenshot and `/vg errors`.
 
+### 33.1125 Buy an item listing in two presses (WoW Forever and Retail) [B6]
+
+- Do: at the auction house on the Search page, search a piece of gear with a few listings and click its row; on a listing that is not yours press **Buy**, read the strip at the card's foot, then press **Confirm**. Try once more and press **Cancel** instead.
+- Expect: the first press makes no purchase: the strip says "Buy 1 x <item> for <buyout>?" with the whole stack's buyout, and Confirm and Cancel. Confirm buys that listing at its buyout (never a bid), chat says "Bought ...", the listings are read again and the bought one is gone; your gold falls by exactly the buyout. Cancel buys nothing. Your own listing has no Buy. [Needs in-game check: that PlaceBid at the buyout works from the Confirm click on Forever and Retail, and what the house sends when a listing was bought out first (we expect an error line, "Nothing was bought: ...").]
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1126 Buy a commodity by quantity with the quote (WoW Forever and Retail) [B6]
+
+- Do: open Strange Dust (or any commodity) from the Search page, look at the quantity box, type a small quantity, press **Buy**, read the total on the strip, then press **Confirm**. Put the item on Keep stocked first (`/vg stock <id> 20`) and open it again.
+- Expect: the box starts at what Keep stocked says you are short of (1 without it), never at everything listed. Buy asks for the price and the strip shows the quote's total for that quantity; Confirm buys it and chat says "Bought ...". With a max price on the list entry, a quote over it ends the offer ("Over your max price ..."); a quote more than 5 % over the listings' estimate ends it ("The price moved ..."). [Needs in-game check: the quote's unit price is the average (we compare the total), how long the quote lasts, and that ConfirmCommoditiesPurchase from a click is accepted.]
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1127 Buy from Deals, and Buy next on Restock (WoW Forever and Retail) [B6]
+
+- Do: on Deals press **Buy** on a row, then **Buy** or **Confirm** as the strip says. Then set a few Keep-stocked items (`/vg stock`), press **Restock** (or Buy list on Instance prep) and press **Buy next** repeatedly, confirming or ignoring each offer.
+- Expect: a deal's Buy searches, then offers its cheapest listing at the price it was found at (never above it); a commodity needs the Buy press for its quote, then Confirm. Each Buy next takes the next item still short: it never buys by itself, an offer on the strip is given up for the next item, and after the last item it says "Nothing left to buy" and the next press starts again. A listing over the entry's max price is never offered.
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1128 Nothing buys in a fight or by itself (WoW Forever and Retail) [B6]
+
+- Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
+- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
+- If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

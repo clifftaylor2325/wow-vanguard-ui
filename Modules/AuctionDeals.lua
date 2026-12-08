@@ -8,7 +8,7 @@
 -- in that time, under its lowest price on the six days before today. Each
 -- row shows the item, its price per unit, how far under it is and what it was
 -- judged against, the best first; a click shows the item in the game's own
--- list, so buying stays in the game's hands. Deals (and upgrades) are kept
+-- list, and its Buy offers the cheapest listing at that price, to confirm (Modules/AuctionBuy.lua). Deals (and upgrades) are kept
 -- for 30 minutes after the house closes (a trip to the mailbox), when you
 -- come back to the same realm and side's house, and the heading says how long
 -- ago the oldest was found.
@@ -17,7 +17,7 @@
 -- as it records them (AP.OnSeen: each item's cheapest price per unit from a
 -- scan or a search, your own listings left out, every number already through
 -- ns.PlainNumber); the only search is a click's, through AH.Queue; nothing
--- buys, and nothing writes into the game's auction frames.
+-- buys but on its Buy's two presses, and nothing writes into the game's auction frames.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -34,7 +34,8 @@ AH.MARKET_DAYS = 2
 AH.DEALS = "deals"
 AH.DEAL_COLUMNS = { { key = "price", title = L["Unit price"], width = 90, side = "RIGHT", role = "number", color = "gold" },
   { key = "off", title = L["Under by"], width = 56, side = "RIGHT", role = "small", color = "good" },
-  { key = "basis", title = L["Judged against"], width = 150, side = "LEFT", role = "small", color = "text2" }, name = L["Item"] }
+  { key = "basis", title = L["Judged against"], width = 150, side = "LEFT", role = "small", color = "text2" },
+  { key = "buy", title = "", width = AH.BUY_BUTTON_W, side = "RIGHT", role = "small", color = "text" }, name = L["Item"] }
 -- The Deals entry's switch (Town and gear > Auction house): on, as the auction plan's Deals list
 -- is part of the tabs; it only reads prices the tabs' searches and scans already bring.
 AH.defaults.deals = true
@@ -225,7 +226,7 @@ AH.PANE_EXTRAS[#AH.PANE_EXTRAS + 1] = paneEntry
 
 -- What the card shows for Deals: the columns, this visit's deals best first, the count beside the
 -- heading, and the line shown while there are none.
-AH.Sources[AH.DEALS] = { name = L["Deals"], on = function() return AH.settings.deals end, columns = AH.DEAL_COLUMNS, items = AH.SortedDeals, paint = paintDeal, click = AH.OpenDeal, enter = dealTip,
+AH.Sources[AH.DEALS] = { name = L["Deals"], on = function() return AH.settings.deals end, columns = AH.DEAL_COLUMNS, buy = true, items = AH.SortedDeals, paint = paintDeal, click = AH.OpenDeal, enter = dealTip,
   count = AH.FoundCount, status = function(items) return #items == 0 and L["None yet: a scan or a search finds them."] or "" end }
 
 -- The Deals entry painted: its count in the pane and, while it is the entry shown, its rows (the

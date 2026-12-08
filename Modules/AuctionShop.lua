@@ -12,13 +12,12 @@
 -- (Modules/AuctionTable.lua) under a toolbar, each row with a Filters button; clicking a row opens the results view in its place: every
 -- listing of that item (unit price, quantity, time left; each column sorts),
 -- further pages read as you scroll, Up/Down and Enter while the mouse is
--- over it, and a listing clicked shows its item in the game's own list.
+-- over it, and a listing clicked shows its item in the game's own list (an item listing's Buy buys it, in two presses).
 --
 -- Standing rules here: every search goes through AH.Queue (one in flight,
 -- at most 60 a minute); every price and count goes through ns.PlainNumber
--- before arithmetic; buying stays in the game's hands (a row or a listing
--- only opens its item in the game's list; nothing here buys), and nothing
--- writes into the game's auction frames.
+-- before arithmetic; buying is Modules/AuctionBuy.lua's (a listing's Buy picks it and a second press confirms it; nothing
+-- here buys), and nothing writes into the game's auction frames.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -47,7 +46,8 @@ AH.ANY, AH.QUALITIES = "any", { { "any", L["Any"] }, { 0, L["Poor"] }, { 1, L["C
 AH.VIEW_ROWS = 6
 AH.VIEW_COLUMNS = { { key = "price", title = L["Unit price"], width = 100, side = "RIGHT", role = "number", color = "gold" },
   { key = "qty", title = L["Quantity"], width = 70, side = "RIGHT", role = "small", color = "text" },
-  { key = "time", title = L["Time left"], width = 92, side = "LEFT", role = "small", color = "text2" } }
+  { key = "time", title = L["Time left"], width = 92, side = "LEFT", role = "small", color = "text2" },
+  { key = "buy", title = "", width = AH.BUY_BUTTON_W, side = "RIGHT", role = "small", color = "text" } }
 -- Enum.AuctionHouseTimeLeftBand (Short 0 ... VeryLong 3) as the game's names (TIME_LEFT_SHORT...) and
 -- ours when the client has none.
 AH.TIME_BANDS = { [0] = { "TIME_LEFT_SHORT", L["Short"] }, [1] = { "TIME_LEFT_MEDIUM", L["Medium"] }, [2] = { "TIME_LEFT_LONG", L["Long"] }, [3] = { "TIME_LEFT_VERY_LONG", L["Very long"] } }
@@ -422,6 +422,7 @@ function AH.SendShop(s)
   if s.browse then return api.SendBrowseQuery(s.browse) end
   if s.moreBrowse then return api.RequestMoreBrowseResults() end
   if s.listings then return api.SendSearchQuery(s.listings, AH.SORTS, false) end
+  if s.buy then return api.SendSearchQuery(s.buy.key, AH.SORTS, false) end
   if s.cost then return api.SendSearchQuery(s.cost.key, AH.SORTS, false) end
   if type(term) == "number" then return api.SearchForItemKeys({ api.MakeItemKey(term) }, AH.SORTS) end
   api.SendBrowseQuery(browseQuery(term, f))
@@ -588,7 +589,9 @@ end
 local function itemListing(r)
   local buyout, qty, band = AH.Buyout(r.buyoutAmount), ns.PlainNumber(r.quantity), ns.PlainNumber(r.timeLeft)
   if not (buyout and qty) or qty < 1 then return nil end
-  return { price = math.floor(buyout / qty), qty = qty, time = band or 0, timeText = AH.BandText(band) }
+  local mine = r.containsOwnerItem
+  return { price = math.floor(buyout / qty), qty = qty, time = band or 0, timeText = AH.BandText(band), id = ns.PlainNumber(r.auctionID),
+    buyout = buyout, mine = ns.IsSecret(mine) or mine == true }
 end
 
 -- A commodity listing as a row: its unit price, quantity and seconds left (read as Up now reads them,
@@ -666,6 +669,8 @@ function AH.OpenListings(key, f)
   viewTop()
   AH.DropQueued("listings")
   AH.DropQueued("page")
+  AH.DropBuy("view")
+  AH.StartQuantity(key.itemID)
   AH.QueueFirst({ listings = key })
   AH.PaintShop()
 end
@@ -673,6 +678,7 @@ end
 -- Back: the list again, and the view's searches dropped.
 function AH.CloseListings()
   AH.view = nil
+  AH.DropBuy("view")
   AH.DropQueued("listings")
   AH.DropQueued("page")
   AH.PaintShop()
@@ -713,6 +719,7 @@ local function paintListing(r, l)
   r.cells.price:SetText(AP.Money(l.price))
   r.cells.qty:SetText(tostring(l.qty))
   r.cells.time:SetText(l.timeText)
+  AH.PaintBuyButton(r, l.id ~= nil and not l.mine)
 end
 
 -- The results view in place of the list while it's open (else the list, its toolbar and the heading).
@@ -795,7 +802,7 @@ end
 -- they are hidden: a long list name ends in "..." on one line, so it and the count after it never run under them.
 -- A room not laid out yet (no width) leaves the heading unbounded until the next paint.
 local function boundTitle(c, buttons)
-  local edge = buttons and c.restock or c.body
+  local edge = buttons and (c.buyNext:IsShown() and c.buyNext or c.restock) or c.body
   c.titleRoom:SetPoint("RIGHT", edge, buttons and "LEFT" or "RIGHT", -T.SPACE.gap, 0)
   local most = c.titleRoom:GetWidth() - c.progress:GetStringWidth() - T.SPACE.gap
   c.title:SetWidth((most > 0 and T.FullWidth(c.title) > most) and most or 0)
@@ -806,6 +813,7 @@ local function paintToolbar(c, s, items)
   c.title:SetText(AH.CurrentList() or s.name or L["Shopping"])
   c.progress:SetText(s.count(items))
   for _, b in ipairs({ c.add, c.search, c.restock }) do b:SetShown(s.buttons == true) end
+  c.buyNext:SetShown(s.buttons == true and AH.ListKey() == AH.RESTOCK)
   boundTitle(c, s.buttons == true)
 end
 
@@ -827,6 +835,7 @@ local function paintSource(c, s, items)
   if s.own then return AH.PaintSearch() end
   if t.columns ~= s.columns then t:SetColumns(s.columns) end
   showFilters(t, s.buttons == true)
+  AH.ShowBuyButtons(t, s.buy == true)
   t.paintRow = s.paint
   t:SetItems(items)
   t:SetStatus(s.status(items), true)
@@ -842,6 +851,7 @@ function AH.PaintShop()
   paintToolbar(c, s, items)
   paintSource(c, s, items)
   AH.PaintListings()
+  AH.PaintBuy()
 end
 
 -- The list shown from its top (a list made or picked, Modules/AuctionAPI.lua's searches).
@@ -1190,6 +1200,8 @@ local function buildView(c)
     -- A click opens the listing; scrolling near the end of the table asks for more.
     onClick = function(r) AH.OpenListing(r.index) end, onNear = function() if AH.view then moreIfNear(AH.view) end end })
   AH.TableUnder(f.table, f)
+  for _, r in ipairs(f.table.rows) do AH.BuyButton(r) end
+  AH.FitBuyColumn(f.table, AH.VIEW_COLUMNS)
   f:Hide()
   c.view = f
 end
@@ -1198,8 +1210,15 @@ end
 local function buildListTable(c)
   c.body.table = AH.Table(c.body, AH.LIST_COLUMNS, AH.SHOP_ROWS, { paintRow = paintRow, onClick = clickSource, onEnter = enterSource, onLeave = leaveSource })
   AH.TableUnder(c.body.table, c.body)
-  for _, r in ipairs(c.body.table.rows) do filterButton(r) end
+  for _, r in ipairs(c.body.table.rows) do filterButton(r) AH.BuyButton(r) end
   fitFilterColumn(c.body.table)
+  AH.FitBuyColumn(c.body.table, AH.DEAL_COLUMNS)
+end
+
+-- A row's menu: a hidden dropdown that opens the dropdown menu under the row right-clicked.
+local function buildRowMenu(c)
+  c.rowMenu = W.Dropdown(c, AH.ROW_CHOICES, function() end, AH.RowAction, 120)
+  c.rowMenu:Hide()
 end
 
 -- The Shopping card (h tall): the toolbar and the list's table (in c.body, which the results view takes the
@@ -1213,9 +1232,9 @@ function AH.BuildShop(f, h)
   toolbar(c)
   buildListTable(c)
   AH.BuildSearch(c)
-  c.rowMenu = W.Dropdown(c, AH.ROW_CHOICES, function() end, AH.RowAction, 120)
-  c.rowMenu:Hide()
+  buildRowMenu(c)
   buildView(c)
+  AH.BuildBuy(c)
 end
 
 -- The auction house closed: the list's run in progress is forgotten.

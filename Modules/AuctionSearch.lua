@@ -10,8 +10,8 @@
 --   * Gear: a row names the item as its link names it (the suffix, "of the Bear", where the item key carries one),
 --     and shows the required level (the game's GetItemKeyRequiredLevel) and the item level of its key. A heading
 --     click sorts the rows loaded, and the line under the table says so: a sort covers what is loaded, never the house.
---   * A click on a row opens the item's listings in the card's results view (Modules/AuctionShop.lua); buying
---     stays in the game's hands.
+--   * A click on a row opens the item's listings in the card's results view (Modules/AuctionShop.lua), where an item
+--     listing's Buy and a commodity's quantity and Buy buy it in two presses (Modules/AuctionBuy.lua).
 --
 -- Standing rules here: every search goes through AH.Queue; every price, count and level goes through ns.PlainNumber
 -- before arithmetic; nothing is written to the game's frames.
@@ -60,6 +60,7 @@ AH.PANE_EXTRAS = {}
 -- An entry picked in the pane: its list shown from the top (a results view open closes). The search is the
 -- card's own when no list is picked, so it is picked by clearing the list in use.
 function AH.PickEntry(key)
+  AH.buyNote = nil
   AP.Store().list = key ~= AH.SEARCH and key or nil
   AH.ShopTop()
   if AH.view then return AH.CloseListings() end

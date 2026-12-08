@@ -13,6 +13,7 @@
     "scripts/tests/auctionbags.test.mjs": [],
     "scripts/tests/auctionbench.test.mjs": [],
     "scripts/tests/auctionbook.test.mjs": [],
+    "scripts/tests/auctionbuy.test.mjs": [],
     "scripts/tests/auctioncrafting.test.mjs": [],
     "scripts/tests/auctionledger.test.mjs": [],
     "scripts/tests/auctionowned.test.mjs": [],

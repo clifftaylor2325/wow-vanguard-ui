@@ -230,6 +230,7 @@ Modules/AuctionPrices.lua
 Modules/AuctionHelper.lua
 Modules/AuctionWorkbench.lua
 Modules/AuctionTable.lua
+Modules/AuctionBuy.lua
 Modules/AuctionShop.lua
 Modules/AuctionSearch.lua
 Modules/AuctionRestock.lua

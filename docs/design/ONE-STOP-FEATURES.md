@@ -100,7 +100,7 @@ is loaded, as Vanguard's tracker already does.
 | Combat-log parsing (meters, hazard alerts) | Registering combat-log events errors since 12.0.0; `CombatLogGetCurrentEventInfo` reportedly absent on Forever. | Skin and read the game's damage meter; recap out of combat (item 12). |
 | Aura-trigger frameworks, rotation helpers | Not available on Forever; combat triggers reportedly never fire. | Display-only trackers that pass duration objects to the game's widgets; out-of-combat checks; reskin the game's manager. |
 | Threat | Sources conflict (see below). | Own-target % today; group view only after the test. |
-| Automatic AH posting, buying, cancelling | Blizzard's limits: addons prepare each action for one click. | Keep Vanguard's rule: it never posts, buys or cancels. |
+| Automatic AH posting, buying, cancelling | Blizzard's limits: addons prepare each action for one click. | Keep Vanguard's rule: Vanguard never acts without your press: one press, one action (a post, a buyout or a cancel is each a press of yours; B6 added buying, in two presses). |
 | Community quest and loot databases | GPLv3, and some include material with unclear copyright. | Client APIs, trainer- and vendor-style memory, your own extracts with credits, opt-in observation, original content. |
 | Live interrupt tracker, instance assignment sync | Interrupt restriction predicted but unconfirmed; addon messages restricted in instances. | A personal "your kick is ready" icon; the meter's interrupts after the fact. |
 

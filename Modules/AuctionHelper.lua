@@ -260,7 +260,7 @@ end
 -- are built, so the lists grow to the room their page has.
 local function countRows(cardH, paneH)
   local upH = AH.UpHeight(cardH)
-  AH.SHOP_ROWS = AH.TableRows(AH.Inner(cardH) - AH.TOOLBAR_H)
+  AH.SHOP_ROWS = AH.TableRows(AH.Inner(cardH) - AH.TOOLBAR_H - AH.BUY_H)
   AH.SEARCH_ROWS = math.max(1, AH.SHOP_ROWS - 2)
   AH.VIEW_ROWS = AH.SHOP_ROWS
   AH.PANE_ROWS = fitRows(AH.Inner(paneH) + AH.PANE_ROWS_Y - AH.ACTIONS_H)
@@ -687,12 +687,13 @@ function AH.OnSearchEvent(event, arg)
   AH.OnListings(event, id, s)
   AH.OnSearchResults(event, id, s)
   AH.OnCostResults(event, id, s)
+  AH.OnBuyResults(event, id, s)
 end
 
 -- Each file's own events.
 local function listenFiles(on)
   local listeners = { AH.ListenRun, AH.ListenShop, AH.ListenSearch, AH.ListenOwned, AH.ListenLedger, AH.ListenDeals,
-    AH.ListenUpgrades, AH.ListenAlerts, AH.ListenCrafting }
+    AH.ListenBuy, AH.ListenUpgrades, AH.ListenAlerts, AH.ListenCrafting }
   for _, each in ipairs(listeners) do each(on) end
 end
 

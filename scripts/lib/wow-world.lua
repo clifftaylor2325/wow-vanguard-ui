@@ -2286,7 +2286,7 @@ Enum.AuctionStatus = { Active = 0, Sold = 1 }
 -- A fresh auction house with nothing listed.
 local function emptyAuctionHouse()
   return { browse = {}, items = {}, commodities = {}, replicate = {}, owned = {}, queries = {}, restricted = {},
-    reads = 0, linkReads = 0, deposit = 15, cancelCost = 0, noCancel = {}, more = {} }
+    reads = 0, linkReads = 0, deposit = 15, cancelCost = 0, noCancel = {}, more = {}, bought = {} }
 end
 world.ah = emptyAuctionHouse()
 
@@ -2380,6 +2380,109 @@ local function takePost(name, args)
   answerPost()
 end
 
+-- The purchase model (B6; TEST-ONLY: the harness's model of the client's answers, from AuctionHouseDocumentation.lua and
+-- Blizzard_AuctionHouseBuyDialog.lua, not a record of them). Off unless world.ah.buying is true; then the calls that buy answer
+-- on the next timer tick, the message throttle going busy until they do (as a post's does with world.ah.throttle), and are
+-- logged in world.ah.restricted as ever (PlaceBid, StartCommoditiesPurchase, ConfirmCommoditiesPurchase: whether a click
+-- ran them), with world.ah.bought listing what went through as { fn, id, amount or quantity, total }.
+--   PlaceBid(auctionID, amount): the listing in world.ah.items[*] with that auctionID, at that buyoutAmount, is bought:
+--     removed, AUCTION_HOUSE_PURCHASE_COMPLETED(auctionID) and ITEM_SEARCH_RESULTS_UPDATED fire. Gone or at another price
+--     (the test changed it with no event: "a listing gone at the press"), the house answers AUCTION_HOUSE_SHOW_ERROR(4,
+--     ItemNotFound; whether the client sends it is UNVERIFIED).
+--   StartCommoditiesPurchase(itemID, quantity): the cheapest `quantity` of world.ah.commodities[itemID] (by unitPrice)
+--     are quoted: COMMODITY_PRICE_UPDATED(unit, total), the total times world.ah.quoteFactor (default 1: "a quote that
+--     moved"); too few units, or world.ah.noQuote, answer COMMODITY_PRICE_UNAVAILABLE. A test fires a second
+--     COMMODITY_PRICE_UPDATED itself for a quote that moves after it was shown.
+--   ConfirmCommoditiesPurchase(itemID, quantity): with the quote just made (same item and quantity) the units are taken
+--     off the listings, COMMODITY_PURCHASE_SUCCEEDED, COMMODITY_PURCHASED and COMMODITY_SEARCH_RESULTS_UPDATED fire;
+--     without one, or with world.ah.buyFail, COMMODITY_PURCHASE_FAILED.
+--   CancelCommoditiesPurchase() forgets the quote (recorded in world.ah.queries).
+-- world.ah.noAnswer = true: the house takes the calls and says nothing (a test fires an answer, or lets the wait run out).
+-- world.ah.ready = false before a call is the throttle a test sets: the model does not look at it (the addon must).
+
+-- The auction with an ID among the item listings: its list and place, or nil.
+local function findItemListing(auctionID)
+  for id, list in pairs(world.ah.items) do
+    for i, r in ipairs(list) do if r.auctionID == auctionID then return id, list, i end end
+  end
+end
+
+-- The house's answer to a bought item: on the next tick the listing goes, or the error says it is gone.
+local function answerBid(auctionID, amount)
+  after(0, function()
+    local id, list, i = findItemListing(auctionID)
+    if not (id and list[i].buyoutAmount == amount) then return stub.fire("AUCTION_HOUSE_SHOW_ERROR", Enum.AuctionHouseError.ItemNotFound) end
+    table.remove(list, i)
+    table.insert(world.ah.bought, { fn = "PlaceBid", id = auctionID, amount = amount })
+    stub.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", auctionID)
+    stub.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = id })
+  end)
+end
+
+-- The cheapest `quantity` units of a commodity as { unit, units, total }, or nil when fewer are listed.
+local function commodityQuote(itemID, quantity)
+  local list = {}
+  for _, r in ipairs(world.ah.commodities[itemID] or {}) do list[#list + 1] = r end
+  table.sort(list, function(a, b) return a.unitPrice < b.unitPrice end)
+  local total, need = 0, quantity
+  for _, r in ipairs(list) do
+    local take = math.min(need, r.quantity)
+    total, need = total + take * r.unitPrice, need - take
+  end
+  if need > 0 then return nil end
+  return math.floor(total * (world.ah.quoteFactor or 1))
+end
+
+-- The house's answer to a quote asked for.
+local function answerQuote(itemID, quantity)
+  after(0, function()
+    local total = not world.ah.noQuote and commodityQuote(itemID, quantity)
+    if not total then return stub.fire("COMMODITY_PRICE_UNAVAILABLE") end
+    world.ah.quote = { itemID = itemID, quantity = quantity, total = total }
+    stub.fire("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
+  end)
+end
+
+-- Takes quantity units off a commodity's listings, cheapest first.
+local function takeUnits(itemID, quantity)
+  local list = world.ah.commodities[itemID] or {}
+  table.sort(list, function(a, b) return a.unitPrice < b.unitPrice end)
+  while quantity > 0 and list[1] do
+    local take = math.min(quantity, list[1].quantity)
+    list[1].quantity, quantity = list[1].quantity - take, quantity - take
+    if list[1].quantity == 0 then table.remove(list, 1) end
+  end
+end
+
+-- The house's answer to a confirmed quote.
+local function answerConfirm(itemID, quantity)
+  after(0, function()
+    local q = world.ah.quote
+    if world.ah.buyFail or not (q and q.itemID == itemID and q.quantity == quantity) then return stub.fire("COMMODITY_PURCHASE_FAILED") end
+    takeUnits(itemID, quantity)
+    table.insert(world.ah.bought, { fn = "ConfirmCommoditiesPurchase", id = itemID, quantity = quantity, total = q.total })
+    world.ah.quote = nil
+    stub.fire("COMMODITY_PURCHASE_SUCCEEDED")
+    stub.fire("COMMODITY_PURCHASED", itemID, quantity)
+    stub.fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+  end)
+end
+
+-- What each call that buys sends the house (their answers, above).
+local BUYS = { PlaceBid = answerBid, StartCommoditiesPurchase = answerQuote, ConfirmCommoditiesPurchase = answerConfirm }
+
+-- A call that buys is sent: the throttle is busy until the house has answered (on the next tick).
+local function takeBuy(name, args)
+  if world.ah.noAnswer then return end
+  world.ah.ready = false
+  stub.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT")
+  BUYS[name](args[1], args[2])
+  after(0, function()
+    world.ah.ready = true
+    stub.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  end)
+end
+
 -- A restricted call: logged with whether a click was running and the code path that made it;
 -- a post answers world.ah.needsConfirm (true: the client wants the post confirmed), and one it
 -- sends is taken by the house (takePost).
@@ -2387,6 +2490,7 @@ local function restricted(name)
   return function(...)
     local args = { ... }
     table.insert(world.ah.restricted, { fn = name, args = args, clicked = inClick(), path = debug.traceback("", 2) })
+    if world.ah.buying and BUYS[name] then return takeBuy(name, args) end
     local posts = name == "PostItem" or name == "PostCommodity"
     if not (posts or name == "ConfirmPostItem" or name == "ConfirmPostCommodity") then return end
     if posts and world.ah.needsConfirm == true then return true end
@@ -2509,6 +2613,8 @@ C_AuctionHouse = {
   ConfirmPostItem = restricted("ConfirmPostItem"), ConfirmPostCommodity = restricted("ConfirmPostCommodity"),
   CancelAuction = restricted("CancelAuction"), PlaceBid = restricted("PlaceBid"),
   StartCommoditiesPurchase = restricted("StartCommoditiesPurchase"),
+  ConfirmCommoditiesPurchase = restricted("ConfirmCommoditiesPurchase"),
+  CancelCommoditiesPurchase = query("CancelCommoditiesPurchase"),
   GetReplicateItemInfo = replicateInfo,
   GetReplicateItemLink = replicateLink,
 }
