@@ -3476,3 +3476,16 @@ it("H73-o-3 the Modules page's Show choice comes first in the Tab order, before 
   const first = addon.eval(`local f = Vanguard_Options f.__scripts.OnKeyDown(f, "TAB") return f.focusRow and f.focusRow.caption`);
   expect(first, "the first row Tab reaches is the Show choice at the top of the page").toBe("Show");
 });
+
+it("H73-o2-1 the footer notice keeps clear of the Reset this page button after Text size widens it", () => {
+  const addon = fitOptions();
+  addon.eval(CLICK_LUA);
+  addon.slash("");
+  addon.eval('ns.Options.Show("general") ns.Options.NeedReload()');
+  addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.track and w.value and w:IsVisible() and w.source and w.source.english == "Text size" then w.set(1.3) w:Refresh() end end`);
+  // The notice's right edge and the footer button's left edge (the button is the one that grew), and whether the notice shows.
+  const edges = addon.eval(`local b for _, w in ipairs(__wfgStub.frames) do if w.line and w.source and w.source.isReset and w:IsVisible() then b = w end end
+    return { Vanguard_Options.notice:IsShown(), b:GetLeft() - Vanguard_Options.notice:GetRight() }`);
+  expect(edges[0], "the notice shows").toBe(true);
+  expect(edges[1], "it ends a column or more left of the button, which grew").toBeGreaterThanOrEqual(addon.eval("return ns.Theme.SPACE.col") - 0.5);
+});

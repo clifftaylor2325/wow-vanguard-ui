@@ -1295,7 +1295,7 @@ function O.PlaceFoot(view)
     foot:ClearAllPoints()
     foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -VIEW_RIGHT, 0)
   end
-  f.noticeEdge = foot and foot.button and foot or f.reload
+  f.noticeEdge = foot and foot.button or f.reload
   f.notice:ClearAllPoints()
   f.notice:SetPoint("RIGHT", f.noticeEdge, "LEFT", -T.SPACE.col, 0)
 end
