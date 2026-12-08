@@ -729,6 +729,7 @@ function AH.PostWaitEnded(sent)
   if unitsGone(sent) then return AH.Listed(sent) end
   local text = L["the game did not answer; check Your auctions before posting again"]
   ns.Chat(ns.Format(L["Post: {answer}."], { answer = text }))
+  if AH.Made(sent) > 0 then return AH.EndRefused(text) end
   AH.EndSending(text)
 end
 

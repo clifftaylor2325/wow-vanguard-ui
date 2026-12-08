@@ -192,7 +192,8 @@ it("a multisell that goes quiet is waited for from its last word, then settled f
   addon.advance(8);
   expect(card(addon)[3], "16 seconds in, but the last update was 8 ago: still posting").toBe("Posting 2 of 3...");
   addon.advance(6);
-  expect(card(addon)[3], "10 seconds of silence: the game did not answer").toBe("The game did not answer; check Your auctions before posting again.");
+  expect([card(addon)[3], addon.eval(`return ${HELPER}.sell.done`)], "10 seconds of silence: the 2 made count, the rest stays on the card").toEqual(["Only 2 of 3 were listed: the game did not answer; check Your auctions before posting again.", 2]);
+  expect([card(addon)[0], card(addon)[2]], "the sale is still on the card with one auction left").toEqual([true, "posted 2 of 3"]);
 });
 
 it("no more than one restricted call per press, never from a timer or an event, through a multisell", () => {
