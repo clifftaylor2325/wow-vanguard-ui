@@ -21,6 +21,9 @@ ns.WHATS_NEW = {
     { module = "Other", label = "Spellbook", items = {
       { text = "The spellbook's school tabs are rounded squares with their icons cut to match." },
     } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "With the gamepad interface, the talents page's search box stays in place, with no error." },
+    } },
   } },
   { version = "0.9.14", groups = {
     { module = "Other", label = "Setup", items = {

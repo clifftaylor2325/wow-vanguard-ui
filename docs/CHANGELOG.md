@@ -6,9 +6,9 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 0.9.15
 
-<!-- SMOKE steps 33.1086, steps 33.1091 to 33.1098 -->
+<!-- SMOKE steps 33.1086, steps 33.1091 to 33.1104 -->
 
-The test build before 1.0.0: raid frames in the HUD look, the combined bag as cards you watch fill, rounded spellbook tabs, and a fix for the talent search with the gamepad interface. None of it has been checked in the game yet.
+The test build before 1.0.0: raid frames in the HUD look, the combined bag as cards you watch fill, rounded spellbook tabs, a fix for the talent search with the gamepad interface, and small fixes from a bug hunt. None of it has been checked in the game yet.
 
 ### Raid frames (0.9.15)
 
@@ -25,6 +25,11 @@ The test build before 1.0.0: raid frames in the HUD look, the combined bag as ca
 ### Spellbook (0.9.15)
 
 - The spellbook's school tabs are rounded squares with their icons cut to match, a small gap above the page.
+
+### Fixes (0.9.15)
+
+- On WoW Forever with the gamepad interface on, the talents page's search box and its options arrow stay in place, with no error each time the window opens.
+- A greyed option says why it is greyed. On raid tiles the dispel edge rounds under Rimmed, Shield's cut no longer clips the first debuff icon on 25- and 40-player grids, and Offline or Dead no longer overlaps the name on short tiles. Spellbook school icons stay inside their rounded tab at 1440p and 4K.
 
 ## 0.9.14
 

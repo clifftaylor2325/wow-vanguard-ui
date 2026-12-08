@@ -4933,5 +4933,47 @@
     "date": "2026-12-08",
     "result": "skip",
     "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1099",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1100",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1101",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1102",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1103",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
+  },
+  {
+    "step": "33.1104",
+    "build": "0.9.15",
+    "date": "2026-12-08",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 0.9.15 as the test build before 1.0.0, to play these steps on it. His words, 2026-12-08: \"ok get those bugs fixed and let’s cut 0.9.15 asap\"."
   }
 ]
