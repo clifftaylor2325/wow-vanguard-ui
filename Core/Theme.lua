@@ -1339,6 +1339,8 @@ function corner.finish(geo)
   geo.sides = geo.sides or corner.SIDES
   return geo
 end
+-- A geometry finished the same way, for a HUD look's own shapes (Core/HudLook.lua: a raid tile's cut).
+T.FinishCorners = corner.finish
 
 -- The four corner pieces of `art` on frame at a layer (and sublevel): point -> texture.
 local function cornerPieces(frame, art, layer, sublevel)
@@ -1751,9 +1753,11 @@ function corner.placeMasks(set, frame, geo)
   end
 end
 
--- Puts a masked texture's masks on while its frame's corners are shaped, and takes them off otherwise.
+-- Puts a masked texture's masks on while its frame's corners are shaped, and takes them off otherwise. A texture the
+-- client holds back for now (one hanging from an aura button, T.Held) is left and noted, and catches up once let go.
 function corner.maskTexture(item, on)
   if item.on == on then return end
+  if T.Held(item.region) then T.heldBack = true return end
   item.on = on
   for _, m in ipairs(item.set.masks) do
     if on then item.region:AddMaskTexture(m) else item.region:RemoveMaskTexture(m) end
@@ -2660,10 +2664,9 @@ T.SEARCH_ICON = 12
 T.SEARCH_INSET = T.SPACE.gap * 2 + T.SEARCH_ICON
 -- Panel opacity by tier: opaque for the options window, the quest log and a skinned game window; dialog
 -- for a dialog, setup, What's new and anything with an edit box; overlay for tooltips and cards (the panel
--- token's own alpha); alert for an alert; calm for the Calm HUD's dimmed parts out of combat; dispelWash for
--- the raid tile's wash over a debuff you can dispel; found for the accent wash on the options row a search, a
--- What's new link or the keyboard marks.
-T.ALPHA = { opaque = 1, dialog = 0.98, overlay = 0.94, alert = 0.92, calm = 0.35, dispelWash = 0.35, found = 0.18, unavailable = 0.4 }
+-- token's own alpha); alert for an alert; calm for the Calm HUD's dimmed parts out of combat; found for
+-- the accent wash on the options row a search, a What's new link or the keyboard marks.
+T.ALPHA = { opaque = 1, dialog = 0.98, overlay = 0.94, alert = 0.92, calm = 0.35, found = 0.18, unavailable = 0.4 }
 -- A list row (W.Row, T.Row): how tall (units).
 T.ROW = { height = 28 }
 -- The chat background (Modules/Chat.lua, the panel's fill): the strengths the Chat background

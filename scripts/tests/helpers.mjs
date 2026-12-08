@@ -361,7 +361,7 @@ export const RAID_ENV = `
 // One raid button's state.
 export const raidButton = (addon, i) => addon.eval(`local b = Vanguard_RaidUnitButton${i}
   return { hp = b.health.__value, max = b.health.__max, color = b.health.__barColor, name = b.name:GetText(), role = b.role:IsShown() and b.role.__texture,
-    roleW = b.role.__width, nameAfter = b.name.__points.TOPLEFT.rel == b.role, status = b.status:GetText() }`);
+    roleW = b.role.__width, nameAfter = b.name.__points.TOPLEFT.rel == b.role, status = b.status:GetText(), down = b.downText:GetText() }`);
 
 // TEST-ONLY spell names by id, as an English client gives them: the buffs, flasks, food and drink Vanguard
 // lists by id (Instance prep, the status chip, Raid healing).
