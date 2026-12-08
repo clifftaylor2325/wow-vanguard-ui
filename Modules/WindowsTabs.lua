@@ -236,8 +236,9 @@ end
 -- (Media/Textures/IconRoundMask) inside the tab's arcs; the row sits `gap` units above the page well.
 GW.ICON_TAB = { size = 40, mask = "IconRoundMask", gap = T.SPACE.tight }
 
--- Rounds an icon tab's icon inside its arcs with one mask over the whole icon (a texture takes at most three masks, so
--- not one for each corner), made once; the pool reuses the tab, and the mask stays on.
+-- Rounds an icon tab's icon inside its arcs (within a fifth of a pixel at every UI scale) with one mask over the whole
+-- icon (a texture takes at most three masks, so not one for each corner), made once; the pool reuses the tab, and the
+-- mask stays on.
 local function roundIcon(button, icon)
   if vgIconMask[button] or type(button.CreateMaskTexture) ~= "function" then return end
   local mask = button:CreateMaskTexture()
@@ -249,7 +250,8 @@ end
 
 -- An icon tab row's bottom set GW.ICON_TAB.gap above the spellbook's page well (its book's PagedSpellsFrame), at the
 -- game's own left offset, out of combat (the well holds the spell buttons): at the game's anchor, the larger tabs hung
--- over the well's top edge. A row in another frame, already moved, or whose anchoring the client hides stays.
+-- over the well's top edge. A row in another frame, already moved, or whose anchoring the client hides stays. Keyed
+-- by the row: the game adds its tabs again on each SPELLS_CHANGED, and a fight queues one move, not one per tab.
 local function seatIconRow(row)
   local book = type(row) == "table" and row.GetParent and row:GetParent()
   local well = type(book) == "table" and book.PagedSpellsFrame
@@ -259,7 +261,7 @@ local function seatIconRow(row)
   ns.OutOfCombat(function()
     row:ClearAllPoints()
     row:SetPoint("BOTTOMLEFT", well, "TOPLEFT", x, GW.ICON_TAB.gap)
-  end)
+  end, row)
 end
 
 -- An icon tab's icon filling its `side`-unit square one pixel inside the border like an action button's, bevel cropped
@@ -281,8 +283,9 @@ local function fitIconTab(button)
   local icon, height = button.Icon, ns.PlainNumber(button:GetHeight())
   if not button.tabIcon or type(icon) ~= "table" or not icon.SetTexCoord or not height or height <= 0 then return end
   unmaskIcon(button)
-  button:SetSize(GW.ICON_TAB.size, GW.ICON_TAB.size)
-  fillIconTab(button, icon, GW.ICON_TAB.size)
+  local side = T.PixelRound(button, GW.ICON_TAB.size)
+  button:SetSize(side, side)
+  fillIconTab(button, icon, side)
   seatIconRow(button:GetParent())
 end
 
@@ -1296,9 +1299,14 @@ end
 -- slot can be empty; the game has no line of its own for that).
 GW.APPEARANCES_EMPTY = L["No appearances to show for this slot."]
 
+-- Where the appearances grid's model rows start, down from the top of the grid (Blizzard_Wardrobe.xml, ModelR1C1):
+-- the class dropdown and the slot buttons sit above it, so the empty note starts here and covers none of them.
+GW.APPEARANCES_GRID_TOP = 94
+
 -- The appearances grid's empty note: shown while the game's filtered list for the slot and search is empty
 -- (not before the game has made that list).
 local function noteAppearances(items)
+  GW.EmptyNote(items, GW.APPEARANCES_GRID_TOP)
   local list = type(items.GetFilteredVisualsList) == "function" and items:GetFilteredVisualsList()
   GW.SetEmptyNote(items, type(list) == "table" and #list == 0, GW.APPEARANCES_EMPTY)
 end

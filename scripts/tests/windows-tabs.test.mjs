@@ -1,6 +1,7 @@
 // windows-tabs: the tabs group of game windows (Modules/WindowsTabs.lua), in the
 // TEST-ONLY headless client. Cases follow docs/handoff/RESKIN-PLAN.md section 0 ("Writing a task's test").
 
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { borderOf, expectErrors, isTok, loggedIn, px, setCombat, squareCorners, WINDOWS_ENV } from "./helpers.mjs";
@@ -163,19 +164,39 @@ const ICON_TABS_ENV = TABS_ENV + `
 it("icon tabs: the spellbook's category tabs are 40-unit squares with the icon filling them one pixel inside the border", () => {
   const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV);
   addon.eval("TestOnlyBook:Show()");
-  const inner = addon.eval("local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme return T.PixelRound(b, 40 - 2 * T.Pixel(b))");
+  const inner = addon.eval("local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme return T.PixelRound(b, T.PixelRound(b, 40) - 2 * T.Pixel(b))");
   const tabs = addon.eval("local s = TestOnlyBook.CategoryTabSystem return { __iconTab(s:GetTabButton(1)), __iconTab(s:GetTabButton(2)) }");
-  expect(tabs.map((t) => [t.width, t.height]), "each tab a square larger than the game's 32").toEqual([[40, 40], [40, 40]]);
+  const side = addon.eval("local b = TestOnlyBook.CategoryTabSystem:GetTabButton(1) return ns.Theme.PixelRound(b, 40)");
+  expect(tabs.map((t) => [t.width, t.height]), "each tab a square of whole pixels, larger than the game's 32").toEqual([[side, side], [side, side]]);
   expect(tabs.map((t) => t.icon), "its icon fills it one pixel in").toEqual([[inner, inner], [inner, inner]]);
   expect(tabs.map((t) => t.crop), "with the baked-in bevel cropped").toEqual([[0.08, 0.92, 0.08, 0.92], [0.08, 0.92, 0.08, 0.92]]);
   expect(tabs.map((t) => [t.masks, t.mask, t.maskOn]), "the game's mask off, the round one on over the whole icon").toEqual([[1, "IconRoundMask", 2], [1, "IconRoundMask", 2]]);
   expect(tabs.map((t) => t.dim), "the unselected tab's icon is greyed").toEqual([false, true]);
   expect(tabs.map((t) => t.anchor), "anchored at the centre alone, so the bottom anchor no longer stretches it").toEqual(["1 CENTER", "1 CENTER"]);
   addon.eval("TestOnlyBook.CategoryTabSystem:AddTab(nil, 132089)");
-  expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(3)).width"), "a tab the game adds later is squared too").toBe(40);
+  expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(3)).width"), "a tab the game adds later is squared too").toBe(side);
   addon.eval("TestOnlyBook:Hide() TestOnlyBook:Show()");
   expect(addon.eval("return __iconTab(TestOnlyBook.CategoryTabSystem:GetTabButton(1)).masks"), "dressing again adds no mask").toBe(1);
   expect(addon.eval("return ns.errors[1] == nil")).toBe(true);
+});
+
+it("H74-t-1 icon tabs: the icon's rounded corner stays inside the tab's arc within a fifth of a pixel at every screen height", () => {
+  const texels = Number(/IconRoundMask: \(\) => roundSquare\(128, (\d+)\)/.exec(readFileSync("scripts/lib/media-sources.mjs", "utf8"))[1]);
+  for (const height of [768, 1080, 1440, 2160]) {
+    const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV + `__wfgStub.setScreen(${height * 16 / 9}, ${height})`);
+    addon.eval("TestOnlyBook:Show()");
+    // Tab pixels: the arc's radius R, the line one pixel thick, the icon inset from the tab by `inset` pixels on each side.
+    const [arc, px, icon, size] = addon.eval(`local b, T = TestOnlyBook.CategoryTabSystem:GetTabButton(1), ns.Theme
+      return { (T.CornerPixels(b, "control")), T.Pixel(b), __iconTab(b).icon[1], __iconTab(b).width }`);
+    const iconPx = icon / px, inset = (size / px - iconPx) / 2, round = (texels / 128) * iconPx;
+    // The farthest point of the icon's corner arc (centre `inset + round` in from the tab's corner) from the tab arc's centre.
+    const centre = inset + round - arc;
+    const reach = Math.max(...Array.from({ length: 91 }, (_, d) => {
+      const a = ((180 + d) * Math.PI) / 180;
+      return Math.hypot(centre + round * Math.cos(a), centre + round * Math.sin(a));
+    }));
+        expect(reach, `${height} tall: reach ${reach.toFixed(2)} px against the line's inner edge ${arc - 1}`).toBeLessThanOrEqual(arc - 1 + 0.25);
+  }
 });
 
 it("icon tabs: round at the control radius whatever the Corners setting, as the rounded icon inside them is", () => {
@@ -213,6 +234,30 @@ it("icon tabs: in a fight the row waits for the fight's end before it moves (the
   expect(addon.eval("return __rowAnchor()"), "the game's anchor while in combat").toEqual([1, "TOPLEFT", "book", "TOPLEFT", 70, -26]);
   setCombat(addon, false);
   expect(addon.eval("return __rowAnchor()[3]"), "on the well after it").toBe("well");
+});
+
+it("H74-t-2 icon tabs: tabs the game adds again in a fight queue one move of the row, not one each", () => {
+  const addon = loggedIn(WINDOWS_ENV + ICON_TABS_ENV + BOOK_WELL);
+  // The game's anchor again, with the row's ClearAllPoints counted (a TEST-ONLY frame), then three tabs added in a fight.
+  addon.eval(`local s = TestOnlyBook.CategoryTabSystem s:ClearAllPoints() s:SetPoint("TOPLEFT", TestOnlyBook, "TOPLEFT", 70, -26)
+    __clears = 0 local clear = s.ClearAllPoints function s:ClearAllPoints() __clears = __clears + 1 return clear(self) end`);
+  setCombat(addon, true);
+  addon.eval("for i = 1, 3 do TestOnlyBook.CategoryTabSystem:AddTab(nil, 132089 + i) end");
+  setCombat(addon, false);
+  expect(addon.eval("return __clears"), "one move after the fight").toBe(1);
+  expect(addon.eval("return { __rowAnchor()[2], __rowAnchor()[3] }"), "onto the well").toEqual(["BOTTOMLEFT", "well"]);
+});
+
+it("H74-t-2 the spellbook: opened again in a fight, it is centred once after the fight, not once each time", () => {
+  const addon = loggedIn(WINDOWS_ENV);
+  addon.eval(`__window("TestOnlyWindow") __book = CreateFrame("Frame", nil, TestOnlyWindow)
+    __book:SetPoint("BOTTOMLEFT", TestOnlyWindow, "BOTTOMLEFT", 10, 20)
+    __moves = 0 local clear = __book.ClearAllPoints function __book:ClearAllPoints() __moves = __moves + 1 return clear(self) end`);
+  setCombat(addon, true);
+  addon.eval("for _ = 1, 3 do ns.GetModule('Windows').CenterSpellBook(__book) end");
+  setCombat(addon, false);
+  expect(addon.eval("return __moves"), "one move after the fight").toBe(1);
+  expect(addon.eval("local p, rel, rp, x, y = __book:GetPoint(1) return { p, rel == TestOnlyWindow, rp, x, y }")).toEqual(["BOTTOM", true, "BOTTOM", 0, 20]);
 });
 
 it("icon tabs: a row whose anchor is not the game's (another frame's, or none) stays where it is", () => {
@@ -753,6 +798,8 @@ it("appearances: an empty grid says so, and the note follows the slot the game r
   expect(note()[1], "before the game has listed a slot: no note").toBe(false);
   addon.eval("WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(0)");
   expect(note(), "a slot with nothing collected").toEqual(["No appearances to show for this slot.", true]);
+  // H73-w2-2: the note starts below the class dropdown and the slot buttons (the model grid's top, Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml).
+  expect(addon.eval("local n = ns.FrameState('vgEmptyNote')[WardrobeCollectionFrame.ItemsCollectionFrame] local p = n.__points.TOPLEFT return { p.x, p.y }"), "16 in, 94 down").toEqual([16, -94]);
   addon.eval("WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(5)");
   expect(note()[1], "a slot with appearances").toBe(false);
   addon.eval("CollectionsJournal:Hide() CollectionsJournal:Show() WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(0)");

@@ -117,6 +117,7 @@ local function moduleSetter(row)
     local parent = ns.ModuleMissingParent(row[7])
     if parent then return O.JumpToModule(parent) end
     row[4](v)
+    O.MarkChanged(O.current)
   end
 end
 
@@ -444,6 +445,7 @@ end
 local function addTip(w, row)
   if not (row.tip or w.ownSwitch or row.why or (row.under and w.label)) then return end
   w.tipRow = row
+  if w.SetMotionScriptsWhileDisabled then w:SetMotionScriptsWhileDisabled(true) end
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
 end
@@ -549,7 +551,8 @@ end
 -- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that
 -- only show its value; both fade while it is greyed.
 function O.RowParts(w)
-  local parts = { w.track, w.dropdown, w.value }
+  local parts = {}
+  for _, key in ipairs({ "track", "dropdown", "value" }) do parts[#parts + 1] = w[key] end
   for _, s in ipairs(w.segments or w.chips or {}) do parts[#parts + 1] = s end
   return parts
 end
@@ -1026,7 +1029,7 @@ local function resetPageRow(page, rows)
   local ask = ns.Format(L["Put the settings on the {page} page back to their defaults?"], { page = page.title })
   return { "button", L["Reset this page"], function()
     O.AskForProfile(ask, L["Reset"], function() resetRows(rows) end)
-  end, function() return anyChanged(rows) end, isReset = true }
+  end, function() return anyChanged(rows) end, isReset = true, why = L["Nothing to reset: no setting on this page is changed."] }
 end
 
 -- Whether a row is a hint: a note ({ "text", words, "note" }) under a setting (or under a hint folded into one), which
@@ -1134,9 +1137,9 @@ end
 -- folds' changed dots marked.
 local function placePage(view, page, specs)
   addPageBar(view, page)
+  addBarRow(view.bar, specs.bar)
   local sheets = O.Sheets(page.key, specs)
   for i, spec in ipairs(sheets) do view.sheets[i] = O.BuildSheet(view, spec) view.sheets[i].index = i end
-  addBarRow(view.bar, specs.bar)
   addReset(view, specs.reset)
   addTabStrip(view)
   markTabs(view)
@@ -1293,7 +1296,7 @@ function O.PlaceFoot(view)
     foot:ClearAllPoints()
     foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -VIEW_RIGHT, 0)
   end
-  f.noticeEdge = foot and foot.button and foot or f.reload
+  f.noticeEdge = foot and foot.button or f.reload
   f.notice:ClearAllPoints()
   f.notice:SetPoint("RIGHT", f.noticeEdge, "LEFT", -T.SPACE.col, 0)
 end
@@ -1468,12 +1471,13 @@ local function stepPage(dir)
 end
 
 -- The current page's rows that do something when pressed (switches, choices, sliders, buttons), top to bottom.
--- A greyed-out button does nothing, so the keyboard skips it.
+-- A greyed-out button does nothing (useKey refuses it), but one with a reason still takes the keyboard, so its tooltip
+-- says what frees it (style guide C2); one with no reason is skipped.
 local function pressableRows()
   local view, out = pages[O.current], {}
   for _, w in ipairs(widgets) do
     local button = w.GetObjectType and w:GetObjectType() == "Button"
-    if view and button and w.card.child == view.child and w:IsVisible() and w:IsEnabled() then out[#out + 1] = w end
+    if view and button and w.card.child == view.child and w:IsVisible() and (w:IsEnabled() or O.WhyGreyed(w)) then out[#out + 1] = w end
   end
   return out
 end

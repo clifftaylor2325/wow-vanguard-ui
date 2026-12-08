@@ -97,7 +97,7 @@ local BUTTON = {
   "GetNormalFontObject", "GetPushedTexture", "GetText", "IsEnabled", "LockHighlight",
   "RegisterForClicks", "SetButtonState", "SetDisabledTexture", "SetEnabled",
   -- SetMotionScriptsWhileDisabled: forever SimpleButtonAPIDocumentation.lua.
-  "SetMotionScriptsWhileDisabled",
+  "SetMotionScriptsWhileDisabled", "GetMotionScriptsWhileDisabled",
   "SetFontString", "SetHighlightTexture", "SetNormalFontObject",
   "SetNormalTexture", "SetPushedTexture", "SetText", "UnlockHighlight",
   -- The label's font object per state (SimpleButtonAPIDocumentation, forever branch of wow-ui-source).
