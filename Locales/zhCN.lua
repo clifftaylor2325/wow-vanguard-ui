@@ -1422,6 +1422,7 @@ L["Nothing sold: those items are no longer in your bags."] = "未出售任何物
 L["Nothing to export: {reason}."] = "没有可导出的内容：{reason}。"
 L["Nothing to learn here right now."] = "这里目前没有可学的内容。"
 L["Nothing to rank: open a profession, and the recipes need prices (visit the auction house)."] = "没有可排名的内容：请打开一个专业，并且配方需要价格（请拜访拍卖行）。"
+L["Nothing to reset: no setting on this page is changed."] = "没有可重置的内容：此页面上没有更改任何设置。"
 L["Nothing to restock: your class's reagents and your Keep-stocked items (/vg stock) are all in your bags."] = "无需补货：你职业的材料和“保持库存”物品（/vg stock）都在背包里。"
 L["Nothing to undo: /vg graphics apply hasn't changed anything."] = "没有可撤销的内容：/vg graphics apply 尚未更改任何设置。"
 L["Nothing to undo: Apply graphics first."] = "没有可撤销的内容：请先“应用图形”。"

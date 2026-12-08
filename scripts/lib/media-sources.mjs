@@ -291,9 +291,9 @@ export const TEXTURES = {
   CornerRoundMaskTR: () => roundMask(32, 8, true, false),
   CornerRoundMaskBL: () => roundMask(32, 8, false, true),
   CornerRoundMaskBR: () => roundMask(32, 8, true, true),
-  // An icon tab's icon rounded inside the tab's arcs: 11 of 128 texels round, about 3 px on the 38 px icon of a 40-unit tab,
-  // the inside of its 4 px arc.
-  IconRoundMask: () => roundSquare(128, 11),
+  // An icon tab's icon rounded inside the tab's arcs: 14 of 128 texels round. The arc snaps to the even bakes while this
+  // radius is a share of the icon, so no share is exact at every scale; 14 stays within a fifth of a pixel of the line's inner edge.
+  IconRoundMask: () => roundSquare(128, 14),
   // A window meter's round ends (T.Meter): masks on its fill, the left end and the right.
   MeterCapLeft: () => meterCap(32, false),
   MeterCapRight: () => meterCap(32, true),

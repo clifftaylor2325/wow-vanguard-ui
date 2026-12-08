@@ -1057,6 +1057,69 @@ it("raid tiles take the HUD look: Shield cuts the two left corners so the grid p
   expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
 });
 
+// The masks (point and image) on each of the engine's four dispel edges, top, bottom, left, right (TEST-ONLY).
+const EDGE_MASKS = `local b = Vanguard_RaidUnitButton1
+  local function masks(t) local out = {} for i, m in ipairs(t.__masks or {}) do out[i] = next(m.__points) .. " " .. tostring(m.__texture):match("[^\\\\]+$") end table.sort(out) return out end
+  local d = b.debuffRow.frame.__groups[1].buttons[1].__dispel
+  return { masks(d[#d - 3].texture), masks(d[#d - 2].texture), masks(d[#d - 1].texture), masks(d[#d].texture) }`;
+
+it("H74-r-1 raid tiles: every dispel edge is cut at the corners it runs into, the bottom and side edges too (Rimmed rounds, Shield cuts the left)", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  const art = { TOPLEFT: "", TOPRIGHT: "TR", BOTTOMLEFT: "BL", BOTTOMRIGHT: "BR" };
+  // The two Rimmed round masks (point and image) the edge between corners `a` and `b` wears, sorted.
+  const round = (a, b) => [a, b].map((p) => `${p} CornerRoundMask${art[p]}`).sort();
+  expect(addon.eval(EDGE_MASKS), "Rimmed: top, bottom, left and right edges each masked at the two corners they run into").toEqual([
+    round("TOPLEFT", "TOPRIGHT"), round("BOTTOMLEFT", "BOTTOMRIGHT"), round("TOPLEFT", "BOTTOMLEFT"), round("TOPRIGHT", "BOTTOMRIGHT")]);
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
+  const shield = addon.eval(EDGE_MASKS);
+  const left = ["BOTTOMLEFT CornerCutMaskBL", "TOPLEFT CornerCutMask"];
+  expect([shield[0], shield[1], shield[2]], "Shield: the top, bottom and left edges cut at the left corners").toEqual([left, left, left]);
+  expect(shield[3].every((m) => !m.includes("CornerCut")), "the right edge is cut nowhere").toBe(true);
+  expect(shield.every((e) => e.length === 2), "two masks on each, never more").toBe(true);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("H74-r-3 raid tiles: rows made again forget their retired dispel edges, so the health fill's masks cover no more textures than at login", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  // How many textures wear the health fill's first mask (every widget the stub made, retired rows' edges included).
+  const wearing = () => addon.eval(`local m = Vanguard_RaidUnitButton1.health:GetStatusBarTexture().__masks[1] local n = 0
+    for _, w in ipairs(__wfgStub.frames) do if w.__masks and w.__masks[1] == m then n = n + 1 end end return n`);
+  const atLogin = wearing();
+  expect(atLogin, "the fill, the pill and the edges").toBeGreaterThan(1);
+  for (let i = 0; i < 4; i++) {
+    addon.eval('local s = ns.GetModule("RaidAuras").settings s.debuffs = (s.debuffs == 2) and 3 or 2 ns.RestartModule("RaidAuras")');
+    addon.update(0.5);
+  }
+  expect(wearing(), "after four rebuilds of the rows").toBe(atLogin);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("H74-r-2 raid tiles: Shield's cut is no deeper than the room the first debuff icon and role mark leave, in whole pixels", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1920, 1080) __members = 0 GetNumGroupMembers = function() return __members end");
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh() __spawn(1, "raid1")');
+  // The room under the first debuff icon's bottom-left corner, from the zones: its x, and 1 + power bar + 1 up.
+  const room = addon.eval('local RF = ns.GetModule("RaidFrames") local z = RF.Zones(100, 48, 1) return z.debuffs[1] + 1 + RF.POWER + 1');
+  expect(room, "the 7 units the cap names").toBe(7);
+  for (const pixelScale of [false, true]) {
+    addon.eval(`ns.Theme.SetPixelScale(${pixelScale})`);
+    for (const n of [5, 25, 40]) {
+      addon.eval(`__members = ${n}`);
+      addon.fire("GROUP_ROSTER_UPDATE");
+      addon.update(0.5);
+      addon.eval("ns.Theme.Refresh()");
+      const [cut, px] = addon.eval('local b, T = Vanguard_RaidUnitButton1, ns.Theme return { T.CornerAt(b, "BOTTOMLEFT"), T.Pixel(b) }');
+      const label = `${n} players, pixel scale ${pixelScale}`;
+      expect(cut, label).toBeLessThanOrEqual(room + 1e-6);
+      expect(cut, `${label}: whole pixels`).toBeCloseTo(Math.round(cut / px) * px, 6);
+      expect(cut, `${label}: not flattened`).toBeGreaterThan(0);
+    }
+  }
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("raid tiles: a dispel edge the client holds back keeps its masks through a look change, and takes the new shape once let go", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
   addon.eval('__spawn(1, "raid1") __b = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]');
@@ -1067,6 +1130,23 @@ it("raid tiles: a dispel edge the client holds back keeps its masks through a lo
   addon.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0);
   addon.update(0.016);
   expect(addon.eval("return #(__b.__dispel[7].texture.__masks or {})"), "let go: the edge goes square too").toBe(0);
+});
+
+it("H74-r-R1 raid tiles: on a short tile with larger text the Dead / Offline word sits under the name row and over the power bar, never on the name", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  // Where the word's top and bottom fall, from the tile's top, in units, and the name row's bottom and the power bar's top.
+  const span = (h, scale) => addon.eval(`ns.Theme.Settings().textScale = ${scale} ns.Theme.Refresh()
+    local RF = ns.GetModule("RaidFrames") local z = RF.Zones(120, ${h}, 1)
+    return { ${h} / 2 + z.down[1] - z.down[2] / 2, ${h} / 2 + z.down[1] + z.down[2] / 2, z.name[2] + z.name[4], ${h} - 1 - RF.POWER }`);
+  for (const [h, scale] of [[36, 1.15], [36, 1.3], [38, 1.3], [40, 1.3], [48, 1.3], [36, 1]]) {
+    const [top, bottom, nameBottom, powerTop] = span(h, scale);
+    expect(top, `height ${h}, text ${scale}: not over the name row`).toBeGreaterThanOrEqual(nameBottom - 1e-6);
+    expect(bottom, `height ${h}, text ${scale}: not onto the power bar`).toBeLessThanOrEqual(powerTop + 1e-6);
+  }
+  expect(span(48, 1.3).length, "the default tile keeps its place").toBe(4);
+  addon.eval("ns.Theme.Settings().textScale = 1 ns.Theme.Refresh()");
+  expect(addon.eval("local p = Vanguard_RaidUnitButton3.downText.__points.CENTER return p.y"), "the word is placed from its zone (4 under on the default tile)").toBe(-4);
 });
 
 it("raid tiles: Dead and Offline are said whole in the middle of the tile, and a centre mark (ready check, summon, rez) takes the middle while it shows", () => {

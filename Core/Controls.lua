@@ -105,7 +105,7 @@ local function refreshSwitch(r)
   r.fill:SetShown(on)
   T.Tint(r.fill, "accent")
   T.Glide(r, on and SWITCH_WIDTH - KNOB_SIZE - 2 or 2, function(x) placeKnob(r, x) end)
-  T.Tint(r.knob, (on or r.hot) and "white" or "muted")
+  T.Tint(r.knob, (on or (r.hot and r:IsEnabled())) and "white" or "muted")
 end
 
 -- Keeps r.hot (mouse over) and r.pressed (button down) up to date, redrawing the switch on each change.
@@ -863,9 +863,11 @@ do
     return best
   end
 
-  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number changes nothing.
+  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number, or the text the
+  -- box opened with, changes nothing (a value off the steps, like the weights wizard's, stays as it is).
   local function applyTyped(box)
-    local r, n = box.slider, tonumber((box:GetText() or ""):match("%-?%d+%.?%d*"))
+    local r, n = box.slider, ns.TypedNumber((box:GetText() or ""):match("%-?%d*[%.,]?%d+"))
+    if box:GetText() == box.opened then n = nil end
     if n and not (r.locked and r.locked()) then r.set(nearestStep(r, n)) r:Refresh() end
     box:ClearFocus()
   end
@@ -874,7 +876,8 @@ do
   local function openBox(hit)
     local r = hit.slider
     if (r.locked and r.locked()) or not r:IsEnabled() then return end
-    r.typed:SetText(tostring(shownNumber(r, r.get()) or ""))
+    r.typed.opened = tostring(shownNumber(r, r.get()) or "")
+    r.typed:SetText(r.typed.opened)
     r.typed:Show()
     r.typed:SetFocus()
     r.typed:HighlightText()
@@ -903,7 +906,8 @@ function W.DefaultTick(r, v)
   local share = math.max(0, math.min(1, (v - r.min) / (r.max - r.min)))
   r.defaultTick = T.Tint(r.track:CreateTexture(nil, "ARTWORK", nil, 7), T.SLIDER.tick)
   r.defaultTick:SetTexture(T.WHITE)
-  r.defaultTick:SetSize(T.Pixel(r.track), SLIDER_HEIGHT + T.SPACE.tight)
+  T.PixelWidth(r.defaultTick, r.track)
+  r.defaultTick:SetHeight(SLIDER_HEIGHT + T.SPACE.tight)
   r.defaultTick:SetPoint("CENTER", r.track, "LEFT", r.track:GetWidth() * share, 0)
 end
 

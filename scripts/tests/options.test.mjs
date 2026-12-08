@@ -1002,7 +1002,7 @@ it("options: Up and Down walk the pages, Tab the rows, Enter presses one; other 
   press(addon, "TAB");
   addon.keys({ shift: false });
   const last = keyRow(addon);
-  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed, so it is skipped").toEqual(["Interface sounds", true, true]);
+  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed but says why, so Tab stops on it (H73-o-1)").toEqual(["Reset this page", true, true]);
   press(addon, "TAB");
   expect(keyRow(addon), "and Tab from the last wraps to the first, scrolled back up").toEqual(["Safer colours", true, true]);
   press(addon, "TAB");
@@ -1704,7 +1704,7 @@ it("options: the General page's buttons are T.BUTTON_H tall on one line at the c
   expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is a sentence: body size, never the small labels' (H5), muted").toEqual([addon.eval("return ns.Theme.RoleSize('label')"), true]);
 });
 
-it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to accentText; danger a secondary with a bad label), and the control column is 200 wide", () => {
+it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to onAccentHover; danger a secondary with a bad label), and the control column is 200 wide", () => {
   const addon = loggedIn();
   const out = addon.eval(`local W = ns.Widgets
     local plain, primary, danger = W.Button(UIParent, "Go", print), W.Primary(UIParent, "Go", print), W.Danger(UIParent, "Go", print)
@@ -1713,7 +1713,7 @@ it("buttons: kinds share one shape (primary accent fill without bevel or sheen, 
     return { plain.text.__textColor, primary.text.__textColor, danger.text.__textColor, e.fill.token, ns.Theme.HoverParts(plain).fill.token,
       W.COLUMN, W.VALUE_SLOT, r.track:GetWidth(), r.value:GetWidth(), r.label:GetWidth(), primary.Refresh ~= nil }`);
   expect(out.slice(0, 3), "the labels: text, void, bad").toEqual([tok(addon, "text"), tok(addon, "void"), tok(addon, "bad")]);
-  expect(out.slice(3, 5), "a primary hovers to accentText, a secondary (a lifted control) to controlHover").toEqual(["accentText", "controlHover"]);
+  expect(out.slice(3, 5), "a primary hovers to onAccentHover (H73-a2-3: the fill its label reads on), a secondary (a lifted control) to controlHover").toEqual(["onAccentHover", "controlHover"]);
   expect(out.slice(5, 9), "the column, the value slot, the track (column less slot and gap) and the value text").toEqual([200, 60, 132, 60]);
   expect(out[9], "a caption stops a gap short of the column").toBe(400 - 200 - 16 - 8);
 });
@@ -2507,7 +2507,7 @@ it("options tabs: Reset this page is a quiet button sized to its label at the fo
   // what the notice ends against.
   const foot = () => addon.eval(`local o, v = Vanguard_Options for _, c in ipairs({ o:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
     local b, p = v.foot.button, v.foot.__points.RIGHT
-    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b and v.foot or o.reload) }`);
+    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b or o.reload) }`);
   const [shown, text, width, at, notice] = foot();
   expect([shown, text, width >= 96 && width < 220, at, notice], "Chat: the button in the footer, at its right edge, 96 or more but under the old 220").toEqual([true, "Reset this page", true, "footer", true]);
   expect(addon.eval('return __click("Reset this page") and Vanguard_Question:IsShown()'), "and the button still asks first").toBe(true);
@@ -3397,6 +3397,33 @@ it("options: a click on a slider's value lets it be typed, Enter taking the near
   expect(tick, "the tick sits where the reset dot puts the value back").toEqual([true, true]);
 });
 
+it("H73-a-2 a slider's typed value reads the client's decimal comma and a leading point, and a unit after the number", () => {
+  const addon = loggedIn();
+  // A slider from 0 to 3 in tenths (the weights wizard's), its value typed as text on a client with that decimal mark.
+  const typedOn = (text, mark, start = 2, format = "nil") => addon.eval(`DECIMAL_SEPERATOR = "${mark}"
+    local v = ${start}
+    local r = ns.Widgets.Slider(UIParent, "TEST-ONLY", { min = 0, max = 3, step = 0.1, format = ${format} }, function() return v end, function(x) v = x end, 300)
+    r.valueHit:GetScript("OnClick")(r.valueHit) r.typed:SetText("${text}") r.typed:GetScript("OnEnterPressed")(r.typed)
+    DECIMAL_SEPERATOR = "." return v`);
+  expect(typedOn("1,5", ","), "1,5 on a comma client is 1.5").toBeCloseTo(1.5);
+  expect(typedOn(".5", "."), ".5 is a half").toBeCloseTo(0.5);
+  expect(typedOn("1,5", "."), "1,5 on a point client is no number: nothing changes").toBe(2);
+  expect(typedOn("150%", ".", 2, 'function(x) return string.format("%d%%", x * 100) end'), "a unit after the number still reads").toBeCloseTo(1.5);
+});
+
+it("H73-a2-2 a slider's default tick stays one screen pixel wide after a UI scale change", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const row = rowNamed("Text size");
+  // The default tick's width in screen pixels.
+  const widthInPixels = () => addon.eval(`local r = ${row} return r.defaultTick:GetWidth() / ns.Theme.Pixel(r.track)`);
+  expect(widthInPixels(), "one pixel at first").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(widthInPixels(), "still one pixel after the scale changed").toBeCloseTo(1, 3);
+});
+
 it("options: a greyed button says why in its tooltip, to the mouse and the keyboard alike (C2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
@@ -3407,4 +3434,100 @@ it("options: a greyed button says why in its tooltip, to the mouse and the keybo
   expect(addon.eval(`local b = ${undo} return ns.Options.WhyGreyed(b) == nil and "free" or "greyed"`), "the reason is there while it is greyed").toBe("greyed");
   addon.eval('ns.Options.Show("town")');
   expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.source and w.source.why and type(w.source.why) == "function" then return w.source.why() end end`), "a button whose module is off names the module and the Modules page").toMatch(/^Turn on .+ on the Modules page to use this\.$/);
+});
+
+it("H73-o-2 a greyed choice row's dropdown is faded and deaf, and a greyed slider's value text fades; both free again with the switch", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Settings("UnitFrames").healthText = false ns.Options.Show("unitframes")');
+  const row = rowNamed("Health as");
+  // The row's enabled flag, its dropdown's enabled and mouse flags and alpha, and how many parts RowParts lists.
+  const look = () => addon.eval(`local r = ${row} return { r:IsEnabled(), r.dropdown:IsEnabled(), r.dropdown.__mouse == true, r.dropdown:GetAlpha(), #ns.Options.RowParts(r) }`);
+  expect(look(), "greyed: the dropdown is disabled, mouse off, faded").toEqual([false, false, false, 0.4, 1]);
+  addon.eval('__click("Show health numbers")');
+  expect(look(), "the switch on: free again").toEqual([true, true, true, 1, 1]);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  expect(addon.eval(`local r = ${share} return r.value:GetAlpha()`), "a greyed slider's value text fades").toBe(0.4);
+});
+
+it("H73-p-2 H73-p-R1 H73-o-R1 every greyed button says why: List latest turn-ins (switch off, module off, free), Report the meter, Reset this page", () => {
+  const addon = loggedIn(CLICK_LUA, { savedVariables: "VanguardDB.profiles.Default = { modules = { Meter = false } }" });
+  // The button's enabled flag and the reason the window gives for its grey (nil while it is free).
+  const state = (name) => addon.eval(`local r for _, w in ipairs(__wfgStub.frames) do local fs = w.label or w.text
+    if w.IsEnabled and type(fs) == "table" and fs.__text == "${name}" and ns.Options.RevealRow(w) then r = w end end return { r:IsEnabled(), ns.Options.WhyGreyed(r) or false }`);
+  addon.eval('ns.Settings("QuestHistory").track = false ns.Options.Show("quests")');
+  expect(state("List latest turn-ins"), "switch off: names the switch").toEqual([false, "Turn on Remember who finished each quest to use this."]);
+  addon.eval('ns.Settings("QuestHistory").track = true ns.SetModuleEnabled("QuestHistory", false) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[1], "switch on, module off: names the module").toContain("on the Modules page");
+  addon.eval('ns.SetModuleEnabled("QuestHistory", true) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[0], "both on: free").toBe(true);
+  addon.eval('ns.Options.Show("tools")');
+  expect(state("Report the meter's top lines")[1], "Meter module off: names the module").toContain("on the Modules page");
+  expect(state("Reset this page"), "nothing changed: says so").toEqual([false, "Nothing to reset: no setting on this page is changed."]);
+});
+
+it("H73-o-1 a greyed row's reason shows to the mouse (a disabled button gets no OnEnter unless motion scripts are on) and to Tab", () => {
+  // Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua: "a disabled button doesn't receive any events";
+  // Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.xml: motionScriptsWhileDisabled="true" is what lets one through.
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  addon.eval(`__wfgStub.hover(${share})`);
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "pointing at the greyed row says what frees it").toContain("Turn on Glow a buff near its end to change this.");
+  addon.eval("__wfgStub.hover(nil)");
+  const plain = addon.eval('local b = CreateFrame("Button") local ran = false b:SetScript("OnEnter", function() ran = true end) b:Disable() __wfgStub.hover(b) local off = ran b:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(nil) __wfgStub.hover(b) return { off, ran, b:GetMotionScriptsWhileDisabled() }');
+  expect(plain, "the harness: a disabled button's OnEnter runs only once motion scripts are on").toEqual([false, true, true]);
+  const reached = addon.eval(`local f, seen = Vanguard_Options, {}
+    for n = 1, 60 do f.__scripts.OnKeyDown(f, "TAB") if f.focusRow then seen[f.focusRow.caption or "?"] = f.focusRow:IsEnabled() end end
+    return seen`);
+  expect(Object.keys(reached), "Tab reaches a greyed row that has a reason").toContain("Glow when this much is left");
+  expect(reached["Glow when this much is left"], "and it is still greyed").toBe(false);
+});
+
+it("H73-o-1 a greyed switch the mouse reaches (motion scripts on) does not light its knob", () => {
+  const addon = loggedIn();
+  addon.eval(`local on = false
+    __sw = ns.Widgets.Check(UIParent, "A caption", function() return on end, function(v) on = v end, 300)`);
+  // The knob's colour, as a string.
+  const knob = () => addon.eval("return table.concat({ tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[1]), tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[2]) }, ',')");
+  const rest = knob();
+  addon.eval("__sw:SetEnabled(false) __sw:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(__sw)");
+  expect([addon.eval("return __sw.hot == true"), knob()], "hot, yet greyed: still the resting knob").toEqual([true, rest]);
+  addon.eval("__wfgStub.hover(nil) __sw:SetEnabled(true) __wfgStub.hover(__sw)");
+  expect(knob(), "enabled and hot: the knob lights").not.toBe(rest);
+});
+
+it("H73-o-3 the Modules page's Show choice comes first in the Tab order, before the module switches", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  const first = addon.eval(`local f = Vanguard_Options f.__scripts.OnKeyDown(f, "TAB") return f.focusRow and f.focusRow.caption`);
+  expect(first, "the first row Tab reaches is the Show choice at the top of the page").toBe("Show");
+});
+
+it("H73-o2-1 the footer notice keeps clear of the Reset this page button after Text size widens it", () => {
+  const addon = fitOptions();
+  addon.eval(CLICK_LUA);
+  addon.slash("");
+  addon.eval('ns.Options.Show("general") ns.Options.NeedReload()');
+  addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.track and w.value and w:IsVisible() and w.source and w.source.english == "Text size" then w.set(1.3) w:Refresh() end end`);
+  // The notice's right edge and the footer button's left edge (the button is the one that grew), and whether the notice shows.
+  const edges = addon.eval(`local b for _, w in ipairs(__wfgStub.frames) do if w.line and w.source and w.source.isReset and w:IsVisible() then b = w end end
+    return { Vanguard_Options.notice:IsShown(), b:GetLeft() - Vanguard_Options.notice:GetRight() }`);
+  expect(edges[0], "the notice shows").toBe(true);
+  expect(edges[1], "it ends a column or more left of the button, which grew").toBeGreaterThanOrEqual(addon.eval("return ns.Theme.SPACE.col") - 0.5);
+});
+
+it("H73-o2-3 a module switch clicked in a fight moves the card's count at once", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  // The Meter module row's switch, as Lua, and the count text of its card.
+  const meter = `(function() for _, w in ipairs(__wfgStub.frames) do
+    if w.source and w.source[1] == "module" and w.source[7] == "Meter" and w:IsVisible() then return w end end end)()`;
+  // The count text of the card holding the Meter switch.
+  const count = () => addon.eval(`return ${meter}.card.header.count:GetText()`);
+  const before = count();
+  addon.fire("PLAYER_REGEN_DISABLED");
+  setCombat(addon, true);
+  addon.eval(`local w = ${meter} w:GetScript("OnClick")(w, "LeftButton")`);
+  expect(count(), "the count follows the switch inside the fight").not.toBe(before);
 });

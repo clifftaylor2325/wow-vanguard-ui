@@ -8564,25 +8564,61 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a second after the loot, a small card lists it (icons, then names with how many, the most first) left of the open bag along its top, or over the backpack button with the bag shut, and fades a few seconds later (with Reduce motion it shows and goes at once); no ribbon in the fight or for the merchant purchase; none while switched off. The meter's tooltip counts the looted items but not the bought one. Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the ribbon, the step id and `/vg errors`.
 
-### 33.1099 A post counts only when the game says it was listed (WoW Forever and Retail)
+### 33.1099 Talents: the search box under the gamepad interface (WoW Forever)
+
+- Do: turn on the game's gamepad interface (or play with a gamepad connected), open Talents, close it and open it again.
+- Expect: the talent search box and its options arrow sit at the top right of the tree each time, where the game puts them; nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the top of the talents page, the step id and `/vg errors`.
+
+### 33.1100 Options: a greyed setting says why (WoW Forever and Retail)
+
+- Do: in Options, Cooldowns, leave **Glow a buff near its end** off and point at **Glow when this much is left**; then press Tab until the focus reaches it. On Combat tools, with Vanguard's meter off, open **Meter shows**.
+- Expect: the tooltip says "Turn on Glow a buff near its end to change this." under the mouse and with the keyboard focus, and the greyed switch's knob does not light; Meter shows and Meter segment can still be changed and set what Report sends.
+- If it fails, paste: a screenshot of the tooltip, the step id and `/vg errors`.
+
+### 33.1101 Spellbook school tabs: icon corners inside the tab (WoW Forever)
+
+- Do: on a 1440p or 4K screen (or the highest UI scale you use), open the spellbook and look closely at the school tab corners; enter a fight with the spellbook closed, open it, and leave the fight.
+- Expect: each tab's icon corner sits inside the tab's thin rounded edge, no icon corner over the line; after the fight the tab row is where it was, once.
+- If it fails, paste: a screenshot of the tab row, the step id and `/vg errors`.
+
+### 33.1102 Raid tiles: Rimmed and Shield corners, and Offline under the name (WoW Forever and Retail)
+
+- Do: in a raid of 25 or more (or `/vg preview 25`), pick the Rimmed HUD look, then Shield. Have a member with a dispellable debuff. Set Raid frames Height to 36 and Text size to 130%, with a member offline or dead.
+- Expect: under Rimmed the health fill and the dispel edge are rounded at all four corners like the tile; under Shield the left cut does not run through the first debuff icon or the role mark; Offline or Dead sits under the name, not over it.
+- If it fails, paste: a screenshot of two tiles, the step id and `/vg errors`.
+
+### 33.1103 Appearances: the empty note sits in the grid (WoW Forever)
+
+- Do: open Collections, Appearances, and pick a slot with nothing collected.
+- Expect: "No appearances to show for this slot." sits in the empty grid below the slot buttons, not under the class dropdown.
+- If it fails, paste: a screenshot, the step id.
+
+### 33.1104 A dark accent: primary button labels stay readable on hover (WoW Forever and Retail)
+
+- Do: set a dark accent (`/vg accent 203070`) and point at a primary button such as Done in setup or Apply in Options; set the accent back after.
+- Expect: the label stays readable on the hover fill.
+- If it fails, paste: a screenshot of the button under the mouse, the step id.
+
+### 33.1105 A post counts only when the game says it was listed (WoW Forever and Retail)
 
 - Do: at the auction house, on Posting, drop a stackable item (cloth, herbs) on the card, set Stack to 5 and Quantity to 10, and click Post once. Watch the count line and the guide. When the guide says Post is ready, click Post again. Then try to post at a price the game refuses (for instance, with less gold than the deposit needs, or a bid equal to the buyout on a non-stackable item). Last, post one stack and close the auction house at once, then open it again and look at Your auctions.
 - Expect: after the first click the line stays "posted 0 of 2" and the guide reads "Stack 1 sent: waiting for the auction house..." (Post and Skip off) until the game lists it, then "posted 1 of 2" and "Click Post to list stack 2 of 2." Your auctions shows both stacks. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same stack still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
 - If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
 
-### 33.1100 The game's own Post and Buyout work after a Vanguard tab was open (WoW Forever)
+### 33.1106 The game's own Post and Buyout work after a Vanguard tab was open (WoW Forever)
 
 - Do: at the auction house, click Lists, then Posting, then the game's Buy tab. Search for an item, pick a listing and press Buyout (or Bid) in the game's own list. Then open the game's Sell tab, drop an item in and press the game's own Post. Run `/vg errors`.
 - Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes only three things to the game's auction window (its tab list, its display-mode lookup and its tab count) and hooks three of its methods after the game's own code runs.
 - If it fails, paste: the chat line or error that names the blocked action, the step id and `/vg errors`.
 
-### 33.1101 Prices of the items you use survive a full price store (WoW Forever)
+### 33.1107 Prices of the items you use survive a full price store (WoW Forever)
 
 - Do: put a few items you do not have in your bags on a shopping list (by link or ID) and on Keep stocked (`/vg stock`), keep one more in your bags, and scan a busy auction house (Lists tab, Scan the auction house). Run `/vg ah` and `/vg mem`, then hover each of those items in a bag or a list.
 - Expect: if the house priced more than 6000 items, `/vg ah` says about 5400 are kept (more only if your lists, Keep stocked and bags hold more), and every item on your lists, on Keep stocked or in your bags still has its "AH:" price in its tooltip; `/vg mem` shows the account file's estimate well under its 16 MB budget (note the "ah" size). Nothing in `/vg errors`.
 - If it fails, paste: `/vg ah`, `/vg mem`, which item lost its price, the step id and `/vg errors`.
 
-### 33.1102 The Clear prices button (WoW Forever and Retail)
+### 33.1108 The Clear prices button (WoW Forever and Retail)
 
 - Do: after a scan or a search has priced something, open `/vg` > Town and gear, find Clear prices... under Scans and lists in the Auction house card, and click it. Press No. Click it again and press Forget. Hover the item you saw priced, then run `/vg ah`. Switch the Auction helper off under Modules and look at the button.
 - Expect: the first click shows a question that says it forgets every price on every realm and side, and nothing is lost on No. After Forget chat says "Forgot every auction price.", the item's tooltip has no "AH:" line and `/vg ah` says 0 items; the lists, your sales ledger and your settings are untouched. The button is greyed, with the reason on hover, while the helper is off. The label and the question fit their rows at a larger text size and in a long language. Nothing in `/vg errors`.
