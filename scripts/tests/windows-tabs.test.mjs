@@ -753,6 +753,8 @@ it("appearances: an empty grid says so, and the note follows the slot the game r
   expect(note()[1], "before the game has listed a slot: no note").toBe(false);
   addon.eval("WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(0)");
   expect(note(), "a slot with nothing collected").toEqual(["No appearances to show for this slot.", true]);
+  // H73-w2-2: the note starts below the class dropdown and the slot buttons (the model grid's top, Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml).
+  expect(addon.eval("local n = ns.FrameState('vgEmptyNote')[WardrobeCollectionFrame.ItemsCollectionFrame] local p = n.__points.TOPLEFT return { p.x, p.y }"), "16 in, 94 down").toEqual([16, -94]);
   addon.eval("WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(5)");
   expect(note()[1], "a slot with appearances").toBe(false);
   addon.eval("CollectionsJournal:Hide() CollectionsJournal:Show() WardrobeCollectionFrame.ItemsCollectionFrame:SetSlot(0)");
