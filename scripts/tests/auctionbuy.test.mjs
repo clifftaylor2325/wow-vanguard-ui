@@ -322,6 +322,32 @@ it("H75-v-1: leaving for the game's own Buy tab gives a quoted offer up, so the 
   expect([addon.eval(`return ${HELPER}.buy == nil`), strip(addon)[0]], "the game's quote for 1 shows nowhere on the strip").toEqual([true, "Quantity"]);
 });
 
+it("H75-v-3: Confirm on a commodity quote that has run out buys nothing: the offer ends with a sentence and the results are read again", () => {
+  // The game's own buy dialog gives its quote up when C_AuctionHouse.GetQuoteDurationRemaining() reaches 0
+  // (AuctionHouseBuyDialogMixin:OnUpdate, Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua,
+  // forever and live); the harness counts the quote down from world.ah.quoteLife seconds.
+  const addon = atHouse("__wfgWorld.ah.quoteLife = 30");
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  expect(strip(addon)[0], "quoted").toBe("Buy 17 x Strange Dust for 23s 0c?");
+  addon.advance(31);
+  const before = queries(addon).length;
+  press(addon, `${STRIP}.confirm`);
+  expect([calls(addon).map((c) => c[0]), bought(addon), chatHas(addon, /The auction house has no price for that now\./), addon.eval(`return ${HELPER}.buy == nil`)],
+    "no purchase sent; said; the offer is gone").toEqual([["StartCommoditiesPurchase"], [], true, true]);
+  addon.advance(2);
+  expect(queries(addon).slice(before), "the quote cancelled and the listings read again").toEqual(["CancelCommoditiesPurchase", "SendSearchQuery"]);
+});
+
+it("H75-v-3: Confirm within the quote's time buys as before", () => {
+  const addon = atHouse("__wfgWorld.ah.quoteLife = 30");
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  addon.advance(20);
+  press(addon, `${STRIP}.confirm`);
+  expect(bought(addon), "bought at the quote").toEqual([["ConfirmCommoditiesPurchase", 10940, 17, 2300]]);
+});
+
 it("H75-v-1: an item offer stays when the host steps aside", () => {
   const addon = atHouse();
   openView(addon, 9999, false);

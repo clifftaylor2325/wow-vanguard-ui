@@ -9,8 +9,8 @@
 --   * Press two buys: Confirm sends PlaceBid(auctionID, buyout) for an item (the buyout is the amount: never a bid) or
 --     ConfirmCommoditiesPurchase(itemID, quantity) for a commodity, each inside the click.
 --   * The quantity starts at what Keep stocked says is short, or 1, never at everything listed. A list's max price caps
---     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, and a quote
---     more than 5 % over what the listings came to (the game's own limit, Blizzard_AuctionHouseBuyDialog.lua), are refused
+--     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, a quote that
+--     has run out, and a quote more than 5 % over what the listings came to (the game's own limit, Blizzard_AuctionHouseBuyDialog.lua), are refused
 --     with a sentence and fresh results. A fight refuses every press. Nothing buys from a timer, an event or a key binding:
 --     the events here only show an offer, a quote or an answer.
 --   * Buy next walks the Restock list, one item per press: it picks the next item still short that this walk has not
@@ -286,10 +286,21 @@ local function stillUp(o)
   return false
 end
 
--- Why the second press can't buy: over the max price, or an item's listing gone or changed (nil when it can).
+-- Whether the house's quote has run out: the game's own buy dialog gives its quote up when GetQuoteDurationRemaining reaches 0
+-- (AuctionHouseBuyDialogMixin:OnUpdate, Blizzard_AuctionHouseBuyDialog.lua), so a confirm then could buy at a price not shown.
+-- A count the client hides is taken as not run out.
+local function quoteRunOut()
+  local left = ns.PlainNumber(C_AuctionHouse.GetQuoteDurationRemaining())
+  return left ~= nil and left <= 0
+end
+
+-- Why the second press can't buy: over the max price, a commodity's quote run out, or an item's listing gone or changed (nil
+-- when it can).
 local function confirmRefusal(o)
   local why = overCap(o)
-  if why or o.commodity or stillUp(o) then return why end
+  if why then return why end
+  if o.commodity then return quoteRunOut() and L["The auction house has no price for that now."] or nil end
+  if stillUp(o) then return nil end
   return L["That listing has changed or is gone. The results are read again."]
 end
 

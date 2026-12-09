@@ -2401,6 +2401,9 @@ end
 --     off the listings, COMMODITY_PURCHASE_SUCCEEDED, COMMODITY_PURCHASED and COMMODITY_SEARCH_RESULTS_UPDATED fire;
 --     without one, or with world.ah.buyFail, COMMODITY_PURCHASE_FAILED.
 --   CancelCommoditiesPurchase() forgets the quote (recorded in world.ah.queries).
+--   GetQuoteDurationRemaining(): the seconds left on the quote the house holds (0 with none), counted down on the test clock
+--     from world.ah.quoteLife (TEST-ONLY default 30, UNVERIFIED: the client's quote length is not documented). The game's own
+--     buy dialog gives its quote up at 0 (AuctionHouseBuyDialogMixin:OnUpdate).
 -- world.ah.noAnswer = true: the house takes the calls and says nothing (a test fires an answer, or lets the wait run out).
 -- world.ah.ready = false before a call is the throttle a test sets: the model does not look at it (the addon must).
 
@@ -2442,7 +2445,7 @@ local function answerQuote(itemID, quantity)
   after(0, function()
     local total = not world.ah.noQuote and commodityQuote(itemID, quantity)
     if not total then return stub.fire("COMMODITY_PRICE_UNAVAILABLE") end
-    world.ah.quote = { itemID = itemID, quantity = quantity, total = total }
+    world.ah.quote = { itemID = itemID, quantity = quantity, total = total, at = stub.now }
     stub.fire("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
   end)
 end
@@ -2622,6 +2625,13 @@ C_AuctionHouse = {
   GetReplicateItemInfo = replicateInfo,
   GetReplicateItemLink = replicateLink,
 }
+
+-- The seconds left on the quote the house holds, 0 with none (the purchase model, above).
+function C_AuctionHouse.GetQuoteDurationRemaining()
+  local q = world.ah.quote
+  if not q then return 0 end
+  return math.max(0, (world.ah.quoteLife or 30) - (stub.now - q.at))
+end
 
 -- Browse results, as the client has them. world.ah.browse is what is in (a new table at each change: the client
 -- hands out a copy). world.ah.browseAll, when a test sets it to the house's whole answer ({ BrowseResultInfo, ... }),
