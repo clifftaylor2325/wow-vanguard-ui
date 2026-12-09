@@ -2625,7 +2625,9 @@ end
 -- list hung under it (Blizzard_AuctionHouseAuctionsFrame.xml: SummaryList TOP on AuctionsTab's BOTTOM); anything that
 -- is not a frame is skipped.
 local function skinSubTab(tab)
-  if type(tab) == "table" and tab.CreateTexture then T.Tab(tab, { joined = "top" }) end
+  if type(tab) ~= "table" or not tab.CreateTexture then return end
+  T.Tab(tab, { joined = "top" })
+  GW.KeepLabelCentred(tab)
 end
 
 -- The confirm-purchase dialog: its dark border faded, a flat panel with a shadow, its three buttons and price line.
@@ -2663,6 +2665,16 @@ local function skinAuctionForms(frame)
   ns.Try("auction house buy dialog", skinBuyDialog, frame.BuyDialog)
 end
 
+-- The room a list keeps right of its headers and rows for its scroll bar: the bar's gap from the rows (the game's 9) and
+-- the theme's thin thumb, T.SPACE.tight in from the list's edge (the game kept 26 for its wide bar, so the headers stopped
+-- short of the list's edge).
+GW.AH_BAR_ROOM = 9 + T.SCROLL.thumb + T.SPACE.tight
+
+-- Each result list's headers (and the rows, which follow their right edge) reach GW.AH_BAR_ROOM from its edge.
+local function widenHeaders(frame)
+  for _, path in ipairs(GW.AH_LISTS) do GW.SetOffset(GW.Part(frame, path .. ".HeaderContainer"), "TOPRIGHT", -GW.AH_BAR_ROOM) end
+end
+
 -- The wells side by side one even gutter apart: the sell list T.SPACE.tight from the sell form (the game leaves 1),
 -- the Auctions tab's two lists and the Browse tab's result list level at their tops with their neighbour (the
 -- game puts them 1 unit lower), offsets the game's thick inset borders hid.
@@ -2671,6 +2683,35 @@ function GW.EvenAuctionGutters(frame)
   GW.SetOffset(frame.ItemSellList, "BOTTOMLEFT", T.SPACE.tight)
   GW.SetOffset(GW.Part(frame, "AuctionsFrame.AllAuctionsList"), "TOP", nil, 0)
   GW.SetOffset(GW.Part(frame, "BrowseResultsFrame.ItemList"), "TOPLEFT", nil, 0)
+  ns.Try("auction house auctions page", GW.AlignAuctionsPage, frame.AuctionsFrame)
+  ns.Try("auction house headers", widenHeaders, frame)
+end
+
+-- The x offset of one anchor of a part, or nil when the part is not a frame, has no such anchor or the client hides it.
+local function anchorX(part, point)
+  if type(part) ~= "table" or not part.GetPointByName then return nil end
+  local _, _, _, x = ns.PlainPoint(part, point)
+  return x
+end
+
+-- Moves one anchor of a part dx units along, its other offset kept.
+local function shiftX(part, point, dx)
+  local x = anchorX(part, point)
+  if x then GW.SetOffset(part, point, x + dx) end
+end
+
+-- The Auctions page (Blizzard_AuctionHouseAuctionsFrame.xml): the Auctions and Bids tabs moved left over the summary list
+-- (the game sets them 47 in), the summary list and item header keeping their place (both hang their TOP from the tab, so
+-- their offset takes the move back); Cancel Auction's right edge on the lists' (the game puts it 2 further right), and the
+-- lists ending T.SPACE.tight above it (the game leaves none). A page laid out otherwise is left as it is.
+function GW.AlignAuctionsPage(af)
+  if type(af) ~= "table" then return end
+  local tabX, listX, rightX = anchorX(af.AuctionsTab, "TOPLEFT"), anchorX(af.SummaryList, "LEFT"), anchorX(af.AllAuctionsList, "RIGHT")
+  if not (tabX and listX and rightX) then return end
+  GW.SetOffset(af.AuctionsTab, "TOPLEFT", listX)
+  for _, part in ipairs({ af.SummaryList, af.ItemDisplay }) do shiftX(part, "TOP", tabX - listX) end
+  GW.SetOffset(af.CancelAuctionButton, "BOTTOMRIGHT", rightX)
+  GW.SetOffset(af.SummaryList, "BOTTOM", nil, T.SPACE.tight)
 end
 
 -- The auction house window's insides (its main tabs are dressed with the tab row).
