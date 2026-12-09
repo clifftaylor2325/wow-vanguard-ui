@@ -1,11 +1,12 @@
 -- Bag cards (part of the Bags module): the combined bag's sections (Modules/BagSections.lua) as cards in two fixed
--- columns: what you reach for on the left (fresh loot, your groups, quest items, equipment, consumables and the docked
--- pouches, Modules/BagPouches.lua), the bulk on the right (trade goods, the rest, junk and free space), so a card never
--- moves to the other column as you loot. Each card has its title, a count and a fold, each character's own; a folded
--- card hides its slots, and every card opens while you search or while a spell waits for an item to target. Free space
--- shows one real empty slot (dropping an item on it puts the item there); its fold shows them all. The slots stay the
--- game's, so using, dragging, search dimming and tooltips work as before; only where they sit and whether they show
--- changes, which the game allows in combat (the file header of BagSections.lua).
+-- columns: what you reach for on the left (fresh loot, your groups, quest items, equipment, consumables and a card
+-- for each bag the game keeps apart, a herb pouch or the keyring, Modules/BagPouches.lua), the bulk on the right
+-- (trade goods, the rest, junk and free space), so a card never moves to the other column as you loot. Each card has
+-- its title, a count and a fold, each character's own; a folded card hides its slots, and every card opens while you
+-- search or while a spell waits for an item to target. Free space shows one real empty slot (dropping an item on it
+-- puts the item there); its fold shows them all. The slots stay the game's, so using, dragging, search dimming and
+-- tooltips work as before; only where they sit and whether they show changes, which the game allows in combat (the
+-- file header of BagSections.lua).
 
 local ADDON, ns = ...
 
@@ -151,24 +152,24 @@ local function placeCard(frame, s, g, x, y)
   card:SetSize(cardWidth(g), h)
   card:Show()
   placeSlots(frame, s, g, x, y)
+  if s.pouch then BG.DockPouch(s.pouch, card) end
   return h
 end
 
--- One column's cards (and docked pouches, BG.DockPouch) top to bottom from x; returns the height they take.
+-- One column's cards top to bottom from x; returns the height they take.
 local function placeColumn(frame, g, entries, x)
   local y = 0
-  for _, e in ipairs(entries) do
-    local h = e.pouch and BG.DockPouch(e.pouch, frame, BG.PAD + x, g.top + y) or placeCard(frame, e, g, x, y)
-    y = y + h + BG.CARD.gap
+  for _, s in ipairs(entries) do
+    y = y + placeCard(frame, s, g, x, y) + BG.CARD.gap
   end
   return math.max(0, y - BG.CARD.gap)
 end
 
--- The sections split into the two columns, the docked pouches (BG.Pouches) after the left's sections.
+-- The sections split into the two columns, the pouch cards (BG.PouchSections) after the left's sections.
 local function columns(list)
   local cols = { {}, {} }
   for _, s in ipairs(list) do table.insert(cols[columnOf(s.key)], s) end
-  for _, pouch in ipairs(BG.Pouches()) do table.insert(cols[1], { pouch = pouch }) end
+  for _, s in ipairs(BG.PouchSections()) do table.insert(cols[1], s) end
   return cols
 end
 
@@ -224,15 +225,17 @@ local function measure(frame, list)
   local g, tallest = gridOf(frame), 0
   for _, col in ipairs(columns(list)) do
     local y = 0
-    for _, e in ipairs(col) do y = y + (e.pouch and e.pouch:GetHeight() or cardHeight(e, g)) + BG.CARD.gap end
+    for _, s in ipairs(col) do y = y + cardHeight(s, g) + BG.CARD.gap end
     tallest = math.max(tallest, y - BG.CARD.gap)
   end
   return g, math.max(0, tallest)
 end
 
--- Makes every section's card (once), so its title band can be measured.
+-- Makes every section's card (once), the pouch cards' too, so its title band can be measured.
 local function makeCards(frame, list)
-  for _, s in ipairs(list) do cardOf(frame, s) end
+  for _, col in ipairs(columns(list)) do
+    for _, s in ipairs(col) do cardOf(frame, s) end
+  end
 end
 
 -- The game's smallest bag scale (CONTAINER_SCALE in Blizzard_UIPanels_Game ContainerFrame.lua, a local there).
@@ -248,11 +251,22 @@ function BG.FitsScreen(frame, list)
   return total * BG.GAME_MIN_SCALE <= room
 end
 
--- Lays the cards out: each column's cards and slots placed, and the window fitted to the taller column.
+-- The pouch windows among a column's cards (pouch -> true).
+local function pouchesIn(col)
+  local set = {}
+  for _, s in ipairs(col) do
+    if s.pouch then set[s.pouch] = true end
+  end
+  return set
+end
+
+-- Lays the cards out: each column's cards and slots placed (a pouch window no longer shown given its look back), and
+-- the window fitted to the taller column.
 function BG.Place(frame, list)
   makeCards(frame, list)
   local g, cols = gridOf(frame), columns(list)
   BG.HideHeaders()
+  BG.UndockPouches(pouchesIn(cols[1]))
   local left = placeColumn(frame, g, cols[1], 0)
   local right = placeColumn(frame, g, cols[2], cardWidth(g) + BG.CARD.colGap)
   fitWindow(frame, g, math.max(left, right))

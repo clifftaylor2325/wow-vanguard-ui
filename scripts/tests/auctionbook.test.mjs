@@ -118,6 +118,14 @@ it("by day: each day is a section header with its sales after the cut and its re
   expect(footer(addon), "31 sold for 66s 50c after the cut; the expiry and the cancel counted as units").toBe("Sold 31, 66s 50c after the cut · Bought 0, 0c · Deposits 0c · Expired 5 · Cancelled 1");
 });
 
+it("the totals line sits under the last row, not across the middle rows (Cliff, 0.9.16)", () => {
+  const addon = atLedger();
+  note(addon, "sold", "Linen Cloth", 10, 1000, 50, 120);
+  const [footTop, lastBottom, tableBottom] = addon.eval(`local t = ${TABLE} return { t.foot:GetTop(), t.rows[#t.rows]:GetBottom(), t:GetBottom() }`);
+  expect(footTop <= lastBottom && footTop > tableBottom, "below the last row, inside the table").toBe(true);
+  expect(errors(addon)).toBe(0);
+});
+
 it("by item: each item is a section header in name order with its sales after the cut", () => {
   const addon = atLedger();
   note(addon, "sold", "TEST-ONLY Blade", 1, 4200, 210, 86400 + 600);

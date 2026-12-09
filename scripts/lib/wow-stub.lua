@@ -447,6 +447,8 @@ function methods:IsMouseOver() return self.__mouseOver == true end
 -- boolean, never nil (Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua IsMouseMotionFocus,
 -- both clients).
 function methods:IsMouseMotionFocus() return GetMouseFoci()[1] == self end
+-- Whether it takes the mouse (EnableMouse; a Button does from the start, as in game).
+function methods:IsMouseEnabled() return self.__mouse == true or (self.__mouse == nil and self.__kind == "Button") end
 -- Whether clicks land on it: as set, else whether it takes the mouse (a Button does from the start, as in game).
 function methods:IsMouseClickEnabled()
   if self.__mouseClick ~= nil then return self.__mouseClick end
