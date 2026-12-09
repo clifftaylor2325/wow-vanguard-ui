@@ -1,4 +1,10 @@
 <!-- markdownlint-disable-next-line first-line-heading -->
+## Risk
+
+<!-- Low or high (CLAUDE.md, Risk and approval), and why in one line. High risk waits for Cliff's approval. If this fixes something an earlier PR shipped, name it: "Fixes forward #N". -->
+
+- Low: …
+
 ## Tasks
 
 <!-- One pull request per phase (CLAUDE.md, Working method). One line per task, as its commit subject: <task id> <area>: <change>. -->
