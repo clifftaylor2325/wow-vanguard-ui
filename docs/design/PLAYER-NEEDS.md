@@ -6,10 +6,10 @@ Research only: nothing here is built. A line marked [forum] comes from a WoW For
 
 ## 1. Status
 
-- **Status:** Decided. Cliff took every recommendation in §7 (D1 to D8) on 2026-12-09 (decision card). Nothing is built yet: A1 to A3 are built on draft PR #952 for 1.0.1 (the alignment test, `scripts/tests/alignment.test.mjs`, with its baseline down from 103 lines to 2; the raid grid snap is left out because it runs on the secure path); E1 and E3 to one PR for 1.0.x after the 1.0.0 cut; E2, E4 and E5 to 1.1, after the Discord poll (D8).
+- **Status:** Decided. Cliff took every recommendation in §7 (D1 to D8) on 2026-12-09 (decision card). A1 to A3 are built on PR #952 and go into 1.0.0 (Cliff, 2026-12-09, changing D2) (the alignment test, `scripts/tests/alignment.test.mjs`, with its baseline down from 103 lines to 2; the raid grid snap is left out because it runs on the secure path); E1 and E3 to one PR for 1.0.x after the 1.0.0 cut; E2, E4 and E5 to 1.1, after the Discord poll (D8).
 - **Deciders:** Cliff.
 - **Order of concern:** stability and safety, then polish, then features. Alignment (§4, §5) is polish and comes first.
-- **Target:** 1.0.0 cuts Friday 2026-12-11 with the look frozen. Nothing here goes into 1.0.0. The alignment test and the pixel fixes are proposed for 1.0.1 (D1, D2); the features for 1.1 (early January), apart from the raid checks, which D4 offers as 1.0.x because raids opened on 12-09.
+- **Target:** 1.0.0 cuts Friday 2026-12-11 with the look frozen. The alignment test and the pixel fixes go into 1.0.0 (D1, and D2 as changed in §7); the features for 1.1 (early January), apart from the raid checks, which D4 offers as 1.0.x because raids opened on 12-09.
 - **Builds on, not repeats:** the October QoL research (`/mnt/project-files/research/qol-improvements/`), whose picks are now all built (chat filter, sell list, dungeon card, Stack and Max, alt overview, mail Take all, bulk abandon), and the 12-07 competitor rating, whose open gaps were controller support, a tracked-aura tool and measured performance.
 
 ## 2. What players struggle with
@@ -110,8 +110,7 @@ Impact is how many players hit the problem and how often (from §2); effort is S
 
 ## 7. Decisions for Cliff
 
-All eight were decided on 2026-12-09: Cliff took the recommended choice on each.
-
+All eight were decided on 2026-12-09: Cliff took the recommended choice on each. Later the same day Cliff moved D2 to Before 1.0.0, once stabilization shipped in 1.0.0.
 
 - **D1 Alignment test in the suite?** Yes, with a baseline that only shrinks (**recommended**) / No, keep fixing by eye.
 - **D2 When do the pixel fixes land?** 1.0.1, the week after 1.0.0 (**recommended**: they move nothing else, but the look is frozen for Friday) / Before 1.0.0 / With A4 in 1.1.
