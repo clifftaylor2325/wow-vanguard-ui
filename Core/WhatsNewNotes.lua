@@ -10,6 +10,15 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.18", groups = {
+    { module = "Other", label = "Look", items = {
+      { text = "Options cards, click casting's hover keys, the auction cards and the raid tools bar line up on one edge." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "A spell waiting for its target no longer lands on a bag item that Sell, the junk sale or mail presets move." },
+      { text = "Commodity buying gives up a price you left or that ran out, and a stopped Posting run counts no late listing." },
+    } },
+  } },
   { version = "0.9.17", groups = {
     { module = "Bags", label = "Bags", items = {
       { text = "On WoW Forever the herb pouch and keyring are cards in the combined bag, folded by their title." },

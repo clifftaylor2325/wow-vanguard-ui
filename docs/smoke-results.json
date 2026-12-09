@@ -5171,5 +5171,75 @@
     "date": "2026-12-09",
     "result": "skip",
     "note": "Not run: Cliff cut 0.9.17 as a test build to play these steps on before 1.0.0. His pick, 2026-12-09: “Cut 0.9.17 now” (for the bag pouch fix, without waiting for the auction fix)."
+  },
+  {
+    "step": "33.1133",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1134",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1135",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1136",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1140",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1141",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1142",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1143",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1144",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1145",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
   }
 ]
