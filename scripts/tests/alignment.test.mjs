@@ -72,11 +72,13 @@ it("alignment: every case has its key in alignment-baseline.json, so a new case'
 
 it("alignment: the audit finds a miss it is shown, and none once the two line up", () => {
   const addon = buildScene({ name: "audit" }, { fontMetrics: true });
+  // The audit's findings for a probe frame with two stacked bars, the second's left edge at x.
   const findings = (x) => addon.eval(`local f = Vanguard_AlignProbe or CreateFrame("Frame", "Vanguard_AlignProbe", UIParent)
     f:SetSize(300, 200) f:SetPoint("CENTER")
     local a = Vanguard_AlignA or CreateFrame("StatusBar", "Vanguard_AlignA", f) a:SetSize(80, 20) a:SetPoint("TOPLEFT", 10, -10)
     local b = Vanguard_AlignB or CreateFrame("StatusBar", "Vanguard_AlignB", f) b:SetSize(80, 20) b:ClearAllPoints() b:SetPoint("TOPLEFT", ${x}, -34)
     return __wfgAlign(f)`);
+  // A Lua list as JS (an empty table comes back as an object).
   const list = (x) => (Array.isArray(x) ? x : []);
   expect(list(findings(12)).map(line), "two stacked bars 2 units apart").toEqual(["Vanguard_AlignProbe | column edge | Vanguard_AlignA | Vanguard_AlignB | -2"]);
   expect(list(findings(10)), "the same two on one edge").toEqual([]);

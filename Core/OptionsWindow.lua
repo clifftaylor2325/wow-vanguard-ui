@@ -695,7 +695,10 @@ function O.ButtonRun.Start(card, b, y, follows)
   local line = { card = card, y = y, danger = b.danger, b }
   line.run = follows and follows.run or {}
   line.run[#line.run + 1] = line
-  if not O.ButtonRun.Fits(line.run) then line.run[#line.run], line.run = nil, { line } end
+  if not O.ButtonRun.Fits(line.run) then
+    line.run[#line.run] = nil
+    line.run = { line }
+  end
   card.line, b.line = line, line
   O.ButtonRun.Layout(line.run)
 end
