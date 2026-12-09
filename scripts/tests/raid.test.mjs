@@ -1159,3 +1159,33 @@ it("raid tiles: Dead and Offline are said whole in the middle of the tile, and a
   addon.fire("READY_CHECK", "raid1", 30);
   expect(addon.eval("return Vanguard_RaidUnitButton3.downText:IsShown()"), "a ready check's mark takes the middle").toBe(false);
 });
+
+// A frame's rect in UIParent units (TEST-ONLY reads): { l, r, b, t }.
+const rectOf = (addon, lua) => addon.eval(`local f = ${lua} local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  return { l = f:GetLeft() * s, r = f:GetRight() * s, b = f:GetBottom() * s, t = f:GetTop() * s }`);
+
+it("a big raid's grid stands over the Standards layout's tall player banner and its name plate, on every common canvas, and a layout change moves it", () => {
+  for (const [w, h] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
+    const addon = loggedIn(`__wfgStub.setScreen(${w}, ${h})` + UNITS_ENV + RAID_ENV);
+    addon.eval("ns.SetHudLayout('standards')");
+    const plate = rectOf(addon, "ns.MoverFrame('uf_player')");
+    // The banner with its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18).
+    plate.t += 25;
+    for (const n of [25, 40]) {
+      addon.slash(`preview ${n}`);
+      expect(addon.eval(`return Vanguard_RaidPreviewTile${n} ~= nil and Vanguard_RaidPreviewTile${n}:IsVisible()`), `${w}x${h}: ${n} sample tiles`).toBe(true);
+      const hits = [];
+      for (let i = 1; i <= n; i++) if (overlaps(rectOf(addon, `Vanguard_RaidPreviewTile${i}`), plate)) hits.push(i);
+      expect(hits, `${w}x${h}, ${n} players: no tile on the banner`).toEqual([]);
+    }
+    addon.slash("preview off");
+    addon.eval("ns.SetHudLayout('centered')");
+    expect(addon.eval("return ns.GetModule('RaidFrames').SpotFor(25)[4]"), `${w}x${h}: Centered keeps the usual spot`).toBeLessThanOrEqual(344);
+  }
+});
+
+it("raid tiles: the Dead / Offline word is centred in the tile", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  expect(addon.eval("return Vanguard_RaidUnitButton3.downText.__justifyH"), "centred, not left").toBe("CENTER");
+});
