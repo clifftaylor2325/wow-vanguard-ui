@@ -608,6 +608,17 @@ it("Lua error window: panel, title and index in the theme, scroll bar, buttons, 
   expect(bare.eval("return __errors('Windows')"), "a window without its parts").toBe("none");
 });
 
+// ClickBindingHeaderTemplate (Blizzard_ClickBindingUI.xml) is a plain Frame with no enableMouse; the list's ScrollBox
+// makes it for the Default and Custom bindings headers beside the binding Buttons (Blizzard_ClickBindingUI.lua).
+it("H75-p-1 the click bindings' list headers are not dressed as rows and take no mouse", () => {
+  const addon = loggedIn(COOLDOWN_ENV);
+  addon.eval("__clickBinding()");
+  addon.fire("ADDON_LOADED", "Blizzard_ClickBindingUI");
+  addon.eval("ClickBindingFrame:Show() __header = CreateFrame('Frame', nil, ClickBindingFrame) __header.Name = __header:CreateFontString()");
+  addon.eval("ClickBindingFrame.ScrollBox:Take(__header)");
+  expect(addon.eval("return { __header:IsMouseEnabled(), ns.Theme.RowParts(__header) == nil }"), "the header keeps the game's mouse and look").toEqual([false, true]);
+});
+
 it("click bindings: skinned when their addon loads, with the three buttons and the list backdrop", () => {
   const addon = loggedIn(COOLDOWN_ENV);
   addon.eval("__clickBinding()");
