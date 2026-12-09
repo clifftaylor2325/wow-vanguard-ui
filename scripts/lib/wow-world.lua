@@ -1895,6 +1895,9 @@ function C_NewItems.ClearAll() world.newItems = {} end
 -- Whether the spell on the cursor waits for an item to target (world.spellTargetsItem): a poison, an enchant, Feed
 -- Pet (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua opens every bag then, forever and live).
 function SpellCanTargetItem() return world.spellTargetsItem == true end
+-- Whether any spell waits on the cursor for its target (world.spellTargeting), an item-targeting one included
+-- (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua Gamepad_UseItemAction reads it, forever and live).
+function SpellIsTargeting() return world.spellTargeting == true or world.spellTargetsItem == true end
 
 -- Equipped items: world.inventory[slotId] = { itemID, durability, maxDurability }; world.worn[slotId]
 -- = the item's link, for what GetInventoryItemLink gives.

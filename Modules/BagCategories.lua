@@ -126,6 +126,16 @@ local function depositOne(bag, slot, bankType)
   return true
 end
 
+-- Sends each stack to the bank tab that is open; how many stayed in the bags as refundable.
+local function depositAll(stacks)
+  local bankType = ns.CallIf(_G.BankFrame, "GetActiveBankType", _G.BankFrame)
+  local kept = 0
+  for _, spot in ipairs(stacks) do
+    if not depositOne(spot[1], spot[2], bankType) then kept = kept + 1 end
+  end
+  return kept
+end
+
 -- Seconds between looks at a deposit's stacks while the game moves them, and the most looks before it is counted
 -- anyway (5 s).
 BG.DEPOSIT_WAIT, BG.DEPOSIT_TRIES = 0.5, 10
@@ -160,17 +170,18 @@ local function reportDeposit(job)
   sayDeposit(job.cat.name, math.max(job.before - job.kept - stayed, 0), stayed, job.kept)
 end
 
--- /vg bag deposit <name>: sends every stack of the category to the open bank, out of combat, and once the game has
--- moved them says how many went (read again, since the game answers later) and how many found no room.
+-- /vg bag deposit <name>: sends every stack of the category to the open bank, out of combat and with no spell waiting
+-- for its target (the stacks would take it), and once the game has moved them says how many went (read again, since
+-- the game answers later) and how many found no room.
 local function deposit(name)
   local at = find(name)
   if not at then return ns.Chat(ns.Format(L["No bag category called {name}."], { name = name })) end
   if ns.InCombat() or not bankOpen() then return ns.Chat(L["Open the bank first (not in a fight)."]) end
-  local stacks, kept = stacksIn(list()[at]), 0
-  local bankType = ns.CallIf(_G.BankFrame, "GetActiveBankType", _G.BankFrame)
-  for _, spot in ipairs(stacks) do
-    if not depositOne(spot[1], spot[2], bankType) then kept = kept + 1 end
+  if ns.SpellWaitsForTarget() then
+    return ns.Chat(L["Finish or cancel the spell waiting for a target first: it would land on your bag items."])
   end
+  local stacks = stacksIn(list()[at])
+  local kept = depositAll(stacks)
   local job = { cat = list()[at], before = #stacks, kept = kept, tries = 0, key = "bag deposit " .. name:lower() }
   ns.Every(job.key, BG.DEPOSIT_WAIT, function() reportDeposit(job) end)
 end

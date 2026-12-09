@@ -717,3 +717,22 @@ it("/vg junk reads clear and remove in any case, as the other /vg words are read
   addon.slash("junk CLEAR");
   expect([chatHas(addon, /Your sell list is empty\.$/), addon.eval("return next(ns.GetModule('Merchant').SellList()) == nil")], "CLEAR empties the list").toEqual([true, true]);
 });
+
+it("H75-w-1 Sell answered while a spell waits for its target sells nothing and says to finish the spell", () => {
+  const addon = loggedIn(BULK_ENV);
+  addon.fire("MERCHANT_SHOW");
+  addon.slash("sell 159");
+  addon.eval("__wfgWorld.spellTargetsItem = true");
+  addon.click("Vanguard_Question.confirm");
+  expect(used(addon), "no stack takes the spell").toEqual({});
+  expect([chatHas(addon, /Selling 2 stack/), chatHas(addon, /Finish or cancel the spell waiting for a target first/)]).toEqual([false, true]);
+});
+
+it("H75-w-1 the junk sale's retries stop while a spell waits for its target", () => {
+  const addon = loggedIn(BULK_ENV + "__wfgWorld.spellTargetsItem = true __bag = { { itemID = 4540, quality = 0 } }");
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("ns.GetModule('Merchant').SellJunk(3)");
+  expect(used(addon), "the junk stays in the bags").toEqual({});
+  addon.eval("__wfgWorld.spellTargetsItem = false ns.GetModule('Merchant').SellJunk(3)");
+  expect(used(addon), "the spell gone, the junk sells").toEqual([1]);
+});
