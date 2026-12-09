@@ -356,6 +356,13 @@ function AH.CancelBuy()
   AH.PaintShop()
 end
 
+-- The host steps aside for one of the game's own pages: a commodity's quote is given up (cancelled with the game). The game's
+-- buy dialog there asks quotes of its own, and COMMODITY_PRICE_UPDATED names no item, so its quote would read as this offer's.
+function AH.LeaveBuy()
+  local o = AH.buy
+  if o and o.commodity and QUOTED[o.phase] then AH.CancelBuy() end
+end
+
 -- A view of listings changes (Back, another item): its offer is given up, and the sentence before it is forgotten.
 function AH.DropBuy(from)
   AH.buyNote = nil

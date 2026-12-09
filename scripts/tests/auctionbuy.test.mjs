@@ -274,6 +274,29 @@ it("Cancel on a quoted offer cancels the quote with the game", () => {
   expect([queries(addon).includes("CancelCommoditiesPurchase"), strip(addon)[0]], "cancelled; back to the quantity").toEqual([true, "Quantity"]);
 });
 
+it("H75-v-1: leaving for the game's own Buy tab gives a quoted offer up, so the game's own quote never becomes Vanguard's total", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  expect(strip(addon)[0], "Vanguard's own quote for 17").toBe("Buy 17 x Strange Dust for 23s 0c?");
+  // The game's buy dialog asks its own quote (AuctionHouseFrameMixin:StartCommoditiesPurchase in
+  // Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua); COMMODITY_PRICE_UPDATED names no item
+  // (Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua), so it can't be told from Vanguard's.
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  expect([addon.eval(`return ${HELPER}.buy == nil`), queries(addon).includes("CancelCommoditiesPurchase")], "the offer is given up and its quote cancelled with the game").toEqual([true, true]);
+  addon.eval("C_AuctionHouse.StartCommoditiesPurchase(10940, 1)");
+  addon.update(0.01);
+  expect([addon.eval(`return ${HELPER}.buy == nil`), strip(addon)[0]], "the game's quote for 1 shows nowhere on the strip").toEqual([true, "Quantity"]);
+});
+
+it("H75-v-1: an item offer stays when the host steps aside", () => {
+  const addon = atHouse();
+  openView(addon, 9999, false);
+  press(addon, `${VIEW}.table.rows[2].buy`);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  expect([addon.eval(`return ${HELPER}.buy.phase`), queries(addon).includes("CancelCommoditiesPurchase")], "the item offer is kept; nothing is cancelled").toEqual(["confirm", false]);
+});
+
 // Deals and Buy next --------------------------------------------------------------------------------------
 
 const DEAL = `local AH = ${HELPER}

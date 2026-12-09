@@ -191,11 +191,12 @@ end
 
 -- The window's display mode was set (by its own tab, a bag click, a search opened in its list, or the house opening): the
 -- host steps aside, the page shown is kept (AH.lastPage) so a bag click can bring Posting back (AH.KeepSelling), and
--- the helper follows the mode (AH.OnGameMode).
+-- the helper follows the mode (AH.OnGameMode); a commodity's quote on the buy strip is given up (AH.LeaveBuy).
 local function onDisplayMode(_, mode)
   if AH.Multisell() and sellMode(mode) then return AH.OnGameMode(mode) end
   AH.lastPage = AH.hostPage
   AH.HidePage()
+  AH.LeaveBuy()
   AH.OnGameMode(mode)
 end
 
