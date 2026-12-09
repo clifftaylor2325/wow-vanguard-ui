@@ -10,6 +10,14 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.17", groups = {
+    { module = "Bags", label = "Bags", items = {
+      { text = "On WoW Forever the herb pouch and keyring are cards in the combined bag, folded by their title." },
+    } },
+    { module = "AuctionHelper", label = "Auction house", items = {
+      { text = "Search, Posting and Ledger are boxed tabs like the game's, and the Ledger's totals sit under its rows." },
+    } },
+  } },
   { version = "0.9.16", groups = {
     { module = "AuctionHelper", label = "Auction house", items = {
       { text = "The auction house has Search, Posting and Ledger pages in a row beside the game's tabs.", page = "town",

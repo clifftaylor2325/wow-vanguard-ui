@@ -5143,5 +5143,19 @@
     "date": "2026-12-09",
     "result": "skip",
     "note": "Not run: Cliff wanted the auction house work in before the 1.0.0 cut, so 0.9.16 ships it as a test build to play these steps on. His words, 2026-12-08: “no i meant i want everything done now before 1.0.0 cut”."
+  },
+  {
+    "step": "33.1129",
+    "build": "0.9.17",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.17 as a test build to play these steps on before 1.0.0. His pick, 2026-12-09: “Cut 0.9.17 now” (for the bag pouch fix, without waiting for the auction fix)."
+  },
+  {
+    "step": "33.1130",
+    "build": "0.9.17",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.17 as a test build to play these steps on before 1.0.0. His pick, 2026-12-09: “Cut 0.9.17 now” (for the bag pouch fix, without waiting for the auction fix)."
   }
 ]

@@ -4,6 +4,21 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.17
+
+<!-- SMOKE steps 33.1129 to 33.1130 -->
+
+A test build before 1.0.0: the herb pouch and keyring become cards in the combined bag, and the auction house's page tabs, Ledger totals and options card are tidied. None of it has been checked in the game yet.
+
+### Bags (0.9.17)
+
+- On WoW Forever, the bag in the fifth bag slot (a herb pouch) and the keyring are cards in the combined bag, under Consumables, with their slots six a row like any card. Click a title to fold one. No separate window covers the cards any more; with **Combined bag in sections** off they are the game's own windows again.
+
+### Auction house (0.9.17)
+
+- Search, Posting and Ledger are boxed tabs as tall as the game's own, and the open one joins the window. The Ledger's totals line sits under its last row.
+- The Auction house card under Town and gear starts with the auction helper's own switch, then **Search, Posting and Ledger pages**.
+
 ## 0.9.16
 
 <!-- SMOKE steps 33.1105 to 33.1128 -->
