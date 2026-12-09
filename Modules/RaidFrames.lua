@@ -569,6 +569,7 @@ local function addTexts(b, z)
   addTopRow(b, z)
   b.status = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
   b.downText = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
+  b.downText:SetJustifyH("CENTER")
   addTopLine(b)
   placeTexts(b, z)
 end
@@ -782,11 +783,24 @@ local function bigGridHeight()
   return (rows * (s.height + s.spacing) - s.spacing) * RF.Scale(MAX_UNITS) * RF.LookScale(MAX_UNITS)
 end
 
+-- The lowest a big raid's grid stands under the Standards HUD layout, whose player banner reaches higher than the
+-- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 160 tall),
+-- its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18) and a 5 unit gap.
+RF.STANDARDS_FLOOR = 386
+
 -- The big-raid spot's y on a canvas `height` high: RF.SPOT_BIG's, or lower on a canvas where a 40 player grid from
 -- there would reach the Main tanks column (never below RF.BIG_FLOOR_Y).
-local function bigSpotY(height)
+local function tanksClearY(height)
   if type(height) ~= "number" or height <= 0 then return RF.SPOT_BIG[4] end
   return math.min(RF.SPOT_BIG[4], math.max(RF.BIG_FLOOR_Y, math.floor(height - RF.TANKS_FOOT - bigGridHeight())))
+end
+
+-- The big-raid spot's y (tanksClearY), raised over the player banner under the Standards layout: a grid on your own
+-- frame is worse than one that meets the Main tanks column on a short canvas.
+local function bigSpotY(height)
+  local y = tanksClearY(height)
+  if ns.HudLayout() == "standards" and ns.LayoutHolds() then return math.max(y, RF.STANDARDS_FLOOR) end
+  return y
 end
 
 -- The big-raid spot on a canvas `width` wide and `height` high: RF.SPOT_BIG moved right on a narrow canvas and
