@@ -8554,7 +8554,9 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1097 The herb pouch and keyring dock in the bag (WoW Forever)
 
-Replaced by 33.1129: the pouch and keyring windows no longer dock beside the cards; each is a card of its own.
+- Do: run 33.1129 instead: the pouch and keyring windows no longer dock beside the cards; each is a card of its own. [Client: Forever.]
+- Expect: 33.1129's result stands for this step too.
+- If it fails, paste: what 33.1129 asks for.
 
 ### 33.1098 The Gained ribbon (WoW Forever and Retail)
 
