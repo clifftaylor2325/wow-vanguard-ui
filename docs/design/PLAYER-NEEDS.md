@@ -6,7 +6,7 @@ Research only: nothing here is built. A line marked [forum] comes from a WoW For
 
 ## 1. Status
 
-- **Status:** Decided. Cliff took every recommendation in §7 (D1 to D8) on 2026-12-09 (decision card). Nothing is built yet: A1 to A3 go to the alignment fixes PR for 1.0.1; E1 and E3 to one PR for 1.0.x after the 1.0.0 cut; E2, E4 and E5 to 1.1, after the Discord poll (D8).
+- **Status:** Decided. Cliff took every recommendation in §7 (D1 to D8) on 2026-12-09 (decision card). Nothing is built yet: A1 to A3 are built on draft PR #952 for 1.0.1 (the alignment test, `scripts/tests/alignment.test.mjs`, with its baseline down from 103 lines to 2; the raid grid snap is left out because it runs on the secure path); E1 and E3 to one PR for 1.0.x after the 1.0.0 cut; E2, E4 and E5 to 1.1, after the Discord poll (D8).
 - **Deciders:** Cliff.
 - **Order of concern:** stability and safety, then polish, then features. Alignment (§4, §5) is polish and comes first.
 - **Target:** 1.0.0 cuts Friday 2026-12-11 with the look frozen. Nothing here goes into 1.0.0. The alignment test and the pixel fixes are proposed for 1.0.1 (D1, D2); the features for 1.1 (early January), apart from the raid checks, which D4 offers as 1.0.x because raids opened on 12-09.
