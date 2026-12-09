@@ -8756,6 +8756,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: with a game tab open, Search, Posting and Ledger are still boxed tabs as tall as Buy, Sell and Auctions (not bare words), and the one open is joined to the window. On Ledger, with records, the totals line ("Sold … · Bought … · Deposits …") sits under the last row, clear of every row, and so does any other table's line under its rows. The Auction house card's first row is the Auction helper's own switch (the same as on the Modules page, with its reload tag), and the next reads "Search, Posting and Ledger pages".
 - If it fails, paste: a screenshot of the tab row with a game tab open, one of the options card, the step id and `/vg errors`.
 
+### 33.1131 A big raid's grid stands over the Standards banner (WoW Forever and Retail)
+
+- Do: with the Standards HUD layout (General → HUD), out of a group, `/vg preview 25`, then `/vg preview 40`, then `/vg preview off`. If your raid frames were moved, right-click their handle under `/vg unlock` and reset it first. [Client: Forever and Retail.]
+- Expect: the 25 and 40 player grids stand left of your character with their bottom row above your player banner and its name plate; no tile covers the banner. A dead and an offline sample player say Dead and Offline centred in their tile. Back on the Centered layout, a 25 player grid sits where it did before. `/vg errors` is empty.
+- If it fails, paste: a screenshot of the preview over your frames and `/vg errors`.
+
 ### 33.1132 The game's Auctions page lines up (WoW Forever and Retail)
 
 - Do: open the auction house and click the game's Auctions tab, then Bids, then Auctions again. Put up one auction first so the list has a row.
