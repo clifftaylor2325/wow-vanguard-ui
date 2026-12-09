@@ -6,7 +6,7 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 0.9.17
 
-<!-- SMOKE steps 33.1129 to 33.1130 -->
+<!-- SMOKE steps 33.1129 to 33.1130, step 33.1132 -->
 
 A test build before 1.0.0: the herb pouch and keyring become cards in the combined bag, and the auction house's page tabs, Ledger totals and options card are tidied. None of it has been checked in the game yet.
 
@@ -18,6 +18,7 @@ A test build before 1.0.0: the herb pouch and keyring become cards in the combin
 
 - Search, Posting and Ledger are boxed tabs as tall as the game's own, and the open one joins the window. The Ledger's totals line sits under its last row.
 - The Auction house card under Town and gear starts with the auction helper's own switch, then **Search, Posting and Ledger pages**.
+- The game's Auctions page lines up: the Auctions and Bids tabs sit over their list, Cancel Auction is level with the lists, and the column headers reach the list's edge.
 
 ## 0.9.16
 
