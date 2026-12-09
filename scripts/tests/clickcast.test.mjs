@@ -176,6 +176,13 @@ it("a fight closes the spell picker, so it can't hold the keyboard through comba
   expect(addon.eval("return Vanguard_SpellPicker.catcher:IsShown()"), "and its click catcher").toBe(false);
 });
 
+it("the hover-key rows start under the Add key box and the card's title", () => {
+  const addon = priest();
+  addon.eval('ns.Options.Show("clickcast")');
+  expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do
+    if w.add and w.view and w.rows then return w.add:GetLeft() - w.view:GetLeft() end end`)).toBe(0);
+});
+
 it("the grid picks spells from the spellbook, with ranks, drops and clears", () => {
   const addon = priest();
   addon.eval('ns.Options.Show("clickcast")');

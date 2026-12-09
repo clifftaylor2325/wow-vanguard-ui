@@ -189,10 +189,11 @@ end
 
 -- Building ---------------------------------------------------------------------------------------
 
--- The view's choice: by day or by item, under the card's heading.
+-- The view's choice: by day or by item, under the card's heading, starting on the card's text edge with the heading and
+-- the table (Cliff's Ledger, 0.9.16: it stood 64 in).
 local function viewChoice(c)
   local choices = { { "day", L["By day"] }, { "item", L["By item"] } }
-  c.view = W.Choice(c, "", choices, function() return AH.bookView end, function(v) AH.bookView = v AH.PaintBook() end, 200)
+  c.view = W.LeadChoice(c, choices, function() return AH.bookView end, function(v) AH.bookView = v AH.PaintBook() end, 200)
   c.view:SetPoint("TOPLEFT", 0, -AH.TOOLBAR_H)
 end
 

@@ -107,6 +107,21 @@ function AH.Card(f, title, y, h, count)
   return c
 end
 
+-- The inside width of a card of the Sell column (units): the column less its pad and the card's inset, each side.
+function AH.CardWidth()
+  return AH.WIDTH - 2 * AH.PAD - 2 * AH.INSET
+end
+
+-- A choice row (W.Choice) across a card of the Sell column at y, flush with what the card holds: the row reaches its
+-- own insets past the card's edges, so its caption starts on the card's text edge and its control ends on the card's
+-- right edge, level with the card's buttons (Cliff's Posting page, 0.9.16: both sat 8 in).
+function AH.CardChoice(c, caption, choices, get, set, y)
+  local width = AH.CardWidth() + W.CAPTION_INSET + W.COLUMN_INSET
+  local r = W.Choice(c, caption, choices, get, set, width)
+  r:SetPoint("TOPLEFT", -W.CAPTION_INSET, y)
+  return r
+end
+
 -- The inner size of a card's box h tall: what its parts have room for.
 function AH.Inner(h)
   return h - 2 * AH.INSET

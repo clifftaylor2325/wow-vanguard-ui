@@ -8768,6 +8768,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the Auctions and Bids tabs start at the left edge of the summary list under them, both labels at the same height whichever is picked; the list's column headers reach close to its right edge, with the rows under them lined up; the Cancel Auction button's right edge is level with the list's right edge, with a small gap between the lists and the button.
 - If it fails, paste: a screenshot of the Auctions page, the step id and `/vg errors`.
 
+### 33.1133 An options card's controls share one left edge (WoW Forever and Retail)
+
+- Do: `/vg`, open Combat tools and scroll to the Vanguard meter card and then to Officer loot tools; open Chat and find Keep lines for; open Town and gear and look at a row with the small reset arrow (change a setting to make one show).
+- Expect: in each card every dropdown, slider and set of choices starts on one left edge: Meter segment and Keep lines for are dropdowns now, not a row of buttons poking further left. The soft-reserve buttons in Officer loot tools are one width on both lines, their edges stacked in columns. The reset arrow is a little smaller and stands clear of the card's edge and of the caption.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1134 Click casting's hover keys line up (WoW Forever and Retail)
+
+- Do: `/vg`, open Click casting and add a hover key under Keys while hovering (Add key, press a key, pick a spell).
+- Expect: the hover-key rows start on the same left edge as the Add key box and the card's title, and their Remove buttons still end inside the card.
+- If it fails, paste: a screenshot of the page, the step id and `/vg errors`.
+
+### 33.1135 The Sell card, the Ledger and Your auctions line up (WoW Forever and Retail)
+
+- Do: open the auction house, pick an item to sell on Vanguard's Sell page, then open the Ledger page. Have at least one auction up so Your auctions shows its count.
+- Expect: on the Sell card, Undercut by starts on the card's left text edge; the undercut choices, the length choices, Max, the price box and the bid box all end on the card's right edge, level with Post. Max is about as wide as the Quantity label. On the Ledger, By day and By item start on the card's left edge with the heading and the table. The count beside Cancel next undercut is centred on the button's label.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1136 The raid tools bar's rows end together (WoW Forever and Retail)
+
+- Do: lead a party (or be raid lead or assistant) so the raid tools bar shows; then convert to a raid if you can.
+- Expect: the call buttons on top (Ready, Pull, Roles, and Raid in a party) and the two rows of icons under them start and end on the same two lines; in a party the icons spread a little to match the wider top row.
+- If it fails, paste: a screenshot of the bar, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -216,27 +216,31 @@ local function field(c, name, label, x, row, lw, width)
   c[name] = e
 end
 
--- A Max button after the form's box `name`, as tall as the box (T.CONTROL_H).
+-- A Max button after the form's box `name`, as tall as the box (T.CONTROL_H) and as wide as the labels' column
+-- (wider when its label needs it), so the form's rows read label, box, Max in even margins.
 local function maxButton(c, name)
-  local b = W.Button(c, L["Max"], function() AH.TypeForm(name, nil, true) end, 36)
+  local b = W.Button(c, L["Max"], function() AH.TypeForm(name, nil, true) end, AH.LABEL_W)
   b:SetHeight(T.CONTROL_H)
   b:SetPoint("LEFT", c[name], "RIGHT", T.SPACE.tight, 0)
   c[name .. "Max"] = ns.WidenToLabel(b)
 end
 
 -- The form under the undercut rule, a field a row: the quantity with Max, the price (each), and the bid (an item's only).
+-- Every row ends on the card's right edge, as the undercut and length segments do: the price and bid boxes reach it,
+-- and the quantity's box leaves room for Max to (Cliff's Posting page, 0.9.16: Max stopped 5 short of the price box).
 local function sellForm(c)
-  field(c, "qty", L["Quantity"], 0, 1, AH.LABEL_W, 60)
+  local money = AH.CardWidth() - AH.LABEL_W
+  field(c, "qty", L["Quantity"], 0, 1, AH.LABEL_W, money)
   maxButton(c, "qty")
-  field(c, "price", L["Price each"], 0, 2, AH.LABEL_W, 110)
-  field(c, "bid", L["Bid"], 0, 3, AH.LABEL_W, 110)
+  c.qty:SetWidth(money - T.SPACE.tight - c.qtyMax:GetWidth())
+  field(c, "price", L["Price each"], 0, 2, AH.LABEL_W, money)
+  field(c, "bid", L["Bid"], 0, 3, AH.LABEL_W, money)
 end
 
 -- The auction length: the game's three, as segments, under the form.
 local function lengthRow(c)
-  c.length = W.Choice(c, "", AH.DurationChoices(), function() return (AH.Duration(AH.sell)) end,
-    function(d) AH.PickDuration(d) end, AH.WIDTH - 2 * AH.PAD - 2 * AH.INSET)
-  c.length:SetPoint("TOPLEFT", 0, AH.FORM_Y - AH.FORM_ROWS * AH.FORM_ROW)
+  c.length = AH.CardChoice(c, "", AH.DurationChoices(), function() return (AH.Duration(AH.sell)) end,
+    function(d) AH.PickDuration(d) end, AH.FORM_Y - AH.FORM_ROWS * AH.FORM_ROW)
 end
 
 -- The receipt's three lines under the length, each on one line that shrinks before it ends in "...".

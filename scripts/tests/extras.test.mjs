@@ -697,6 +697,19 @@ it("raid tools: in a raid the bar is sized by the three buttons showing, not the
   expect(bar(), "back in a party it widens again").toEqual(party);
 });
 
+it("raid tools: the text row and the icon rows start and end on the same two lines, in a party and in a raid", () => {
+  const addon = loggedIn(UNITS_ENV + TOOLS_GROUP_ENV);
+  // The first text button's left and the last's right from the icon rows', and the bar's right from the last icon's.
+  const edges = () => addon.eval(`local b, shown = Vanguard_RaidTools, {}
+    for _, a in ipairs(b.list) do if a.place.row == 1 and a:IsShown() then shown[#shown + 1] = a end end
+    return { shown[1]:GetLeft() - b.icons[1]:GetLeft(), shown[#shown]:GetRight() - b.icons[9]:GetRight(), b:GetRight() - b.icons[9]:GetRight() }`);
+  const pad = addon.eval("return ns.GetModule('RaidTools').PAD");
+  expect(edges(), "a party: four text buttons").toEqual([0, 0, pad]);
+  addon.eval("__inRaid, __leader, __assist = true, false, true");
+  addon.fire("GROUP_ROSTER_UPDATE");
+  expect(edges(), "a raid: three").toEqual([0, 0, pad]);
+});
+
 it("raid frames: groups as rows, and the main tank's shield", () => {
   const rows = loggedIn(UNITS_ENV + RAID_ENV, { savedVariables: "VanguardDB.profiles = { Default = { RaidFrames = { layout = 'rows' } } }" });
   expect(rows.eval(`local h = Vanguard_Raid return { h:GetAttribute("point"), h:GetAttribute("columnAnchorPoint"), h:GetAttribute("xOffset"), h:GetAttribute("yOffset"), Vanguard_RaidHolder:GetWidth(), Vanguard_RaidHolder:GetHeight() }`), "each group a row of five, groups stacked up; the holder is one row").toEqual(["LEFT", "BOTTOM", 4, 0, 516, 48]);

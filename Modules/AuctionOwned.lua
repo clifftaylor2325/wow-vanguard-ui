@@ -533,12 +533,12 @@ end
 
 -- The count sits in the card's foot row, after Cancel next undercut and up to the card's right edge, fitted to that room on one
 -- line (a long translation shrinks, then ends in "..."): the card is narrow beside the bag view, so the count no longer
--- shares the table's heading line, and it never shares the heading with the buttons either.
+-- shares the table's heading line, and it never shares the heading with the buttons either. The room is the button's
+-- height (the button sits on the card's foot), so the count centres on the button's label.
 local function countLine(c)
   local room = CreateFrame("Frame", nil, c)
-  room:SetHeight(T.RoleSize("small"))
-  room:SetPoint("BOTTOMLEFT", c.cancelNext, "BOTTOMRIGHT", T.SPACE.gap, 3)
-  room:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 3)
+  room:SetPoint("TOPLEFT", c.cancelNext, "TOPRIGHT", T.SPACE.gap, 0)
+  room:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
   c.count:ClearAllPoints()
   T.FitText(ns.SingleLine(c.count), room, 0)
 end
