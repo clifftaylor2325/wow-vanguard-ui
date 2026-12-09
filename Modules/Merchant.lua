@@ -55,10 +55,17 @@ function MC.Junk()
   return out
 end
 
+-- Says why junk stays in the bags at an open merchant: a spell waits for its target, which a sold item would take.
+local function junkHeld()
+  if ns.SpellWaitsForTarget() and MC.Trading() and #MC.Junk() > 0 then
+    ns.Chat(L["Finish or cancel the spell waiting for a target first: it would land on your bag items."])
+  end
+end
+
 -- Sells what junk is left, then tries again shortly while some remains and tries are left; only while a
 -- merchant is open on its merchant tab (using a bag item with none open would use or equip it), before every try.
 function MC.SellJunk(tries)
-  if not MC.Selling() then return end
+  if not MC.Selling() then return junkHeld() end
   local junk = MC.Junk()
   if #junk == 0 then return end
   for _, spot in ipairs(junk) do C_Container.UseContainerItem(spot[1], spot[2]) end

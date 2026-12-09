@@ -768,3 +768,20 @@ it("H57-65 the mail tools panel takes the mouse, so a click on a gap does not re
   addon.world.openMailWindow();
   expect(addon.eval("return Vanguard_MailTools:IsMouseClickEnabled()")).toBe(true);
 });
+
+it("H75-w-1 a preset sent while a spell waits for its target attaches nothing and says to finish the spell", () => {
+  const addon = mailer();
+  addon.slash("mail preset add Smith Bobalt iron");
+  addon.world.openMailWindow();
+  addon.world.showSendMail();
+  addon.eval("__wfgWorld.spellTargetsItem = true");
+  addon.slash("mail send smith");
+  expect(addon.eval("return __wfgWorld.usedItems"), "no bag item takes the Disenchant").toBeNull();
+  expect(chatHas(addon, /Finish or cancel the spell waiting for a target first/), "chat says why").toBe(true);
+  addon.eval("__wfgWorld.spellTargetsItem = false __wfgWorld.spellTargeting = true");
+  addon.slash("mail send smith");
+  expect(addon.eval("return __wfgWorld.usedItems"), "any targeting cursor holds it too").toBeNull();
+  addon.eval("__wfgWorld.spellTargeting = false");
+  addon.slash("mail send smith");
+  expect(addon.eval("return __wfgWorld.usedItems"), "the spell gone, the preset attaches").toEqual([[0, 1], [0, 2]]);
+});

@@ -751,6 +751,15 @@ it("/vg bag deposit sends a category's stacks to the open bank, out of combat on
   expect(chat(), "none stayed").not.toMatch(/stayed/);
 });
 
+it("H75-w-1 /vg bag deposit moves nothing while a spell waits for its target, and says to finish the spell", () => {
+  const addon = openFilled([8, 4, 0, 0, 0], { consumables: 2, equipment: 1 });
+  addon.slash("bag add Water 159");
+  addon.eval("BankFrame = CreateFrame('Frame', 'BankFrame', UIParent) BankFrame:Show() __wfgWorld.bankRoom = 99 __wfgWorld.spellTargetsItem = true");
+  addon.slash("bag deposit Water");
+  expect(addon.eval("return __wfgWorld.usedItems"), "no stack takes the spell").toBeNull();
+  expect(Array.from(addon.chat()).join("\n"), "chat says why").toMatch(/Finish or cancel the spell waiting for a target first/);
+});
+
 it("search bind words: an item already bound to you counts as bind on pickup (H9-3-1)", () => {
   const addon = loggedIn(ITEMS_ENV + fill([8, 4, 0, 0, 0], { equipment: 1, consumables: 2 }) + BAG_FRAME + SEARCH_ENV);
   addon.eval("__openBag() __wfgWorld.bags[0][2] = { itemID = 90001, bound = true } __wfgWorld.bags[0][3].bound = true");

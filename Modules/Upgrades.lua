@@ -683,10 +683,12 @@ local function importedKind(text)
 end
 
 -- Asks before an import replaces the weights you set by hand for its kind (a "danger" question: the old ones are not
--- kept). The kind is taken when the question is asked: a role change before the click must not replace another kind's.
+-- kept). The kind is taken when the question is asked: a role change before the click must not replace another kind's,
+-- and Gear upgrades switched off while it is up imports nothing and says so.
 local function askReplaceWeights(text, kind)
   local question = ns.Format(L["Replace your own {kind} weights with the ones from this string? This can't be undone."], { kind = UP.Word(kind) })
   ns.Ask(question, L["Replace"], function()
+    if not UP.settings then return UP.Wizard.SayNotStarted() end
     if importedKind(text) ~= kind then return ns.Chat(L["Nothing was imported: the weights in use changed. Paste the string again."]) end
     applyImport(text)
   end, nil, "danger")

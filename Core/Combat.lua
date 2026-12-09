@@ -178,6 +178,15 @@ function ns.IsTrue(value)
   return not ns.IsSecret(value) and value == true
 end
 
+-- Whether a spell waits on the cursor for its target (Disenchant, an enchant, a weapon stone, a poison). A bag item
+-- used then takes the spell, not the attach, sale or deposit meant: the game's own bag click targets the spell under
+-- SpellCanTargetItem and its gamepad use under SpellIsTargeting (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua,
+-- ContainerFrameItemButton_OnClick and Gamepad_UseItemAction, forever and live).
+---@return boolean
+function ns.SpellWaitsForTarget()
+  return ns.IsTrue(ns.CallIf(_G, "SpellIsTargeting")) or ns.IsTrue(ns.CallIf(_G, "SpellCanTargetItem"))
+end
+
 -- A frame's mouse as plain booleans: whether clicks land on it, and whether the mouse moving over it does. Nothing
 -- when the client holds either one secret (it can on a frame of its own): addon code can't compare a secret, test it
 -- or hand it back to SetMouseClickEnabled.

@@ -142,11 +142,20 @@ function AH.RunDrop(entry)
   AH.RunNext()
 end
 
--- The entry's offer is over (state: listed, skipped or notforsale): counted once; when it was the one on the card, the card
--- empties and the next is offered, else only the views are painted again.
+-- Whether the entry is one of the run's own: a post sent before Stop can be listed after the next run has started, and its
+-- entry (still "next") is the old run's.
+local function ownEntry(run, entry)
+  for _, e in ipairs(run.queue) do
+    if e == entry then return true end
+  end
+  return false
+end
+
+-- The entry's offer is over (state: listed, skipped or notforsale): counted once, and only by its own run; when it was the one
+-- on the card, the card empties and the next is offered, else only the views are painted again.
 function AH.RunResolve(entry, state)
   local run = AH.run
-  if not run or (entry.state ~= "queued" and entry.state ~= "next") then return end
+  if not (run and ownEntry(run, entry)) or (entry.state ~= "queued" and entry.state ~= "next") then return end
   entry.state, run.note = state, nil
   run[AH.RUN_COUNTER[state]] = run[AH.RUN_COUNTER[state]] + 1
   if entry ~= run.offer then return AH.RunPaint() end

@@ -364,6 +364,7 @@ it("while a post waits for the game's word no search goes out and no purchase is
   addon.advance(2);
   expect(addon.eval("return #__wfgWorld.ah.queries"), "the commodity post holds the queue, as a multisell does").toBe(before);
   addon.eval(`${HELPER}.buy = { phase = "confirm", commodity = true, itemID = 2589, quantity = 1, unit = 1, total = 1, key = C_AuctionHouse.MakeItemKey(2589) }`);
+  addon.eval("__wfgWorld.ah.quote = { itemID = 2589, quantity = 1, total = 1, at = GetTime() }");
   addon.eval(`${HELPER}.PressConfirm()`);
   expect([addon.eval(`return ${HELPER}.buy.phase`), addon.eval(`return ${HELPER}.buyNote`), posts(addon).length], "Buy is refused while the post is out: the offer stays, nothing sent").toEqual(["confirm", "The auction house is busy: press again in a moment.", 1]);
   addon.eval(`${HELPER}.buy = nil`);

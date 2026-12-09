@@ -160,10 +160,10 @@ local function buybackShown()
   return type(frame) == "table" and frame.selectedTab == MC.BUYBACK_TAB and frame:IsShown() == true
 end
 
--- True while a bag item used now sells: trading (a merchant open, no fight) on the merchant tab, not Buyback
--- (also used by Merchant.lua's junk sale, before every try).
+-- True while a bag item used now sells: trading (a merchant open, no fight) on the merchant tab, not Buyback, with
+-- no spell waiting for its target, which the item would take (also used by Merchant.lua's junk sale, before every try).
 function MC.Selling()
-  return trading() and not buybackShown()
+  return trading() and not buybackShown() and not ns.SpellWaitsForTarget()
 end
 
 -- Sells the slots find() gives, and again shortly after for what is left (the server limits how fast
@@ -231,9 +231,12 @@ local function soldLine(rows)
   return ns.Format(L["Selling {count} stack(s) for {money}. The merchant's Buyback tab gets the last {slots} back."], values)
 end
 
--- The chat line when the sale's Yes finds nothing can sell: the Buyback tab is showing, or the merchant is gone.
+-- The chat line when the sale's Yes finds nothing can sell: the merchant is gone, a spell waits for its target, or
+-- the Buyback tab is showing.
 local function notSold()
-  ns.Chat(trading() and L["Nothing sold: the merchant shows its Buyback tab."] or L["Nothing sold: the merchant is closed."])
+  if not trading() then return ns.Chat(L["Nothing sold: the merchant is closed."]) end
+  local spell = L["Finish or cancel the spell waiting for a target first: it would land on your bag items."]
+  ns.Chat(ns.SpellWaitsForTarget() and spell or L["Nothing sold: the merchant shows its Buyback tab."])
 end
 
 -- Sells the shown rows that still hold what was shown and says so for those only; with none left it sells

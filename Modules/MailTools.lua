@@ -446,11 +446,15 @@ local function sentLine(p, count)
   return ns.Format(said, { preset = p.name, count = count, to = p.to })
 end
 
--- Sends: the Send Mail tab (open) gets the character's name and the items; you press Send.
+-- Sends: the Send Mail tab (open) gets the character's name and the items; you press Send. Nothing is attached
+-- while a spell waits for its target, which the bag items would take.
 function MT.Send(name)
   local p = preset(name)
   if not p then return ns.Chat(ns.Format(L["No preset called {name}. /vg mail preset lists them."], { name = tostring(name) })) end
   if ns.InCombat() or not (SendMailFrame and SendMailFrame:IsVisible()) then return ns.Chat(L["Open the Send Mail tab (out of combat) first."]) end
+  if ns.SpellWaitsForTarget() then
+    return ns.Chat(L["Finish or cancel the spell waiting for a target first: it would land on your bag items."])
+  end
   -- Losing focus hides the game's name suggestions, which Enter would otherwise swap in for p.to.
   SendMailNameEditBox:ClearFocus()
   SendMailNameEditBox:SetText(p.to)

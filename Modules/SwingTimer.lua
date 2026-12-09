@@ -186,6 +186,16 @@ function SW.SkinGameBars()
   end
 end
 
+-- Clears the game's swing bars at once, in a fight too: the game's swing manager forwards PLAYER_SWING to them, so
+-- silencing the bars themselves can't stop them, and an alpha is never locked, where hiding a showing managed bar lays
+-- out the game's bottom container, which can hold the protected extra action button. Parking waits for the fight's end.
+function SW.ClearGameBars()
+  for _, name in ipairs(SW.BLIZZARD) do
+    local f = _G[name]
+    if type(f) == "table" then f:SetAlpha(0) end
+  end
+end
+
 -- Hides the game's swing bars for good, as the unit frames hide the game's (UF.HideBlizzard).
 function SW.HideGameBars()
   for _, name in ipairs(SW.BLIZZARD) do UF.HideBlizzard(name) end
@@ -232,10 +242,11 @@ function SW.Wanted(settings)
   return not ns.IsSecret(class) and SW.CLASSES[class] == true
 end
 
--- Module entry point (Core/Modules.lua): Vanguard's timer and the game's hidden (out of
+-- Module entry point (Core/Modules.lua): Vanguard's timer and the game's cleared at once and hidden (out of
 -- combat), or the game's in the theme when Vanguard's isn't wanted.
 function SW.Enable(settings)
   if not SW.Wanted(settings) then return SW.SkinGameBars() end
+  SW.ClearGameBars()
   ns.OutOfCombat(SW.HideGameBars)
   build()
   ns.On("PLAYER_SWING", SW.OnSwing)

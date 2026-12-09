@@ -622,8 +622,10 @@ end
 GW.BINDING_KEEP = { "Icon", "IconHighlight", "NewOutline", "EmptySlotIconHighlight" }
 
 -- A row of the click bindings (the game pools them): a theme row (its plate and gold hover glow faded for the
--- washes), its delete button on a control tile with its red cross kept.
+-- washes), its delete button on a control tile with its red cross kept. The list's two headers are plain Frames
+-- (ClickBindingHeaderTemplate, Blizzard_ClickBindingUI.xml) that take no mouse; a row's hooks would turn it on.
 local function bindingRow(row)
+  if row:GetObjectType() ~= "Button" then return end
   GW.DressRow(row, GW.BINDING_KEEP)
   GW.SkinPlate(row.DeleteButton)
 end
