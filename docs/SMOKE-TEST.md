@@ -8792,6 +8792,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the call buttons on top (Ready, Pull, Roles, and Raid in a party) and the two rows of icons under them start and end on the same two lines; in a party the icons spread a little to match the wider top row.
 - If it fails, paste: a screenshot of the bar, the step id and `/vg errors`.
 
+### 33.1140 Leaving for the game's auction tab gives up a commodity price (WoW Forever and Retail)
+
+- Do: at the auction house, on Vanguard's Lists page open Strange Dust (or any commodity) and Buy 5, so Confirm shows. Click the game's own Buy tab, start a buy of 1 of any commodity there and cancel it, then come back to Lists.
+- Expect: Vanguard's strip has no offer (it reads Quantity), never the game's total for 1, and Confirm is gone.
+- If it fails, paste: a screenshot of the strip, the step id and `/vg errors`.
+
+### 33.1141 Confirm refuses a commodity price that has run out (WoW Forever and Retail)
+
+- Do: on Vanguard's Lists page Buy 1 of a cheap commodity so Confirm shows. Run `/dump C_AuctionHouse.GetQuoteDurationRemaining()` every few seconds until it reads 0, then press Confirm.
+- Expect: the numbers count down to 0; then chat and the strip say "The auction house has no price for that now.", nothing is bought, your gold is unchanged, and the listings are read again.
+- If it fails, paste: the `/dump` answers, what chat said, the step id and `/vg errors`.
+
+### 33.1142 A spell waiting for its target never lands on a bag item Vanguard moves (WoW Forever and Retail)
+
+- Do: cast Disenchant (or use a sharpening stone or a poison) so the cursor waits for a target. With it waiting, click a mail preset on the Send Mail tab, answer Sell on `/vg sell <an item>` at a merchant, and at the bank pick a group to send to the bank.
+- Expect: each time chat says to finish or cancel the spell first, and nothing is disenchanted, enchanted, attached, sold or moved.
+- If it fails, paste: what happened to the item, the step id and `/vg errors`.
+
+### 33.1143 No game swing bars after a reload in a fight (WoW Forever)
+
+- Do: as a warrior (or any melee class) with the game's Show Swing Timer setting on, attack a mob, `/reload` during the fight and keep swinging.
+- Expect: only Vanguard's swing row shows; no game swing bar beside it, during the fight or after.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1144 The Click Casting window's headers aren't rows (WoW Forever and Retail)
+
+- Do: open Click Casting from the spellbook and hover the Default bindings and Custom bindings headers.
+- Expect: no hover wash on either header; the rows under them still light up and click as before.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
