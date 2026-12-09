@@ -582,12 +582,17 @@ local function showButton(key, shown)
   if b then b:SetShown(shown) end
 end
 
--- Sets a block's shown state and text; true when either changed, so the strip's layout may differ.
+-- Sets a block's shown state and text; true when the strip's layout may differ: the block appeared or went, or its
+-- text changed width (the layout reads only those, so a new figure as wide as the old moves nothing).
 local function applyBlock(fs, text)
-  local changed = (text ~= nil) ~= fs:IsShown() or (text ~= nil and text ~= fs.last)
-  fs:SetShown(text ~= nil)
-  if text and text ~= fs.last then fs:SetText(text) fs.last = text end
-  return changed
+  local shown = text ~= nil
+  local flipped = shown ~= fs:IsShown()
+  fs:SetShown(shown)
+  if not shown or text == fs.last then return flipped end
+  local width = fs:GetStringWidth()
+  fs:SetText(text)
+  fs.last = text
+  return flipped or fs:GetStringWidth() ~= width
 end
 
 -- Whether a block is on: the clock as it was at login (its switch is a reload switch), every other block as set now.

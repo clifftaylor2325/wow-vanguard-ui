@@ -117,14 +117,14 @@ it("the info strip under the minimap", () => {
   expect(block(addon, "gold").shown, "a block turns off at once").toBe(false);
   expect(addon.eval('return { ns.MoverPoint("infostrip") }'), "the strip is movable, under the minimap").toEqual(["TOPRIGHT", "TOPRIGHT", -12, -200]);
 });
-it("the info strip lays its blocks out again only when a block's text or shown state changed, not on every tick", () => {
+it("the info strip lays its blocks out again only when a block's text width or shown state changed, not on every tick", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + CLICK_LUA);
   addon.eval(`__moves = 0 for _, fs in pairs(ns.GetModule("InfoStrip").fonts) do
     local clear = fs.ClearAllPoints fs.ClearAllPoints = function(self) __moves = __moves + 1 return clear(self) end end`);
   addon.eval("__wfgStub.advance(10)");
   expect(addon.eval("return __moves"), "ten quiet seconds leave every anchor alone").toBe(0);
-  addon.eval("__fps = 30 __wfgStub.advance(3.1)");
-  expect(addon.eval("return __moves") > 0, "a changed text lays the strip out once more").toBe(true);
+  addon.eval("__fps = 130 __wfgStub.advance(3.1)");
+  expect(addon.eval("return __moves") > 0, "a text that changed width lays the strip out once more").toBe(true);
   addon.eval("__moves = 0 ns.GetModule('InfoStrip').UpdateAll()");
   expect(addon.eval("return __moves") > 0, "UpdateAll always lands a full fit").toBe(true);
 });
@@ -1472,4 +1472,25 @@ it("H66-h-16 the minimap sits a whole screen pixel inside its holder, at the new
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
   expect(inset().map((n) => Math.round(n * 100) / 100), "still one pixel at another scale").toEqual([1, 2]);
+});
+
+it("H75-z-1 the info strip refits only when a block's width changes, not for every new figure", () => {
+  const addon = loggedIn(STRIP_ENV);
+  addon.advance(1.1, 0.1);
+  // TEST-ONLY counters on the strip's own frame and font strings: re-anchors and re-sizes.
+  addon.eval(`local IS = ns.GetModule("InfoStrip") __anchors, __sizes = 0, 0
+    for _, fs in pairs(IS.fonts) do local clear = fs.ClearAllPoints fs.ClearAllPoints = function(self) __anchors = __anchors + 1 return clear(self) end end
+    local size = IS.frame.SetSize IS.frame.SetSize = function(self, ...) __sizes = __sizes + 1 return size(self, ...) end`);
+  // The frame rate and latency block's text.
+  const system = () => addon.eval("return ns.GetModule('InfoStrip').fonts.system:GetText()");
+  const before = system();
+  for (let i = 0; i < 9; i++) {
+    addon.eval(`__fps = ${40 + i}`);
+    addon.advance(1, 0.1);
+  }
+  expect(system(), "the figure moved").not.toBe(before);
+  expect(addon.eval("return { __anchors, __sizes }"), "a figure of the same width moves nothing").toEqual([0, 0]);
+  addon.eval("__fps = 100");
+  addon.advance(4, 0.1);
+  expect([system(), addon.eval("return __sizes")], "a wider figure refits the strip").toEqual(["100 fps · 64 ms", 1]);
 });
