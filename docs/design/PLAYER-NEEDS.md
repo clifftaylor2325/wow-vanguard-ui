@@ -6,7 +6,7 @@ Research only: nothing here is built. A line marked [forum] comes from a WoW For
 
 ## 1. Status
 
-- **Status:** Proposed. Every call in §7 waits on Cliff.
+- **Status:** Decided. Cliff took every recommendation in §7 (D1 to D8) on 2026-12-09 (decision card). Nothing is built yet: A1 to A3 go to the alignment fixes PR for 1.0.1; E1 and E3 to one PR for 1.0.x after the 1.0.0 cut; E2, E4 and E5 to 1.1, after the Discord poll (D8).
 - **Deciders:** Cliff.
 - **Order of concern:** stability and safety, then polish, then features. Alignment (§4, §5) is polish and comes first.
 - **Target:** 1.0.0 cuts Friday 2026-12-11 with the look frozen. Nothing here goes into 1.0.0. The alignment test and the pixel fixes are proposed for 1.0.1 (D1, D2); the features for 1.1 (early January), apart from the raid checks, which D4 offers as 1.0.x because raids opened on 12-09.
@@ -109,6 +109,9 @@ Impact is how many players hit the problem and how often (from §2); effort is S
 **Recommended set:** A1, A2 and A3 in 1.0.1 (the alignment test first, so the fixes stay fixed), E1 and E3 as soon as 1.0.0 is out, then E2, E4, E5 in 1.1, with E6 to E9 as small follow-ups that ride along with the next PR in their area.
 
 ## 7. Decisions for Cliff
+
+All eight were decided on 2026-12-09: Cliff took the recommended choice on each.
+
 
 - **D1 Alignment test in the suite?** Yes, with a baseline that only shrinks (**recommended**) / No, keep fixing by eye.
 - **D2 When do the pixel fixes land?** 1.0.1, the week after 1.0.0 (**recommended**: they move nothing else, but the look is frozen for Friday) / Before 1.0.0 / With A4 in 1.1.
