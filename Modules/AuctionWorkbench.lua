@@ -15,7 +15,9 @@
 --     Vanguard's pages" in scripts/tests/auction.test.mjs fails on one). It installs post-hooks with hooksecurefunc
 --     (SetDisplayMode and UpdateTitle here, SetPostItem in AuctionSell.lua), which run the game's own method first;
 --     it calls the window's SetTitle to name the title for a page and its UpdateTitle to have the game's title back, and
---     reads its Tabs list for the row's place. The hooks and those two calls change no state of the window's own.
+--     reads its Tabs list for the row's place. The hooks and those two calls change no state of the window's own. One
+--     button state is changed: while a page shows, the game's picked tab is enabled so it takes a click, and it is
+--     disabled again, as the game left it, when the page is put away (freeGameTab).
 --   * What closing the house forgets: each page registers that with AH.OnClose, and AH.OnClosed (AuctionHelper.lua) runs
 --     them, so it knows no page's state.
 --
@@ -95,7 +97,23 @@ end
 
 -- The page row ------------------------------------------------------------------------------------
 
--- Marks the tab of the page showing (its look and its caption's colour); none is marked while the game's page shows.
+-- The window's tab for the game's page it has picked (PanelTemplates keeps its number on the window), or nil.
+local function pickedGameTab()
+  local w = AuctionHouseFrame
+  return w.Tabs[PanelTemplates_GetSelectedTab(w) or 0]
+end
+
+-- Frees the game's picked tab while a page shows (free true), or gives it back to the game: the game disables the tab
+-- it has picked (Blizzard_SharedXML PanelTemplates_SelectTab), so over a page it still read as the open one, lit beside
+-- the page's tab, and took no click: its page was reached only through another tab first. Enabled, it reads as not
+-- picked (the theme follows the state) and a click on it puts the page away. A tab the game greyed out stays so.
+local function freeGameTab(free)
+  local tab = pickedGameTab()
+  if tab and not tab.isDisabled then tab:SetEnabled(free) end
+end
+
+-- Marks the tab of the page showing (its look and its caption's colour); none is marked while the game's page shows,
+-- and only the game's tab is lit then.
 local function paintTabs()
   for i, tab in ipairs(AH.tabs) do
     local showing = i == AH.hostPage
@@ -112,6 +130,7 @@ function AH.ShowPage(i)
   if i ~= AH.POSTING then AH.CancelMultisell() end
   AH.host:Show()
   for n, f in ipairs(AH.pages) do f:SetShown(n == i) end
+  freeGameTab(true)
   paintTabs()
   AuctionHouseFrame:SetTitle(AH.pages[i].vgTitle)
   AH.ReleaseHeld()
@@ -123,21 +142,23 @@ function AH.HidePage()
   AH.CancelMultisell()
   AH.hostPage = nil
   AH.host:Hide()
+  freeGameTab(false)
   paintTabs()
   AuctionHouseFrame:UpdateTitle()
 end
 
--- One tab on the row: a theme tab with its caption, dressed as the game's own bottom tabs are (a box when not picked, joined
--- to the window when picked: a bare caption read as plain text beside them), as tall as they are and as wide as the caption
--- needs (shrunk, then cut, when the row has no more room), picking page i.
-local function newTab(row, i, name, height)
+-- One tab on the row, dressed as the game's own bottom tabs are (a box when not picked, joined to the window when picked:
+-- a bare caption read as plain text beside them): as tall as they are (size.height), its caption in their small text, and
+-- as wide as the caption needs but never narrower than the narrowest of theirs (size.width), so the two sets read as one
+-- row (Cliff, 0.9.17: "make the ah tabs look consistent"); picking page i.
+local function newTab(row, i, name, size)
   local tab = CreateFrame("Button", nil, row)
-  tab:SetHeight(height)
+  tab:SetHeight(size.height)
   T.Tab(tab, { joined = true })
-  tab.label = T.Text(tab:CreateFontString(nil, "OVERLAY"), "label", "text2")
+  tab.label = T.Text(tab:CreateFontString(nil, "OVERLAY"), "small", "text2")
   tab.label:SetText(name)
   tab.label:SetPoint("CENTER")
-  tab:SetWidth(math.ceil(T.FullWidth(tab.label)) + 2 * AH.TAB_PAD)
+  tab:SetWidth(math.max(size.width, math.ceil(T.FullWidth(tab.label)) + 2 * AH.TAB_PAD))
   T.FitText(tab.label, tab, AH.TAB_PAD)
   tab:SetScript("OnClick", ns.Guard("click auction page tab", function() AH.ShowPage(i) end))
   return tab
@@ -153,20 +174,31 @@ local function layTabs(row, height)
   row:SetSize(x - AH.TAB_GAP, height)
 end
 
--- The height of the game's tab: the row's tabs match it (T.CONTROL_H when the client gives none).
-local function tabHeight(tab)
-  local h = ns.PlainNumber(tab:GetHeight())
-  return h and h > 0 and h or T.CONTROL_H
+-- A size of the game's tab, read through ns.PlainNumber: nil when the client hides it or gives none.
+local function plainSize(value)
+  local n = ns.PlainNumber(value)
+  return n and n > 0 and n or nil
+end
+
+-- The game's tabs' size the row's tabs take: the last one's height (T.CONTROL_H when the client gives none) and the
+-- narrowest one's width (0 when it gives none: each tab is then as wide as its caption needs).
+local function gameTabSize(tabs)
+  local width
+  for _, tab in ipairs(tabs) do
+    local w = plainSize(tab:GetWidth())
+    if w and (not width or w < width) then width = w end
+  end
+  return { height = plainSize(tabs[#tabs]:GetHeight()) or T.CONTROL_H, width = width or 0 }
 end
 
 -- The page row beside the game's tabs: its tabs (AH.tabs, one per page, in AH.pages' order), the row anchored to the last of the
 -- window's own tabs, AH.ROW_GAP from it, tops level.
 function AH.BuildPageRow(w)
   local row, last = CreateFrame("Frame", "Vanguard_AuctionPages", w), w.Tabs[#w.Tabs]
-  local height = tabHeight(last)
+  local size = gameTabSize(w.Tabs)
   AH.tabs = {}
-  for i, f in ipairs(AH.pages) do AH.tabs[i] = newTab(row, i, f.vgTitle, height) end
-  layTabs(row, height)
+  for i, f in ipairs(AH.pages) do AH.tabs[i] = newTab(row, i, f.vgTitle, size) end
+  layTabs(row, size.height)
   row:SetPoint("TOPLEFT", last, "TOPRIGHT", AH.ROW_GAP, 0)
   paintTabs()
   return row
