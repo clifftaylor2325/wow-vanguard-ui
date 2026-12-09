@@ -335,6 +335,10 @@ local function labelInMiddle(button, side)
   centreLabel(button)
 end
 
+-- The same for a tab Vanguard dresses outside the tab rows (the auction house's Auctions and Bids sub tabs, which the
+-- game's label movers shift too).
+GW.KeepLabelCentred = labelInMiddle
+
 -- The side of its window an anchor on it sets a tab beside, outside it: "left" (the tab's right edge on the window's
 -- left edge) or "right" (the other way); nil for any other anchor.
 local function besideSide(point, relPoint)
