@@ -4,6 +4,26 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 0.9.16
+
+<!-- SMOKE steps 33.1105 to 33.1128 -->
+
+The second test build before 1.0.0: the auction house gets Vanguard's own Search, Posting and Ledger pages, a Posting run that offers your bags item by item, buying in two presses, and fixes to how posts and prices are counted. None of it has been checked in the game yet.
+
+### Auction house (0.9.16)
+
+- The auction house has three Vanguard pages, Search, Posting and Ledger, in their own row beside the game's tabs. The game's tabs stay where they were.
+- Search finds items by name, level and category, pages to the end of a busy category, and shows item level and suffix columns.
+- Posting puts a whole commodity lot up in one press, and identical items up as one multisell with progress and Stop. A receipt line shows the house cut against the vendor price.
+- Posting run: one press goes through what your bags can sell and offers each item with its price. You press Post, Skip or Not for sale for each one, and you can bind Post and Skip to keys.
+- The Ledger page shows sales, purchases and deposits.
+- Buy with buyout in two presses (Buy, then Confirm) from Search and Deals. Buy next on Keep stocked buys the next item on the list.
+
+### Fixes (0.9.16)
+
+- A post counts only when the game says it was listed. A refused post keeps its stack on the card and shows the game's reason.
+- A full price store never drops prices of items on your lists, on Keep stocked or in your bags. **Clear prices** is a button under Town > Auction house > Scans and lists.
+
 ## 0.9.15
 
 <!-- SMOKE steps 33.1086, steps 33.1091 to 33.1104 -->

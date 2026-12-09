@@ -10,6 +10,16 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "0.9.16", groups = {
+    { module = "AuctionHelper", label = "Auction house", items = {
+      { text = "The auction house has Search, Posting and Ledger pages in a row beside the game's tabs.", page = "town", row = "Lists and Posting tabs" },
+      { text = "A Posting run offers what your bags can sell, one item at a time: Post, Skip or Not for sale." },
+      { text = "Buy with buyout in two presses, Buy then Confirm, from Search and Deals." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "A post counts only once the game lists it, and a full price store keeps the prices of items you use." },
+    } },
+  } },
   { version = "0.9.15", groups = {
     { module = "RaidFrames", label = "Raid frames", items = {
       { text = "Raid tiles take the HUD look, with a class strip down each bar and Dead or Offline as a whole word.", page = "general", row = "HUD look" },
