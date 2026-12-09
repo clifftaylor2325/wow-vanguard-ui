@@ -659,6 +659,8 @@ it("swing timer: the game's own bars are put away while Vanguard's is on, out of
   setCombat(fight, true);
   fight.login();
   expect(putAway(fight, "SwingTimerMainHandFrame"), "in a fight they wait").toBe(false);
+  fight.fire("PLAYER_SWING", 2.6, 0);
+  expect(fight.eval("return { SwingTimerMainHandFrame:GetAlpha(), SwingTimerOffHandFrame:GetAlpha(), SwingTimerRangedFrame:GetAlpha() }"), "H75-e-1 but they are clear at once, so only Vanguard's is drawn").toEqual([0, 0, 0]);
   setCombat(fight, false);
   expect(putAway(fight, "SwingTimerMainHandFrame"), "and go when it ends").toBe(true);
   expect(fight.eval("return #ns.errors"), "nothing errors").toBe(0);
