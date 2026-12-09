@@ -8828,7 +8828,6 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Search, Posting and Ledger have the same small caption as Buy, Sell and Auctions and are never narrower than the narrowest of them, so the six read as one row. Only one tab is lit at a time: on Search, Buy is not lit, and one click on Buy brings back the game's Buy page (before, it took a click on another tab first). From Ledger, Sell opens the game's Sell page with Sell lit.
 - If it fails, paste: a screenshot of the tab row on Search and on Buy, the step id and `/vg errors`.
 
-
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
