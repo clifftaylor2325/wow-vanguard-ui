@@ -12,6 +12,7 @@ local HELP_INTRO = L["A from-scratch UI suite. /vg opens the options window; /vg
 -- /vg help: each command as it is typed (never translated) and what it does.
 local HELP = {
   { "setup", L["first-run setup again: layout, screen, look, then move things"] },
+  { "fix", L["common problems (everything too big, chat full of gold sellers...) and the setting that fixes each"] },
   { "whatsnew", L["what's new in this version of Vanguard; click a line to open its setting"] },
   { "unlock | lock", L["drag handles on every Vanguard frame; click one, then arrow keys nudge (Shift: 10 px)"] },
   { "reset <frame|all>", L["put a frame (or every frame) back at its default spot"] },
@@ -939,6 +940,8 @@ local COMMANDS = {
   config = function() ns.Options.Toggle() end,
   -- /vg setup: the first-run wizard again (after combat, if in it)
   setup = function() ns.Setup.Open() end,
+  -- /vg fix: the Common problems tab of the General page
+  fix = function() ns.Options.Fixes.Show() end,
   -- /vg whatsnew: the release notes for this version again
   whatsnew = function() ns.WhatsNew.Open() end,
   unlock = unlockCommand,

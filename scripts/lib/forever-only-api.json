@@ -15,7 +15,8 @@
     "C_SwingTimer.EnableRangeCheck",
     "C_SwingTimer.IsTargetWithinSwingRange",
     "C_Trainer.GetTrainerType",
-    "UnitDefenseSkill"
+    "UnitDefenseSkill",
+    "UnitResistance"
   ],
   "events": [
     "GAME_RULES_CHANGED",

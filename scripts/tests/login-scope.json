@@ -510,6 +510,7 @@
       "options window",
       "text that fits: chat size, tooltip fonts, the status line, name width"
     ],
+    "scripts/tests/optionsfixes.test.mjs": [],
     "scripts/tests/optionsreadable.test.mjs": [
       "options: the Modules page is grouped like the nav, and a filter shows the ones on or off"
     ],
@@ -535,6 +536,12 @@
       "prep buffs: off until switched on",
       "prep buffs: on a German client the checks find the German names",
       "prep buffs: world buffs only when asked for, an off hand only when it holds a weapon",
+      "prep raid list: Blackwing Lair's door card names the Onyxia Scale Cloak you don't carry",
+      "prep raid list: Retail knows no raid and no flask, so a raid group's list is the food buff alone",
+      "prep raid list: a raid group's ready check outside lists the buffs but no raid's item or resistance",
+      "prep raid list: buffs the client hides and a resistance it won't give make no row and no line",
+      "prep raid list: inside Molten Core the card on demand lists a flask or elixir and a food buff, and your fire resistance",
+      "prep raid list: with the buff checks on, theirs stand, the flask check counting an elixir; switched off, none of it",
       "prep: /vg prep reads its words in any case (H48-8-2)",
       "prep: /vg prep want sets the wanted amounts; the options page has the section",
       "prep: Keep-stocked items under their count, and worn gear, are on the card",

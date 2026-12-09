@@ -98,6 +98,8 @@ local QUESTIONS = {
 -- The All set step's line over its list, with changes and without.
 local DONE_CHANGED = L["All set. Done closes setup. This run changed:"]
 local DONE_SAME = L["All set. This run changed nothing: Done closes setup."]
+-- The All set step's last line: where to look when something is wrong later (Core/OptionsFixes.lua).
+local DONE_LATER = L["Something not right later? Common problems, a tab of General in /vg, points to the setting that fixes it (/vg fix)."]
 
 -- The picks the switches stage (by row key), which rows the player touched this run, what each row's settings
 -- were when setup opened (one value per options row), whether this is the account's first run, and which rows
@@ -105,18 +107,6 @@ local DONE_SAME = L["All set. This run changed nothing: Done closes setup."]
 local picks, touched, snap, firstRun, applied = {}, {}, {}, false, {}
 
 -- Finding the rows ---------------------------------------------------------------------------------
-
--- The options row on the page with that key whose English caption is `caption` (as the window shows it, after a
--- rename), or nil when this client has no such page or row.
-local function optionRow(key, caption)
-  for _, page in ipairs(O.PAGES) do
-    if page.key == key then
-      for _, row in ipairs(O.RowsOf(page)) do
-        if (row.english or ns.English(row[2])) == caption then return row end
-      end
-    end
-  end
-end
 
 -- Where a row kind keeps its getter (its setter follows it).
 local GETTER_AT = { check = 3, cycle = 4 }
@@ -133,7 +123,7 @@ local function accessors(spec)
   if spec.get then return { { get = spec.get, set = spec.set } } end
   local out = {}
   for i, ref in ipairs(spec.options) do
-    out[i] = accessor(optionRow(ref[1], ref[2]))
+    out[i] = accessor((O.FindRow(ref[1], ref[2])))
     if not out[i] then return nil end
   end
   return out
@@ -335,12 +325,14 @@ local function askUndo()
     L["Undo"], G.Undo, keepSetup, "danger")
 end
 
--- The All set step: its line, the list filled as it shows (G.Refresh) and Undo setup, shown while there is a change.
+-- The All set step: its line, the list filled as it shows (G.Refresh), Undo setup, shown while there is a change, and
+-- the line that points to Common problems (Core/OptionsFixes.lua) for later.
 local function buildDone(page)
   page.lines = {}
   page.undo = W.Button(page, L["Undo setup"], askUndo)
   ns.WidenToLabel(page.undo)
   page.choices[1] = page.undo
+  page.later = pageLabel(page, DONE_LATER, "label", "text2")
 end
 
 -- A guided step's page by key: its question, a switch per row this client has, then Use recommended; the All set step
@@ -381,6 +373,15 @@ local function doneLine(page, i)
   return page.lines[i]
 end
 
+-- Shows Undo setup (while undoable) under the last line above it, and the Common problems line under that.
+local function placeUndo(page, above, undoable)
+  page.undo:SetShown(undoable)
+  page.undo:ClearAllPoints()
+  page.undo:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -T.SPACE.gap)
+  page.later:ClearAllPoints()
+  page.later:SetPoint("TOPLEFT", undoable and page.undo or above, "BOTTOMLEFT", 0, -T.SPACE.col)
+end
+
 -- Fills the All set step: its line, one line per change (setup's own first), and Undo setup under them while
 -- there is something to put back (undoable); spare lines hide.
 local function refreshDone(page, changes, undoable)
@@ -390,9 +391,7 @@ local function refreshDone(page, changes, undoable)
     page.lines[i]:Show()
   end
   for i = #changes + 1, #page.lines do page.lines[i]:Hide() end
-  page.undo:SetShown(undoable)
-  page.undo:ClearAllPoints()
-  page.undo:SetPoint("TOPLEFT", page.lines[#changes] or page.question, "BOTTOMLEFT", 0, -T.SPACE.gap)
+  placeUndo(page, page.lines[#changes] or page.question, undoable)
 end
 
 -- The lines of a and then those of b, as one new list.
@@ -416,16 +415,19 @@ function G.Refresh(pages, own, backed)
   end
 end
 
+-- How tall the All set step stands from h down: its shown lines, Undo setup while it shows, and the Common problems line.
+local function doneHeight(page, h)
+  for _, line in ipairs(page.lines) do
+    if line:IsShown() then h = h + line:GetStringHeight() + T.SPACE.tight end
+  end
+  return h + (page.undo:IsShown() and T.BUTTON_H or 0) + T.SPACE.col + page.later:GetStringHeight()
+end
+
 -- How tall a guided step stands: its question, a gap, its rows grown to their captions, a gap and the button; the
--- All set step its question, its shown lines and Undo setup while it shows.
+-- All set step its question and doneHeight's parts.
 function G.Height(page)
   local h = page.question:GetStringHeight() + T.SPACE.gap
-  if page.key == "done" then
-    for _, line in ipairs(page.lines) do
-      if line:IsShown() then h = h + line:GetStringHeight() + T.SPACE.tight end
-    end
-    return h + (page.undo:IsShown() and T.BUTTON_H or 0)
-  end
+  if page.key == "done" then return doneHeight(page, h) end
   for _, r in ipairs(page.rows) do h = h + W.GrowRow(r) end
   return h + T.SPACE.gap + T.BUTTON_H
 end

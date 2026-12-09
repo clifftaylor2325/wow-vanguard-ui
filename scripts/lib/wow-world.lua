@@ -1016,6 +1016,9 @@ function UnitIsPlayer(unit) return uf(unit, "isPlayer") == true end
 function UnitPlayerControlled(unit) return uf(unit, "isPlayer") == true or uf(unit, "controlled") == true end
 function UnitClass(unit) local u = resolveUnit(unit) return u and (u.className or u.class), u and u.class, 0 end
 function UnitLevel(unit) return uf(unit, "level") or 0 end
+-- A unit's resistance to a damage class (Enum.Damageclass: 2 fire to 6 arcane) from its resist<class> field (resist2 =
+-- 54), as UnitDocumentation.lua (forever branch) returns it: base, real, effective and bonus.
+function UnitResistance(unit, class) local r = uf(unit, "resist" .. tostring(class)) or 0 return r, r, r, 0 end
 function UnitReaction(unit) local u = resolveUnit(unit) return u and (u.reaction or 5) end
 function UnitIsDeadOrGhost(unit) return uf(unit, "dead") == true or uf(unit, "ghost") == true end
 -- A released player (the unit's ghost field), and a hunter feigning death (feign), whom the client also calls dead.

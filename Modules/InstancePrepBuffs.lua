@@ -24,6 +24,10 @@ local BUFFS = ns.ClientData({
   forever = {
     -- Flask of the Titans, Flask of Distilled Wisdom, Flask of Supreme Power, Flask of Chromatic Resistance.
     flasks = { 17626, 17627, 17628, 17629 },
+    -- Elixirs, which count with a flask in a raid (the raid list, Modules/InstancePrepRaid.lua): the Mongoose, Giants,
+    -- Greater Agility, Superior Defense, Fortitude, Greater Arcane, Greater Intellect, Shadow Power, Greater Firepower
+    -- and Frost Power elixirs.
+    elixirs = { 17538, 11405, 11334, 11348, 3593, 17539, 11396, 11474, 26276, 21920 },
     -- Well Fed: one food's buff names them all.
     food = { 19705 },
     -- Row label -> Power Word: Fortitude, Prayer of Fortitude; Mark of the Wild, Gift of the Wild; Arcane Intellect, Arcane Brilliance.
@@ -41,6 +45,8 @@ local BUFFS = ns.ClientData({
     -- None yet: the flasks change with every expansion and this one's ids aren't confirmed, so no row rather than a
     -- "missing" next to a flask the check doesn't know.
     flasks = {},
+    -- None either, for the same reason.
+    elixirs = {},
     -- Well Fed, as on WoW Forever: every food's buff has that name.
     food = { 19705 },
     -- Row label -> Power Word: Fortitude; Mark of the Wild; Arcane Intellect; Battle Shout; Skyfury; Blessing of the
@@ -58,6 +64,11 @@ local BUFFS = ns.ClientData({
   },
 })
 PR.FLASKS, PR.FOOD, PR.RAID_BUFFS, PR.WORLD_BUFFS = BUFFS.flasks, BUFFS.food, BUFFS.raid, BUFFS.world
+-- What the flask check counts in a raid: a flask or an elixir.
+PR.FLASKS_OR_ELIXIRS = {}
+for _, list in ipairs({ BUFFS.flasks, BUFFS.elixirs }) do
+  for _, id in ipairs(list) do PR.FLASKS_OR_ELIXIRS[#PR.FLASKS_OR_ELIXIRS + 1] = id end
+end
 
 -- Item class Weapon (Enum.ItemClass.Weapon), and the weapon slots checked (main hand 16, off hand 17) with their row labels.
 PR.WEAPON = 2
@@ -108,6 +119,14 @@ end
 local function missing(label, ids)
   local names = ns.SpellNames(ids)
   if #names > 0 and hasAny(names) == false and not hasWord(names) then return { label = label, value = L["missing"] } end
+end
+
+PR.Missing = missing
+
+-- The flask check: a flask, or in a raid with the raid list on (PR.RaidListOn), a flask or an elixir.
+function PR.FlaskCheck()
+  if PR.RaidListOn() then return { L["Flask or elixir"], PR.FLASKS_OR_ELIXIRS } end
+  return { L["Flask"], PR.FLASKS }
 end
 
 -- Whether the item in a slot is a weapon (item class Weapon).
@@ -162,10 +181,10 @@ local function groupHasClass(class)
   return false
 end
 
--- The buff checks always made, in the card's order, as { label, spell ids }: flask, food, the raid buffs (a buff
+-- The buff checks always made, in the card's order, as { label, spell ids }: flask (or elixir), food, the raid buffs (a buff
 -- with a giving class, on Retail, only when your group has one).
 function PR.Checks()
-  local checks = { { L["Flask"], PR.FLASKS }, { L["Food buff"], PR.FOOD } }
+  local checks = { PR.FlaskCheck(), { L["Food buff"], PR.FOOD } }
   for _, b in ipairs(PR.RAID_BUFFS) do
     if not b[3] or groupHasClass(b[3]) then checks[#checks + 1] = b end
   end
