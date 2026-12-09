@@ -733,6 +733,7 @@ it("H75-w-1 the junk sale's retries stop while a spell waits for its target", ()
   addon.fire("MERCHANT_SHOW");
   addon.eval("ns.GetModule('Merchant').SellJunk(3)");
   expect(used(addon), "the junk stays in the bags").toEqual({});
+  expect(chatHas(addon, /Finish or cancel the spell waiting for a target first/), "and chat says why").toBe(true);
   addon.eval("__wfgWorld.spellTargetsItem = false ns.GetModule('Merchant').SellJunk(3)");
   expect(used(addon), "the spell gone, the junk sells").toEqual([1]);
 });

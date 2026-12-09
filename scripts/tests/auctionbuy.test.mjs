@@ -195,6 +195,25 @@ it("H75-v-2: no search goes out while a quote is asked for, and the queue goes o
   expect(queries(addon).slice(before), "sent once the quote is in").toEqual(["QueryOwnedAuctions"]);
 });
 
+it("H75-v-2 review: a quote held on Confirm lets searches go on, and their dropped messages leave the offer alone", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  addon.fire("COMMODITY_PRICE_UPDATED", 136, 2300);
+  addon.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED");
+  addon.fire("AUCTION_HOUSE_SHOW_ERROR", 1);
+  expect([chatHas(addon, /Nothing was bought/), addon.eval(`return ${HELPER}.buy and ${HELPER}.buy.phase`)], "the quote stays to confirm").toEqual([false, "confirm"]);
+});
+
+it("H75-v-2 review: an offer that held nothing sends no queued search when it is replaced", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  addon.eval(`${HELPER}.pending = nil ${HELPER}.queue = { { owned = true } } ${HELPER}.lastSent = 0`);
+  const before = queries(addon).length;
+  addon.eval(`${HELPER}.SetOffer({ itemID = 9999, key = { itemID = 9999 }, quantity = 1, unit = 1, total = 1, preview = 1, phase = "confirm" })`);
+  expect(queries(addon).slice(before), "putting an offer on the strip sends nothing").toEqual([]);
+});
+
 // Commodities --------------------------------------------------------------------------------------------
 
 it("a commodity's quantity starts at the Keep stocked shortfall, else 1, and never at everything listed", () => {

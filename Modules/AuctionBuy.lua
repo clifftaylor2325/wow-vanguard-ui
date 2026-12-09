@@ -10,8 +10,8 @@
 --     ConfirmCommoditiesPurchase(itemID, quantity) for a commodity, each inside the click.
 --   * The quantity starts at what Keep stocked says is short, or 1, never at everything listed. A list's max price caps
 --     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, a quote that
---     has run out, and a quote more than 5 % over what the listings came to (the game's own limit, Blizzard_AuctionHouseBuyDialog.lua), are refused
---     with a sentence and fresh results. A fight refuses every press. Nothing buys from a timer, an event or a key binding:
+--     has run out, and a quote more than 5 % over what the listings came to (the game's own limit,
+--     Blizzard_AuctionHouseBuyDialog.lua), are refused with a sentence and fresh results. A fight refuses every press. Nothing buys from a timer, an event or a key binding:
 --     the events here only show an offer, a quote or an answer.
 --   * Buy next walks the Restock list, one item per press: it picks the next item still short that this walk has not
 --     offered, searches it through the queue and offers its cheapest listing within the entry's max price.
@@ -83,11 +83,12 @@ function AH.BuyStart(itemID)
 end
 
 -- Gives an offer up: a quote asked for is cancelled with the game, the offer is no longer the one in hand, and the searches
--- held while it was out with the house go on (AH.Next).
+-- held while it was out with the house (AH.BuyBusy) go on (AH.Next); an offer that held nothing sends nothing.
 local function drop(o)
+  local held = o ~= nil and AH.buy == o and AH.BuyBusy()
   if o and o.commodity and QUOTED[o.phase] then C_AuctionHouse.CancelCommoditiesPurchase() end
   if o and AH.buy == o then AH.buy = nil end
-  AH.Next()
+  if held then AH.Next() end
 end
 
 -- The results of the item an offer was for, read again (a buy changed them, or the listing is not as it was).
@@ -349,9 +350,10 @@ function AH.OnCommodityBought()
 end
 
 -- The game refused what was sent or asked (a failed purchase, an error, a dropped message), as the offer in hand's sentence.
+-- Only while it is out with the house (AH.BuyBusy): a quote held on Confirm asks nothing, so an answer then is a search's.
 function AH.OnBuyFailed(answer)
+  if not AH.BuyBusy() then return end
   local o = AH.buy
-  if not (o and (o.phase == "sending" or o.commodity and QUOTED[o.phase])) then return end
   refuse(o, ns.Format(L["Nothing was bought: {answer}."], { answer = answer }), true)
 end
 
