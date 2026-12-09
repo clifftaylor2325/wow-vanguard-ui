@@ -12,7 +12,8 @@ local ADDON, ns = ...
 ns.WHATS_NEW = {
   { version = "0.9.16", groups = {
     { module = "AuctionHelper", label = "Auction house", items = {
-      { text = "The auction house has Search, Posting and Ledger pages in a row beside the game's tabs.", page = "town", row = "Lists and Posting tabs" },
+      { text = "The auction house has Search, Posting and Ledger pages in a row beside the game's tabs.", page = "town",
+        row = "Search, Posting and Ledger pages" },
       { text = "A Posting run offers what your bags can sell, one item at a time: Post, Skip or Not for sale." },
       { text = "Buy with buyout in two presses, Buy then Confirm, from Search and Deals." },
     } },

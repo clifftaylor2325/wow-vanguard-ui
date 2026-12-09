@@ -1784,6 +1784,8 @@ world.bags = { [0] = {}, {}, {}, {}, {} }
 world.bagSizes = { [0] = 16, 16, 16, 16, 16 }
 -- Each bag's family, as GetContainerNumFreeSlots gives it (32 a herb bag, 1 a quiver); a bag not listed takes anything.
 world.bagFamilies = {}
+-- Each bag's name (C_Container.GetBagName).
+world.bagNames = {}
 world.items = {
   [6948] = { name = "Hearthstone", icon = "Interface\\Icons\\INV_Misc_Rune_01", quality = 1, sellPrice = 0, classID = 15, subClassID = 0 },
   [159] = { name = "Refreshing Spring Water", icon = "Interface\\Icons\\INV_Drink_07", quality = 1, sellPrice = 5, classID = 0, subClassID = 5 },
@@ -1847,6 +1849,8 @@ GetItemCount = C_Item.GetItemCount
 C_Container = {
   -- A bag's slot count.
   GetContainerNumSlots = function(bag) return world.bagSizes[bag] or 0 end,
+  -- A bag's name, as the game titles its window (world.bagNames[bag]; "" for none, ContainerDocumentation.lua).
+  GetBagName = function(bag) return world.bagNames[bag] or "" end,
   -- Free slots, and the bag's family (world.bagFamilies[bag]; 0: anything).
   GetContainerNumFreeSlots = function(bag)
     local used = 0

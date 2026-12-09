@@ -400,13 +400,16 @@ local function statusLine(t)
 end
 
 -- The footer line under n rows, on one line in small text2, cut to the table's width (a long translation shrinks,
--- then ends in "...").
+-- then ends in "..."). Placed after T.FitText, which centres a string on its box's middle: placed before, the line
+-- sat across the middle rows (Cliff's Ledger, 0.9.16).
 local function footLine(t, n)
+  local y = -(AH.TABLE_HEAD + n * AH.ROW_H + 2)
   t.foot = T.Text(t:CreateFontString(nil, "OVERLAY"), "small", "text2")
-  t.foot:SetPoint("TOPLEFT", T.SPACE.tight, -(AH.TABLE_HEAD + n * AH.ROW_H + 2))
-  t.foot:SetPoint("TOPRIGHT", -(AH.TABLE_BAR + T.SPACE.tight), -(AH.TABLE_HEAD + n * AH.ROW_H + 2))
-  t.foot:SetJustifyH("LEFT")
   T.FitText(ns.SingleLine(t.foot), t, T.SPACE.tight)
+  t.foot:ClearAllPoints()
+  t.foot:SetPoint("TOPLEFT", T.SPACE.tight, y)
+  t.foot:SetPoint("TOPRIGHT", -(AH.TABLE_BAR + T.SPACE.tight), y)
+  t.foot:SetJustifyH("LEFT")
 end
 
 -- The table's parts: the headings, the sort arrow, the status line and n rows.

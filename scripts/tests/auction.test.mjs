@@ -354,11 +354,36 @@ it("a hidden number skips its listing without an error", () => {
   scan(addon, "{ { itemID = 2589, count = __wfgWorld.secret(1), buyoutPrice = 90 }, { itemID = 2589, count = 2, buyoutPrice = 300 } }");
   expect(addon.eval("return { ns.AuctionPrices.House().prices[2589].min, #ns.errors }"), "only the plain listing counts").toEqual([150, 0]);
 });
-it("our Lists and Posting tabs are sized to their names, so the labels aren't cut off", () => {
+it("our Search, Posting and Ledger tabs are sized to their names, so the labels aren't cut off", () => {
   const addon = atAuctionHouse();
   const sizes = addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = { t:GetWidth(), #t.label:GetText() * 6 } end return out`);
   expect([sizes.length, sizes.every(([w, text]) => w >= text + 16)], "three tabs, each with 8 px of air each side of its name").toEqual([3, true]);
 });
+// Each Vanguard page tab as [its box's alpha (the BACKGROUND fill), its height, its top] beside the game's last tab's height and top.
+const pageTabLooks = (addon) => addon.eval(`local last, out = AuctionHouseFrame.Tabs[3], {}
+  for i, t in ipairs(${HELPER}.tabs) do
+    local box = 0
+    for _, r in ipairs({ t:GetRegions() }) do if r:GetObjectType() == "Texture" and r:GetDrawLayer() == "BACKGROUND" then box = r:GetAlpha() end end
+    out[i] = { box, t:GetHeight(), t:GetTop() }
+  end
+  return { out, last:GetHeight(), last:GetTop() }`);
+
+it("the page tabs read as tabs: each a box as tall as the game's tabs, tops level, with a game tab open too (Cliff, 0.9.16)", () => {
+  const addon = atAuctionHouse();
+  addon.click("AuctionHouseFrame.Tabs[2]");
+  const [tabs, height, top] = pageTabLooks(addon);
+  expect(tabs.map(([box]) => box > 0), "none picked: each still has its box").toEqual([true, true, true]);
+  expect(tabs.map(([, h, t]) => [h, t]), "as tall as the game's tabs, tops level with theirs").toEqual([[height, top], [height, top], [height, top]]);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("the Auction house card opens with the helper's own switch, the Modules page's, and it turns the module off for the next reload", () => {
+  const addon = atAuctionHouse(CLICK_LUA);
+  addon.eval('ns.Options.Show("town")');
+  addon.eval('__click("Auction helper")');
+  expect(addon.eval("return { ns.ModuleEnabled('AuctionHelper'), Vanguard_Options.reload:IsShown() }"), "off, and the footer asks for a reload").toEqual([false, true]);
+});
+
 // The window's title text.
 const title = (addon) => addon.eval("return AuctionHouseFrame.TitleContainer.TitleText:GetText()");
 // Picks a tab: 1-3 the game's own on the window, 4 Lists and 5 Posting on Vanguard's page row.
@@ -656,10 +681,10 @@ it("H44-21-101: making room in the saved file drops other homes first, not the o
   expect(out).toEqual([1, "ForeverTest-hardcore-Alliance"]);
 });
 
-it("H46-31-201 the Lists and Posting tabs switch is a reload row; tabs already built keep working until then", () => {
+it("H46-31-201 the Search, Posting and Ledger pages switch is a reload row; tabs already built keep working until then", () => {
   const addon = atAuctionHouse(CLICK_LUA);
   addon.eval('ns.Options.Show("town")');
-  addon.eval('__click("Lists and Posting tabs")');
+  addon.eval('__click("Search, Posting and Ledger pages")');
   expect([addon.eval("return ns.Settings('AuctionHelper').panel"), addon.eval("return Vanguard_Options.reload:IsShown()")], "off, and the footer asks for a reload").toEqual([false, true]);
   addon.world.closeAuctionHouse();
   addon.eval(`__paints, __paint = 0, ${HELPER}.PaintScan ${HELPER}.PaintScan = function(...) __paints = __paints + 1 return __paint(...) end`);

@@ -127,12 +127,13 @@ function AH.HidePage()
   AuctionHouseFrame:UpdateTitle()
 end
 
--- One tab on the row: a flat theme tab with its caption, T.CONTROL_H tall and as wide as the caption needs (shrunk, then
--- cut, when the row has no more room), picking page i.
-local function newTab(row, i, name)
+-- One tab on the row: a theme tab with its caption, dressed as the game's own bottom tabs are (a box when not picked, joined
+-- to the window when picked: a bare caption read as plain text beside them), as tall as they are and as wide as the caption
+-- needs (shrunk, then cut, when the row has no more room), picking page i.
+local function newTab(row, i, name, height)
   local tab = CreateFrame("Button", nil, row)
-  tab:SetHeight(T.CONTROL_H)
-  T.Tab(tab, { flat = true })
+  tab:SetHeight(height)
+  T.Tab(tab, { joined = true })
   tab.label = T.Text(tab:CreateFontString(nil, "OVERLAY"), "label", "text2")
   tab.label:SetText(name)
   tab.label:SetPoint("CENTER")
@@ -143,23 +144,30 @@ local function newTab(row, i, name)
 end
 
 -- Lays the tabs left to right on the row, AH.TAB_GAP apart, and sizes the row to them.
-local function layTabs(row)
+local function layTabs(row, height)
   local x = 0
   for _, tab in ipairs(AH.tabs) do
-    tab:SetPoint("LEFT", x, 0)
+    tab:SetPoint("TOPLEFT", x, 0)
     x = x + tab:GetWidth() + AH.TAB_GAP
   end
-  row:SetSize(x - AH.TAB_GAP, T.CONTROL_H)
+  row:SetSize(x - AH.TAB_GAP, height)
+end
+
+-- The height of the game's tab: the row's tabs match it (T.CONTROL_H when the client gives none).
+local function tabHeight(tab)
+  local h = ns.PlainNumber(tab:GetHeight())
+  return h and h > 0 and h or T.CONTROL_H
 end
 
 -- The page row beside the game's tabs: its tabs (AH.tabs, one per page, in AH.pages' order), the row anchored to the last of the
--- window's own tabs, AH.ROW_GAP from it.
+-- window's own tabs, AH.ROW_GAP from it, tops level.
 function AH.BuildPageRow(w)
-  local row = CreateFrame("Frame", "Vanguard_AuctionPages", w)
+  local row, last = CreateFrame("Frame", "Vanguard_AuctionPages", w), w.Tabs[#w.Tabs]
+  local height = tabHeight(last)
   AH.tabs = {}
-  for i, f in ipairs(AH.pages) do AH.tabs[i] = newTab(row, i, f.vgTitle) end
-  layTabs(row)
-  row:SetPoint("LEFT", w.Tabs[#w.Tabs], "RIGHT", AH.ROW_GAP, 0)
+  for i, f in ipairs(AH.pages) do AH.tabs[i] = newTab(row, i, f.vgTitle, height) end
+  layTabs(row, height)
+  row:SetPoint("TOPLEFT", last, "TOPRIGHT", AH.ROW_GAP, 0)
   paintTabs()
   return row
 end

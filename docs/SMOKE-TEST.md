@@ -133,7 +133,7 @@ Run the sessions in order; within a session, top to bottom. Each line is a step 
 
 **Session 3: town services, click casting and the game's windows (solo, about 40 minutes)**
 
-- `9.4` Lists and Posting tabs at the auction house
+- `9.4` Search, Posting and Ledger pages at the auction house
 - `9.4a` Typing a price on the Posting tab
 - `9.4b` The scan countdown, a refused scan, and deals kept through the mailbox
 - `14.14.2` Mail window
@@ -1110,10 +1110,10 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 - Expect: a button reading `Train all (N)` on the trainer window, clear of your money line, where N is how many your gold covers; its tooltip reads `M skill(s) for <money>` and, when you can't pay for all, `; you can afford N (<money>)`; clicking it learns N and prints `Trained N skill(s) for <money>.` with the tooltip's figure; greyed out, its tooltip still shows and reads `Not enough gold for any: the cheapest is <money>.`; in combat it does nothing. [Needs in game: that the count and cost match what the click buys.]
 - If it fails, paste: a screenshot of the trainer window and `/vg errors`.
 
-### 9.4 Lists and Posting tabs at the auction house
+### 9.4 Search, Posting and Ledger pages at the auction house
 
-- Do: talk to an auctioneer; click the Search tab, then Posting, then the game's Buy; on Lists click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
-- Expect: two tabs, Lists and Posting, after the game's Buy, Sell and Auctions, in the same look as the game's; the window's title says Lists or Posting while one is open. Lists: the Lists pane on the left (your lists with their counts, Recent, Deals, Upgrades; six buttons under them; the scan button at the bottom), the list picked on the right as a table with headings (Item, Unit price, Up, Max) under a toolbar (+ Add, Search list, Restock), about twenty rows; a row's listings replace the table with Back and the item above sortable columns; after the scan, Deals shows its rows (Unit price, Under by, Judged against) and Upgrades its rows (Slot, Gain, Unit price) with the counts beside the entries, or a line saying none were found. Posting: the Sell card on the left with one field a row, Up now at the top right (the item's listings, yours flagged; Your history in its place on the toggle), Your auctions at the bottom right with Check undercuts and Cancel next undercut on its heading line; every card inside the window. A listing, deal or upgrade clicked switches to the game's Buy page with the item in its list, and Lists brings back the view where it was; the sell slot takes the dropped item; a bag click with Posting open keeps the window on Posting with the item on the Sell card (from the game's own tabs it shows the game's Sell page, and the item is on the Posting card too). If you know Enchanting, a green or better weapon or armour tooltip shows a "Disenchant: ~" line once its materials are priced (it follows Enchanting from your skills where the game has no profession list).
+- Do: talk to an auctioneer; click the Search tab, then Posting, then Ledger, then the game's Buy, then Search again; on Search click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
+- Expect: three tabs, Search, Posting and Ledger, in a row beside the game's Buy, Sell and Auctions, each a box as tall as the game's tabs (the open one joined to the window as the game's open tab is), so all six read as tabs whichever page is open; the window's title names the page open. Search: the Lists pane on the left (your lists with their counts, Recent, Deals, Upgrades; six buttons under them; the scan button at the bottom), the list picked on the right as a table with headings (Item, Unit price, Up, Max) under a toolbar (+ Add, Search list, Restock), about twenty rows; a row's listings replace the table with Back and the item above sortable columns; after the scan, Deals shows its rows (Unit price, Under by, Judged against) and Upgrades its rows (Slot, Gain, Unit price) with the counts beside the entries, or a line saying none were found. Posting: the Sell card on the left with one field a row, Up now at the top right (the item's listings, yours flagged; Your history in its place on the toggle), Your auctions at the bottom right with Check undercuts and Cancel next undercut on its heading line; every card inside the window. A listing, deal or upgrade clicked switches to the game's Buy page with the item in its list, and Search brings back the view where it was; the sell slot takes the dropped item; a bag click with Posting open keeps the window on Posting with the item on the Sell card (from the game's own tabs it shows the game's Sell page, and the item is on the Posting card too). If you know Enchanting, a green or better weapon or armour tooltip shows a "Disenchant: ~" line once its materials are priced (it follows Enchanting from your skills where the game has no profession list).
 - If it fails, paste: a screenshot of each tab and `/vg errors`.
 
 ### 9.4a Typing a price on the Posting tab
@@ -5189,7 +5189,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.450 Short setting names, the old sentence on hover
 
-- Do: Open `/vg` → Unit frames and point at Group threat panel, then Tag mark on your target. Type `hostile target` in the search box. Then open `/vg` → Town and gear → Auction house and point at Lists and Posting tabs. Repeat on a German client at Larger text if you have one.
+- Do: Open `/vg` → Unit frames and point at Group threat panel, then Tag mark on your target. Type `hostile target` in the search box. Then open `/vg` → Town and gear → Auction house and point at Search, Posting and Ledger pages. Repeat on a German client at Larger text if you have one.
 - Expect: each name sits on one line; the tooltip reads the old sentence (Group threat panel's ends with "Takes effect after /reload." on its own line and no "(reload)" in the sentence); the search lists Calm HUD out of combat; nothing runs past its row in German at 130%.
 - If it fails, paste: a screenshot of the row and its tooltip.
 
@@ -6908,9 +6908,9 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Chat may say "Post: the game said ...", but the empty Sell card shows only its guide line, no warning.
 - If it fails, paste: the Sell card's guide line.
 
-### 33.814 The Lists and Posting tabs switch asks for a reload (H46-31-201; WoW Forever and Retail)
+### 33.814 The Search, Posting and Ledger pages switch asks for a reload (H46-31-201; WoW Forever and Retail)
 
-- Do: Untick Lists and Posting tabs under /vg, Town and gear, then open the auction house; /reload and open it again. [Client: Forever and Retail.]
+- Do: Untick Search, Posting and Ledger pages under /vg, Town and gear, then open the auction house; /reload and open it again. [Client: Forever and Retail.]
 - Expect: The options footer asks for a reload and the two tabs still work until then; after the reload they are gone.
 - If it fails, paste: the footer text.
 
@@ -8554,9 +8554,9 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1097 The herb pouch and keyring dock in the bag (WoW Forever)
 
-- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) and a key on the keyring, open all bags (B), click the combined bag, then the pouch, then the keyring. Close the bags. Switch **Combined bag in sections** off under Bars and bags, open the bags, and switch it back on. Run `/dump GetContainerNumSlots(-2)` and paste the answer.
-- Expect: the pouch and keyring windows sit in the bag's left column under its cards, inside the bag's edges, and stay on top when the bag is clicked; closing the bags closes them; with sections off they stand beside the bag where the game puts them, and with sections on they dock again. Nothing in `/vg errors`.
-- If it fails, paste: a screenshot, the `/dump` answer, the step id and `/vg errors`.
+- Do: run 33.1129 instead: the pouch and keyring windows no longer dock beside the cards; each is a card of its own. [Client: Forever.]
+- Expect: 33.1129's result stands for this step too.
+- If it fails, paste: what 33.1129 asks for.
 
 ### 33.1098 The Gained ribbon (WoW Forever and Retail)
 
@@ -8743,6 +8743,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
 - Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
 - If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
+
+### 33.1129 The herb pouch and keyring as cards in the bag (WoW Forever)
+
+- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) and a key on the keyring, open all bags (B). Look at the foot of the left column, click the combined bag, then pick a herb from a node with the bags open. Click the pouch card's title, close and open the bags, and click it again. Drag a herb from the pouch card onto a free pouch slot. Switch **Combined bag in sections** off under Bars and bags, open the bags, and switch it back on. Run `/dump GetContainerNumSlots(-2)` and paste the answer.
+- Expect: under Consumables a card titled with the pouch's name, its slots six a row like any card (empty ones too), then a Keyring card; no separate pouch or keyring window shows, and nothing overlaps another card or the meter; the cards' slots stay on top when the bag is clicked; the pouch card's count goes up with the herb; its title folds and unfolds it, and the fold stays after reopening; the drag works; with sections off the pouch and keyring are the game's own windows beside the bag, title and close button back, and with sections on they are cards again. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the open bag, the `/dump` answer, the step id and `/vg errors`.
+
+### 33.1130 The Vanguard page tabs read as tabs, the Ledger's totals line, and the auction helper's switch on its own card (WoW Forever and Retail)
+
+- Do: open the auction house and click the game's Sell tab, then Search, Posting and Ledger in Vanguard's row in turn. Then open `/vg` → Town and gear → Auction house.
+- Expect: with a game tab open, Search, Posting and Ledger are still boxed tabs as tall as Buy, Sell and Auctions (not bare words), and the one open is joined to the window. On Ledger, with records, the totals line ("Sold … · Bought … · Deposits …") sits under the last row, clear of every row, and so does any other table's line under its rows. The Auction house card's first row is the Auction helper's own switch (the same as on the Modules page, with its reload tag), and the next reads "Search, Posting and Ledger pages".
+- If it fails, paste: a screenshot of the tab row with a game tab open, one of the options card, the step id and `/vg errors`.
 
 ### 33.1131 The game's Auctions page lines up (WoW Forever and Retail)
 

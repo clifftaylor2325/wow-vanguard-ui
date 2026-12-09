@@ -210,12 +210,37 @@ it("no ribbon in a fight or with its switch off; the loot still counts, and swit
   expect(addon.eval("return VanguardGainedRibbon:IsShown()"), "on again: nothing shows until the next loot").toBe(false);
 });
 
-// TEST-ONLY bag windows the game keeps out of its combined bag: bag 5's (a herb pouch) and the keyring's, in MEDIUM
-// strata as ContainerFrame.xml has them; the game's list of the bag windows it shows; and its placing of them
+// TEST-ONLY bag windows the game keeps out of its combined bag, as Blizzard_UIPanels_Game Mainline/ContainerFrame.lua
+// builds them: bag 5's (an herb pouch of 12 slots holding 3 herbs) and the keyring's (4 slots, 1 key), in MEDIUM strata
+// as ContainerFrame.xml has them, each with its title, its background art, a close button, its slots and its own grid
+// (UpdateItemLayout, counted in __layouts); the game's list of the bag windows it shows; and its placing of them
 // (UpdateContainerFrameAnchors, counted in __anchors), a column right of the screen.
 const POUCH_ENV = `
-  local function pouch(name, h) local p = CreateFrame("Frame", name, UIParent) p:SetSize(186, h) p:SetFrameStrata("MEDIUM") return p end
-  __herb, __ring = pouch("ContainerFrame2", 120), pouch("ContainerFrame3", 80)
+  __wfgWorld.items[90010] = { name = "TEST-ONLY Peacebloom", quality = 1, classID = 7, subClassID = 9 }
+  __wfgWorld.items[90011] = { name = "TEST-ONLY Key", quality = 1, classID = 13 }
+  __wfgWorld.bagSizes[5], __wfgWorld.bags[5] = 12, { { itemID = 90010 }, { itemID = 90010 }, { itemID = 90010 } }
+  __wfgWorld.bagSizes[-2], __wfgWorld.bags[-2] = 4, { { itemID = 90011 } }
+  __wfgWorld.bagNames[5], __wfgWorld.bagNames[-2] = "TEST-ONLY Herb Pouch", "TEST-ONLY Keyring"
+  __layouts = 0
+  local function pouch(name, bag, size)
+    local p = CreateFrame("Frame", name, UIParent) p:SetSize(186, 60 + 42 * math.ceil(size / 4)) p:SetFrameStrata("MEDIUM") p:EnableMouse(true) p:Hide()
+    p.GetBagID = function() return bag end
+    p.TitleText, p.Bg = p:CreateFontString(nil, "OVERLAY"), p:CreateTexture(nil, "BACKGROUND")
+    p.CloseButton = CreateFrame("Button", nil, p) p.CloseButton:SetSize(20, 20) p.CloseButton:SetPoint("TOPRIGHT")
+    p.Items = {}
+    for i = 1, size do
+      local b = CreateFrame("Button", nil, p) b:SetSize(37, 37) b:SetID(i)
+      b.GetBagID = function() return bag end
+      p.Items[size - i + 1], __slots[(bag < 0 and "k" or "p" .. bag) .. "s" .. i] = b, b
+    end
+    function p:EnumerateValidItems() return ipairs(self.Items) end
+    function p:UpdateItemLayout()
+      __layouts = __layouts + 1
+      for i, b in ipairs(self.Items) do b:ClearAllPoints() b:SetPoint("TOPLEFT", self, "TOPLEFT", 8 + ((i - 1) % 4) * 42, -50 - math.floor((i - 1) / 4) * 42) end
+    end
+    return p
+  end
+  __herb, __ring = pouch("ContainerFrame2", 5, 12), pouch("ContainerFrame3", -2, 4)
   ContainerFrameSettingsManager = { GetBagsShown = function()
     local out = { ContainerFrameCombinedBags }
     for _, p in ipairs({ __herb, __ring }) do if p:IsShown() then out[#out + 1] = p end end
@@ -227,37 +252,60 @@ const POUCH_ENV = `
     for i, p in ipairs({ __herb, __ring }) do p:ClearAllPoints() p:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10, i * 200) end
   end
 `;
-// Opens every bag, as the game does for the bag key: the combined bag, the two pouch windows, then their placing.
-const openAll = (addon) => addon.eval("__openBag() __herb:Show() __ring:Show() UpdateContainerFrameAnchors()");
+// Opens every bag, as the game does for the bag key: the combined bag, the two pouch windows (each laid out), then
+// their placing.
+const openAll = (addon) => addon.eval("__openBag() __herb:Show() __herb:UpdateItemLayout() __ring:Show() __ring:UpdateItemLayout() UpdateContainerFrameAnchors()");
 
-it("the herb pouch and keyring windows dock in the left column under its cards, above the bag", () => {
-  const addon = loggedIn(POUCH_ENV + BAG_ENV);
+// A pouch window's own look: [its strata, whether it takes clicks, its title's alpha, its close button's alpha and clicks].
+const pouchLook = (addon, pouch) => Object.values(addon.eval(`local p = ${pouch}
+  return { p:GetFrameStrata(), p:IsMouseEnabled() == true, p.TitleText:GetAlpha(), p.CloseButton:GetAlpha(), p.CloseButton:IsMouseEnabled() == true }`));
+
+it("the herb pouch and keyring are cards at the foot of the left column, titled with the bag's name, their slots on them", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
   openAll(addon);
-  expect([spot(addon, "__herb"), spot(addon, "__ring")], "under Consumables, 8 px apart, the padding in").toEqual([[12, 324], [12, 452]]);
-  expect([addon.eval("return __herb:GetFrameStrata()"), addon.eval("return ContainerFrameCombinedBags:GetHeight()")], "raised over the bag; the window taller for them").toEqual(["HIGH", 568]);
-  addon.eval("UpdateContainerFrameAnchors()");
-  expect(spot(addon, "__herb"), "the game placing its windows again: docked again").toEqual([12, 324]);
-  addon.eval("__ring:Hide() UpdateContainerFrameAnchors()");
-  expect(addon.eval("return ContainerFrameCombinedBags:GetHeight()"), "the keyring closed: the bag shrinks to the herb pouch").toBe(480);
+  expect(cardTitles(addon).slice(2, 5), "after Consumables, the pouch and then the keyring").toEqual(["Consumables", "TEST-ONLY Herb Pouch", "TEST-ONLY Keyring"]);
+  expect(addon.eval("local h = ns.GetModule('Bags').headers return { h['pouch:5'].count:GetText(), h['pouch:-2'].count:GetText() }"), "each count says what the bag holds").toEqual(["3", "1"]);
+  expect(["p5s1", "p5s6", "p5s7", "ks1"].map((s) => spot(addon, `__slots["${s}"]`)), "six slots a row on its card, like any card").toEqual([[20, 354], [230, 354], [20, 396], [20, 479]]);
+  expect(["p5s1", "p5s12", "ks4"].map((s) => cardOfSlot(addon, s).replace("TEST-ONLY ", "")), "every slot of each, empty ones too, on its card").toEqual(["Herb Pouch", "Herb Pouch", "Keyring"]);
+  expect([spot(addon, "__herb"), addon.eval("return __herb:GetWidth()")], "the pouch's window lies under its card").toEqual([[12, 324], 263]);
+  expect(pouchLook(addon, "__herb"), "raised over the bag; its own title, close button and clicks gone").toEqual(["HIGH", false, 0, 0, false]);
+  expect(addon.eval("return ContainerFrameCombinedBags:GetHeight()"), "the window taller for both cards").toBe(560);
 });
 
-it("closing the bag gives the pouch windows their strata back; the plain grid gives them back to the game", () => {
-  const addon = loggedIn(POUCH_ENV + BAG_ENV + CLICK_LUA);
+it("a pouch card folds like any other, and its count follows what the bag holds", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
   openAll(addon);
+  clickTitle(addon, "pouch:5");
+  expect([cardOfSlot(addon, "p5s1"), addon.eval("return VanguardCharDB.bagFolds['pouch:5']"), spot(addon, '__slots.ks1')], "folded: its slots hidden, kept for this character, the keyring card moved up").toEqual([null, true, [20, 396]]);
+  addon.eval("__wfgWorld.bags[5][4] = { itemID = 90010 }");
+  addon.fire("BAG_UPDATE_DELAYED");
+  expect(addon.eval("return ns.GetModule('Bags').headers['pouch:5'].count:GetText()"), "a herb picked: four").toBe("4");
+});
+
+it("a pouch closed, the bag closed or the plain grid gives the pouch window its own look back", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + CLICK_LUA);
+  openAll(addon);
+  const layouts = addon.eval("return __layouts");
+  addon.eval("__ring:Hide() UpdateContainerFrameAnchors()");
+  expect([cardTitles(addon).includes("TEST-ONLY Keyring"), pouchLook(addon, "__ring"), addon.eval("return __layouts") - layouts], "the keyring closed: no card; its look, clicks, strata and own grid back").toEqual([false, ["MEDIUM", true, 1, 1, true], 1]);
+  expect(addon.eval("return ContainerFrameCombinedBags:GetHeight()"), "the bag shrinks to the herb pouch's card").toBe(477);
   addon.eval("ContainerFrameCombinedBags:Hide()");
-  expect(addon.eval("return __herb:GetFrameStrata()"), "the bag closed: MEDIUM again").toBe("MEDIUM");
+  expect(pouchLook(addon, "__herb"), "the bag closed: the pouch's look back").toEqual(["MEDIUM", true, 1, 1, true]);
   openAll(addon);
   const before = addon.eval("return __anchors");
   addon.slash("");
   addon.eval('__click("Bars and bags") __click("Combined bag in sections")');
-  expect([addon.eval("return __anchors") - before, addon.eval("return __herb:GetFrameStrata()")], "sections off: the game places them again, MEDIUM").toEqual([1, "MEDIUM"]);
-  expect(addon.eval("return UIParent:GetRight() - __herb:GetRight()"), "where the game puts them").toBe(10);
+  expect([addon.eval("return __anchors") - before, pouchLook(addon, "__herb")], "sections off: the game places it again, its look back").toEqual([1, ["MEDIUM", true, 1, 1, true]]);
+  expect(addon.eval("return { UIParent:GetRight() - __herb:GetRight(), __slots.p5s12:GetLeft() - __herb:GetLeft() }"), "where the game puts it, its slots in its own grid (its first, slot 12, at the top left)").toEqual([10, 8]);
 });
 
-it("a client without the game's list of shown bag windows docks nothing", () => {
-  const addon = loggedIn(POUCH_ENV + BAG_ENV + "ContainerFrameSettingsManager = nil");
+it("a pouch the game names nothing is titled Bags; a client without the game's list of shown bag windows has no pouch cards", () => {
+  const unnamed = loggedIn(BAG_ENV + POUCH_ENV + "C_Container.GetBagName = nil");
+  openAll(unnamed);
+  expect(unnamed.eval("return ns.GetModule('Bags').headers['pouch:5'].text:GetText()"), "the game's name call missing").toBe("Bags");
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + "ContainerFrameSettingsManager = nil");
   openAll(addon);
-  expect([addon.eval("return __herb:GetFrameStrata()"), addon.eval("return ContainerFrameCombinedBags:GetHeight()")], "the pouch stays the game's; the bag its own height").toEqual(["MEDIUM", 435]);
+  expect([pouchLook(addon, "__herb")[0], addon.eval("return ContainerFrameCombinedBags:GetHeight()")], "the pouch stays the game's; the bag its own height").toEqual(["MEDIUM", 435]);
   const bare = loggedIn(BAG_ENV);
   bare.eval("__openBag()");
   expect(bare.eval("return #ns.errors"), "no placing call at all: nothing hooked, no error").toBe(0);
