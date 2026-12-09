@@ -11,8 +11,8 @@
 --   * The quantity starts at what Keep stocked says is short, or 1, never at everything listed. A list's max price caps
 --     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, a quote that
 --     has run out, and a quote more than 5 % over what the listings came to (the game's own limit,
---     Blizzard_AuctionHouseBuyDialog.lua), are refused with a sentence and fresh results. A fight refuses every press. Nothing buys from a timer, an event or a key binding:
---     the events here only show an offer, a quote or an answer.
+--     Blizzard_AuctionHouseBuyDialog.lua), are refused with a sentence and fresh results. A fight refuses every press.
+--     Nothing buys from a timer, an event or a key binding: the events here only show an offer, a quote or an answer.
 --   * Buy next walks the Restock list, one item per press: it picks the next item still short that this walk has not
 --     offered, searches it through the queue and offers its cheapest listing within the entry's max price.
 --
