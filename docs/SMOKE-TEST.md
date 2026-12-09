@@ -8744,6 +8744,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
 - If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
 
+### 33.1131 The game's Auctions page lines up (WoW Forever and Retail)
+
+- Do: open the auction house and click the game's Auctions tab, then Bids, then Auctions again. Put up one auction first so the list has a row.
+- Expect: the Auctions and Bids tabs start at the left edge of the summary list under them, both labels at the same height whichever is picked; the list's column headers reach close to its right edge, with the rows under them lined up; the Cancel Auction button's right edge is level with the list's right edge, with a small gap between the lists and the button.
+- If it fails, paste: a screenshot of the Auctions page, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
