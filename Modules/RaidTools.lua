@@ -110,20 +110,40 @@ local function shownActions(bar)
   return shown
 end
 
--- Gives the text buttons showing now one width: their usual, or what the widest shown label needs (a translation
--- often runs longer than the English), placed side by side at it, and the bar the width the row then takes when
--- that is more than its icon rows'. Runs again when a button hides or shows, so a hidden label asks for no room.
+-- The icon rows' gap for the text row's room: RT.GAP, or wider (whole units) so the nine icons span what the text
+-- buttons need, and the room that leaves inside the bar.
+local function iconSpan(need)
+  local gap = math.max(RT.GAP, math.ceil((need - 9 * RT.ICON) / 8))
+  return gap, 9 * RT.ICON + 8 * gap
+end
+
+-- Puts the text buttons showing now side by side across the room (the first ones a unit wider when it doesn't
+-- divide), so the text row and the icon rows start and end on the same two lines.
+local function fillActions(bar, shown, room)
+  local width = math.floor((room - (#shown - 1) * RT.GAP) / #shown)
+  local spare, x = room - (#shown - 1) * RT.GAP - #shown * width, RT.PAD
+  for i, b in ipairs(shown) do
+    b:SetWidth(width + (i <= spare and 1 or 0))
+    b:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -RT.PAD)
+    x = x + b:GetWidth() + RT.GAP
+  end
+end
+
+-- Gives the text buttons showing now the room their widest label needs (their usual width at least; a translation
+-- often runs longer than the English), then lays them and the icon rows across one shared width: the icons spread
+-- when the text row needs more than their nine. Runs again when a button hides or shows, so a hidden label asks for
+-- no room.
 function RT.WidenActions(bar)
   local shown, width = shownActions(bar), RT.ACTION_W
   for _, b in ipairs(shown) do
     b:SetWidth(RT.ACTION_W)
     width = math.max(width, ns.WidenToLabel(b):GetWidth())
   end
-  for i, b in ipairs(shown) do
-    b:SetWidth(width)
-    b:SetPoint("TOPLEFT", bar, "TOPLEFT", RT.PAD + (i - 1) * (width + RT.GAP), -RT.PAD)
-  end
-  bar:SetWidth(math.max(RT.ROW_W, 2 * RT.PAD + #shown * (width + RT.GAP) - RT.GAP))
+  local gap, room = iconSpan(#shown * (width + RT.GAP) - RT.GAP)
+  if #shown > 0 then fillActions(bar, shown, room) end
+  bar.iconGap = gap
+  for _, b in ipairs(bar.icons or {}) do RT.PlaceIcon(bar, b) end
+  bar:SetWidth(2 * RT.PAD + room)
 end
 
 -- The row of text buttons this client can use, as wide as their labels need.
@@ -137,10 +157,24 @@ end
 
 -- Icon buttons ---------------------------------------------------------------------------
 
--- Puts a button at column `col` (0-based) of row `row` (1-3), and keeps it in the bar's list.
+-- Puts a button at column `col` (0-based) of row `row` (1-3), and keeps it in the bar's list; an icon (row 2 or 3)
+-- also in the bar's icons, placed again with them when the text row changes the icons' gap (RT.WidenActions).
 function RT.Place(bar, b, row, col)
-  b:SetPoint("TOPLEFT", bar, "TOPLEFT", RT.PAD + col * (b:GetWidth() + RT.GAP), -RT.PAD - (row - 1) * (RT.ICON + RT.GAP))
+  b.place = { row = row, col = col }
   bar.list[#bar.list + 1] = b
+  if row == 1 then
+    b:SetPoint("TOPLEFT", bar, "TOPLEFT", RT.PAD + col * (b:GetWidth() + RT.GAP), -RT.PAD)
+    return
+  end
+  bar.icons = bar.icons or {}
+  bar.icons[#bar.icons + 1] = b
+  RT.PlaceIcon(bar, b)
+end
+
+-- Puts an icon at its column of its row, at the bar's icon gap (RT.GAP until the text row widens it).
+function RT.PlaceIcon(bar, b)
+  local step, row = RT.ICON + (bar.iconGap or RT.GAP), b.place.row
+  b:SetPoint("TOPLEFT", bar, "TOPLEFT", RT.PAD + b.place.col * step, -RT.PAD - (row - 1) * (RT.ICON + RT.GAP))
 end
 
 -- An icon button showing raid icon `index` (or the clear mark for nil). A secure one acts on the

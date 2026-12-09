@@ -420,10 +420,19 @@ it("three tabs on the page row beside the game's three; each shows its page on t
   const apart = (a, c) => a[6] <= c[5] || c[6] <= a[5] || a[8] >= c[7] || c[8] >= a[7];
   expect([apart(boxes[0], boxes[1]), apart(boxes[0], boxes[2]), apart(boxes[3], boxes[4]), apart(boxes[4], boxes[5]), apart(boxes[3], boxes[5])], "no two boxes on a page overlap").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local AH = ${HELPER} return { AH.shopCard.body.table.nameHead:GetText(), AH.upCard.table.nameHead:GetText(), AH.ownedCard.table.nameHead:GetText(), AH.pane.rows[1].name.__justifyH, AH.shopCard.body.table.rows[1].name.__justifyH }`), "the name column headed where rows name an item; names kept to the left").toEqual(["Item", "", "Item", "LEFT", "LEFT"]);
-  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() < c.price:GetBottom(), c.bid:GetLeft() == c.price:GetLeft(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c:GetRight(), c.length:GetRight() <= c:GetRight() }`), "the bid under the price, and the form inside its box").toEqual([true, true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() < c.price:GetBottom(), c.bid:GetLeft() == c.price:GetLeft(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c.box:GetRight(), c.length:GetRight() <= c.box:GetRight() }`), "the bid under the price, and the form inside its box").toEqual([true, true, true, true, true]);
+  // The undercut and length rows sit flush with the card's text: the caption on its left edge, the last segment on its
+  // right edge (level with Post); every form row ends there too (Max, the price, the bid), Max as wide as the labels.
+  expect(addon.eval(`local c = ${HELPER}.sellCard
+    local function last(r) local s for _, x in ipairs(r.segments) do if x:IsShown() then s = x end end return s:GetRight() end
+    return { c.undercut.label:GetLeft() - c:GetLeft(), c:GetRight() - last(c.undercut), c:GetRight() - last(c.length),
+      c:GetRight() - c.qtyMax:GetRight(), c:GetRight() - c.price:GetRight(), c:GetRight() - c.bid:GetRight(), c.qtyMax:GetWidth() - 60 }`),
+  "caption on the card's edge; segments, Max, price and bid ending on its right edge").toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect(addon.eval(`local p = ${HELPER}.pane return { p.actions[3]:GetRight() <= p:GetRight(), p.rows[1]:GetTop() - #p.rows * 20 > p.actions[1]:GetTop(), p.actions[6]:GetBottom() >= p:GetBottom() }`), "the action buttons inside the pane's box, under its last row").toEqual([true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.sellCard return { c.post:GetBottom() - 40 >= c:GetBottom(), c.length:GetBottom() > c.receipt[1]:GetTop(), c.receipt[3]:GetBottom() > c.post:GetTop(), c.price:GetBottom() > c.length:GetTop() or c.bid:GetBottom() > c.price:GetTop(), c.price:GetLeft() == c.qty:GetLeft() }`), "the sell form fits its card with room for the two lines under Post, one field a row, the receipt between the length and Post").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.ownedCard return { c.cancelNext:GetLeft() == c:GetLeft(), c.check:GetRight() == c:GetRight(), c.table.rows[#c.table.rows]:GetBottom() >= c.cancelNext:GetTop(), c.count:GetLeft() > c.cancelNext:GetRight() }`), "Check undercuts on the heading line, Cancel next undercut at the card's foot under the rows, the count after it").toEqual([true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.ownedCard local b = c.cancelNext
+    return (c.count:GetTop() + c.count:GetBottom()) / 2 - (b:GetTop() + b:GetBottom()) / 2`), "the count centred on Cancel next undercut's label").toBe(0);
   pickTab(addon, 5);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "Posting").toEqual([false, true, "Posting"]);
   pickTab(addon, 1);

@@ -37,6 +37,7 @@ chunks with a newline (5.1 reads `99ns` as a malformed number); and 5.1 words so
 | `scripts/lib/wow-stub.lua` | Frames, regions, scripts, events, the clock, Lua 5.1 shims, and the input drivers. |
 | `scripts/lib/wow-text.lua` | Text metrics: rough (6 px a character, 14 a line) unless a test asks for the fonts' real widths. |
 | `scripts/lib/wow-textfit.lua` | The text-fit audit and the pseudo-locale (see "Text fit" below). |
+| `scripts/lib/wow-align.lua` | The alignment audit, `__wfgAlign(root)`: near misses in rows and columns (`scripts/tests/alignment.test.mjs`; `addon.align(ref)` runs it). |
 | `scripts/lib/wow-layout.lua` | Anchors, sizes and scale resolved to screen rects (1920x1080, origin bottom-left). |
 | `scripts/lib/wow-world.lua` | The world: units, auras, actions, spells, quests, bags, the map, timers, Blizzard frames. |
 | `scripts/lib/wow-keybinds.lua` | Key bindings (the Default (a placeholder), Account and Character sets, `GetBinding(i)`, `CLICK`/`SPELL` bindings), the cursor swap on action slots, stances, level and modifier events, and `C_ClickBindings`. |
@@ -290,6 +291,7 @@ a `ns` path (`"ns.GetModule('Minimap').frame"`) or a widget id from a snapshot.
 | `screen()` | The visible top-level frames the addon made, with rects: for on-screen and overlap checks. A frame the world or test code makes is the game's ("Who owns a frame") and is left out, as it is from `textFit(null)` and the lifecycle footprint. |
 | `texts(text)` | Every visible font string reading exactly `text`. |
 | `find(pattern)` | The first visible widget whose name or text matches a Lua pattern. |
+| `align(ref)` | The alignment audit's near misses under a frame (every shown top-level frame, given nothing): `{ rule, window, a, b, off, at }` each (`scripts/lib/wow-align.lua`). Use a client made with `createAddon({ fontMetrics: true })`, the real font widths with the English as written. |
 | `eval(lua)` | Anything else, with `ns` (the addon's namespace) in scope; the first result comes back as JS. |
 
 Rects are screen pixels on a 1920x1080 screen (`addon.eval("__wfgStub.setScreen(2560, 1440)")`

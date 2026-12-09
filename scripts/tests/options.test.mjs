@@ -1422,6 +1422,35 @@ it("options: the Theme variant and Corners choices list every variant in T.VARIA
   expect(cycle("Corners", "corners", 2), "corners cycle from rounded (the default, listed first) to square and back").toEqual(["square", "rounded"]);
 });
 
+it("options: a choice whose labels don't fit the control column's equal cells is a dropdown there, so a card's controls share one left edge", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("tools")');
+  expect(addon.eval(`local r, other = ${rowNamed("Meter segment")}, ${rowNamed("Meter shows")}
+    return { r.dropdown ~= nil and r.dropdown:IsShown(), r.segments == nil or not r.segments[1]:IsShown(), r.dropdown:GetLeft() == other.dropdown:GetLeft() }`)).toEqual([true, true, true]);
+});
+
+it("options: a run of buttons over more than one line shares one width, so their edges stack in columns (the soft-reserve buttons)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("tools")');
+  const boxes = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do if w.line and w.text and w:IsVisible() then out[w.text:GetText()] = { w:GetLeft(), w:GetRight(), w:GetTop() } end end
+    return { out["Add a reserve"], out["Print the reserve list to my chat"], out["Put the list in the party chat box"], out["Put the list in the raid chat box"], out["Clear every reserve"] }`);
+  const [add, print, party, raid, clear] = boxes;
+  expect([add[1] < print[0], party[1] < raid[0], party[2] < add[2], add[2] === print[2]], "two lines of two").toEqual([true, true, true, true]);
+  expect([party[0] - add[0], raid[0] - print[0], raid[1] - print[1], clear[1] - print[1]], "one width, edges stacked").toEqual([0, 0, 0, 0]);
+});
+
+it("options: a line too wide to share its run's width starts a run of its own, so the lines above keep theirs", () => {
+  const addon = loggedIn();
+  addon.eval(`ns.Options.AddRows("tools", function() return { { "header", "TEST-ONLY Run" }, { "button", "TEST-ONLY A", function() end },
+    { "button", "TEST-ONLY B", function() end }, { "button", "TEST-ONLY " .. string.rep("a long label ", 14), function() end } } end)`);
+  addon.eval('ns.Options.Show("tools")');
+  const [a, b, long] = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do if w.line and w.text and w:IsVisible() then out[w.text:GetText():sub(1, 11)] = { w:GetWidth(), w:GetTop() } end end
+    return { out["TEST-ONLY A"], out["TEST-ONLY B"], out["TEST-ONLY a"] }`);
+  expect([a[0] === b[0], a[1] === b[1], long[1] < a[1], long[0] > a[0]], "A and B on one line at their width, the long one under them, wider").toEqual([true, true, true, true]);
+});
+
 it("options: choice segments split the 200 control column into equal cells, ending where a dropdown ends; the chosen one wears the grey fill and a brass label (style guide A1, H2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');

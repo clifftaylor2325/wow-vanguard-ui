@@ -728,10 +728,11 @@ end
 
 -- The list's top line, right under the card's title (so it shows before any row, and before the
 -- page is scrolled): the Add key capture with, beside it, the empty-state line (label text2) while there are no
--- keys, or the count (small text2); or the no-snippets note (small muted) in their place.
+-- keys, or the count (small text2); or the no-snippets note (small muted) in their place. The capture's box starts on
+-- the card's text edge, as the buttons over the grid do.
 local function keysHead(list)
   list.add = W.KeyCapture(list, L["Add key"], function(key) keyCaptured(list, key) end)
-  list.add:SetPoint("TOPLEFT", T.SPACE.tight, -T.SPACE.tight)
+  list.add:SetPoint("TOPLEFT", T.SPACE.gap, -T.SPACE.tight)
   list.empty = headLine(list, "label")
   list.empty:SetText(L["No hover keys yet. Add one, press the key, pick the spell."])
   list.more = headLine(list, "small")
@@ -742,12 +743,13 @@ local function keysHead(list)
 end
 
 -- The scroll view the hover-key rows sit in, under the top line: MAX_KEYS rows tall, its thumb in the gap at the
--- list's right edge, so every key has its row and Remove however many there are.
+-- list's right edge, so every key has its row and Remove however many there are. Its rows start on the card's text
+-- edge, under the Add key box and the card's title.
 local function keysView(list)
-  local width = list:GetWidth() - 2 * T.SPACE.tight - T.SPACE.col
+  local width = list:GetWidth() - T.SPACE.gap - T.SPACE.tight - T.SPACE.col
   list.view = ns.ScrollView(list, { width = width })
   list.view.wheel = list.view:GetScript("OnMouseWheel")
-  list.view:SetPoint("TOPLEFT", T.SPACE.tight, -KEYS_TOP)
+  list.view:SetPoint("TOPLEFT", T.SPACE.gap, -KEYS_TOP)
   list.view:SetSize(width, MAX_KEYS * ROW_H)
 end
 

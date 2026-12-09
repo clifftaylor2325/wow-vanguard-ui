@@ -355,11 +355,13 @@ function fontEmsLua() {
   return fontEms;
 }
 
-// Loads the fonts' advance widths, the text metrics (between the stub and its layout) and the text-fit audit.
+// Loads the fonts' advance widths, the text metrics (between the stub and its layout), the text-fit audit and the
+// alignment audit.
 function loadText(S) {
   S.run(fontEmsLua(), "=fonts");
   runLib(S, "wow-text.lua");
   runLib(S, "wow-textfit.lua");
+  runLib(S, "wow-align.lua");
 }
 
 // The harness's own functions the stub files call: __wfgUserdata, and __wfgMarkSecretMeta and __wfgSecretAt for
@@ -530,6 +532,8 @@ function inspectors(addon) {
     screen: () => list(addon.eval("return __wfgScreen()")),
     // The text that does not fit under a frame (every frame the addon made when null): wow-textfit.lua.
     textFit: (ref) => list(addon.eval(`return __wfgTextFit(${ref == null ? "nil" : frameRef(ref)})`)),
+    // What almost lines up and misses by a pixel or a few under a frame (every top-level frame when null): wow-align.lua.
+    align: (ref) => list(addon.eval(`return __wfgAlign(${ref == null ? "nil" : frameRef(ref)})`)),
     // Every visible font string that reads exactly `text`, else [].
     texts: (text) => list(addon.eval(`return __wfgInspectAll(function(w) return w.__kind == "FontString" and w:IsVisible() and w.__text == ${luaString(text)} end)`)),
     // The first visible frame whose name or text matches a pattern.
@@ -595,12 +599,13 @@ function track(addon) {
 // addon finds as it loads, e.g. RETAIL_CLIENT). instructionBudget: the most
 // instructions one call from the tests may run (see Hooks above). textFit: the
 // text-fit audit's client, with the fonts' real widths and every string a third
-// longer, as a translation might be (wow-text.lua, wow-textfit.lua). secretAspects: false leaves the secret
+// longer, as a translation might be (wow-text.lua, wow-textfit.lua). fontMetrics: the fonts' real widths with the
+// English as written (the alignment audit's client, wow-align.lua). secretAspects: false leaves the secret
 // aspects out (wow-aspects.lua), so the raid bench's harness instructions are what they were before them.
-export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, secretAspects = true } = {}) {
+export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, fontMetrics = false, secretAspects = true } = {}) {
   const S = harnessState(instructionBudget);
   loadStub(S, secretAspects);
-  const name = startClient(S, client, textFit);
+  const name = startClient(S, client, textFit || fontMetrics);
   loadAddon(S, name, savedVariables, textFit);
   // Runs Lua with `ADDON, ns` in scope and returns the first result as JS.
   const addon = { L: S.L, state: S, eval: (source) => evalIn(S, source) };

@@ -1,22 +1,22 @@
 // The "only goes down" baselines (scripts/code-quality-baseline.json, scripts/tests/textfit-baseline.json,
-// scripts/tests/options-budget-baseline.json) checked against the base branch's copy, so a count cannot be raised
-// in the commit that needs the room (H44-25-7). scripts/check-baselines.mjs runs it: the pre-push hook against
-// the merge base with origin/main (a number main lowered after the fork is not this branch's rise), verify.yml against
-// the pull request's first parent. A number that rose, a line that is new under an existing key, or a key whose value
-// changed kind (a number and a list) fails; a new key is a new audit's starting record and is allowed, unless the same
-// commit drops a key: then the new keys stand in for the dropped ones (a rename), and their numbers may not add up to
-// more than the dropped ones' did, nor any of them, largest first, be above the dropped one in its place, nor their
-// lists hold a line the dropped lists lacked. In a file whose keys are all
-// items of one audit (ONE_AUDIT_FILES: the options budget, one key per tab over it) a new key is a new overflow, so it
-// fails there unless it stands in for a dropped one. The coverage floor (FLOOR_FILES: scripts/lua-coverage-floor.json)
-// is the same kind of ratchet the other way round: every number the base holds must still be there, a number, and no
-// lower (floorFalls), so a commit that adds untested Lua cannot lower the floor to fit.
+// scripts/tests/options-budget-baseline.json, scripts/tests/alignment-baseline.json) checked against the base branch's
+// copy, so a count cannot be raised in the commit that needs the room (H44-25-7). scripts/check-baselines.mjs runs it:
+// the pre-push hook against the merge base with origin/main (a number main lowered after the fork is not this branch's
+// rise), verify.yml against the pull request's first parent. A number that rose, a line that is new under an existing
+// key, or a key whose value changed kind (a number and a list) fails; a new key is a new audit's starting record and is
+// allowed, unless the same commit drops a key: then the new keys stand in for the dropped ones (a rename), and their
+// numbers may not add up to more than the dropped ones' did, nor any of them, largest first, be above the dropped one
+// in its place, nor their lists hold a line the dropped lists lacked. In a file whose keys are all items of one audit
+// (ONE_AUDIT_FILES: the options budget, one key per tab over it) a new key is a new overflow, so it fails there unless
+// it stands in for a dropped one. The coverage floor (FLOOR_FILES: scripts/lua-coverage-floor.json) is the same kind of
+// ratchet the other way round: every number the base holds must still be there, a number, and no lower (floorFalls), so
+// a commit that adds untested Lua cannot lower the floor to fit.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json"];
+export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json", "scripts/tests/alignment-baseline.json"];
 // The baseline files whose keys are all items of one audit, where a new key is a rise, not a new audit's record.
 export const ONE_AUDIT_FILES = new Set(["scripts/tests/options-budget-baseline.json"]);
 // The floors that only go up, judged by floorFalls instead of baselineRises.

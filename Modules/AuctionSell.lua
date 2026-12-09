@@ -1025,9 +1025,8 @@ end
 
 -- The undercut rule (live), and the card repainted with it.
 local function undercutRow(c)
-  c.undercut = W.Choice(c, L["Undercut by"], AH.UNDERCUT_CHOICES, function() return AH.settings.undercut end,
-    function(v) AH.settings.undercut = v AH.PaintSell() end, AH.WIDTH - 2 * AH.PAD - 2 * AH.INSET)
-  c.undercut:SetPoint("TOPLEFT", 0, -78)
+  c.undercut = AH.CardChoice(c, L["Undercut by"], AH.UNDERCUT_CHOICES, function() return AH.settings.undercut end,
+    function(v) AH.settings.undercut = v AH.PaintSell() end, -78)
 end
 
 -- A small line of the card at y, on the left.
@@ -1079,7 +1078,7 @@ end
 -- card's right edge starts the next row (AH.GUIDE_ROW lower), so a longer translation or larger text wraps
 -- instead of running out of the card. Returns how many rows it took.
 local function placeSteps(c, y)
-  local x, row, width = 0, 0, AH.WIDTH - 2 * AH.PAD - 2 * AH.INSET
+  local x, row, width = 0, 0, AH.CardWidth()
   for _, step in ipairs(c.steps) do
     local need = math.ceil(T.FullWidth(step))
     if x > 0 and x + need > width then x, row = 0, row + 1 end
