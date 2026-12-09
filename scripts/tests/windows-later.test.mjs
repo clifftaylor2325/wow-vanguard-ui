@@ -1192,6 +1192,35 @@ it("H66-a-2 the auction house panels: side by side wells keep one even gutter an
   expect(point("AuctionHouseFrame.BrowseResultsFrame.ItemList", "TOPLEFT"), "the browse results are level with the categories").toEqual(["TOPLEFT", 0, 0]);
   expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
+it("the Auctions page lines up (Cliff, 0.9.16): its tabs over the summary list, Cancel Auction under the lists' edge, headers to the list's edge", () => {
+  // Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml 56-94 and ItemList.xml 55-64 (Classic's the same).
+  const addon = loggedIn(`${AH_WINDOW}
+    local af = AuctionHouseFrame.AuctionsFrame
+    af.AuctionsTab:SetPoint("TOPLEFT", af, "TOPLEFT", 47, -1)
+    af.CancelAuctionButton:SetPoint("BOTTOMRIGHT", af, "BOTTOMRIGHT", -3, -22)
+    af.SummaryList:SetPoint("TOP", af.AuctionsTab, "BOTTOM", 0, 2) af.SummaryList:SetPoint("BOTTOM", af.CancelAuctionButton, "TOP", 0, 0)
+    af.SummaryList:SetPoint("LEFT", af, "LEFT", -1, 0)
+    af.ItemDisplay:SetPoint("TOP", af.AuctionsTab, "BOTTOM", 0, 2)
+    af.AllAuctionsList:SetPoint("TOP", af.SummaryList, "TOP", 0, -1) af.AllAuctionsList:SetPoint("RIGHT", af, "RIGHT", -5, 0)
+    af.AllAuctionsList.HeaderContainer = CreateFrame("Frame", nil, af.AllAuctionsList)
+    af.AllAuctionsList.HeaderContainer:SetPoint("TOPRIGHT", af.AllAuctionsList, "TOPRIGHT", -26, -1)`);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show()");
+  // Reads one anchor of a part of the Auctions page.
+  const point = (key, name) => addon.eval(`local _, rel, rp, x, y = AuctionHouseFrame.AuctionsFrame.${key}:GetPointByName("${name}") return { rp, x, y }`);
+  expect(point("AuctionsTab", "TOPLEFT"), "the Auctions tab starts at the summary list's left edge").toEqual(["TOPLEFT", -1, -1]);
+  expect([point("SummaryList", "TOP"), point("ItemDisplay", "TOP")], "the list and item header hung from the tab keep their place").toEqual([["BOTTOM", 48, 2], ["BOTTOM", 48, 2]]);
+  expect(point("CancelAuctionButton", "BOTTOMRIGHT"), "Cancel Auction's right edge is the lists' right edge").toEqual(["BOTTOMRIGHT", -5, -22]);
+  expect(point("SummaryList", "BOTTOM"), "the lists end T.SPACE.tight above it").toEqual(["TOP", 0, 4]);
+  expect(point("AllAuctionsList.HeaderContainer", "TOPRIGHT"), "the headers reach the bar's room from the list's edge").toEqual(["TOPRIGHT", -17, -1]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+it("the Auctions page laid out otherwise (no anchors to read) is left as it is", () => {
+  const addon = loggedIn(AH_WINDOW);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show() ns.GetModule('Windows').AlignAuctionsPage(nil)");
+  expect(addon.eval("return { AuctionHouseFrame.AuctionsFrame.AuctionsTab:GetNumPoints(), #ns.errors }")).toEqual([0, 0]);
+});
 it("R3.5 the auction house panels: the money lines take the theme font back after the game sets its own", () => {
   const addon = loggedIn(AH_WINDOW);
   addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
