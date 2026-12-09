@@ -6,13 +6,17 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 0.9.17
 
-<!-- SMOKE steps 33.1129 to 33.1130, step 33.1132 -->
+<!-- SMOKE steps 33.1129 to 33.1132 -->
 
-A test build before 1.0.0: the herb pouch and keyring become cards in the combined bag, and the auction house's page tabs, Ledger totals and options card are tidied. None of it has been checked in the game yet.
+A test build before 1.0.0: the herb pouch and keyring become cards in the combined bag, a big raid's grid stands clear of the Standards banner, and the auction house's page tabs, Ledger totals, options card and the game's Auctions page are tidied. None of it has been checked in the game yet.
 
 ### Bags (0.9.17)
 
 - On WoW Forever, the bag in the fifth bag slot (a herb pouch) and the keyring are cards in the combined bag, under Consumables, with their slots six a row like any card. Click a title to fold one. No separate window covers the cards any more; with **Combined bag in sections** off they are the game's own windows again.
+
+### Raid frames (0.9.17)
+
+- With the Standards HUD layout, a 25 or 40 player raid's grid stands above your player banner instead of on top of it, and Dead and Offline are centred in their tile.
 
 ### Auction house (0.9.17)
 
