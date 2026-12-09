@@ -8554,9 +8554,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1097 The herb pouch and keyring dock in the bag (WoW Forever)
 
-- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) and a key on the keyring, open all bags (B), click the combined bag, then the pouch, then the keyring. Close the bags. Switch **Combined bag in sections** off under Bars and bags, open the bags, and switch it back on. Run `/dump GetContainerNumSlots(-2)` and paste the answer.
-- Expect: the pouch and keyring windows sit in the bag's left column under its cards, inside the bag's edges, and stay on top when the bag is clicked; closing the bags closes them; with sections off they stand beside the bag where the game puts them, and with sections on they dock again. Nothing in `/vg errors`.
-- If it fails, paste: a screenshot, the `/dump` answer, the step id and `/vg errors`.
+Replaced by 33.1129: the pouch and keyring windows no longer dock beside the cards; each is a card of its own.
 
 ### 33.1098 The Gained ribbon (WoW Forever and Retail)
 
@@ -8743,6 +8741,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
 - Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
 - If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
+
+### 33.1129 The herb pouch and keyring as cards in the bag (WoW Forever)
+
+- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) and a key on the keyring, open all bags (B). Look at the foot of the left column, click the combined bag, then pick a herb from a node with the bags open. Click the pouch card's title, close and open the bags, and click it again. Drag a herb from the pouch card onto a free pouch slot. Switch **Combined bag in sections** off under Bars and bags, open the bags, and switch it back on. Run `/dump GetContainerNumSlots(-2)` and paste the answer.
+- Expect: under Consumables a card titled with the pouch's name, its slots six a row like any card (empty ones too), then a Keyring card; no separate pouch or keyring window shows, and nothing overlaps another card or the meter; the cards' slots stay on top when the bag is clicked; the pouch card's count goes up with the herb; its title folds and unfolds it, and the fold stays after reopening; the drag works; with sections off the pouch and keyring are the game's own windows beside the bag, title and close button back, and with sections on they are cards again. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the open bag, the `/dump` answer, the step id and `/vg errors`.
 
 ## 34. Retail
 
