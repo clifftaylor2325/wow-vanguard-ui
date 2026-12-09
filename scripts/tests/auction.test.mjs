@@ -57,7 +57,7 @@ it("a scan records each item's cheapest unit price and the day's low", () => {
 const scanButton = (addon) => addon.eval(`local b = ${SCAN_BUTTON} return { b.text:GetText(), b:IsEnabled() }`);
 it("scans are 15 minutes apart: the button is greyed and counts down until then", () => {
   const addon = atAuctionHouse();
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   scan(addon, LINEN);
   addon.eval("__now = __now + 600");
   addon.update(15);
@@ -110,7 +110,7 @@ it("a scan answered in time is not given up on, and closing the house forgets on
   addon.update(90);
   expect(chatHas(addon, /hasn't answered/), "answered: no message").toBe(false);
   addon.eval("__now = __now + 900");
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   addon.click(SCAN_BUTTON);
   addon.update(90);
   addon.world.closeAuctionHouse();
@@ -356,24 +356,27 @@ it("a hidden number skips its listing without an error", () => {
 });
 it("our Lists and Posting tabs are sized to their names, so the labels aren't cut off", () => {
   const addon = atAuctionHouse();
-  const sizes = addon.eval("local out = {} for i = 4, 5 do local t = AuctionHouseFrame.Tabs[i] out[#out + 1] = { t:GetWidth(), #t:GetText() * 6 } end return out");
-  expect(sizes.every(([w, text]) => w >= 70 && w >= text + 20), "each tab at least 70 px wide, with 20 px to spare beside its name").toBe(true);
+  const sizes = addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = { t:GetWidth(), #t.label:GetText() * 6 } end return out`);
+  expect([sizes.length, sizes.every(([w, text]) => w >= text + 16)], "three tabs, each with 8 px of air each side of its name").toEqual([3, true]);
 });
 // The window's title text.
 const title = (addon) => addon.eval("return AuctionHouseFrame.TitleContainer.TitleText:GetText()");
-// Picks a tab on the window: 1-3 the game's, 4 Lists, 5 Posting.
-const pickTab = (addon, i) => addon.click(`AuctionHouseFrame.Tabs[${i}]`);
-it("two tabs join the window after the game's three; each shows its page over the content area and names the title", () => {
+// Picks a tab: 1-3 the game's own on the window, 4 Lists and 5 Posting on Vanguard's page row.
+const pickTab = (addon, i) => addon.click(i > 3 ? `${HELPER}.tabs[${i - 3}]` : `AuctionHouseFrame.Tabs[${i}]`);
+it("three tabs on the page row beside the game's three; each shows its page on the host over the content area and names the title", () => {
   const addon = atAuctionHouse();
   const window = addon.frame("AuctionHouseFrame");
   const tabs = addon.eval("local out = {} for i, t in ipairs(AuctionHouseFrame.Tabs) do out[i] = t:GetText() end return out");
-  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs")], "Lists and Posting after Buy, Sell and Auctions").toEqual([["Buy", "Sell", "Auctions", "Lists", "Posting"], 5]);
+  expect([tabs, addon.eval("return AuctionHouseFrame.numTabs"), addon.eval(`local out = {} for i, t in ipairs(${HELPER}.tabs) do out[i] = t.label:GetText() end return out`)], "the game's three tabs alone; Search, Posting and Ledger on the row").toEqual([["Buy", "Sell", "Auctions"], 3, ["Search", "Posting", "Ledger"]]);
+  expect(addon.eval(`local row, last = ${HELPER}.tabs[1]:GetParent(), AuctionHouseFrame.Tabs[3] return { row:GetLeft() > last:GetRight(), row:GetParent() == AuctionHouseFrame, select(2, row:GetPoint()) == last }`), "the row beside the game's last tab, on the window, anchored to it").toEqual([true, true, true]);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "the window opens on the Search page (the game's own tabs stay)").toEqual([true, false, "Search"]);
+  pickTab(addon, 1);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "both pages hidden on the game's Buy page").toEqual([false, false, "Browse Auctions"]);
   pickTab(addon, 4);
   const page = addon.frame("Vanguard_AuctionShopping");
-  expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Lists: its page over the content area (under the title, above the money line), the title named, the tab selected").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Lists", 4]);
+  expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Search: its page over the content area (under the title, above the money line), the title named, the game's own selected tab untouched").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Search", 1]);
   const rows = addon.eval(`local AH = ${HELPER} return { AH.SHOP_ROWS, AH.VIEW_ROWS, AH.PANE_ROWS, AH.LIST_ROWS, AH.OWNED_ROWS }`);
-  expect(rows, "the rows fill the room their boxes leave: 20 list and view rows, 12 pane entries (three rows of action buttons under them), 8 listings up now, 8 of your auctions").toEqual([20, 20, 12, 8, 8]);
+  expect(rows, "the rows fill the room their boxes leave: 19 list and view rows (a row less than the card holds: the Buy strip is under them), 12 pane entries (three rows of action buttons under them), 8 listings up now, 7 of your auctions (a row less: Cancel next undercut sits under them)").toEqual([19, 19, 12, 8, 7]);
   const fits = addon.eval(`local AH, out = ${HELPER}, {}
     for i, c in ipairs({ AH.pane, AH.scanCard, AH.shopCard, AH.sellCard, AH.ownedCard, AH.shopCard.body.table, AH.pane.actions[6], AH.upCard, AH.upCard.table, AH.ownedCard.table }) do out[i] = { c:GetLeft(), c:GetRight(), c:GetTop(), c:GetBottom() } end return out`);
   const [l, r, t, b] = [page.rect.left, page.rect.right, page.rect.top, page.rect.bottom];
@@ -392,10 +395,10 @@ it("two tabs join the window after the game's three; each shows its page over th
   const apart = (a, c) => a[6] <= c[5] || c[6] <= a[5] || a[8] >= c[7] || c[8] >= a[7];
   expect([apart(boxes[0], boxes[1]), apart(boxes[0], boxes[2]), apart(boxes[3], boxes[4]), apart(boxes[4], boxes[5]), apart(boxes[3], boxes[5])], "no two boxes on a page overlap").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local AH = ${HELPER} return { AH.shopCard.body.table.nameHead:GetText(), AH.upCard.table.nameHead:GetText(), AH.ownedCard.table.nameHead:GetText(), AH.pane.rows[1].name.__justifyH, AH.shopCard.body.table.rows[1].name.__justifyH }`), "the name column headed where rows name an item; names kept to the left").toEqual(["Item", "", "Item", "LEFT", "LEFT"]);
-  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() == c.stacks:GetTop(), c.bid:GetLeft() > c.stacks:GetRight(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c:GetRight(), c.length:GetRight() <= c:GetRight() }`), "the bid beside the stacks (no empty row for a commodity), and the form inside its box").toEqual([true, true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() < c.price:GetBottom(), c.bid:GetLeft() == c.price:GetLeft(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c:GetRight(), c.length:GetRight() <= c:GetRight() }`), "the bid under the price, and the form inside its box").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local p = ${HELPER}.pane return { p.actions[3]:GetRight() <= p:GetRight(), p.rows[1]:GetTop() - #p.rows * 20 > p.actions[1]:GetTop(), p.actions[6]:GetBottom() >= p:GetBottom() }`), "the action buttons inside the pane's box, under its last row").toEqual([true, true, true]);
-  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.post:GetBottom() - 40 >= c:GetBottom(), c.length:GetBottom() > c.post:GetTop(), c.price:GetBottom() > c.length:GetTop(), c.bid:GetBottom() > c.price:GetTop(), c.stack:GetLeft() == c.qty:GetLeft() }`), "the sell form fits its card with room for the two lines under Post, one field a row, rows apart").toEqual([true, true, true, true, true]);
-  expect(addon.eval(`local c = ${HELPER}.ownedCard return { c.cancelNext:GetRight() < c.check:GetLeft(), c.check:GetRight() == c:GetRight(), c.table.rows[1]:GetTop() < c.cancelNext:GetBottom(), c.count:GetLeft() > c.table.nameHead:GetRight() }`), "Check undercuts and Cancel next undercut on the heading line, the count after the table's Item heading, the rows under them").toEqual([true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.post:GetBottom() - 40 >= c:GetBottom(), c.length:GetBottom() > c.receipt[1]:GetTop(), c.receipt[3]:GetBottom() > c.post:GetTop(), c.price:GetBottom() > c.length:GetTop() or c.bid:GetBottom() > c.price:GetTop(), c.price:GetLeft() == c.qty:GetLeft() }`), "the sell form fits its card with room for the two lines under Post, one field a row, the receipt between the length and Post").toEqual([true, true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.ownedCard return { c.cancelNext:GetLeft() == c:GetLeft(), c.check:GetRight() == c:GetRight(), c.table.rows[#c.table.rows]:GetBottom() >= c.cancelNext:GetTop(), c.count:GetLeft() > c.cancelNext:GetRight() }`), "Check undercuts on the heading line, Cancel next undercut at the card's foot under the rows, the count after it").toEqual([true, true, true, true]);
   pickTab(addon, 5);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "Posting").toEqual([false, true, "Posting"]);
   pickTab(addon, 1);
@@ -405,14 +408,14 @@ it("two tabs join the window after the game's three; each shows its page over th
   expect(addon.frame("Vanguard_AuctionSelling").visible, "hidden with the window").toBe(false);
   addon.world.openAuctionHouse();
   addon.update(0);
-  expect([addon.frame("Vanguard_AuctionSelling").visible, addon.eval("return #AuctionHouseFrame.Tabs"), title(addon)], "open again on the game's Buy page: built once, five tabs still").toEqual([false, 5, "Browse Auctions"]);
+  expect([addon.frame("Vanguard_AuctionSelling").visible, addon.eval("return #AuctionHouseFrame.Tabs"), title(addon)], "open again on the Search page: built once, the game's three tabs still").toEqual([false, 3, "Search"]);
   expect(lastLine(addon), "before any scan").toBe("no scan yet");
 });
 it("every card wears the card chrome (a heading title in its box's corner, the scan line a status), and its controls the control scale", () => {
   const addon = atAuctionHouse();
   pickTab(addon, 4);
   const [heading, small, gap, tight, buttonH, controlH] = addon.eval("local T = ns.Theme return { T.RoleSize('heading'), T.RoleSize('small'), T.SPACE.gap, T.SPACE.tight, T.BUTTON_H, T.CONTROL_H }");
-  const cards = { pane: "Lists", scanCard: "Scan", shopCard: "Shopping", sellCard: "Sell", upCard: "Up now", ownedCard: "Your auctions" };
+  const cards = { pane: "Lists", scanCard: "Scan", shopCard: "Search", sellCard: "Sell", upCard: "Up now", ownedCard: "Your auctions" };
   // A card's title: [its text, the heading role's size, the text colour, on the card's box, how far in from the box's left and down from its top].
   const titleOf = (key) => {
     const t = addon.frame(`${HELPER}.${key}.title`);
@@ -424,9 +427,9 @@ it("every card wears the card chrome (a heading title in its box's corner, the s
   const last = addon.frame(`${HELPER}.scanCard.last`);
   expect([last.font.size, isTok(addon, last.textColor, "text2")], "the last-scan line is a status: small, text2").toEqual([small, true]);
   const heights = addon.eval(`local AH = ${HELPER} local c, p, o = AH.sellCard, AH.pane, AH.ownedCard
-    return { { AH.scanCard.scan:GetHeight(), p.actions[1]:GetHeight(), p.actions[6]:GetHeight(), c.post:GetHeight(), c.skip:GetHeight(), c.stop:GetHeight() },
+    return { { AH.scanCard.scan:GetHeight(), p.actions[1]:GetHeight(), p.actions[6]:GetHeight(), c.post:GetHeight(), c.stop:GetHeight(), c.stop:GetHeight() },
       { AH.shopCard.add:GetHeight(), AH.shopCard.search:GetHeight(), AH.shopCard.restock:GetHeight(), o.check:GetHeight(), o.cancelNext:GetHeight(), o.table.rows[1].cancel:GetHeight(),
-        o.table.rows[1].relist:GetHeight(), AH.shopCard.view.back:GetHeight(), c.qty:GetHeight(), c.price:GetHeight(), c.qtyMax:GetHeight(), c.perStack:GetHeight() },
+        o.table.rows[1].relist:GetHeight(), AH.shopCard.view.back:GetHeight(), c.qty:GetHeight(), c.price:GetHeight(), c.qtyMax:GetHeight(), c.bid:GetHeight() },
       { AH.ROW_H, AH.shopCard.body.table.rows[1]:GetHeight() } }`);
   expect(heights, "standalone buttons T.BUTTON_H, inline controls (toolbar and in-row buttons, the form's boxes and Max) T.CONTROL_H, a row as tall as one").toEqual([
     Array(6).fill(buttonH), Array(12).fill(controlH), [controlH, controlH]]);
@@ -504,12 +507,12 @@ it("switches: no tabs, no scan button", () => {
   const noButton = atAuctionHouse("", { savedVariables: "VanguardDB.profiles = { Default = { AuctionHelper = { scanButton = false } } }" });
   expect(noButton.eval(`return ${SCAN_BUTTON}:IsShown()`), "no scan button").toBe(false);
 });
-it("a house opened in combat still gets its tabs", () => {
+it("a house opened in combat still gets its pages", () => {
   const fight = loggedIn(AH_ENV);
   setCombat(fight, true);
   fight.world.openAuctionHouse();
   fight.update(0);
-  expect([fight.eval("return #AuctionHouseFrame.Tabs"), fight.eval("return #ns.errors")], "built in the fight: the game's three tabs and ours, no error").toEqual([5, 0]);
+  expect([fight.eval("return #AuctionHouseFrame.Tabs"), fight.eval(`return #${HELPER}.tabs`), fight.eval("return #ns.errors")], "built in the fight: the game's three tabs alone and our page row's three, no error").toEqual([3, 3, 0]);
 });
 it("a scan's list that arrives during a fight is still read", () => {
   const fight = atAuctionHouse(`__wfgWorld.ah.replicate = ${LINEN}`);
@@ -662,7 +665,7 @@ it("H46-31-201 the Lists and Posting tabs switch is a reload row; tabs already b
   addon.eval(`__paints, __paint = 0, ${HELPER}.PaintScan ${HELPER}.PaintScan = function(...) __paints = __paints + 1 return __paint(...) end`);
   addon.world.openAuctionHouse();
   addon.update(0);
-  expect(addon.eval("return { #AuctionHouseFrame.Tabs, __paints > 0 }"), "the built tabs are still painted at the next opening").toEqual([5, true]);
+  expect(addon.eval(`return { #${HELPER}.tabs, __paints > 0 }`), "the built page row is still painted at the next opening").toEqual([3, true]);
 });
 
 // TEST-ONLY: a house of 1000 items, two listings each, and a count of the price records made in each frame.
@@ -741,4 +744,212 @@ it("H48-8-2 /vg ah prices reads clear in any case", () => {
   addon.eval("ns.AuctionPrices.Record(2589, 90, __now)");
   addon.slash("ah prices CLEAR");
   expect(list(houses(addon)), "CLEAR forgot every house").toEqual([]);
+});
+
+// The game's window as Vanguard's tabs find it: its own fields (by value), the entries of its Tabs list and
+// of its tabsForDisplayMode lookup, copied into __before or __after.
+const SNAPSHOT = (name) => `local w = AuctionHouseFrame
+  local own, tabs, modes = {}, {}, {}
+  for k, v in pairs(__wfgStub.gameFields[w]) do own[k] = v end
+  for i, t in ipairs(w.Tabs) do tabs[i] = t end
+  for k, v in pairs(w.tabsForDisplayMode) do modes[k] = v end
+  ${name} = { own = own, tabs = tabs, modes = modes }`;
+// What changed between the two snapshots, as plain lists: "write:numTabs" for a field of the window that is new or
+// changed, "hook:SetDisplayMode" for a method that hooksecurefunc stood a hook in for, the Tabs entries added at the
+// end and any earlier entry changed, the display-mode entries added and any earlier one changed.
+const SNAPSHOT_DIFF = `local out, before, after = { fields = {}, tabsAdded = {}, tabsChanged = {}, modesAdded = {}, modesChanged = {} }, __before, __after
+  for k, v in pairs(after.own) do
+    if before.own[k] ~= v then out.fields[#out.fields + 1] = (__wfgStub.transparent[v] and "hook:" or "write:") .. tostring(k) end
+  end
+  for k in pairs(before.own) do if after.own[k] == nil then out.fields[#out.fields + 1] = "removed:" .. tostring(k) end end
+  table.sort(out.fields)
+  for i, t in ipairs(after.tabs) do
+    if i > #before.tabs then out.tabsAdded[#out.tabsAdded + 1] = i elseif before.tabs[i] ~= t then out.tabsChanged[#out.tabsChanged + 1] = i end
+  end
+  for k, v in pairs(after.modes) do
+    if before.modes[k] == nil then out.modesAdded[#out.modesAdded + 1] = v elseif before.modes[k] ~= v then out.modesChanged[#out.modesChanged + 1] = v end
+  end
+  for k in pairs(before.modes) do if after.modes[k] == nil then out.modesChanged[#out.modesChanged + 1] = -1 end end
+  table.sort(out.modesAdded)
+  return { out.fields, out.tabsAdded, out.tabsChanged, out.modesAdded, out.modesChanged, #before.tabs, after.own.numTabs, #after.tabs }`;
+it("the game's window gets no write from Vanguard's pages: no field, no entry in its Tabs list or its tabsForDisplayMode lookup, no tab count", () => {
+  const addon = loggedIn(AH_ENV);
+  addon.world.openAuctionHouse();
+  addon.eval(SNAPSHOT("__before"));
+  addon.update(0);
+  addon.eval(SNAPSHOT("__after"));
+  const [fields, tabsAdded, tabsChanged, modesAdded, modesChanged, tabsBefore, numTabs, tabsAfter] = addon.eval(SNAPSHOT_DIFF);
+  // A Lua list as a JS array (an empty Lua table comes back as {}).
+  const list = (v) => (Array.isArray(v) ? v : []);
+  expect(tabsBefore, "the window's own Buy, Sell and Auctions were there before").toBe(3);
+  expect(fields, "the window's own fields: only the four post-hooks (each runs the game's method first), and no write").toEqual(["hook:SendBrowseQuery", "hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
+  expect([list(tabsAdded), list(tabsChanged), tabsAfter], "Tabs: none added, none of the game's changed").toEqual([[], [], 3]);
+  expect([list(modesAdded), list(modesChanged)], "tabsForDisplayMode: no new entry, none of the game's changed").toEqual([[], []]);
+  expect(numTabs, "numTabs is still the game's three").toBe(3);
+  addon.eval(`${HELPER}.ShowPage(2) ${HELPER}.ShowPage(1) AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Auctions) ${HELPER}.ShowPage(2) AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)`);
+  addon.eval(SNAPSHOT("__after"));
+  expect(addon.eval(SNAPSHOT_DIFF)[0], "after the pages were shown, switched and put away, still no write").toEqual(["hook:SendBrowseQuery", "hook:SetDisplayMode", "hook:SetPostItem", "hook:UpdateTitle"]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+
+// The name of what a click at (dx from the window's left, dy down from its top) lands on: "host" for the host or
+// anything on it, "game" for a page frame of the game's, "star" for a list row's favorite star, "window" for the
+// window itself or "other" (Vanguard's dressing of it, the page row), "nothing" for none.
+const landsOn = (addon, dx, dy) => {
+  const window = addon.frame("AuctionHouseFrame").rect;
+  return addon.eval(`local w = __wfgWorld.frameAt(${window.left + dx}, ${window.top - dy})
+    if not w then return "nothing" end
+    local f = AuctionHouseFrame
+    local game = { f.BrowseResultsFrame, f.ItemSellFrame, f.ItemSellList, f.CommoditiesSellFrame, f.CommoditiesSellList, f.AuctionsFrame, f.ItemBuyFrame, f.CommoditiesBuyFrame }
+    if w == f.BrowseResultsFrame.FavoriteButton then return "star" end
+    for _, page in ipairs(game) do if w == page then return "game" end end
+    local up = w
+    while up do if up == Vanguard_AuctionHost then return "host" end up = up:GetParent() end
+    return w == f and "window" or "other"`);
+};
+it("no click reaches the game's page under the host: the whole content area is the host's, over every page and star of the game's", () => {
+  const addon = atAuctionHouse();
+  const points = [[400, 200], [15, 40], [395, 250], [5, 35], [790, 505], [400, 500]];
+  expect(points.map(([x, y]) => landsOn(addon, x, y)), "the window opens on the host: every point is its").toEqual(Array(6).fill("host"));
+  pickTab(addon, 1);
+  // The center, the star's place, and the content area's corners and edges (4 in from the sides, 30 below the top, 30 above the bottom).
+  expect(points.map(([x, y]) => landsOn(addon, x, y)), "the game's Buy page and its star take the clicks while the host is away").toEqual(["game", "star", "game", "game", "game", "game"]);
+  pickTab(addon, 4);
+  expect(points.map(([x, y]) => landsOn(addon, x, y)), "Search on the host over the Buy page: every point is the host's").toEqual(Array(6).fill("host"));
+  addon.eval("AuctionHouseFrame:SendBrowseQuery('', 0, 0, {})");
+  pickTab(addon, 5);
+  for (const mode of ["ItemSell", "CommoditiesSell", "Auctions", "ItemBuy", "CommoditiesBuy"]) {
+    addon.eval(`AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.${mode})`);
+    pickTab(addon, 5);
+    expect(points.map(([x, y]) => landsOn(addon, x, y)), `Posting over the game's ${mode} page: every point is the host's`).toEqual(Array(6).fill("host"));
+  }
+  expect([landsOn(addon, 400, 10), landsOn(addon, -50, 200)], "above the content area the window's own or its dressing, beyond it nothing").toEqual(["other", "nothing"]);
+  addon.eval("local h = Vanguard_AuctionHost h.__scripts.OnMouseWheel(h, -1)");
+  expect(addon.eval("return { Vanguard_AuctionHost:GetFrameStrata(), Vanguard_AuctionHost:IsMouseClickEnabled(), #ns.errors }"), "the host is in the strata of the game's stars, takes the mouse, and the wheel over it goes nowhere").toEqual(["HIGH", true, 0]);
+  pickTab(addon, 2);
+  expect([landsOn(addon, 400, 200), addon.frame("Vanguard_AuctionHost").visible], "the game's Sell tab puts the host away: its page takes the clicks again").toEqual(["game", false]);
+});
+it("a bag click with Posting open keeps Posting on the host over the game's sell page; with Lists open it shows the game's", () => {
+  const addon = atAuctionHouse("__wfgWorld.items[9001] = { name = 'TEST-ONLY Blade', icon = 'TEST-ONLY-BLADE' } __wfgWorld.bags[0][2] = { itemID = 9001, count = 1 }");
+  pickTab(addon, 5);
+  addon.world.postFromBag(0, 2);
+  expect([addon.eval("return AuctionHouseFrame.displayMode == AuctionHouseFrameDisplayMode.ItemSell"), addon.frame("Vanguard_AuctionSelling").visible, title(addon), landsOn(addon, 400, 200), addon.eval(`return ${HELPER}.sell ~= nil`)], "the game's sell page has the item beneath; Posting is shown, titled and has it too").toEqual([true, true, "Posting", "host", true]);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  pickTab(addon, 4);
+  addon.world.postFromBag(0, 2);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, title(addon), landsOn(addon, 400, 200)], "from Search: the game's own sell page shows, not Posting").toEqual([false, "Sell", "game"]);
+});
+it("a fight with the host open: pages switch, the game's tabs put it away, and the house closes and opens, with nothing protected touched and no error", () => {
+  const addon = atAuctionHouse();
+  pickTab(addon, 4);
+  setCombat(addon, true);
+  pickTab(addon, 5);
+  pickTab(addon, 4);
+  expect([addon.frame("Vanguard_AuctionHost").visible, addon.eval(`return ${HELPER}.hostPage`), title(addon)], "pages switch in the fight").toEqual([true, 1, "Search"]);
+  pickTab(addon, 3);
+  expect([addon.frame("Vanguard_AuctionHost").visible, title(addon)], "the game's Auctions tab in the fight: the host away, the game's title").toEqual([false, "Auctions"]);
+  pickTab(addon, 4);
+  addon.world.closeAuctionHouse();
+  addon.world.openAuctionHouse();
+  addon.update(0);
+  pickTab(addon, 5);
+  setCombat(addon, false);
+  expect([addon.eval("return #__wfgWorld.ah.restricted"), addon.eval("return #ns.errors"), addon.frame("Vanguard_AuctionHost").visible], "no restricted call, no error").toEqual([0, 0, true]);
+});
+it("each page registers what closing the house forgets: they run in order, one that fails is reported and the rest still run, and the host is put away", () => {
+  expectErrors("auction house closed: TEST-ONLY: a page that cannot forget");
+  const addon = atAuctionHouse();
+  addon.eval(`__closed = {} local AH = ${HELPER}
+    AH.OnClose(function() table.insert(__closed, "first") end)
+    AH.OnClose(function() error("TEST-ONLY: a page that cannot forget", 0) end)
+    AH.OnClose(function() table.insert(__closed, "last") end)`);
+  pickTab(addon, 5);
+  addon.eval(`${HELPER}.sell = { id = 1 }`);
+  addon.world.closeAuctionHouse();
+  expect([addon.eval("return __closed"), addon.eval(`return { ${HELPER}.hostPage == nil, ${HELPER}.lastPage == nil, ${HELPER}.sell == nil, Vanguard_AuctionHost:IsShown() }`), title(addon)], "the registered ones ran, the sale is forgotten, the host away, the game's title back").toEqual([["first", "last"], [true, true, true, false], "Browse Auctions"]);
+  expect(addon.eval("return #ns.errors"), "the failing one is reported, once").toBe(1);
+});
+
+// The saved-data size at the price store's caps (A2, design D7): 12000 items over two houses (AP.MAX_ITEMS in
+// each, so AP.MAX_ALL_ITEMS in all), each with a price row of AP.DAYS days of lows, units and market values, with
+// numbers of the size a busy house has (prices up to 50g, units up to 5000, listing counts up to 300, 10-digit
+// times, 5-digit days). Two sizes: Vanguard's own estimate (SettingsGuard.Bytes, what /vg mem and the size audit
+// use) and a faithful SavedVariables text (tab-indented `["key"] = value,` lines, as the game writes the file).
+// The prices may take at most this share of SettingsGuard.BUDGET (the 16 MB the audit keeps the account file
+// under), which leaves the rest for everything else the account file holds and for the audit's own estimate error.
+// Measured with this fixture (2026-12-08): the estimate 6,993,012 bytes (41.7%), the text 7,941,051 bytes (47.3%): the
+// estimate reads about 12% under the text, so the text is the one to watch.
+const PRICES_BUDGET_SHARE = 0.5;
+const FULL_STORE = `local AP, G = ns.AuctionPrices, ns.SettingsGuard
+  local today = math.floor(__now / 86400)
+  local function row(i)
+    local p = { min = 1 + (i * 7919) % 500000, t = __now - (i * 31) % 86400, listings = 1 + (i * 17) % 300, days = {}, qtys = {}, markets = {} }
+    for d = 0, AP.DAYS - 1 do
+      local day, wobble = today - d, 1 + (i * (d + 3)) % 97
+      p.days[day], p.qtys[day], p.markets[day] = p.min + wobble, 1 + (i * (d + 5)) % 5000, p.min + wobble * 3
+    end
+    return p
+  end
+  local function house(first)
+    local prices = {}
+    for i = first, first + AP.MAX_ITEMS - 1 do prices[10000 + i] = row(i) end
+    return { prices = prices, count = AP.MAX_ITEMS, lastScan = __now }
+  end
+  VanguardDB.ah = { lists = {}, houses = { ["ForeverTest-Alliance"] = house(1), ["OtherRealm-Alliance"] = house(AP.MAX_ITEMS + 1) } }
+  -- The game's text for a value: indented one tab a level.
+  local function text(v, indent)
+    if type(v) == "string" then return string.format("%q", v) end
+    if type(v) ~= "table" then return tostring(v) end
+    local out = { "{\\n" }
+    for k, x in pairs(v) do
+      out[#out + 1] = indent .. "\\t[" .. (type(k) == "string" and string.format("%q", k) or tostring(k)) .. "] = " .. text(x, indent .. "\\t") .. ",\\n"
+    end
+    out[#out + 1] = indent .. "}"
+    return table.concat(out)
+  end`;
+it("a price store full to its caps (12000 items, 7 days each, two houses) stays under half of the saved-file budget", () => {
+  const addon = atAuctionHouse();
+  const sizes = addon.eval(`${FULL_STORE}
+    local items = 0 for _, h in pairs(VanguardDB.ah.houses) do items = items + h.count end
+    return { items, AP.MAX_ALL_ITEMS, G.Bytes(VanguardDB.ah), #text(VanguardDB.ah, ""), G.BUDGET }`);
+  const [items, cap, estimate, written, budget] = sizes;
+  expect([items, cap, budget], "the fixture holds the most the store allows, against the 16 MB budget").toEqual([12000, 12000, 16 * 1024 * 1024]);
+  expect(estimate, `Vanguard's estimate is under ${PRICES_BUDGET_SHARE * 100}% of the budget`).toBeLessThan(PRICES_BUDGET_SHARE * budget);
+  expect(written, `the SavedVariables text is under ${PRICES_BUDGET_SHARE * 100}% of the budget`).toBeLessThan(PRICES_BUDGET_SHARE * budget);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+
+// A house over its cap (AP.MAX_ITEMS 100, so a prune keeps 90) of items 1001 to 1101, priced one second apart,
+// 1001 the longest ago, with `extra` Lua run first (the protections); the IDs that are left, as a sorted list.
+function pruned(extra, count = 101, max = 100) {
+  const addon = atAuctionHouse();
+  addon.eval(`local AP = ns.AuctionPrices AP.MAX_ITEMS = ${max} ${extra}
+    for i = 1, ${count} do AP.Record(1000 + i, 5, __now + i, { listings = 1 }) end AP.Cap()`);
+  const left = addon.eval("local out = {} for id in pairs(ns.AuctionPrices.House().prices) do out[#out + 1] = id end table.sort(out) return { ns.AuctionPrices.House().count, out }");
+  return { addon, count: left[0], ids: left[1] };
+}
+// The IDs from `from` to `to`, as the list a house has.
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+it("a prune never drops an item on a shopping list, on Keep stocked or in your bags, though they are the oldest; the rest goes by the old rule", () => {
+  const { addon, count, ids } = pruned(`AP.Store().lists.Shopping = { 1001, { term = 1005, exact = false }, "TEST-ONLY Linen" }
+    ns.GetModule("Errands").StockList()[1002] = 3
+    __wfgWorld.bags[0][1] = { itemID = 1003, count = 1 } __wfgWorld.bags[5] = { { itemID = 1004, count = 1 } } __wfgWorld.bagSizes[5] = 1`);
+  // 5 protected oldest: 1001 to 1005 (a list, a list entry with filters, Keep stocked, a bag, the reagent bag). The other 96 keep
+  // the 85 priced last (1017 to 1101), which with the 5 make the 90 a prune keeps; 1006 to 1016 go, the oldest of the rest.
+  expect([count, ids], "90 kept: the five protected and the 85 newest of the others").toEqual([90, [...range(1001, 1005), ...range(1017, 1101)]]);
+  expect(addon.eval("return #ns.errors"), "a name on a list is no item ID: kept by nothing, and no error").toBe(0);
+});
+it("with nothing protected a prune is the old rule: the 90 priced last stay", () => {
+  const { count, ids } = pruned("");
+  expect([count, ids], "1001 to 1011 go").toEqual([90, range(1012, 1101)]);
+});
+it("when the protected items alone are over the target, a prune keeps them all and drops only the rest", () => {
+  const { addon, count, ids } = pruned(`AP.MAX_ITEMS = 10 local list = {} for id = 1001, 1012 do list[#list + 1] = id end AP.Store().lists.Shopping = list`, 20, 10);
+  expect([count, ids], "12 protected, over the 9 a prune keeps: all 12 stay, all 8 others go").toEqual([12, range(1001, 1012)]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+it("a protector that fails stops the prune, reported, so nothing it should keep is dropped", () => {
+  expectErrors("auction price protectors: eval:2: TEST-ONLY protector");
+  const { addon, count } = pruned("AP.Protect(function() error('TEST-ONLY protector') end)");
+  expect([count, addon.eval("return #ns.errors")], "all 101 kept, one error").toEqual([101, 1]);
 });

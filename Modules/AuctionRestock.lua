@@ -1,4 +1,4 @@
--- Auction helper, buy lists (Modules/AuctionHelper.lua holds the panel and
+-- Auction helper, buy lists (Modules/AuctionHelper.lua holds the tabs and
 -- the search queue, Modules/AuctionShop.lua the Shop card): what Instance
 -- prep and Keep stocked say you're short of (Modules/InstancePrep.lua's
 -- PR.BuyRows: your class's reagents and the Keep-stocked items under their
@@ -12,7 +12,8 @@
 --
 -- Standing rules here: every search goes through AH.Queue (one in flight, at
 -- most 60 a minute); every price and count goes through ns.PlainNumber before
--- arithmetic; your own units are left out (you can't buy them); nothing buys.
+-- arithmetic; your own units are left out (you can't buy them); nothing buys here (Buy next, Modules/AuctionBuy.lua, walks
+-- the list one purchase per press).
 
 local ADDON, ns = ...
 local L = ns.L
@@ -22,6 +23,14 @@ local AH = ns.GetModule("AuctionHelper")
 
 -- The buy list's name.
 AH.RESTOCK = "Restock"
+
+-- The Keep-stocked items (Errands, /vg stock), for AP.Evict: a price prune keeps what you restock.
+function AH.ProtectStock(add)
+  local ER = ns.GetModule("Errands")
+  if not (ER and ER.settings) then return end
+  for id in pairs(ER.StockList()) do add(id) end
+end
+AP.Protect(AH.ProtectStock)
 
 -- Making the list ----------------------------------------------------------------------------
 
@@ -62,6 +71,7 @@ function AH.MakeRestock()
   if #rows == 0 then return ns.Chat(L["Nothing to restock: your class's reagents and your Keep-stocked items (/vg stock) are all in your bags."]) end
   local entries = restockEntries(rows, store.lists[AH.RESTOCK] or {})
   if not AH.NewList(AH.RESTOCK) then return false end
+  AH.ForgetWalk()
   store.lists[AH.RESTOCK] = entries
   AH.ShopTop()
   ns.Chat(ns.Format(L["Shopping list {name}: {entries}."], { name = AH.RESTOCK, entries = restockText(entries) }))
@@ -109,7 +119,7 @@ end
 local function itemRow(r)
   local buyout, qty, mine = AH.Buyout(r.buyoutAmount), ns.PlainNumber(r.quantity), r.containsOwnerItem
   if ns.IsSecret(mine) or mine or not (buyout and qty) or qty < 1 then return nil end
-  return { unit = math.floor(buyout / qty), qty = qty, whole = buyout }
+  return { unit = math.floor(buyout / qty), qty = qty, whole = buyout, id = ns.PlainNumber(r.auctionID) }
 end
 
 -- Search result i of an item (a commodity's by its item ID, else by its key) as a row, or nil.
@@ -179,4 +189,5 @@ end
 -- The Shopping card's Restock button, left of Search list on the toolbar: the Restock list made and searched.
 function AH.BuildRestock(c)
   c.restock = AH.ToolButton(c, L["Restock"], function() AH.Restock() end, 70, c.search)
+  c.buyNext = AH.ToolButton(c, L["Buy next"], function() AH.BuyNext() end, 80, c.restock)
 end

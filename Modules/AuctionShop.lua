@@ -1,24 +1,23 @@
--- Auction helper, the Shopping page (Modules/AuctionHelper.lua holds the tabs,
--- the search queue, the scan and the slash commands): named shopping lists
+-- Auction helper, the shopping lists (Modules/AuctionHelper.lua holds the pages' build order,
+-- the search queue, the scan and the slash commands; Modules/AuctionSearch.lua the search page
+-- and the Lists pane that picks what the card shows): named shopping lists
 -- and their entries (an item ID or a name, with filters: exact name, level,
 -- quality and a max price, set from a row's right-click menu), managed from
 -- the Lists pane's buttons or /vg ah (new, rename, duplicate, delete with a
 -- confirm, export as text, import plain lines or the common `^`/`;`
 -- strings), Search list, which runs the list's searches one after another
 -- (the last 20 terms searched are kept, account-wide, as the Recent
--- pseudo-list), and each entry's best result. The pane on the left lists the
--- lists (with Recent, and the entries other files add: Deals, Upgrades); the
--- card on the right shows the one picked as a table (Modules/AuctionTable.lua)
--- under a toolbar; clicking a row opens the results view in its place: every
+-- pseudo-list), and each entry's best result. The card on the right shows the
+-- entry picked in the pane (a list, Recent, Deals, Upgrades) as a table
+-- (Modules/AuctionTable.lua) under a toolbar, each row with a Filters button; clicking a row opens the results view in its place: every
 -- listing of that item (unit price, quantity, time left; each column sorts),
 -- further pages read as you scroll, Up/Down and Enter while the mouse is
--- over it, and a listing clicked shows its item in the game's own list.
+-- over it, and a listing clicked shows its item in the game's own list (an item listing's Buy buys it, in two presses).
 --
 -- Standing rules here: every search goes through AH.Queue (one in flight,
 -- at most 60 a minute); every price and count goes through ns.PlainNumber
--- before arithmetic; buying stays in the game's hands (a row or a listing
--- only opens its item in the game's list; nothing here buys), and nothing
--- writes into the game's auction frames.
+-- before arithmetic; buying is Modules/AuctionBuy.lua's (a listing's Buy picks it and a second press confirms it; nothing
+-- here buys), and nothing writes into the game's auction frames.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -27,22 +26,17 @@ local T, W, AP = ns.Theme, ns.Widgets, ns.AuctionPrices
 local AH = ns.GetModule("AuctionHelper")
 
 -- The list's rows: how many (until AH.Build counts them from the room they have), and its columns
--- (Modules/AuctionTable.lua's form): the cheapest unit price, how many are up, and the max price.
-AH.SHOP_ROWS = 6
+-- (Modules/AuctionTable.lua's form): the cheapest unit price, how many are up, the max price, and the room for a
+-- row's Filters button (AH.FILTERS_W wide, wider for a longer translation).
+AH.SHOP_ROWS, AH.FILTERS_W = 6, 64
 AH.LIST_COLUMNS = { { key = "price", title = L["Unit price"], width = 100, side = "RIGHT", role = "number", color = "gold" },
   { key = "qty", title = L["Up"], width = 60, side = "RIGHT", role = "small", color = "text2" },
-  { key = "max", title = L["Max"], width = 80, side = "RIGHT", role = "small", color = "text2" }, name = L["Item"] }
--- The Lists pane: its rows (how many, from where), its action buttons in columns and rows (two to a row, three rows
--- for the six actions: a translated label needs more than a third of the pane), the height they take with the gaps
--- between, and their width (the pane's inside, less the gap between a pair, shared).
-AH.PANE_ROWS, AH.PANE_ROWS_Y, AH.ACTION_COLS, AH.ACTION_ROWS = 6, -20, 2, 3
-AH.ACTIONS_H = AH.ACTION_ROWS * T.BUTTON_H + (AH.ACTION_ROWS - 1) * T.SPACE.tight
-AH.ACTION_W = (AH.PANE_W - 2 * AH.PAD - 2 * AH.INSET - (AH.ACTION_COLS - 1) * T.SPACE.tight) / AH.ACTION_COLS
+  { key = "max", title = L["Max"], width = 80, side = "RIGHT", role = "small", color = "text2" },
+  { key = "filters", title = "", width = AH.FILTERS_W, side = "RIGHT", role = "small", color = "text" }, name = L["Item"] }
 -- Shopping lists: how many, entries per list, the list "+ Add" starts, the New action's value.
 AH.MAX_LISTS, AH.MAX_ENTRIES, AH.DEFAULT_LIST, AH.NEW = 20, 50, "Shopping", "\1new"
 -- The other actions on the list in use (values no list name can have).
 AH.RENAME, AH.COPY, AH.DELETE, AH.IMPORT, AH.EXPORT = "\1rename", "\1copy", "\1delete", "\1import", "\1export"
-AH.ACTIONS = { { AH.NEW, L["New list"] }, { AH.RENAME, L["Rename"] }, { AH.COPY, L["Copy"] }, { AH.DELETE, L["Delete"] }, { AH.IMPORT, L["Import"] }, { AH.EXPORT, L["Export"] } }
 -- Enum.AuctionHouseFilter's ExactMatch and PoorQuality (AuctionHouseEnumsDocumentation.lua): the
 -- quality filters run on from PoorQuality in Enum.ItemQuality's order (Poor 0 ... Legendary 5).
 AH.EXACT_FILTER, AH.QUALITY_FILTER = 5, 6
@@ -52,7 +46,8 @@ AH.ANY, AH.QUALITIES = "any", { { "any", L["Any"] }, { 0, L["Poor"] }, { 1, L["C
 AH.VIEW_ROWS = 6
 AH.VIEW_COLUMNS = { { key = "price", title = L["Unit price"], width = 100, side = "RIGHT", role = "number", color = "gold" },
   { key = "qty", title = L["Quantity"], width = 70, side = "RIGHT", role = "small", color = "text" },
-  { key = "time", title = L["Time left"], width = 92, side = "LEFT", role = "small", color = "text2" } }
+  { key = "time", title = L["Time left"], width = 92, side = "LEFT", role = "small", color = "text2" },
+  { key = "buy", title = "", width = AH.BUY_BUTTON_W, side = "RIGHT", role = "small", color = "text" } }
 -- Enum.AuctionHouseTimeLeftBand (Short 0 ... VeryLong 3) as the game's names (TIME_LEFT_SHORT...) and
 -- ours when the client has none.
 AH.TIME_BANDS = { [0] = { "TIME_LEFT_SHORT", L["Short"] }, [1] = { "TIME_LEFT_MEDIUM", L["Medium"] }, [2] = { "TIME_LEFT_LONG", L["Long"] }, [3] = { "TIME_LEFT_VERY_LONG", L["Very long"] } }
@@ -101,6 +96,7 @@ function AH.ListKey()
   local store = AP.Store()
   local s = AH.Sources and AH.Sources[store.list]
   if s and s.on and not s.on() then store.list = nil end
+  if store.list and not (store.lists[store.list] or s or store.list == AH.RECENT) then store.list = nil end
   return store.list
 end
 
@@ -130,6 +126,18 @@ function AH.Term(entry)
   if type(entry) == "table" then return entry.term, entry end
   return entry
 end
+
+-- The items the shopping lists hold, for AP.Evict: each entry that is an item ID (an entry by name has no
+-- ID to keep a price by, so a name is not kept).
+function AH.ProtectListItems(add)
+  for _, list in pairs(AP.Store().lists) do
+    for _, entry in ipairs(list) do
+      local term = AH.Term(entry)
+      if type(term) == "number" then add(term) end
+    end
+  end
+end
+AP.Protect(AH.ProtectListItems)
 
 -- A copy of an entry (its own filters table), for another list.
 local function copyEntry(entry)
@@ -175,7 +183,7 @@ local function trim(text)
 end
 
 -- The name of the list in use when it's one of the named lists (nil otherwise).
-local function listInUse()
+function AH.ListInUse()
   local store = AP.Store()
   if store.list and store.lists[store.list] then return store.list end
 end
@@ -201,7 +209,7 @@ end
 -- list has.
 function AH.RenameList(name, old)
   local store = AP.Store()
-  old, name = old or listInUse(), trim(name)
+  old, name = old or AH.ListInUse(), trim(name)
   if not (old and store.lists[old]) or name == "" then return false end
   if store.lists[name] and name ~= old then return ns.Chat(ns.Format(L["There's already a shopping list named {name}."], { name = name })) end
   moveList(store, old, name)
@@ -231,7 +239,7 @@ end
 -- Asks before deleting the list in use (Delete or No); on Recent, before clearing it.
 function AH.AskDelete()
   if AH.ListKey() == AH.RECENT then return askClearRecent() end
-  local name = listInUse()
+  local name = AH.ListInUse()
   if not name then return ns.Chat(AH.NO_LIST) end
   local question = ns.Format(L["Delete the shopping list {name} ({count} items)?"], { name = name, count = #AP.Store().lists[name] })
   ns.Ask(question, L["Delete"], function() AH.DeleteList(name) end, function() end, "danger")
@@ -324,7 +332,7 @@ end
 
 -- The import box, for the list in use (else Shopping).
 function AH.AskImport()
-  local name = listInUse() or AH.DEFAULT_LIST
+  local name = AH.ListInUse() or AH.DEFAULT_LIST
   ns.AskText(ns.Format(L["Import into {name} (names, IDs, links, or a shopping list string)"], { name = name }), function(text) AH.Import(text, name) end, L["Import"])
 end
 
@@ -337,7 +345,7 @@ end
 
 -- The rename box, for the list in use at the click: its button renames that list, even if another is picked meanwhile.
 function AH.AskRename()
-  local name = listInUse()
+  local name = AH.ListInUse()
   if not name then return ns.Chat(AH.NO_LIST) end
   ns.AskText(ns.Format(L["Rename {name}"], { name = name }), function(text) renameAsked(text, name) end, L["Rename"])
 end
@@ -345,7 +353,7 @@ end
 -- /vg ah's words for the list in use (list and add are in Modules/AuctionHelper.lua).
 -- rename <name>: renames it.
 AH.COMMANDS.rename = function(arg)
-  if not listInUse() then return ns.Chat(AH.NO_LIST) end
+  if not AH.ListInUse() then return ns.Chat(AH.NO_LIST) end
   if AH.RenameList(arg) == false then ns.Chat(L["/vg ah rename <new name> renames the shopping list in use."]) end
 end
 -- duplicate: copies it to a new list.
@@ -407,11 +415,14 @@ local function browseQuery(term, f)
   return { searchString = term, sorts = AH.SORTS, filters = filters, itemClassFilters = {}, minLevel = f.minLevel, maxLevel = f.maxLevel }
 end
 
--- Sends the shop's search: an item's listings for the view, or a list entry (an item ID by its
--- item key, a name by text with its filters). The view's further pages go through AH.Send.
+-- Sends the shop's search: the search page's query or its next page of rows (Modules/AuctionSearch.lua), an item's
+-- listings for the view, or a list entry (an item ID by its item key, a name by text with its filters). The view's further pages go through AH.Send.
 function AH.SendShop(s)
   local api, term, f = C_AuctionHouse, AH.Term(s.entry)
+  if s.browse then return api.SendBrowseQuery(s.browse) end
+  if s.moreBrowse then return AH.MoreBrowse() end
   if s.listings then return api.SendSearchQuery(s.listings, AH.SORTS, false) end
+  if s.buy then return api.SendSearchQuery(s.buy.key, AH.SORTS, false) end
   if s.cost then return api.SendSearchQuery(s.cost.key, AH.SORTS, false) end
   if type(term) == "number" then return api.SearchForItemKeys({ api.MakeItemKey(term) }, AH.SORTS) end
   api.SendBrowseQuery(browseQuery(term, f))
@@ -524,12 +535,13 @@ local function concerns(entry, results)
   return false
 end
 
--- Browse results: their prices feed the price store (any browse, the game's too); the list entry
--- in flight takes its row unless the answer isn't about it (the fallback timer ends that entry); an
+-- Browse results: their prices feed the price store (any browse, the game's too); the search page's query in flight
+-- takes them as its rows (AH.TakeSearch); the list entry in flight takes its row unless the answer isn't about it (the fallback timer ends that entry); an
 -- item opened in the game's list is done.
 function AH.OnBrowse()
   local results = C_AuctionHouse.GetBrowseResults()
   AH.PriceBrowse(results)
+  if AH.TakeSearch(results) then return end
   local s = AH.pending
   if not (s and (s.entry or s.open)) then return end
   if s.entry and not concerns(s.entry, results) then return end
@@ -577,7 +589,9 @@ end
 local function itemListing(r)
   local buyout, qty, band = AH.Buyout(r.buyoutAmount), ns.PlainNumber(r.quantity), ns.PlainNumber(r.timeLeft)
   if not (buyout and qty) or qty < 1 then return nil end
-  return { price = math.floor(buyout / qty), qty = qty, time = band or 0, timeText = AH.BandText(band) }
+  local mine = r.containsOwnerItem
+  return { price = math.floor(buyout / qty), qty = qty, time = band or 0, timeText = AH.BandText(band), id = ns.PlainNumber(r.auctionID),
+    buyout = buyout, mine = ns.IsSecret(mine) or mine == true }
 end
 
 -- A commodity listing as a row: its unit price, quantity and seconds left (read as Up now reads them,
@@ -655,6 +669,8 @@ function AH.OpenListings(key, f)
   viewTop()
   AH.DropQueued("listings")
   AH.DropQueued("page")
+  AH.DropBuy("view")
+  AH.StartQuantity(key.itemID)
   AH.QueueFirst({ listings = key })
   AH.PaintShop()
 end
@@ -662,6 +678,7 @@ end
 -- Back: the list again, and the view's searches dropped.
 function AH.CloseListings()
   AH.view = nil
+  AH.DropBuy("view")
   AH.DropQueued("listings")
   AH.DropQueued("page")
   AH.PaintShop()
@@ -702,6 +719,7 @@ local function paintListing(r, l)
   r.cells.price:SetText(AP.Money(l.price))
   r.cells.qty:SetText(tostring(l.qty))
   r.cells.time:SetText(l.timeText)
+  AH.PaintBuyButton(r, l.id ~= nil and not l.mine)
 end
 
 -- The results view in place of the list while it's open (else the list, its toolbar and the heading).
@@ -739,6 +757,7 @@ local function paintRow(r, entry)
   r.cells.price:SetText(found and AP.Money(found.price) or (found == false and L["none up"] or ""))
   r.cells.qty:SetText(found and tostring(found.qty) or "")
   r.cells.max:SetText(f and f.maxPrice and AP.Money(f.maxPrice) or "")
+  r.filterMark:SetShown(f ~= nil)
   AH.PaintCost(r, entry)
 end
 
@@ -751,9 +770,8 @@ function AH.ClickRow(r, button)
   if key then AH.OpenListings(key, f) end
 end
 
--- The list's status line: how to start while there's no list, or the list is empty.
+-- The list's status line: how to start while the list is empty.
 local function listStatus(items)
-  if not AH.CurrentList() then return countLists(AP.Store()) > 0 and L["Pick a list in the Lists pane."] or L["No lists yet: New list makes one, Import pastes one."] end
   if #items > 0 then return "" end
   return AH.ListKey() == AH.RECENT and L["Nothing searched yet."] or L["+ Add takes an item link, an item ID or a name."]
 end
@@ -773,20 +791,18 @@ AH.Sources.list = { columns = AH.LIST_COLUMNS, paint = paintRow, click = AH.Clic
   -- The rows are the picked shopping list's entries.
   items = function() local _, list = AH.CurrentList() return list or {} end }
 
--- The source of what the card shows now: the entry picked in the pane (a list unless a file adds its own).
--- The picked key is the account's and an entry's switch is the profile's, so an entry whose switch is
--- off here (another character left it shown) gives way to the list source.
+-- The source of what the card shows now: the entry picked in the pane (a list unless a file adds its own), or the
+-- search when none is picked. The picked key is the account's and an entry's switch is the profile's, so an entry
+-- whose switch is off here (another character left it shown) gives way to the search (AH.ListKey).
 function AH.Source()
-  local s = AH.Sources[AH.ListKey()]
-  if s and (s.on == nil or s.on()) then return s end
-  return AH.Sources.list
+  return AH.Sources[AH.ListKey() or AH.SEARCH] or AH.Sources.list
 end
 
 -- Bounds the heading on the room before the first list button shown (Restock), or before the card's right edge when
 -- they are hidden: a long list name ends in "..." on one line, so it and the count after it never run under them.
 -- A room not laid out yet (no width) leaves the heading unbounded until the next paint.
 local function boundTitle(c, buttons)
-  local edge = buttons and c.restock or c.body
+  local edge = buttons and (c.buyNext:IsShown() and c.buyNext or c.restock) or c.body
   c.titleRoom:SetPoint("RIGHT", edge, buttons and "LEFT" or "RIGHT", -T.SPACE.gap, 0)
   local most = c.titleRoom:GetWidth() - c.progress:GetStringWidth() - T.SPACE.gap
   c.title:SetWidth((most > 0 and T.FullWidth(c.title) > most) and most or 0)
@@ -797,13 +813,29 @@ local function paintToolbar(c, s, items)
   c.title:SetText(AH.CurrentList() or s.name or L["Shopping"])
   c.progress:SetText(s.count(items))
   for _, b in ipairs({ c.add, c.search, c.restock }) do b:SetShown(s.buttons == true) end
+  c.buyNext:SetShown(s.buttons == true and AH.ListKey() == AH.RESTOCK)
   boundTitle(c, s.buttons == true)
 end
 
+-- The Filters buttons shown or not: the list's rows have them, the other sources' do not.
+local function showFilters(t, on)
+  for _, r in ipairs(t.rows) do
+    r.filters:SetShown(on)
+    r.filterMark:SetShown(false)
+  end
+end
+
 -- The source's list on the card: its columns when they change, its rows from the scroll offset,
--- and its status line (every source's is an empty-state line: how to start, or what is missing).
-local function paintSource(t, s, items)
+-- and its status line (every source's is an empty-state line: how to start, or what is missing). The
+-- search is the source with a table of its own (Modules/AuctionSearch.lua), which the list's gives way to.
+local function paintSource(c, s, items)
+  local t = c.body.table
+  t:SetShown(not s.own)
+  c.finder:SetShown(s.own == true)
+  if s.own then return AH.PaintSearch() end
   if t.columns ~= s.columns then t:SetColumns(s.columns) end
+  showFilters(t, s.buttons == true)
+  AH.ShowBuyButtons(t, s.buy == true)
   t.paintRow = s.paint
   t:SetItems(items)
   t:SetStatus(s.status(items), true)
@@ -817,127 +849,15 @@ function AH.PaintShop()
   local s = AH.Source()
   local items = s.items()
   paintToolbar(c, s, items)
-  paintSource(c.body.table, s, items)
+  paintSource(c, s, items)
   AH.PaintListings()
+  AH.PaintBuy()
 end
 
 -- The list shown from its top (a list made or picked, Modules/AuctionAPI.lua's searches).
 function AH.ShopTop()
   if AH.shopCard then AH.shopCard.body.table.offset = 0 end
 end
-
--- The Lists pane -------------------------------------------------------------------------------
-
--- The pane's entries, each { key, name, count }: the lists by name, Recent (once something was
--- searched, or while it is shown), then what the other files add (Deals, Upgrades: AH.PANE_EXTRAS,
--- each a function giving an entry or nil).
-function AH.PaneEntries()
-  local out = {}
-  for name, list in pairs(AP.Store().lists) do out[#out + 1] = { key = name, name = name, count = #list } end
-  table.sort(out, function(a, b) return a.name < b.name end)
-  if #AH.Recent() > 0 or AH.ListKey() == AH.RECENT then out[#out + 1] = { key = AH.RECENT, name = L["Recent"], count = #AH.Recent() } end
-  for _, extra in ipairs(AH.PANE_EXTRAS) do out[#out + 1] = extra() end
-  return out
-end
-AH.PANE_EXTRAS = {}
-
--- An entry picked in the pane: its list shown from the top (a results view open closes).
-function AH.PickEntry(key)
-  AP.Store().list = key
-  AH.ShopTop()
-  if AH.view then return AH.CloseListings() end
-  AH.PaintShop()
-end
-
--- A pane row: the entry's name and count, with the row's selected look (W.Row) when it's the one shown.
-local function paintPaneRow(r, e)
-  r:SetShown(e ~= nil)
-  r.entry = e
-  if not e then return end
-  r.name:SetText(e.name)
-  r.count:SetText(e.count > 0 and tostring(e.count) or "")
-  r:SetSelected(e.key == AH.ListKey())
-end
-
--- Which actions work now: on a list all six; on Recent new, import, copy, export and delete (as
--- Clear); with nothing shown, new and import.
-local function actionsOn()
-  if listInUse() then return { [AH.NEW] = true, [AH.RENAME] = true, [AH.COPY] = true, [AH.DELETE] = true, [AH.IMPORT] = true, [AH.EXPORT] = true } end
-  local recent = AH.ListKey() == AH.RECENT
-  return { [AH.NEW] = true, [AH.IMPORT] = true, [AH.COPY] = recent, [AH.EXPORT] = recent, [AH.DELETE] = recent }
-end
-
--- The action buttons: the ones that work now enabled (the rest muted); Delete reads Clear on Recent.
-local function paintActions(p)
-  local on = actionsOn()
-  for _, b in ipairs(p.actions) do
-    if on[b.action] then b:Enable() else b:Disable() end
-    T.Color(b.text, on[b.action] and "text" or "disabled")
-  end
-  p.delete.text:SetText(AH.ListKey() == AH.RECENT and L["Clear"] or L["Delete"])
-end
-
--- The pane: its entries from the scroll offset (kept within them), and the actions.
-function AH.PaintPane()
-  local p = AH.pane
-  if not p then return end
-  local entries = AH.PaneEntries()
-  p.offset = math.max(0, math.min(p.offset, #entries - #p.rows))
-  for i, r in ipairs(p.rows) do paintPaneRow(r, entries[p.offset + i]) end
-  paintActions(p)
-end
-
--- The wheel over the pane scrolls its entries.
-local function scrollPane(p, delta)
-  p.offset = math.max(0, p.offset - delta)
-  AH.PaintPane()
-end
-
--- Pane row i: a click shows its entry; its name on the left, its count on the right.
-local function paneRow(p, i)
-  local r = AH.Row(p, i, AH.PANE_ROWS_Y, function(self) if self.entry then AH.PickEntry(self.entry.key) end end)
-  r.name = T.Text(r:CreateFontString(nil, "OVERLAY"), "label")
-  r.name:SetPoint("LEFT", T.SPACE.gap, 0)
-  r.name:SetPoint("RIGHT", -40, 0)
-  r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(false)
-  r.count = T.Text(r:CreateFontString(nil, "OVERLAY"), "small", "text2")
-  r.count:SetPoint("RIGHT", -T.SPACE.tight, 0)
-  return r
-end
-
--- Action button i at the pane's bottom, AH.ACTION_COLS to a row, T.SPACE.tight between them: its action
--- (AH.LIST_ACTIONS) on a click.
-local function actionButton(p, i, choice)
-  local b = W.Button(p, choice[2], function() AH.LIST_ACTIONS[choice[1]]() end, AH.ACTION_W)
-  b.action = choice[1]
-  local col, row = (i - 1) % AH.ACTION_COLS, math.floor((i - 1) / AH.ACTION_COLS)
-  b:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", col * (AH.ACTION_W + T.SPACE.tight), (AH.ACTION_ROWS - 1 - row) * (T.BUTTON_H + T.SPACE.tight))
-  return b
-end
-
--- The Lists pane on a column (h tall): the entries' rows (the wheel scrolls them) and the actions.
-function AH.BuildPane(column, h)
-  local p = AH.Card(column, L["Lists"], -AH.PAD, h)
-  p.rows, p.offset, p.actions = {}, 0, {}
-  for i = 1, AH.PANE_ROWS do p.rows[i] = paneRow(p, i) end
-  for i, choice in ipairs(AH.ACTIONS) do p.actions[i] = actionButton(p, i, choice) end
-  p.delete = p.actions[4]
-  p:EnableMouseWheel(true)
-  p:SetScript("OnMouseWheel", scrollPane)
-  AH.pane = p
-end
-
--- The dropdown's actions, by value.
-AH.LIST_ACTIONS = {
-  -- Each action runs one list command: new, rename, copy, delete, export, import.
-  [AH.NEW] = function() ns.AskText(L["New shopping list"], AH.NewList, L["Create"]) end,
-  [AH.RENAME] = function() AH.AskRename() end,
-  [AH.COPY] = function() AH.DuplicateList() end,
-  [AH.DELETE] = function() AH.AskDelete() end,
-  [AH.EXPORT] = function() AH.ExportList() end,
-  [AH.IMPORT] = function() AH.AskImport() end,
-}
 
 -- Filters -----------------------------------------------------------------------------------
 
@@ -1018,7 +938,7 @@ AH.MAX_LEVEL = 999
 
 -- A level typed into a box: whole digits from 1 to AH.MAX_LEVEL, else nil (not a sign, decimal, hex,
 -- exponent or inf, which tonumber would read).
-local function typedLevel(box)
+function AH.TypedLevel(box)
   local n = tonumber((box:GetText() or ""):match("^%s*(%d+)%s*$"))
   if n and n >= 1 and n <= AH.MAX_LEVEL then return n end
 end
@@ -1028,7 +948,7 @@ end
 local function filteredEntry(d)
   local quality = d.draft.quality ~= AH.ANY and d.draft.quality or nil
   local f = { term = d.term, exact = d.draft.exact or nil, quality = quality, maxPrice = AH.ParseMoney(d.price:GetText()),
-    minLevel = typedLevel(d.minLevel), maxLevel = typedLevel(d.maxLevel), want = d.want }
+    minLevel = AH.TypedLevel(d.minLevel), maxLevel = AH.TypedLevel(d.maxLevel), want = d.want }
   f.alert = f.maxPrice and d.draft.alert or nil
   if f.exact or f.quality or f.maxPrice or f.minLevel or f.maxLevel or f.want then return f end
   return d.term
@@ -1239,6 +1159,23 @@ local function leaveSource()
   GameTooltip:Hide()
 end
 
+-- A list row's Filters button at its right (as wide as its label needs), with the mark beside it, shown for an entry
+-- that has filters (a check, so it never rests on a colour alone): the button opens the same dialog as the row's menu.
+local function filterButton(r)
+  r.filters = W.Button(r, L["Filters"], function(self) AH.EditFilters(AH.ListKey(), self:GetParent().index) end, AH.FILTERS_W)
+  ns.WidenToLabel(r.filters):SetHeight(T.CONTROL_H)
+  r.filters:SetPoint("RIGHT", -AH.TABLE_BAR, 0)
+  r.filterMark = W.IconTexture(r, "Check", 10, "accent")
+  r.filterMark:SetPoint("RIGHT", r.filters, "LEFT", -2, 0)
+end
+
+-- The Filters column as wide as the button's label needs, so a longer translation moves the columns left instead of
+-- running over them.
+local function fitFilterColumn(t)
+  local need = t.rows[1].filters:GetWidth() - AH.FILTERS_W
+  if need > 0 then AH.LIST_COLUMNS[4].width = AH.FILTERS_W + need t:SetColumns(AH.LIST_COLUMNS) end
+end
+
 -- The view's top line: Back, then the item's icon and name.
 local function viewHead(f)
   f.back = W.Button(f, L["Back"], function() AH.CloseListings() end, 60)
@@ -1263,22 +1200,46 @@ local function buildView(c)
     -- A click opens the listing; scrolling near the end of the table asks for more.
     onClick = function(r) AH.OpenListing(r.index) end, onNear = function() if AH.view then moreIfNear(AH.view) end end })
   AH.TableUnder(f.table, f)
+  for _, r in ipairs(f.table.rows) do AH.BuyButton(r) end
+  AH.FitBuyColumn(f.table, AH.VIEW_COLUMNS)
   f:Hide()
   c.view = f
 end
 
--- The Shopping card (h tall): the toolbar and the list's table (in c.body, which the results view
--- takes the place of), a row's menu (a hidden dropdown that opens the dropdown menu under the
--- row right-clicked), and the results view.
+-- The list's table on the card's body, under the toolbar, each row with its Filters button.
+local function buildListTable(c)
+  c.body.table = AH.Table(c.body, AH.LIST_COLUMNS, AH.SHOP_ROWS, { paintRow = paintRow, onClick = clickSource, onEnter = enterSource, onLeave = leaveSource })
+  AH.TableUnder(c.body.table, c.body)
+  for _, r in ipairs(c.body.table.rows) do filterButton(r) AH.BuyButton(r) end
+  fitFilterColumn(c.body.table)
+  AH.FitBuyColumn(c.body.table, AH.DEAL_COLUMNS)
+end
+
+-- A row's menu: a hidden dropdown that opens the dropdown menu under the row right-clicked.
+local function buildRowMenu(c)
+  c.rowMenu = W.Dropdown(c, AH.ROW_CHOICES, function() end, AH.RowAction, 120)
+  c.rowMenu:Hide()
+end
+
+-- The Shopping card (h tall): the toolbar and the list's table (in c.body, which the results view takes the
+-- place of) with the search page's bar and table over it (AH.BuildSearch), a row's menu (a hidden dropdown that
+-- opens the dropdown menu under the row right-clicked), and the results view.
 function AH.BuildShop(f, h)
   local c = AH.Card(f, L["Shopping"], -AH.PAD, h)
   c.body = CreateFrame("Frame", nil, c)
   c.body:SetAllPoints()
   AH.shopCard = c
   toolbar(c)
-  c.body.table = AH.Table(c.body, AH.LIST_COLUMNS, AH.SHOP_ROWS, { paintRow = paintRow, onClick = clickSource, onEnter = enterSource, onLeave = leaveSource })
-  AH.TableUnder(c.body.table, c.body)
-  c.rowMenu = W.Dropdown(c, AH.ROW_CHOICES, function() end, AH.RowAction, 120)
-  c.rowMenu:Hide()
+  buildListTable(c)
+  AH.BuildSearch(c)
+  buildRowMenu(c)
   buildView(c)
+  AH.BuildBuy(c)
 end
+
+-- The auction house closed: the list's run in progress is forgotten.
+function AH.ForgetRun()
+  AH.progress = nil
+end
+
+AH.OnClose(AH.ForgetRun)

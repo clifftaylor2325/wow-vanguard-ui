@@ -24,7 +24,8 @@ const AH_ENV = `
   end
 `;
 const HELPER = "ns.GetModule('AuctionHelper')";
-// The Shopping card's list (a table), and its results view.
+// The Shopping card's list (a table), the search page's table, and the results view.
+const FINDER = `${"ns.GetModule('AuctionHelper')"}.shopCard.finder.table`;
 const TABLE = `${HELPER}.shopCard.body.table`;
 const VIEW = `${HELPER}.shopCard.view`;
 // A logged-in addon at the TEST-ONLY auction house (extra Lua runs before login).
@@ -264,7 +265,7 @@ it("a name typed in lower case matches a result named with a capital, Latin-1 an
   expect(shopRow(addon, 2).slice(2, 4), "so does the Russian one").toEqual(["9s 0c", "5"]);
 });
 // The Lists pane's entries, by name.
-const choices = (addon) => addon.eval(`local c = {} for i, e in ipairs(${HELPER}.PaneEntries()) do c[i] = e.name end return c`);
+const choices = (addon) => addon.eval(`local c = {} for _, e in ipairs(${HELPER}.PaneEntries()) do if e.key ~= ${HELPER}.SEARCH then c[#c + 1] = e.name end end return c`);
 // The pane's action buttons that work now, by their text.
 const actions = (addon) => addon.eval(`local out = {} for _, b in ipairs(${HELPER}.pane.actions) do if b:IsEnabled() then out[#out + 1] = b.text:GetText() end end return out`);
 // Clicks the pane's action button named `text` (New, Rename, Copy, Delete or Clear, Import, Export).
@@ -278,7 +279,8 @@ const pick = (addon, key) => addon.eval(`${HELPER}.PickEntry(${key})`);
 const heading = (addon) => addon.eval(`return { ${HELPER}.shopCard.title:GetText(), ${TABLE}.status:GetText() }`);
 it("shopping lists: the pane picks or makes one, + Add adds, and the caps hold", () => {
   const addon = atAuctionHouse();
-  expect([choices(addon), actions(addon), heading(addon)], "no lists yet: make one or import (Deals and Upgrades are always there)").toEqual([["Deals", "Upgrades"], ["New list", "Import"], ["Shopping", "No lists yet: New list makes one, Import pastes one."]]);
+  expect([choices(addon), actions(addon), heading(addon)], "no lists yet: make one or import (Deals and Upgrades are always there)").toEqual([["Deals", "Upgrades"], ["New list", "Import"], ["Search"]]);
+  expect(addon.eval(`return ${HELPER}.PaneEntries()[1].name`), "the search heads the pane").toBe("Search");
   addon.click(`${HELPER}.shopCard.add`);
   addon.type("Vanguard_TextEdit", "Strange Dust");
   addon.click("Vanguard_TextDialog.primary");
@@ -289,16 +291,16 @@ it("shopping lists: the pane picks or makes one, + Add adds, and the caps hold",
   expect([choices(addon), heading(addon), actions(addon)], "made and picked, empty").toEqual([["Shopping", "TEST-ONLY B", "Deals", "Upgrades"], ["TEST-ONLY B", "+ Add takes an item link, an item ID or a name."], ["New list", "Rename", "Copy", "Delete", "Import", "Export"]]);
   // Pane row i: [name, count, marked as the one shown].
   const paneRow = (i) => addon.eval(`local r = ${HELPER}.pane.rows[${i}] return { r.name:GetText(), r.count:GetText(), r.rail:IsShown() }`);
-  expect([paneRow(1), paneRow(2)], "each list with its count; the one shown marked").toEqual([["Shopping", "1", false], ["TEST-ONLY B", "", true]]);
-  addon.click(`${HELPER}.pane.rows[1]`);
-  expect([shopRow(addon, 1)[1], paneRow(1)[2], heading(addon)], "picked back by a click on its row").toEqual(["Strange Dust", true, ["Shopping", ""]]);
+  expect([paneRow(2), paneRow(3)], "each list with its count; the one shown marked").toEqual([["Shopping", "1", false], ["TEST-ONLY B", "", true]]);
+  addon.click(`${HELPER}.pane.rows[2]`);
+  expect([shopRow(addon, 1)[1], paneRow(2)[2], heading(addon)], "picked back by a click on its row").toEqual(["Strange Dust", true, ["Shopping", ""]]);
   addon.eval(`for i = 3, 21 do ${HELPER}.NewList("TEST-ONLY " .. i) end for i = 1, 51 do ${HELPER}.AddEntry("x" .. i, "Shopping") end`);
   expect(addon.eval("local n = 0 for _ in pairs(VanguardDB.ah.lists) do n = n + 1 end return { n, #VanguardDB.ah.lists.Shopping }"), "20 lists, 50 entries").toEqual([20, 50]);
-  expect([paneRow(1)[0], paneRow(12)[0], addon.eval(`return ${HELPER}.pane.rows[13]`)], "twelve entries fit the pane, under three rows of action buttons (the lists by name)").toEqual(["Shopping", "TEST-ONLY 20", null]);
+  expect([paneRow(1)[0], paneRow(2)[0], paneRow(12)[0], addon.eval(`return ${HELPER}.pane.rows[13]`)], "twelve entries fit the pane, under three rows of action buttons (the search, then the lists by name)").toEqual(["Search", "Shopping", "TEST-ONLY 19", null]);
   addon.wheel(`${HELPER}.pane.rows[1]`, -11);
   expect([paneRow(1)[0], paneRow(12)[0]], "the wheel scrolls the pane as far as its last entry (the 20 lists, Deals, Upgrades)").toEqual(["TEST-ONLY 19", "Upgrades"]);
   addon.wheel(`${HELPER}.pane.rows[1]`, 11);
-  expect(paneRow(1)[0], "and back").toBe("Shopping");
+  expect(paneRow(1)[0], "and back").toBe("Search");
   expect([chatHas(addon, /at most 20 shopping lists/), chatHas(addon, /holds at most 50 items/)], "says why").toEqual([true, true]);
   expect(addon.eval(`return ${HELPER}.NewList("   ")`), "no name, no list").toBe(false);
 });
@@ -309,15 +311,15 @@ it("the list picked in the pane wears the one selected look (W.Row's accent rail
   const [wash, rail] = addon.eval("return { 1, ns.Theme.ROW.height }");
   // Pane row i: [a list row, selected, rail shown, wash shown, name in the text colour].
   const look = (i) => {
-    const row = `${HELPER}.pane.rows[${i}]`;
+    const row = `${HELPER}.pane.rows[${i + 1}]`;
     const [row_, selected, railShown, washShown] = addon.eval(`local r = ${row} return { r.SetSelected ~= nil, r.selected, r.rail:IsShown(), r.wash:IsShown() }`);
     return [row_, selected, railShown, washShown, isTok(addon, addon.eval(`return ${row}.name.__textColor`), "text")];
   };
   expect([look(1), look(2)], "the list shown is selected; the other is a plain row").toEqual([[true, false, false, false, true], [true, true, true, true, true]]);
-  const [railColor, washColor] = ["rail", "wash"].map((part) => addon.frame(`${HELPER}.pane.rows[2].${part}`).vertexColor);
+  const [railColor, washColor] = ["rail", "wash"].map((part) => addon.frame(`${HELPER}.pane.rows[3].${part}`).vertexColor);
   expect([isTok(addon, railColor, "accentText"), isTok(addon, washColor, "controlHover"), washColor[3]], "the rail in accentText, the fill in controlHover, opaque").toEqual([true, true, wash]);
-  expect(addon.eval(`return ${HELPER}.pane.rows[2]:GetHeight()`), "the rows keep the auction helper's height, not the options window's").toBe(addon.eval(`return ${HELPER}.ROW_H`));
-  addon.click(`${HELPER}.pane.rows[1]`);
+  expect(addon.eval(`return ${HELPER}.pane.rows[3]:GetHeight()`), "the rows keep the auction helper's height, not the options window's").toBe(addon.eval(`return ${HELPER}.ROW_H`));
+  addon.click(`${HELPER}.pane.rows[2]`);
   expect([look(1).slice(1, 4), look(2).slice(1, 4)], "a click moves it").toEqual([[true, true, true], [false, false, false]]);
   expect(rail, "T.ROW.height is the options window's 28").toBe(28);
 });
@@ -328,10 +330,10 @@ const statusOf = (addon, table) => {
 };
 it("a table's status line is small text2 while it reports (searching, none up), and label muted when it is an empty-state line", () => {
   const addon = atAuctionHouse(DUSTS + DUST_LISTINGS);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   const [label, small] = addon.eval("return { ns.Theme.RoleSize('label'), ns.Theme.RoleSize('small') }");
-  expect(statusOf(addon, TABLE), "no lists: how to start, an empty-state line").toEqual(["No lists yet: New list makes one, Import pastes one.", label, "muted"]);
-  const edges = addon.eval(`local t = ${TABLE} return { t.status:GetLeft() - t:GetLeft(), t:GetRight() - t.status:GetRight() }`);
+  expect(statusOf(addon, FINDER), "nothing searched: how to start, an empty-state line").toEqual(["Type a name, a level range or a category, then Search.", label, "muted"]);
+  const edges = addon.eval(`local t = ${FINDER} return { t.status:GetLeft() - t:GetLeft(), t:GetRight() - t.status:GetRight() }`);
   expect(edges, "the line runs from the table's left to its right edge, T.SPACE.tight in, so a long one wraps").toEqual(Array(2).fill(addon.eval("return ns.Theme.SPACE.tight")));
   pick(addon, `${HELPER}.DEALS`);
   expect(statusOf(addon, TABLE), "the Deals entry's empty line is one too").toEqual(["None yet: a scan or a search finds them.", label, "muted"]);
@@ -651,7 +653,7 @@ it("H64-a-1 an item opened in the game's Buy tab during a list search keeps its 
   const atOpen = openDuringListSearch(addon);
   addon.advance(5);
   expect([addon.eval("return AuctionHouseFrame.displayMode == AuctionHouseFrameDisplayMode.Buy"), sent(addon).slice(atOpen)], "on the Buy tab no list search replaces the item").toEqual([true, []]);
-  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.eval(`${HELPER}.ShowPage(1)`);
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "back on Lists the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
 });
@@ -677,7 +679,7 @@ it("H64-CR-4 the list search stays held while the player buys from the opened it
   addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "the buy frame and Back: nothing sent").toEqual([]);
-  addon.eval(`AuctionHouseFrame:SetDisplayMode(${HELPER}.pages[1].vgMode)`);
+  addon.eval(`${HELPER}.ShowPage(1)`);
   addon.advance(5);
   expect(sent(addon).slice(atOpen), "Lists: the rest are searched").toEqual(["SendBrowseQuery:Soul Dust", "SendBrowseQuery:Vision Dust"]);
 });
@@ -730,7 +732,7 @@ it("/vg ah rename, duplicate, delete, export and import act on the list in use",
 });
 it("Recent: the last 20 terms searched, newest first, kept for the account", () => {
   const addon = atAuctionHouse(DUSTS, { savedVariables: 'VanguardDB.ah = { recent = { "TEST-ONLY Old" } }' });
-  expect([choices(addon), heading(addon)[0], actions(addon)], "kept from before: Recent in the pane; nothing shown yet").toEqual([["Recent", "Deals", "Upgrades"], "Shopping", ["New list", "Import"]]);
+  expect([choices(addon), heading(addon)[0], actions(addon)], "kept from before: Recent in the pane; nothing shown yet").toEqual([["Recent", "Deals", "Upgrades"], "Search", ["New list", "Import"]]);
   makeList(addon, "TEST-ONLY Mats", '{ "Strange Dust", "Soul Dust", "2589" }');
   addon.click(`${HELPER}.shopCard.search`);
   expect(addon.eval("return VanguardDB.ah.recent"), "each term searched, the last first").toEqual([2589, "Soul Dust", "Strange Dust", "TEST-ONLY Old"]);
@@ -760,7 +762,7 @@ it("Recent: the last 20 terms searched, newest first, kept for the account", () 
   pick(addon, '"Shopping"');
   expect([choices(addon).includes("Recent"), heading(addon)[1]], "empty and not in use: not listed").toEqual([false, ""]);
   pick(addon, "nil");
-  expect(heading(addon), "nothing picked while lists exist").toEqual(["Shopping", "Pick a list in the Lists pane."]);
+  expect(heading(addon), "nothing picked while lists exist: the search shows").toEqual(["Search", ""]);
 });
 it("/vg ah recent shows Recent", () => {
   const addon = loggedIn(AH_ENV, { savedVariables: 'VanguardDB.ah = { recent = "TEST-ONLY broken" }' });
@@ -872,7 +874,7 @@ it("a commodity view asks for more with the commodity call; an empty answer says
 it("keys: Up and Down mark a listing, Enter opens it, only while the mouse is over the view; other keys go on", () => {
   const addon = atAuctionHouse(DUSTS + DUST_LISTINGS);
   // The window opens on the game's Buy page: picking the Lists tab brings the page into view, as a player's click does.
-  const showLists = () => addon.click("AuctionHouseFrame.Tabs[4]");
+  const showLists = () => addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   showLists();
   dustFound(addon);
   addon.click(`${TABLE}.rows[1]`);

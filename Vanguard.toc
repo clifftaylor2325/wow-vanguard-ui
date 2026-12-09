@@ -228,17 +228,25 @@ Modules/RetailVault.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelo
 Modules/RetailLanding.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelot]
 Modules/AuctionPrices.lua
 Modules/AuctionHelper.lua
+Modules/AuctionWorkbench.lua
 Modules/AuctionTable.lua
+Modules/AuctionBuy.lua
 Modules/AuctionShop.lua
+Modules/AuctionSearch.lua
 Modules/AuctionRestock.lua
 Modules/AuctionCrafting.lua
 Modules/AuctionSell.lua
+Modules/AuctionBench.lua
+Modules/AuctionBags.lua
+Modules/AuctionRun.lua
+Modules/AuctionKeys.lua
 Modules/AuctionOwned.lua
 Modules/AuctionDeals.lua
 Modules/AuctionUpgrades.lua
 Modules/AuctionAlerts.lua
 Modules/AuctionAPI.lua
 Modules/AuctionLedger.lua
+Modules/AuctionBook.lua
 Modules/GameTools.lua
 Modules/CooldownGaps.lua
 Modules/CooldownGlow.lua

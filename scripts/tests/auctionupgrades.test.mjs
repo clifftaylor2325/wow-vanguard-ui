@@ -42,7 +42,7 @@ function warrior(extra = "", opts) {
   addon.world.setUnit("player", { class: "WARRIOR" });
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   addon.eval(`${HELPER}.PickEntry(${HELPER}.UPGRADES)`);
   return addon;
 }
@@ -188,13 +188,13 @@ it("upgrades: what you wear and the weights change the judgement; kept after clo
   addon.world.closeAuctionHouse();
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(card(addon)[1], "back soon after: the upgrades are kept").toBe(2);
   addon.world.closeAuctionHouse();
   addon.fire("PLAYER_EQUIPMENT_CHANGED", 9);
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(card(addon), "gear changed while away: the kept upgrades are gone").toEqual([true, 0, "Upgrades", "", "None yet: a scan or an item search finds armor and weapons that beat what you wear."]);
   addon.fire("PLAYER_EQUIPMENT_CHANGED", 9);
   expect(addon.eval("return #ns.errors"), "gear changing with nothing seen: no error").toBe(0);
@@ -214,7 +214,7 @@ it("H46-31-102 weights changed away from the house are judged at the next visit"
   addon.slash("weights set STR 0");
   addon.world.openAuctionHouse();
   for (let i = 0; i < 10; i++) addon.update(0.01);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   expect(row(addon, 1)[1], "the bracers are no gain at the next visit").toBe("TEST-ONLY Cheap Helm");
 });
 it("upgrades: a big scan is judged a hundred listings a frame, and closing the house pauses it", () => {
@@ -235,7 +235,7 @@ it("upgrades: a big scan is judged a hundred listings a frame, and closing the h
   addon.update(0);
   addon.eval("__now = __now + 1000");
   scan(addon, "__rows");
-  expect([card(addon)[1], row(addon, 1).slice(1, 5), row(addon, 20)[1]], "all 150 in, the cheapest first among equal gains, on the rows there are").toEqual([150, ["TEST-ONLY Bracers 1", "Wrist", "+10 %", "1s 1c"], "TEST-ONLY Bracers 20"]);
+  expect([card(addon)[1], row(addon, 1).slice(1, 5), row(addon, 19)[1]], "all 150 in, the cheapest first among equal gains, on the rows there are").toEqual([150, ["TEST-ONLY Bracers 1", "Wrist", "+10 %", "1s 1c"], "TEST-ONLY Bracers 19"]);
 });
 
 it("upgrades: a scan holds one link per item, the cheapest (the smaller link on a tie), whatever the unique IDs", () => {
@@ -257,7 +257,7 @@ it("upgrades: the switch under Auction house, the Gear upgrades module off, and 
   const addon = warrior(CLICK_LUA);
   addon.eval('ns.Options.Show("town") __click("Upgrades list")');
   scan(addon, SCAN);
-  expect([addon.eval("return ns.Settings('AuctionHelper').upgrades"), card(addon).slice(0, 3), addon.eval("return __wfgWorld.ah.linkReads")], "switched off: the entry goes and gives way to no list, no link is read").toEqual([false, [false, false, "Shopping"], 0]);
+  expect([addon.eval("return ns.Settings('AuctionHelper').upgrades"), card(addon).slice(0, 3), addon.eval("return __wfgWorld.ah.linkReads")], "switched off: the entry goes and gives way to the search, no link is read").toEqual([false, [false, false, "Search"], 0]);
   const off = warrior("", { savedVariables: "VanguardDB.profiles = { Default = { modules = { Upgrades = false } } }" });
   scan(off, SCAN);
   expect(card(off), "Gear upgrades off: nothing judged, and the line says what to turn on").toEqual([true, 0, "Upgrades", "", "Turn on Gear upgrades (Town and gear) to judge gear."]);
@@ -266,14 +266,14 @@ it("upgrades: the switch under Auction house, the Gear upgrades module off, and 
   expect([card(bare)[1], addon.eval("return #ns.errors"), chatHas(bare, /Auction house scanned: 11 listings/)], "no links to judge by: the scan still records prices").toEqual([0, 0, true]);
 });
 
-it("upgrades: a login with the entry left shown by another character, its switch off here, opens on the list source", () => {
+it("upgrades: a login with the entry left shown by another character, its switch off here, opens on the search", () => {
   const addon = loggedIn("");
   addon.eval(`local AH = ${HELPER} AH.settings.upgrades = false VanguardDB.ah.list = AH.UPGRADES
     VanguardDB.ah.lists.Mats = { "Strange Dust" }`);
   addon.world.openAuctionHouse();
   addon.update(0);
   expect(addon.eval(`local AH = ${HELPER}
-    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources.list }`)).toEqual(["Shopping", true, true]);
+    return { AH.shopCard.title:GetText(), AH.shopCard.add:IsShown(), AH.Source() == AH.Sources[AH.SEARCH] }`)).toEqual(["Search", false, true]);
 });
 
 it("Z1-2 the pane's Upgrades count is counted without sorting, and still equals the rows the list shows", () => {
@@ -354,7 +354,7 @@ it("H44-G3-2: after a gear change no upgrade judged against the old gear is list
 const reopen = (addon) => {
   addon.world.openAuctionHouse();
   addon.update(0);
-  addon.click("AuctionHouseFrame.Tabs[4]");
+  addon.click("ns.GetModule('AuctionHelper').tabs[1]");
   for (let i = 0; i < 10; i++) addon.update(0.01);
 };
 it("H45-10-1: a gear change's walk cut short by closing the house goes on at the next visit", () => {

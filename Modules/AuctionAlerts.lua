@@ -1,4 +1,4 @@
--- Auction helper, price alerts (Modules/AuctionHelper.lua holds the panel,
+-- Auction helper, price alerts (Modules/AuctionHelper.lua holds the tabs,
 -- the search queue, the scan and the slash commands): a shopping list entry
 -- with a max price (its Filters...) can ring an alert at it. When a scan or
 -- a search sees the entry's item at or under its max price, the alert sound

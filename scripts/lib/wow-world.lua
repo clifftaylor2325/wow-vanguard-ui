@@ -1803,14 +1803,24 @@ end
 world.item = itemOf
 
 C_Item = C_Item or {}
+-- An item's name as a link writes it: with the suffix's words after it ("Cloak of the Bear") when the link is the
+-- game's "item:id:enchant:gem:gem:gem:gem:suffix" and the item lists that suffix id in its `suffixes` ({ [-5] = "of the
+-- Bear" }). UNVERIFIED in game (design dump 12): that GetItemInfo of such a link names the suffix is how Vanguard's search page reads it.
+local function linkedName(key, item)
+  local suffix = type(key) == "string" and tonumber(key:match("item:%d+:%d*:%d*:%d*:%d*:%d*:(-?%d+)"))
+  local words = suffix and item.suffixes and item.suffixes[suffix]
+  return words and (item.name .. " " .. words) or item.name
+end
+
 -- GetItemInfo: name, link, quality, level, minLevel, type, subType, stackCount, equipLoc, icon, sellPrice, classID,
 -- subclassID, bindType, expansionID, setID, isCraftingReagent (Blizzard_APIDocumentationGenerated/ItemDocumentation.lua's
 -- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them.
 function C_Item.GetItemInfo(key)
   local id, item = itemOf(key)
   if not item then return nil end
-  local link = "|cffffffff|Hitem:" .. id .. "|h[" .. item.name .. "]|h|r"
-  return item.name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
+  local name = linkedName(key, item)
+  local link = "|cffffffff|Hitem:" .. id .. "|h[" .. name .. "]|h|r"
+  return name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
 end
 -- itemID, type, subType, equipLoc, icon, classID, subClassID of a known item (nothing for one the client doesn't know).
 function C_Item.GetItemInfoInstant(key)
@@ -2172,6 +2182,36 @@ C_Map = {
 -- included); world.screenshots counts them.
 function Screenshot() world.screenshots = (world.screenshots or 0) + 1 end
 
+-- The strata, lowest first (the client's FrameStrata order).
+local STRATA_RANK = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+
+-- Whether a widget is a frame that is shown, takes clicks and has the point (x, y, in screen units) inside its rectangle.
+local function takesClickAt(w, x, y)
+  if w.__kind == "Texture" or w.__kind == "FontString" or not (w.IsMouseClickEnabled and w:IsVisible() and w:IsMouseClickEnabled()) then return false end
+  local left, bottom, width, height = w:GetRect()
+  local scale = w:GetEffectiveScale()
+  return left ~= nil and x >= left * scale and x <= (left + width) * scale and y >= bottom * scale and y <= (bottom + height) * scale
+end
+
+-- Whether frame a is drawn above frame b: in a higher strata, else at a higher level, else made later.
+local function drawnAbove(a, b)
+  local sa, sb = STRATA_RANK[a:GetFrameStrata()], STRATA_RANK[b:GetFrameStrata()]
+  if sa ~= sb then return sa > sb end
+  if a:GetFrameLevel() ~= b:GetFrameLevel() then return a:GetFrameLevel() > b:GetFrameLevel() end
+  return a.__id > b.__id
+end
+
+-- TEST-ONLY: the frame a mouse click at the screen point (x, y) lands on, as the client picks it: the topmost frame
+-- (drawnAbove) that is shown, takes clicks and has the point inside its rectangle; nil for none. Mouse hit rects, a
+-- frame's SetHitRectInsets and clip rects are not modelled.
+function world.frameAt(x, y)
+  local top
+  for _, w in ipairs(stub.frames) do
+    if takesClickAt(w, x, y) and (not top or drawnAbove(w, top)) then top = w end
+  end
+  return top
+end
+
 -- The regions under the mouse, the topmost first (warcraft.wiki.gg, API GetMouseFoci: a ScriptRegion[] on every
 -- client, WoW Forever included; empty over the world or off the screen): world.mouseFoci, none by default.
 function GetMouseFoci() return world.mouseFoci or {} end
@@ -2213,7 +2253,28 @@ C_DamageMeter = {
 -- posted bag slot is locked (world.bags entry .locked, GetContainerItemInfo's isLocked) until the
 -- test calls world.finishPost(auctionID): the house took the stack (the units leave the slot),
 -- AUCTION_HOUSE_AUCTION_CREATED, BAG_UPDATE_DELAYED and AUCTION_HOUSE_THROTTLED_SYSTEM_READY fire.
--- Off (the default), the throttle stays ready and nothing leaves the bags.
+-- Off (the default), the house still answers, as the client does: a PostItem or PostCommodity (or a
+-- ConfirmPost*) it takes is answered on the next timer tick (stub.update or advance) with
+-- AUCTION_HOUSE_AUCTION_CREATED (its value is a counter, world.ah.lastAuctionID), the throttle stays
+-- ready and nothing leaves the bags and no bag event fires. Leaving the bags is the throttle model's job
+-- (world.finishPost): the default keeps every slot as the test set it, so the many tests that post
+-- several stacks from one slot need no bookkeeping, and a test that wants the units gone (or a late or
+-- missing answer) says so (world.bags edits, world.ah.refuse, or world.ah.throttle).
+-- world.ah.refuse = "error" | "drop" | "silent" models a house that does not list the post: "error"
+-- answers the next tick with AUCTION_HOUSE_POST_ERROR, "drop" with AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED,
+-- "silent" with nothing at all. A refused post leaves the units where they are and the throttle ready; it
+-- applies in both modes (with world.ah.throttle on, a refused post never locks its slot). A test that
+-- wants another refusal (a show error, a multisell failure, a blocked action) fires that event itself.
+-- A PostItem (or ConfirmPostItem) of more than one auction is a multisell (B3, from Blizzard_AuctionHouseItemSellFrame.lua and the
+-- documentation's events; whether the client also fires AUCTION_HOUSE_AUCTION_CREATED for each auction is UNVERIFIED, so the
+-- model fires it for each, and AUCTION_MULTISELL_UPDATE as well): on the next tick AUCTION_MULTISELL_START(total) fires, the throttle is busy,
+-- and each auction made fires CREATED and UPDATE(made, total); the house then says it is ready. The house makes them all at once
+-- unless world.ah.multisellManual is true (then the test calls world.multisellStep() for each one); world.ah.multisellStop = k makes it
+-- fail after k auctions with AUCTION_MULTISELL_FAILURE. C_AuctionHouse.CancelSell() ends one (nothing more is made) and is
+-- recorded in world.ah.queries. world.ah.refuse still wins over all of this. The units do not leave the bags (as with any post in the default mode).
+-- world.items[id].unknownStatus = true makes GetItemCommodityStatus answer Unknown (the client has not loaded the item's data yet)
+-- until the test clears it.
+-- This is TEST-ONLY: it is the harness's model of the client's answers, not a record of them.
 -- world.items[id].commodity = true makes an item a commodity, .noAuction one the house won't take (a bag entry's own .noAuction marks one bound copy),
 -- .pending one whose item key info the client hasn't loaded yet, .equipment one the house calls equipment.
 
@@ -2225,7 +2286,7 @@ Enum.AuctionStatus = { Active = 0, Sold = 1 }
 -- A fresh auction house with nothing listed.
 local function emptyAuctionHouse()
   return { browse = {}, items = {}, commodities = {}, replicate = {}, owned = {}, queries = {}, restricted = {},
-    reads = 0, linkReads = 0, deposit = 15, cancelCost = 0, noCancel = {}, more = {} }
+    reads = 0, linkReads = 0, deposit = 15, cancelCost = 0, noCancel = {}, more = {}, bought = {} }
 end
 world.ah = emptyAuctionHouse()
 
@@ -2257,16 +2318,183 @@ local function sendPost(loc, quantity)
   stub.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT")
 end
 
+-- The events a refused post is answered with, by world.ah.refuse.
+local REFUSALS = { error = "AUCTION_HOUSE_POST_ERROR", drop = "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" }
+
+-- The house's answer to a post it takes (a Post* or ConfirmPost* call): on the next timer tick, the
+-- refusal world.ah.refuse names (nothing for "silent"), else AUCTION_HOUSE_AUCTION_CREATED.
+local function answerPost()
+  after(0, function()
+    local refuse = world.ah.refuse
+    if refuse == "silent" then return end
+    if REFUSALS[refuse] then return stub.fire(REFUSALS[refuse]) end
+    world.ah.lastAuctionID = (world.ah.lastAuctionID or 0) + 1
+    stub.fire("AUCTION_HOUSE_AUCTION_CREATED", world.ah.lastAuctionID)
+  end)
+end
+
+-- The multisell the house is running (world.ah.multi = { total, made }), ended: nothing is in flight, and the house is ready.
+local function endMultisell()
+  world.ah.multi, world.ah.ready = nil, true
+  stub.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+end
+
+-- The multisell fails (world.ah.multisellStop auctions were made): it ends, with AUCTION_MULTISELL_FAILURE.
+local function failMultisell()
+  endMultisell()
+  stub.fire("AUCTION_MULTISELL_FAILURE")
+  return false
+end
+
+-- The house makes the next auction of the multisell it runs (false when none runs or it is over): CREATED and UPDATE, or
+-- the failure world.ah.multisellStop asks for.
+function world.multisellStep()
+  local m = world.ah.multi
+  if not m then return false end
+  if world.ah.multisellStop and m.made >= world.ah.multisellStop then return failMultisell() end
+  m.made, world.ah.lastAuctionID = m.made + 1, (world.ah.lastAuctionID or 0) + 1
+  stub.fire("AUCTION_HOUSE_AUCTION_CREATED", world.ah.lastAuctionID)
+  stub.fire("AUCTION_MULTISELL_UPDATE", m.made, m.total)
+  if m.made >= m.total then endMultisell() return false end
+  return true
+end
+
+-- A multisell of total auctions starts on the next tick (START), and runs on its own unless world.ah.multisellManual.
+local function startMultisell(total)
+  local m = { total = total, made = 0 }
+  world.ah.multi, world.ah.ready = m, false
+  after(0, function()
+    if world.ah.multi ~= m then return end
+    stub.fire("AUCTION_MULTISELL_START", total)
+    while not world.ah.multisellManual and world.multisellStep() do end
+  end)
+end
+
+-- The house takes a post that was sent: answered on the next tick in the default mode (answerPost),
+-- else the throttle model's (sendPost, until world.finishPost), unless world.ah.refuse says it refuses; an
+-- item post of more than one auction is a multisell.
+local function takePost(name, args)
+  if world.ah.refuse then return answerPost() end
+  if name:find("Item$") and args[3] > 1 then return startMultisell(args[3]) end
+  if world.ah.throttle then return sendPost(args[1], args[3]) end
+  answerPost()
+end
+
+-- The purchase model (B6; TEST-ONLY: the harness's model of the client's answers, from AuctionHouseDocumentation.lua and
+-- Blizzard_AuctionHouseBuyDialog.lua, not a record of them). Off unless world.ah.buying is true; then the calls that buy answer
+-- on the next timer tick, the message throttle going busy until they do (as a post's does with world.ah.throttle), and are
+-- logged in world.ah.restricted as ever (PlaceBid, StartCommoditiesPurchase, ConfirmCommoditiesPurchase: whether a click
+-- ran them), with world.ah.bought listing what went through as { fn, id, amount or quantity, total }.
+--   PlaceBid(auctionID, amount): the listing in world.ah.items[*] with that auctionID, at that buyoutAmount, is bought:
+--     removed, AUCTION_HOUSE_PURCHASE_COMPLETED(auctionID) and ITEM_SEARCH_RESULTS_UPDATED fire. Gone or at another price
+--     (the test changed it with no event: "a listing gone at the press"), the house answers AUCTION_HOUSE_SHOW_ERROR(4,
+--     ItemNotFound; whether the client sends it is UNVERIFIED).
+--   StartCommoditiesPurchase(itemID, quantity): the cheapest `quantity` of world.ah.commodities[itemID] (by unitPrice)
+--     are quoted: COMMODITY_PRICE_UPDATED(unit, total), the total times world.ah.quoteFactor (default 1: "a quote that
+--     moved"); too few units, or world.ah.noQuote, answer COMMODITY_PRICE_UNAVAILABLE. A test fires a second
+--     COMMODITY_PRICE_UPDATED itself for a quote that moves after it was shown.
+--   ConfirmCommoditiesPurchase(itemID, quantity): with the quote just made (same item and quantity) the units are taken
+--     off the listings, COMMODITY_PURCHASE_SUCCEEDED, COMMODITY_PURCHASED and COMMODITY_SEARCH_RESULTS_UPDATED fire;
+--     without one, or with world.ah.buyFail, COMMODITY_PURCHASE_FAILED.
+--   CancelCommoditiesPurchase() forgets the quote (recorded in world.ah.queries).
+-- world.ah.noAnswer = true: the house takes the calls and says nothing (a test fires an answer, or lets the wait run out).
+-- world.ah.ready = false before a call is the throttle a test sets: the model does not look at it (the addon must).
+
+-- The auction with an ID among the item listings: its list and place, or nil.
+local function findItemListing(auctionID)
+  for id, list in pairs(world.ah.items) do
+    for i, r in ipairs(list) do if r.auctionID == auctionID then return id, list, i end end
+  end
+end
+
+-- The house's answer to a bought item: on the next tick the listing goes, or the error says it is gone.
+local function answerBid(auctionID, amount)
+  after(0, function()
+    local id, list, i = findItemListing(auctionID)
+    if not (id and list[i].buyoutAmount == amount) then return stub.fire("AUCTION_HOUSE_SHOW_ERROR", Enum.AuctionHouseError.ItemNotFound) end
+    table.remove(list, i)
+    table.insert(world.ah.bought, { fn = "PlaceBid", id = auctionID, amount = amount })
+    stub.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", auctionID)
+    stub.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = id })
+  end)
+end
+
+-- The cheapest `quantity` units of a commodity as { unit, units, total }, or nil when fewer are listed.
+local function commodityQuote(itemID, quantity)
+  local list = {}
+  for _, r in ipairs(world.ah.commodities[itemID] or {}) do list[#list + 1] = r end
+  table.sort(list, function(a, b) return a.unitPrice < b.unitPrice end)
+  local total, need = 0, quantity
+  for _, r in ipairs(list) do
+    local take = math.min(need, r.quantity)
+    total, need = total + take * r.unitPrice, need - take
+  end
+  if need > 0 then return nil end
+  return math.floor(total * (world.ah.quoteFactor or 1))
+end
+
+-- The house's answer to a quote asked for.
+local function answerQuote(itemID, quantity)
+  after(0, function()
+    local total = not world.ah.noQuote and commodityQuote(itemID, quantity)
+    if not total then return stub.fire("COMMODITY_PRICE_UNAVAILABLE") end
+    world.ah.quote = { itemID = itemID, quantity = quantity, total = total }
+    stub.fire("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
+  end)
+end
+
+-- Takes quantity units off a commodity's listings, cheapest first.
+local function takeUnits(itemID, quantity)
+  local list = world.ah.commodities[itemID] or {}
+  table.sort(list, function(a, b) return a.unitPrice < b.unitPrice end)
+  while quantity > 0 and list[1] do
+    local take = math.min(quantity, list[1].quantity)
+    list[1].quantity, quantity = list[1].quantity - take, quantity - take
+    if list[1].quantity == 0 then table.remove(list, 1) end
+  end
+end
+
+-- The house's answer to a confirmed quote.
+local function answerConfirm(itemID, quantity)
+  after(0, function()
+    local q = world.ah.quote
+    if world.ah.buyFail or not (q and q.itemID == itemID and q.quantity == quantity) then return stub.fire("COMMODITY_PURCHASE_FAILED") end
+    takeUnits(itemID, quantity)
+    table.insert(world.ah.bought, { fn = "ConfirmCommoditiesPurchase", id = itemID, quantity = quantity, total = q.total })
+    world.ah.quote = nil
+    stub.fire("COMMODITY_PURCHASE_SUCCEEDED")
+    stub.fire("COMMODITY_PURCHASED", itemID, quantity)
+    stub.fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemID)
+  end)
+end
+
+-- What each call that buys sends the house (their answers, above).
+local BUYS = { PlaceBid = answerBid, StartCommoditiesPurchase = answerQuote, ConfirmCommoditiesPurchase = answerConfirm }
+
+-- A call that buys is sent: the throttle is busy until the house has answered (on the next tick).
+local function takeBuy(name, args)
+  if world.ah.noAnswer then return end
+  world.ah.ready = false
+  stub.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_SENT")
+  BUYS[name](args[1], args[2])
+  after(0, function()
+    world.ah.ready = true
+    stub.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  end)
+end
+
 -- A restricted call: logged with whether a click was running and the code path that made it;
 -- a post answers world.ah.needsConfirm (true: the client wants the post confirmed), and one it
--- sends drops the throttle with world.ah.throttle on.
+-- sends is taken by the house (takePost).
 local function restricted(name)
   return function(...)
     local args = { ... }
     table.insert(world.ah.restricted, { fn = name, args = args, clicked = inClick(), path = debug.traceback("", 2) })
-    if name ~= "PostItem" and name ~= "PostCommodity" then return end
-    if world.ah.needsConfirm == true then return true end
-    if world.ah.throttle then sendPost(args[1], args[3]) end
+    if world.ah.buying and BUYS[name] then return takeBuy(name, args) end
+    local posts = name == "PostItem" or name == "PostCommodity"
+    if not (posts or name == "ConfirmPostItem" or name == "ConfirmPostCommodity") then return end
+    if posts and world.ah.needsConfirm == true then return true end
+    takePost(name, args)
     return false
   end
 end
@@ -2344,7 +2572,7 @@ end
 local function commodityStatus(loc)
   local it = itemAtLocation(loc)
   local item = it and world.items[it.itemID]
-  if not item then return Enum.ItemCommodityStatus.Unknown end
+  if not item or item.unknownStatus then return Enum.ItemCommodityStatus.Unknown end
   return item.commodity and Enum.ItemCommodityStatus.Commodity or Enum.ItemCommodityStatus.Item
 end
 
@@ -2373,25 +2601,87 @@ end
 
 C_AuctionHouse = {
   -- Queries, recorded; the test answers by firing the result event.
-  SendBrowseQuery = query("SendBrowseQuery"), SearchForItemKeys = query("SearchForItemKeys"),
+  SearchForItemKeys = query("SearchForItemKeys"),
   SendSearchQuery = query("SendSearchQuery"), SendSellSearchQuery = query("SendSellSearchQuery"),
   QueryOwnedAuctions = query("QueryOwnedAuctions"), ReplicateItems = query("ReplicateItems"),
-  RequestMoreBrowseResults = query("RequestMoreBrowseResults"), CloseAuctionHouse = query("CloseAuctionHouse"),
+  CloseAuctionHouse = query("CloseAuctionHouse"),
+  -- Stops a multisell: nothing more is made (the harness's model of it, above).
+  CancelSell = function() table.insert(world.ah.queries, { fn = "CancelSell", args = {} }) if world.ah.multi then endMultisell() end end,
   RequestMoreCommoditySearchResults = query("RequestMoreCommoditySearchResults"), RequestMoreItemSearchResults = query("RequestMoreItemSearchResults"),
   -- Restricted to a hardware event: logged with the code path.
   PostItem = restricted("PostItem"), PostCommodity = restricted("PostCommodity"),
   ConfirmPostItem = restricted("ConfirmPostItem"), ConfirmPostCommodity = restricted("ConfirmPostCommodity"),
   CancelAuction = restricted("CancelAuction"), PlaceBid = restricted("PlaceBid"),
   StartCommoditiesPurchase = restricted("StartCommoditiesPurchase"),
+  ConfirmCommoditiesPurchase = restricted("ConfirmCommoditiesPurchase"),
+  CancelCommoditiesPurchase = query("CancelCommoditiesPurchase"),
   GetReplicateItemInfo = replicateInfo,
   GetReplicateItemLink = replicateLink,
 }
 
--- Browse results, and whether all of them are in.
+-- Browse results, as the client has them. world.ah.browse is what is in (a new table at each change: the client
+-- hands out a copy). world.ah.browseAll, when a test sets it to the house's whole answer ({ BrowseResultInfo, ... }),
+-- turns on the paging model (B0, from Blizzard_AuctionHouseBrowseResultsFrame.lua; the page size is UNVERIFIED until
+-- the in-game dump 11 says how many rows a page gives): SendBrowseQuery is answered on the next timer tick with the
+-- first world.ah.pageSize (default 500) rows and AUCTION_HOUSE_BROWSE_RESULTS_UPDATED; RequestMoreBrowseResults with
+-- rows still to come is answered on the next tick with the next page and AUCTION_HOUSE_BROWSE_RESULTS_ADDED (the added
+-- rows), one request at a time (a request while one is out is ignored); HasFullBrowseResults is true once every row
+-- is in. Without browseAll the queries are only recorded and world.ah.browseFull says whether all is in, as before.
 function C_AuctionHouse.GetBrowseResults() return world.ah.browse end
-function C_AuctionHouse.HasFullBrowseResults() return world.ah.browseFull ~= false end
--- Item keys, and what the house knows about one.
+
+-- Whether every browse row is in: all of the house's answer when the paging model is on, else what the test says.
+function C_AuctionHouse.HasFullBrowseResults()
+  if world.ah.browseAll then return #world.ah.browse >= #world.ah.browseAll end
+  return world.ah.browseFull ~= false
+end
+
+-- Rows a to b of a list, as a new list.
+local function slice(list, a, b)
+  local out = {}
+  for i = a, math.min(b, #list) do out[#out + 1] = list[i] end
+  return out
+end
+
+-- The first page of the house's answer, on the next tick, with AUCTION_HOUSE_BROWSE_RESULTS_UPDATED.
+local function answerFirstPage()
+  after(0, function()
+    world.ah.browse = slice(world.ah.browseAll, 1, world.ah.pageSize or 500)
+    stub.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+  end)
+end
+
+-- The next page of the house's answer, on the next tick, with AUCTION_HOUSE_BROWSE_RESULTS_ADDED and the rows added.
+local function answerNextPage()
+  after(0, function()
+    local from = #world.ah.browse
+    local added = slice(world.ah.browseAll, from + 1, from + (world.ah.pageSize or 500))
+    world.ah.browse = slice(world.ah.browseAll, 1, from + #added)
+    world.ah.browseMore = nil
+    stub.fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", added)
+  end)
+end
+
+-- The browse query, recorded; with the paging model on, answered with the first page.
+function C_AuctionHouse.SendBrowseQuery(...)
+  table.insert(world.ah.queries, { fn = "SendBrowseQuery", args = { ... } })
+  if not world.ah.browseAll then return end
+  world.ah.browseMore = nil
+  answerFirstPage()
+end
+
+-- The request for more browse rows, recorded; with the paging model on and rows to come, answered with the next page
+-- (nothing while an earlier request is out).
+function C_AuctionHouse.RequestMoreBrowseResults(...)
+  table.insert(world.ah.queries, { fn = "RequestMoreBrowseResults", args = { ... } })
+  if not world.ah.browseAll or world.ah.browseMore or C_AuctionHouse.HasFullBrowseResults() then return end
+  world.ah.browseMore = true
+  answerNextPage()
+end
+
+-- Item keys, and what the house knows about one. The level an item key needs to be used (world.items[id].reqLevel;
+-- nothing for an item the test gave none), as GetItemKeyRequiredLevel gives it in both clients.
 function C_AuctionHouse.MakeItemKey(id, level, suffix) return itemKey(id, level, suffix) end
+function C_AuctionHouse.GetItemKeyRequiredLevel(key) return (world.items[key.itemID] or {}).reqLevel end
 function C_AuctionHouse.GetItemKeyInfo(key) return itemKeyInfo(key) end
 -- Item search results for an item key (by its itemID), and commodity results for an itemID.
 function C_AuctionHouse.GetNumItemSearchResults(key) return #(world.ah.items[key.itemID] or {}) end
@@ -2457,8 +2747,18 @@ function PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth)
   local w = absoluteSize or (#(tab:GetText() or "") * 6 + (padding or 0))
   tab:SetWidth(math.max(minWidth or 0, w))
 end
--- The window's display modes (Blizzard_AuctionHouseFrame.lua): each names the window's frames it shows.
-AuctionHouseFrameDisplayMode = { Buy = { "BrowseResultsFrame" }, ItemBuy = { "ItemBuyFrame" }, CommoditiesBuy = { "CommoditiesBuyFrame" }, ItemSell = { "ItemSellFrame" }, Auctions = { "AuctionsFrame" } }
+-- The window's display modes (Blizzard_AuctionHouseFrame.lua, AuctionHouseFrameDisplayMode): each lists, by key on the
+-- window, the frames the mode shows; SetDisplayMode hides every other page frame.
+AuctionHouseFrameDisplayMode = {
+  Buy = { "CategoriesList", "SearchBar", "BrowseResultsFrame" },
+  WoWTokenBuy = { "CategoriesList", "SearchBar", "WoWTokenResults" },
+  CommoditiesBuy = { "CategoriesList", "SearchBar", "CommoditiesBuyFrame" },
+  ItemBuy = { "CategoriesList", "SearchBar", "ItemBuyFrame" },
+  CommoditiesSell = { "CommoditiesSellFrame", "CommoditiesSellList" },
+  ItemSell = { "ItemSellFrame", "ItemSellList" },
+  WoWTokenSell = { "WoWTokenSellFrame" },
+  Auctions = { "AuctionsFrame" },
+}
 
 -- The tab template's OnClick (AuctionHouseFrameDisplayModeTabMixin): the window's display mode set
 -- to the tab's.
@@ -2505,45 +2805,264 @@ local function auctionTitle(f)
   end
 end
 
--- The game's SetDisplayMode: the mode kept (the same one again returns early), its tab selected
--- and the title updated; a mode with no tab (none of the game's has that) changes neither.
+-- The mode the game shows for one asked for (Blizzard_AuctionHouseFrame.lua SetDisplayMode): a sell mode becomes the page
+-- of the item put up for sale, if there is one (item, commodity or token); Buy becomes the token page while the token
+-- category is picked.
+local function auctionModeFor(f, mode)
+  local modes = AuctionHouseFrameDisplayMode
+  if mode == modes.ItemSell or mode == modes.CommoditiesSell or mode == modes.WoWTokenSell then
+    if f.ItemSellFrame:GetItem() then return modes.ItemSell end
+    if f.CommoditiesSellFrame:GetItem() then return modes.CommoditiesSell end
+    if f.WoWTokenSellFrame:GetItem() then return modes.WoWTokenSell end
+  elseif mode == modes.Buy and f.CategoriesList:IsWoWTokenCategorySelected() then
+    return modes.WoWTokenBuy
+  end
+  return mode
+end
+
+-- Shows the frames of the mode and hides every other page frame, by key: a frame named by any mode is hidden unless
+-- the mode names it (the game's subframesToUpdate).
+local function auctionShowPages(f, mode)
+  local named = {}
+  for _, list in pairs(AuctionHouseFrameDisplayMode) do
+    for _, key in ipairs(list) do named[key] = named[key] or list == mode end
+  end
+  for key, shown in pairs(named) do if not shown then f[key]:Hide() end end
+  for _, key in ipairs(mode) do f[key]:Show() end
+end
+
+-- The game's SetDisplayMode: the mode asked for becomes the one auctionModeFor says, the same one again returns early,
+-- the pages show and hide, its tab is selected and the title updated (a mode with no tab changes neither), and the
+-- buy dialog and the question boxes the modes close are closed (the dialog is the one the model has).
 local function auctionDisplayMode(f)
   -- The display mode.
-  function f:SetDisplayMode(mode)
+  function f:SetDisplayMode(asked)
+    local mode = auctionModeFor(self, asked)
     if self.displayMode == mode then return end
     self.displayMode = mode
+    auctionShowPages(self, mode)
     local tab = self.tabsForDisplayMode[mode]
     if tab then PanelTemplates_SetTab(self, tab) self:UpdateTitle() end
+    self.BuyDialog:Hide()
   end
+  -- The mode the window shows.
+  function f:GetDisplayMode() return self.displayMode end
 end
 
 -- The window's tab row and display modes, as the game's OnLoad sets them up: the title, three tabs,
--- the lookup from a mode to its tab, SetDisplayMode and the tab count.
+-- the lookup from a mode to its tab (the Sell tab also answers for the commodity and token sell modes, the Buy tab for
+-- the token page) and the tab count.
 local function auctionTabs(f)
+  local modes = AuctionHouseFrameDisplayMode
   f.Tabs, f.tabsForDisplayMode = {}, {}
   auctionTitle(f)
   auctionDisplayMode(f)
-  auctionTab(f, "Buy", AuctionHouseFrameDisplayMode.Buy)
-  auctionTab(f, "Sell", AuctionHouseFrameDisplayMode.ItemSell)
-  auctionTab(f, "Auctions", AuctionHouseFrameDisplayMode.Auctions)
+  auctionTab(f, "Buy", modes.Buy)
+  auctionTab(f, "Sell", modes.ItemSell)
+  auctionTab(f, "Auctions", modes.Auctions)
+  f.tabsForDisplayMode[modes.CommoditiesSell], f.tabsForDisplayMode[modes.WoWTokenSell] = 2, 2
+  f.tabsForDisplayMode[modes.WoWTokenBuy] = 1
   PanelTemplates_SetNumTabs(f, #f.Tabs)
 end
 
--- The game's auction house window, made the first time the house opens (Blizzard_AuctionHouseUI
--- loads on demand), 800 x 538 at the center, with its tab row and the SetPostItem a bag click calls
--- (it shows the game's sell page, as in the game).
+-- Copies a table's functions onto a frame (the game's CreateFromMixins and Mixin, for the page frames the model makes).
+local function mixInto(frame, mixin)
+  for name, fn in pairs(mixin) do frame[name] = fn end
+  return frame
+end
+
+-- A page of the window by its key: a hidden frame under it, as the XML makes each (hidden="true"), with the mixin's methods.
+local function auctionPage(f, key, mixin)
+  f[key] = mixInto(stub.newWidget("Frame", nil, f), mixin or {})
+  f[key]:Hide()
+  return f[key]
+end
+
+-- A page that takes the mouse over the window's content area (4 in from its sides, 30 below its top and above its bottom: the
+-- room the game's window leaves for its title and money line), as its lists and buttons do between them. The real pages are
+-- smaller and hold many frames; the model has this one, so a test can ask which frame a click at a point lands on
+-- (world.frameAt). The search bar and the category list keep no size of their own: the window's skin reads their place.
+local function auctionPageArea(f, key, mixin)
+  local page = auctionPage(f, key, mixin)
+  page:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -30)
+  page:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 30)
+  page:EnableMouse(true)
+  return page
+end
+
+-- A sell page's item (Blizzard_AuctionHouseSellFrame.lua SetItem and GetItem): the location put up for sale.
+local sellPageMixin = {}
+
+-- Keeps the location only if the house takes it (false and nothing kept otherwise); nil clears it.
+function sellPageMixin:SetItem(loc)
+  if loc ~= nil and not C_AuctionHouse.IsSellItemValid(loc) then return false end
+  self.itemLocation = loc
+  return true
+end
+
+-- The location put up for sale, or nil.
+function sellPageMixin:GetItem() return self.itemLocation end
+
+-- A list that shows an item's listings beside a sell page (Blizzard_AuctionHouseCommoditiesList.lua SetItemID).
+local sellListMixin = {}
+
+-- The item the list shows the listings of, or nil.
+function sellListMixin:SetItemID(id) self.itemID = id end
+
+-- The sell pages and the list beside each: SetItem and GetItem on the three sell frames, SetItemID on the two lists.
+local function auctionSellPages(f)
+  for _, key in ipairs({ "ItemSellFrame", "CommoditiesSellFrame", "WoWTokenSellFrame" }) do auctionPageArea(f, key, sellPageMixin) end
+  for _, key in ipairs({ "ItemSellList", "CommoditiesSellList" }) do auctionPageArea(f, key, sellListMixin) end
+end
+
+-- The Buy page's list (Blizzard_AuctionHouseBrowseResultsFrame.lua): a copy of what GetBrowseResults gave on an
+-- AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, with the rows an ADDED brought appended. The client's own list registers its
+-- events in OnLoad, so it follows them whether it shows or not.
+local browsePageMixin = {}
+
+-- Takes an update (the rows the client holds) or an addition (the payload's rows, a table; the firehose of
+-- world.fireAuctionEvents sends an ID, which adds none).
+function browsePageMixin:OnEvent(event, added)
+  if event ~= "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then self.browseResults = { unpack(C_AuctionHouse.GetBrowseResults()) } return end
+  for _, row in ipairs(type(added) == "table" and added or {}) do table.insert(self.browseResults, row) end
+end
+
+-- How many rows the list has.
+function browsePageMixin:GetNumBrowseResults() return #self.browseResults end
+
+-- The window's OnHide: the list forgets its rows.
+function browsePageMixin:Reset() self.browseResults = {} end
+
+-- The list's refresh callback, with the last row drawn: with rows still to come and fewer than 30 rows (the game's
+-- BROWSE_SCROLL_OFFSET_REFRESH_THRESHOLD) between it and the last row held, it asks for more. The name is the model's own.
+function browsePageMixin:Scrolled(lastDisplayEntry)
+  if C_AuctionHouse.HasFullBrowseResults() or #self.browseResults - lastDisplayEntry >= 30 then return end
+  C_AuctionHouse.RequestMoreBrowseResults()
+end
+
+-- The Buy page's list, following the browse events from the start, with a favorite star (a list row's
+-- AuctionHouseFavoriteButtonBaseTemplate, Blizzard_AuctionHouseSharedTemplates.xml, which is frameStrata HIGH: above every
+-- frame of the window's own strata) in its corner.
+local function auctionBrowsePage(f)
+  local page = auctionPageArea(f, "BrowseResultsFrame", browsePageMixin)
+  page.FavoriteButton = stub.newWidget("Button", nil, page)
+  page.FavoriteButton:SetSize(16, 16)
+  page.FavoriteButton:SetPoint("TOPLEFT", page, "TOPLEFT", 10, -10)
+  page.FavoriteButton:SetFrameStrata("HIGH")
+  page.browseResults = {}
+  page:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+  page:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED")
+  page:SetScript("OnEvent", page.OnEvent)
+end
+
+-- The item listing page (Blizzard_AuctionHouseItemBuyFrame.lua SetItemKey): what it was opened for. The listing query it
+-- leads to goes out from the game's list refresh, which the model leaves out: a test sends or answers it itself.
+local itemBuyMixin = {}
+
+-- The item key the page lists.
+function itemBuyMixin:SetItemKey(key) self.itemKey = key end
+
+-- The commodity listing page (...CommoditiesBuyFrame.lua SetItemIDAndPrice).
+local commodityBuyMixin = {}
+
+-- The item and its lowest price the page lists.
+function commodityBuyMixin:SetItemIDAndPrice(id, price) self.itemID, self.price = id, price end
+
+-- The category list's token test (Blizzard_AuctionHouseCategoriesList.lua): the token category is never picked unless a
+-- test sets world.ah.tokenCategory.
+local categoriesMixin = {}
+
+-- Whether the token category is picked.
+function categoriesMixin.IsWoWTokenCategorySelected() return world.ah.tokenCategory == true end
+
+-- The search bar and the category list every client's window has (Blizzard_AuctionHouseFrame.xml), and the function the
+-- list sets each category row up with (Blizzard_AuctionHouseCategoriesList.lua); a test's own wins.
+local function auctionSearchPages(f)
+  auctionPage(f, "SearchBar")
+  auctionPage(f, "CategoriesList", categoriesMixin)
+  AuctionHouseFilterButton_SetUp = AuctionHouseFilterButton_SetUp or function() end
+end
+
+-- The window's other pages: the listing pages, the token page and the player's auctions, and the buy dialog.
+local function auctionOtherPages(f)
+  auctionPageArea(f, "ItemBuyFrame", itemBuyMixin)
+  auctionPageArea(f, "CommoditiesBuyFrame", commodityBuyMixin)
+  for _, key in ipairs({ "WoWTokenResults", "AuctionsFrame" }) do auctionPageArea(f, key) end
+  auctionPage(f, "BuyDialog")
+end
+
+-- All of the window's pages, hidden, each under the window by its key.
+local function auctionPages(f)
+  auctionSearchPages(f)
+  auctionBrowsePage(f)
+  auctionSellPages(f)
+  auctionOtherPages(f)
+end
+
+-- The window's methods a click calls: SetPostItem, ClearPostItem, SelectBrowseResult and SendBrowseQuery.
+local windowMixin = {}
+
+-- Whether the game would take the item at a location for sale now: it is there, the house takes it, no multisell shows,
+-- and its item data has loaded (commodity status is not Unknown). Returns the status, or nil.
+local function postableStatus(loc)
+  local progress = AuctionHouseMultisellProgressFrame
+  if not loc:IsValid() or not C_AuctionHouse.IsSellItemValid(loc) or (progress and progress:IsShown()) then return nil end
+  local status = C_AuctionHouse.GetItemCommodityStatus(loc)
+  return status ~= Enum.ItemCommodityStatus.Unknown and status or nil
+end
+
+-- The window's SetPostItem (Blizzard_AuctionHouseFrame.lua): the item a bag click (or the game's sell frame) puts up for
+-- sale. world.ah.postItem keeps the location it was given, whatever the game does with it. The game ignores one it
+-- would not take (postableStatus); else it clears the old item and shows the commodity or the item sell page with the
+-- item put on it. (Auctionable WoW tokens are not modelled.)
+function windowMixin:SetPostItem(loc)
+  world.ah.postItem = loc
+  local status = postableStatus(loc)
+  if not status then return end
+  self:ClearPostItem()
+  local modes, commodity = AuctionHouseFrameDisplayMode, status == Enum.ItemCommodityStatus.Commodity
+  self:SetDisplayMode(commodity and modes.CommoditiesSell or modes.ItemSell)
+  if commodity then self.CommoditiesSellList:SetItemID(C_Item.GetItemID(loc)) end
+  self[commodity and "CommoditiesSellFrame" or "ItemSellFrame"]:SetItem(loc)
+end
+
+-- Takes the item off every sell page.
+function windowMixin:ClearPostItem()
+  for _, key in ipairs({ "WoWTokenSellFrame", "CommoditiesSellFrame", "ItemSellFrame" }) do self[key]:SetItem(nil) end
+  self.CommoditiesSellList:SetItemID(nil)
+end
+
+-- A row of the Buy list picked (SelectBrowseResult): the commodity or item listing page opens for its item key.
+function windowMixin:SelectBrowseResult(row)
+  local modes, key = AuctionHouseFrameDisplayMode, row.itemKey
+  if C_AuctionHouse.GetItemKeyInfo(key).isCommodity then
+    self.CommoditiesBuyFrame:SetItemIDAndPrice(key.itemID, row.minPrice)
+    return self:SetDisplayMode(modes.CommoditiesBuy)
+  end
+  self.ItemBuyFrame:SetItemKey(key)
+  self:SetDisplayMode(modes.ItemBuy)
+end
+
+-- The player's Search press (SendBrowseQuery): the browse query goes out, the list clears and the Buy page shows.
+function windowMixin:SendBrowseQuery(searchString, minLevel, maxLevel, filters)
+  C_AuctionHouse.SendBrowseQuery({ searchString = searchString, minLevel = minLevel, maxLevel = maxLevel, filters = filters or {} })
+  self.BrowseResultsFrame:Reset()
+  self:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+end
+
+-- The game's auction house window, made the first time the house opens (Blizzard_AuctionHouseUI loads on demand), 800 x
+-- 538 at the center, with its tab row, its pages (hidden until a display mode shows them) and the methods a bag click, a
+-- result row and the Search button call, as the game's. The page frames are plain frames with the methods above, not the
+-- game's templates.
 local function auctionHouseFrame()
   if AuctionHouseFrame then return AuctionHouseFrame end
   local f = stub.newWidget("Frame", "AuctionHouseFrame", UIParent)
   f:SetSize(800, 538)
   f:SetPoint("CENTER")
+  f:EnableMouse(true)
+  mixInto(f, windowMixin)
+  auctionPages(f)
   auctionTabs(f)
-  -- The search bar and the category list every client's window has (Blizzard_AuctionHouseFrame.xml), and the
-  -- function the list sets each category row up with (Blizzard_AuctionHouseCategoriesList.lua); a test's own wins.
-  f.SearchBar, f.CategoriesList = stub.newWidget("Frame", nil, f), stub.newWidget("Frame", nil, f)
-  AuctionHouseFilterButton_SetUp = AuctionHouseFilterButton_SetUp or function() end
-  -- The item a bag click (or the game's sell frame) puts up for sale: recorded in world.ah.postItem.
-  function f:SetPostItem(loc) world.ah.postItem = loc self:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemSell) end
   stub.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
   return f
 end
@@ -2557,10 +3076,15 @@ function world.openAuctionHouse()
   stub.fire("AUCTION_HOUSE_SHOW")
 end
 
--- The auction house closes: AUCTION_HOUSE_CLOSED fires and the window hides.
+-- The auction house closes: AUCTION_HOUSE_CLOSED fires and the window hides. As the game's OnHide, the Buy list forgets
+-- its rows and the item put up for sale is cleared (it also tells the house to close, which the model leaves to the close
+-- that is already happening).
 function world.closeAuctionHouse()
   stub.fire("AUCTION_HOUSE_CLOSED")
-  if AuctionHouseFrame then AuctionHouseFrame:Hide() end
+  if not AuctionHouseFrame then return end
+  AuctionHouseFrame:Hide()
+  AuctionHouseFrame.BrowseResultsFrame:Reset()
+  AuctionHouseFrame:ClearPostItem()
 end
 
 -- A bag item clicked with the auction house open: the game hands its location to the window's SetPostItem.

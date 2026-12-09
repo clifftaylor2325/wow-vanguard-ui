@@ -113,6 +113,25 @@ it("options: Forget every merchant asks first, and only Forget forgets them", ()
   expect([addon.eval("return VanguardDB.vendors == nil"), /Forgot every merchant\.$/.test(addon.chat().at(-1))], "Forget forgets them and says so").toEqual([true, true]);
 });
 
+it("options: Clear prices asks first, names every realm and side, and only Forget forgets the prices", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval("ns.AuctionPrices.Record(2589, 90, 1790000000) VanguardDB.ah.houses['Other-Horde'] = { prices = {}, count = 0, lastScan = 0 }");
+  addon.slash("");
+  // The houses the saved prices hold.
+  const houses = () => addon.eval("local n = 0 for _ in pairs(VanguardDB.ah.houses) do n = n + 1 end return n");
+  addon.eval('ns.Options.Show("town") __click("Clear prices...")');
+  expect([addon.eval("return Vanguard_Question:IsShown()"), houses(), addon.eval("return Vanguard_Question.title:GetText()")], "a question that names every realm and side, nothing forgotten yet").toEqual([
+    true, 2, "Forget every auction price Vanguard has recorded, on every realm and side? Tooltips and the sell card know them again as you scan and search.",
+  ]);
+  addon.eval('Vanguard_Question.no:GetScript("OnClick")(Vanguard_Question.no)');
+  expect(houses(), "No keeps them").toBe(2);
+  addon.eval('__click("Clear prices...") Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
+  expect([houses(), /Forgot every auction price\.$/.test(addon.chat().at(-1))], "Forget forgets them all and says so, as the command does").toEqual([0, true]);
+  addon.eval("ns.GetModule('AuctionHelper').settings = nil");
+  addon.eval('ns.Options.Show("town")');
+  expect(addon.eval('return __find("Clear prices..."):IsEnabled()'), "with the helper off the button is greyed").toBe(false);
+});
+
 it("H46-18-52 options: Forget every class's trainers asks first, names the whole account, and only Forget forgets", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval("VanguardDB.trainers = { MAGE = { count = 1, list = {} }, PRIEST = { count = 1, list = {} } }");

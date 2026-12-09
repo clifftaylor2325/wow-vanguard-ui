@@ -386,6 +386,22 @@ it("text fits: the town, quest, auction and group windows of the preview's scene
   expectFits("preview scenes' windows", findings);
 });
 
+it("text fits: the auction house's page row (Search, Posting, Ledger) with every string a third longer, at the largest Text size, with either page shown", () => {
+  const addon = atLargestText(fitClient());
+  addon.world.openAuctionHouse();
+  addon.update(0);
+  const findings = [];
+  for (const page of [1, 2, 3]) {
+    addon.eval(`ns.GetModule("AuctionHelper").ShowPage(${page})`);
+    findings.push(...addon.textFit("Vanguard_AuctionPages"));
+  }
+  expect(findings, "the row's three tabs show their names whole").toEqual([]);
+  const labels = addon.eval(`local AH, texts = ns.GetModule("AuctionHelper"), {}
+    for i, t in ipairs(AH.tabs) do texts[i] = t.label:GetText() end
+    return texts`);
+  expect(labels.map((t, i) => t.length > ["Search", "Posting", "Ledger"][i].length), "the names are the pseudo-locale's longer ones").toEqual([true, true, true]);
+});
+
 it("text fits: the errors window's Report a bug button is as wide as its label, and Import gets the usual width back (B1-6)", () => {
   const addon = createAddon({ savedVariables: SETUP_DONE, textFit: true, client: 'GetLocale = function() return "ruRU" end' });
   addon.login();

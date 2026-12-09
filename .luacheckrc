@@ -28,6 +28,8 @@ globals = {
   -- The game's chat tab alphas, set to 1 while Keep chat tabs visible is on (Modules/Chat.lua)
   "CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_ALERTING_MOUSEOVER_ALPHA",
   "CHAT_FRAME_TAB_ALERTING_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA",
+  -- The Key Bindings window's header for Vanguard's entries (Modules/AuctionKeys.lua, Bindings.xml)
+  "BINDING_HEADER_VANGUARD",
   SlashCmdList = { other_fields = true },
 }
 
@@ -129,9 +131,9 @@ read_globals = {
   -- #208 Quest guidance: the client's quest lines (quest-start spots on a map).
   "C_QuestLine",
   -- F6 Auction helper: the auction house API and the game's auction house window.
-  "C_AuctionHouse", "AuctionHouseFrame",
+  "C_AuctionHouse", "AuctionHouseFrame", "AuctionCategories",
   -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes.
-  "PanelTemplates_SetNumTabs", "PanelTemplates_TabResize", "AuctionHouseFrameDisplayMode",
+  "AuctionHouseFrameDisplayMode",
   -- F6 Auction helper, sell card: the item on the cursor.
   "C_Cursor",
   -- C1 Auction prices: the realm you're on, so each realm and faction keeps its own prices.
@@ -153,7 +155,7 @@ read_globals = {
   -- E5 Auction ledger: the inbox's auction mail (Blizzard_MailFrame/MailFrame.lua), and the game's
   -- "Auction expired" subject line.
   "TakeInboxMoney", "ReturnInboxItem", "TakeInboxItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox",
-  "GetInboxNumItems", "GetInboxHeaderInfo", "GetServerTime", "GetInboxInvoiceInfo", "InboxItemCanDelete", "AUCTION_EXPIRED_MAIL_SUBJECT",
+  "GetInboxNumItems", "GetInboxHeaderInfo", "GetServerTime", "GetInboxInvoiceInfo", "InboxItemCanDelete", "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT",
   -- Mail tools, Take all: which attachment slots a mail still holds, and whether the server is still
   -- answering the last take (Blizzard_MailFrame/MailFrame.lua, MailInfoDocumentation.lua).
   "HasInboxItem", "C_Mail", "HasSendMailItem",

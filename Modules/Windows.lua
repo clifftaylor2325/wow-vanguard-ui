@@ -2673,7 +2673,7 @@ function GW.EvenAuctionGutters(frame)
   GW.SetOffset(GW.Part(frame, "BrowseResultsFrame.ItemList"), "TOPLEFT", nil, 0)
 end
 
--- The auction house window's insides (its main tabs are dressed with the tab row, GW.DressTabsOf).
+-- The auction house window's insides (its main tabs are dressed with the tab row).
 GW.INSIDES.AuctionHouseFrame = function(frame)
   skinAuctionBrowse(frame)
   skinAuctionForms(frame)

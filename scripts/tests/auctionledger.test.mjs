@@ -85,31 +85,32 @@ it("mail: seller invoices and expired mail are noted once however often the inbo
     { subject = "TEST-ONLY Auction won", daysLeft = 30, invoice = { type = "buyer", itemName = "Strange Dust", bid = 90, count = 1 } },
     ${invoice("TEST-ONLY Unknown Thing", 300, 1)}, ${invoice("TEST-ONLY Unknown Thing", 300, 1)} }`);
   addon.world.openMailbox();
-  expect(records(addon), "the sale (its item found by name), the expiry, and two alike sales as two").toEqual([
+  expect(records(addon), "the sale (its item found by name), the expiry, the purchase (the buyer's invoice), and two alike sales as two").toEqual([
     ["sold", 2589, "Linen Cloth", 20, 2000, false, true],
     ["expired", 10940, "Strange Dust", 5, false, false, true],
+    ["bought", 10940, "Strange Dust", 1, 90, false, true],
     ["sold", false, "TEST-ONLY Unknown Thing", 1, 300, false, true],
     ["sold", false, "TEST-ONLY Unknown Thing", 1, 300, false, true],
   ]);
   addon.eval("__now = __now + 600");
   addon.eval("for _, m in ipairs(__wfgWorld.mail) do m.daysLeft = m.daysLeft - 600 / 86400 end");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "read again ten minutes on: the same four").toBe(4);
+  expect(records(addon).length, "read again ten minutes on: the same five").toBe(5);
   addon.eval("__server = __now GetServerTime = function() return __server end");
   addon.fire("MAIL_INBOX_UPDATE");
   addon.eval("__now = __now + 300");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "the computer's clock put right by five minutes, the realm's and the days left unmoved: the same four").toBe(4);
+  expect(records(addon).length, "the computer's clock put right by five minutes, the realm's and the days left unmoved: the same five").toBe(5);
   addon.eval("__now, __server = __now + 300, __server + 300");
   addon.eval("for _, m in ipairs(__wfgWorld.mail) do m.daysLeft = m.daysLeft - 300 / 86400 end");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "both clocks on five minutes, the days left down as much: the same four").toBe(4);
+  expect(records(addon).length, "both clocks on five minutes, the days left down as much: the same five").toBe(5);
   addon.eval("table.remove(__wfgWorld.mail, 1)");
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon).length, "a mail taken: its record stays").toBe(4);
+  expect(records(addon).length, "a mail taken: its record stays").toBe(5);
   addon.eval(`__wfgWorld.mail = { ${invoice("Linen Cloth", 2000, 20, 29.0)} }`);
   addon.fire("MAIL_INBOX_UPDATE");
-  expect(records(addon)[4], "a later mail alike (another expiry time) is another sale").toEqual(["sold", 2589, "Linen Cloth", 20, 2000, false, true]);
+  expect(records(addon)[5], "a later mail alike (another expiry time) is another sale").toEqual(["sold", 2589, "Linen Cloth", 20, 2000, false, true]);
 });
 
 it("mail: three alike mails a minute apart keep one record each however often the inbox is read", () => {
@@ -187,6 +188,16 @@ it("the ledger is kept per realm and faction, capped, and old records go at logi
   expect(records(addon).map((r) => r[5]), "past the cap the oldest go").toEqual([103, 104, 105]);
   addon.eval("ns.AuctionPrices.Store().houses = {}");
   expect(records(addon).length, "forgetting the prices keeps the ledger").toBe(3);
+});
+
+it("deposits and purchases have their own cap, so a long Posting run does not push sales out of the ledger", () => {
+  const addon = atAuctionHouse();
+  addon.eval(`local AL = ns.AuctionLedger AL.MAX, AL.MAX_BOOKKEEPING = 3, 2
+    for i = 1, 3 do AL.Note({ kind = "sold", id = 10940, name = "Strange Dust", qty = 1, amount = 100 + i, auction = 200 + i, t = __now + i }) end
+    for i = 1, 5 do AL.Note({ kind = "posted", id = 10940, name = "Strange Dust", qty = 1, amount = 10 + i, t = __now + 10 + i }) end
+    AL.Note({ kind = "bought", id = 10940, name = "Strange Dust", qty = 1, amount = 99, t = __now + 20 })`);
+  const kinds = addon.eval("local out = {} for i, r in ipairs(ns.AuctionLedger.Book().records) do out[i] = r.kind .. ':' .. r.amount end return out");
+  expect(kinds, "all 3 sales kept; the deposits and purchase keep their newest 2 apart").toEqual(["sold:101", "sold:102", "sold:103", "posted:15", "bought:99"]);
 });
 
 it("a login with the computer's clock far ahead of the realm's prunes nothing", () => {

@@ -1112,21 +1112,21 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 
 ### 9.4 Lists and Posting tabs at the auction house
 
-- Do: talk to an auctioneer; click the Lists tab, then Posting, then the game's Buy; on Lists click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
+- Do: talk to an auctioneer; click the Search tab, then Posting, then the game's Buy; on Lists click a list in the Lists pane, then a row of it (its listings), then Back; click Scan the auction house, then the pane's Deals and Upgrades entries; on Posting drop an item on the sell slot, click Your history and Up now on the card at the top right, then click the same item in a bag.
 - Expect: two tabs, Lists and Posting, after the game's Buy, Sell and Auctions, in the same look as the game's; the window's title says Lists or Posting while one is open. Lists: the Lists pane on the left (your lists with their counts, Recent, Deals, Upgrades; six buttons under them; the scan button at the bottom), the list picked on the right as a table with headings (Item, Unit price, Up, Max) under a toolbar (+ Add, Search list, Restock), about twenty rows; a row's listings replace the table with Back and the item above sortable columns; after the scan, Deals shows its rows (Unit price, Under by, Judged against) and Upgrades its rows (Slot, Gain, Unit price) with the counts beside the entries, or a line saying none were found. Posting: the Sell card on the left with one field a row, Up now at the top right (the item's listings, yours flagged; Your history in its place on the toggle), Your auctions at the bottom right with Check undercuts and Cancel next undercut on its heading line; every card inside the window. A listing, deal or upgrade clicked switches to the game's Buy page with the item in its list, and Lists brings back the view where it was; the sell slot takes the dropped item; a bag click with Posting open keeps the window on Posting with the item on the Sell card (from the game's own tabs it shows the game's Sell page, and the item is on the Posting card too). If you know Enchanting, a green or better weapon or armour tooltip shows a "Disenchant: ~" line once its materials are priced (it follows Enchanting from your skills where the game has no profession list).
 - If it fails, paste: a screenshot of each tab and `/vg errors`.
 
 ### 9.4a Typing a price on the Posting tab
 
-- Do: on the Posting tab drop an item on the Sell card. In the Price box type `1e5`, then `0x10`, then `99999999`, then `1g 50s`; switch the button beside it to per stack and type `55c` with a stack size of 10.
-- Expect: the first three are not taken as prices (the box goes back to the suggestion; nothing posts at 100,000 gold or 16 gold); `1g 50s` is the price. With per stack on, `55c` for a stack of 10 shows `60c` in the box (6c a unit, rounded up) and the stack posts at 60c, never under the 55c typed. [Needs in-game check: what the client does with a posted price near the highest it takes.]
+- Do: on the Posting tab drop an item on the Sell card. In the Price box type `1e5`, then `0x10`, then `99999999`, then `1g 50s`; then type `55c`.
+- Expect: the first three are not taken as prices (the box goes back to the suggestion; nothing posts at 100,000 gold or 16 gold); `1g 50s` is the price, and `55c` is 55c a unit. [Needs in-game check: what the client does with a posted price near the highest it takes.]
 - If it fails, paste: a screenshot of the Sell card and `/vg errors`.
 
 ### 9.4b The scan countdown, a refused scan, and deals kept through the mailbox
 
-- Do: on the Lists tab, Scan the auction house and let it finish; close the auction house and open it again. Within 15 minutes, open the auction house on a second character (or, with another auction addon, run its full scan first) and look at the Scan button; if it can be pressed, press it and wait two minutes. Back on the first character, after a scan with deals found, walk to the mailbox, then come back and open Deals and Upgrades.
+- Do: on the Search tab, Scan the auction house and let it finish; close the auction house and open it again. Within 15 minutes, open the auction house on a second character (or, with another auction addon, run its full scan first) and look at the Scan button; if it can be pressed, press it and wait two minutes. Back on the first character, after a scan with deals found, walk to the mailbox, then come back and open Deals and Upgrades.
 - Expect: the Scan button is greyed and reads "Next scan in N min", counting down, with "Scanned N min ago · N items" under it. On the second character the button is greyed too (the 15 minutes are the account's); if the game refused a scan, after about 90 seconds chat says another character or auction addon may have scanned, the button counts down 15 minutes from the try, and nothing is stuck at "scanning 0 of 0" (the line under the button is never in the warning colour while a scan runs). Note how long a full scan took. The deals and upgrades are still listed, the heading reading "N found, the oldest N min ago" and each tooltip "Found N min ago."
-- If it fails, paste: a screenshot of the Lists tab, the chat lines and `/vg errors`.
+- If it fails, paste: a screenshot of the Search tab, the chat lines and `/vg errors`.
 
 ### 9.5 Sort clear of the backpack icon
 
@@ -2009,8 +2009,8 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 
 ### 14.9.5 Post from the Posting tab
 
-- Do: on Posting, click a stack of cloth (a commodity) in a bag (the window stays on Posting), set Stack to 5 and Quantity to 10, and click Post twice, the second time as soon as Post lights again; then drop a piece of gear on the sell slot, type a bid under its price and click Post.
-- Expect: the guide under Post lights 1 Item, then 2 Price ("Checking what it sells for..."), then 3 Post ("Click Post to list stack 1 of 2."). Each click says "Post: sending stack 1 of 2 (5 at ... each, ...)" in chat and puts one stack up (the game's "Auction created" line in chat); the guide says "Stack 1 sent: waiting for the auction house..." until the game is ready, then "Click Post to list stack 2 of 2." with Post lit; after the second the card empties, the count keeps "posted 2 of 2" and the guide says "Finished: ...". The gear goes up with its bid and price (both in whole silver if the game takes no copper). If the game asks to confirm a price, Post reads Confirm and the next click lists it. Post never stays lit without posting: when it is off the guide says why. `/vg errors` stays empty.
+- Do: on Posting, click a stack of cloth (a commodity) in a bag (the window stays on Posting), type 10 in Quantity, and click Post; then drop a piece of gear on the sell slot, type a bid under its price and click Post.
+- Expect: the guide under Post lights 1 Item, then 2 Price ("Checking what it sells for..."), then 3 Post ("Click Post to list all 10."). The click says "Post: sending 10 at ... each, ..." in chat and puts all 10 up in one call (the game's "Auction created" line in chat); the guide says "Sent: waiting for the auction house..." until the game answers, then the card empties, the count keeps "posted 10 of 10" and the guide says "Finished: ...". The gear goes up with its bid and price (both in whole silver if the game takes no copper). If the game asks to confirm a price, Post reads Confirm and the next click lists it. Post never stays lit without posting: when it is off the guide says why. `/vg errors` stays empty.
 - If it fails, paste: a screenshot of the Posting tab, every chat line starting "Post:" (none at all after a click means the click never reached Post), and `/vg errors`.
 
 ### 14.9.5a A price changed after the game asks to confirm
@@ -2509,7 +2509,7 @@ These steps check what the UI consistency pass changed (docs/THEME.md, Window ch
 
 ### 32.2 Card titles
 
-- Do: at the auction house open the Posting tab and the Lists tab; type `/vg prep` (the Instance prep card) and `/vg meter on`; at a mailbox with the mail tools on, look at the panel beside the mail window; with a profession window open and the Auction helper on, look at the panel to its right.
+- Do: at the auction house open the Posting tab and the Search tab; type `/vg prep` (the Instance prep card) and `/vg meter on`; at a mailbox with the mail tools on, look at the panel beside the mail window; with a profession window open and the Auction helper on, look at the panel to its right.
 - Expect: each card's title is one line of the same smaller bold type in the normal text colour, 8 units in and 8 down from the card's top-left corner: `Sell`, `Up now`, `Your auctions`, `Lists`, `Shopping` and `Scan` on the auction cards, `Instance prep`, `Find mail` (no X: the panel follows the mail window) and `Crafting cost`. Instance prep has an X in its top-right corner with its Buy list button level with it, just left of it. The meter's heading (`Damage per second` or `Healing per second`) is such a title too, and a click anywhere along it still switches the meter.
 - If it fails, paste: a screenshot of the card and `/vg errors`.
 
@@ -2581,7 +2581,7 @@ These steps check what the UI consistency pass changed (docs/THEME.md, Window ch
 
 ### 32.14 Auction filters dialog
 
-- Do: at the auction house open the Lists tab, right-click a row of a list and choose **Filters...**; press Escape; open it again and click the X; open it once more, set a level range and click Save.
+- Do: at the auction house open the Search tab, right-click a row of a list and choose **Filters...**; press Escape; open it again and click the X; open it once more, set a level range and click Save.
 - Expect: a dialog over the auction house titled `Filters: <item>` on one line that ends short of the X, with the X at its top right, Save in the accent and Cancel plain at the bottom right. Its fields (exact name only, a level range, a quality, a max price and the alert switch) sit in rows 28 apart. Escape, the X and Cancel close it without saving; Save saves and closes. [Needs in game: that it opens over the auction house window.]
 - If it fails, paste: a screenshot of the dialog and `/vg errors`.
 
@@ -2859,8 +2859,8 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.44 Trade windows in a long language, and the Instance prep card at the top
 
-- Do: set the game's language to German, Russian or French (or run a client in one). Open your combined bag; open the auction house on the Posting tab with an item dropped on the sell card, then the Lists tab (after a scan, so the button counts down); open a mailbox with Mail tools on. Then, at the largest UI scale, add a dozen Keep-stocked items you lack (`/vg stock <itemID> 10`) and type `/vg prep`.
-- Expect: the bag's Sort button, the sell card's Post, Stop, Skip and Max buttons, the Restock button on the Lists toolbar, the scan button's countdown and each mail row's Take button show their whole label (the search box beside Sort is a little narrower; the guide's four steps follow one another with a gap, none over the next). The Instance prep card's title and close button stay on the screen however long the list grows: the card slides down from the top edge instead. [Needs in-game check: all of it, and whether the clamp moves the card down.] The + Add button in the mail panel's bottom row is checked in 33.58.
+- Do: set the game's language to German, Russian or French (or run a client in one). Open your combined bag; open the auction house on the Posting tab with an item dropped on the sell card, then the Search tab (after a scan, so the button counts down); open a mailbox with Mail tools on. Then, at the largest UI scale, add a dozen Keep-stocked items you lack (`/vg stock <itemID> 10`) and type `/vg prep`.
+- Expect: the bag's Sort button, the sell card's Post, Stop and Max buttons, the Restock button on the Lists toolbar, the scan button's countdown and each mail row's Take button show their whole label (the search box beside Sort is a little narrower; the guide's four steps follow one another with a gap, none over the next). The Instance prep card's title and close button stay on the screen however long the list grows: the card slides down from the top edge instead. [Needs in-game check: all of it, and whether the clamp moves the card down.] The + Add button in the mail panel's bottom row is checked in 33.58.
 - If it fails, paste: a screenshot of the button or card, the game's language, and `/vg errors`.
 
 ### 33.45 HUD spacing: swing timer, hunter pet, bar 5, rolls, meter title
@@ -2943,7 +2943,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.58 Auction toolbars and lists in a long language, and the mail panel's + Add
 
-- Do: set the game's language to German, Russian or Portuguese. Open the auction house on the Posting tab and look at the Your auctions toolbar (after Check undercuts, so its heading reads like "Your auctions 12 · 3 undercut"); open the Lists tab and look at the pane's buttons, then right-click a list item → Filters... and look at the Quality row. Open a mailbox with Mail tools on and look at + Add with no, one, two and three presets.
+- Do: set the game's language to German, Russian or Portuguese. Open the auction house on the Posting tab and look at the Your auctions toolbar (after Check undercuts, so its heading reads like "Your auctions 12 · 3 undercut"); open the Search tab and look at the pane's buttons, then right-click a list item → Filters... and look at the Quality row. Open a mailbox with Mail tools on and look at + Add with no, one, two and three presets.
 - Expect: Check undercuts and Cancel next undercut are each as wide as their labels, never cut; the count in the heading ("12 · 3 undercut") takes the room they leave, shrinking and ending in "..." in a long language, never over a button; the Lists pane's six buttons are two to a row in three rows and show Umbenennen, Переименовать and Копировать whole; the pane lists two fewer entries than before; the filter dialog is a little wider and "Quality" is one line beside its dropdown; + Add shows its whole label in every place along the mail panel's bottom (the preset buttons are a little narrower) and stays inside the panel. [Needs in-game check: all of it.]
 - If it fails, paste: a screenshot of the toolbar, pane, dialog or panel, the game's language, and `/vg errors`.
 
@@ -4182,7 +4182,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 ### 33.262 API search with a padded callerID (Forever)
 
 - Do: At the auction house type `/run print(Vanguard.API.v1.MultiSearch(" Test", {"Linen Cloth"}))`.
-- Expect: Chat prints true and the Lists tab shows the list "Test search", its Linen Cloth row searched and priced.
+- Expect: Chat prints true and the Search tab shows the list "Test search", its Linen Cloth row searched and priced.
 - If it fails, paste: the chat lines and `/vg ah`
 
 ### 33.263 Delve layout comes off at the delve's door (Retail)
@@ -4991,7 +4991,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 
 ### 33.395 Price alert toast opens the Buy page (Forever)
 
-- Do: At the auction house, give a shopping list entry "Alert at or under the max price", search it from the Lists tab so the alert toast shows, then click the toast
+- Do: At the auction house, give a shopping list entry "Alert at or under the max price", search it from the Search tab so the alert toast shows, then click the toast
 - Expect: the window moves to the game's Buy page showing that item's listings
 - If it fails, paste: which tab the window is on after the click, and any Lua error text
 
@@ -5553,10 +5553,10 @@ The order is the order to play in: looks you can check quickly first, then the g
 - Expect: unticking "1 in Battle Stance" also unticks "1 in Defensive Stance"; after Apply key 1 opens your bags in both stances. [Needs in-game check: all of it.]
 - If it fails, paste: the step 3 list before and after the untick, what key 1 did, and `/vg errors`.
 
-### 33.605 A per-stack price is for the stack that goes up next
+### 33.605 The price box is a price for each unit
 
-- Do: at the auction house, drop a stack of 7 of a commodity on the Posting sell card, set Stack to 20, press the per-unit button so it reads per stack, type 7g in Price, then click Post once. Look at the Price box before the click and at the chat line after it. [Client: Forever and Retail.]
-- Expect: the Price box keeps 7g and chat says the 7 go up at 1g each; your auction shows 7 at 1g each. Not 7 at 35s each.
+- Do: at the auction house, drop a stack of 7 of a commodity on the Posting sell card, type 7g in Price, then click Post once. Look at the Price box before the click, at the receipt lines under the length row, and at the chat line after the click. [Client: Forever and Retail.]
+- Expect: the Price box keeps 7g and is a price for each unit (there is no per stack switch any more); the receipt says "Price for all: 49g" and chat says the 7 go up at 7g each; your auction shows 7 at 7g each.
 - If it fails, paste: the chat line, the Price box and `/vg errors`.
 
 ### 33.606 The Sell card's cheapest price is for the item's own variant
@@ -6898,7 +6898,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.812 The Upgrades list follows a changed stat weight at once (H46-31-102; WoW Forever and Retail)
 
-- Do: At the auction house, with Upgrades picked on the Lists tab, type /vg weights set STR 0. [Client: Forever and Retail.]
+- Do: At the auction house, with Upgrades picked on the Search tab, type /vg weights set STR 0. [Client: Forever and Retail.]
 - Expect: The list repaints at once, and rows that only gained from Strength are gone.
 - If it fails, paste: the Upgrades rows before and after.
 
@@ -7474,7 +7474,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.908 A long shopping list name ends before the toolbar (H47-18-105; WoW Forever and Retail)
 
-- Do: On the Lists tab, make a list named 'Things to buy for my alts every weekend before the raid night' and add one item. [Client: Forever and Retail.]
+- Do: On the Search tab, make a list named 'Things to buy for my alts every weekend before the raid night' and add one item. [Client: Forever and Retail.]
 - Expect: The card's heading ends in '...' before Restock, with '0 of 1' (or the count) after it, nothing drawn under the buttons.
 - If it fails, paste: A screenshot of the card's top line.
 
@@ -7690,7 +7690,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.944 A list entry typed as an item ID takes its name when the game loads the item (H50-31; WoW Forever and Retail)
 
-- Do: on the Lists tab of the auction house, add an item you have never seen by its ID (+ Add), then right-click its row and open Filters. [Client: Forever and Retail.]
+- Do: on the Search tab of the auction house, add an item you have never seen by its ID (+ Add), then right-click its row and open Filters. [Client: Forever and Retail.]
 - Expect: within a second or two the row shows the item's name and icon and the Filters title names it, without a search.
 - If it fails, paste: /vg errors and the item ID
 
@@ -8599,6 +8599,150 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: set a dark accent (`/vg accent 203070`) and point at a primary button such as Done in setup or Apply in Options; set the accent back after.
 - Expect: the label stays readable on the hover fill.
 - If it fails, paste: a screenshot of the button under the mouse, the step id.
+
+### 33.1105 A post counts only when the game says it was listed (WoW Forever and Retail)
+
+- Do: at the auction house, on Posting, drop a stackable item (cloth, herbs) on the card, type 5 in Quantity, and click Post once. Watch the count line and the guide. Then try to post at a price the game refuses (for instance, with less gold than the deposit needs, or a bid equal to the buyout on a non-stackable item). Last, post a lot and close the auction house at once, then open it again and look at Your auctions.
+- Expect: after the click the line stays "posted 0 of 5" and the guide reads "Sent: waiting for the auction house..." (Post off) until the game lists it, then "posted 5 of 5" and "Finished: ...". Your auctions shows the one lot of 5. A refused post shows "Nothing was listed: ..." with the game's reason in the warning colour, the count unchanged, the same sale still on the card and Post on again after a moment; no second post goes out by itself. If you see a listing that Vanguard did not count (or the reverse), paste the chat lines that begin "Post:". Nothing in `/vg errors`.
+- If it fails, paste: the chat lines, a screenshot of the card, Your auctions, the step id and `/vg errors`.
+
+### 33.1106 The game's own Post and Buyout work after a Vanguard page was open (WoW Forever)
+
+- Do: at the auction house, click Lists, then Posting on Vanguard's page row, then the game's Buy tab. Search for an item, pick a listing and press Buyout (or Bid) in the game's own list. Then open the game's Sell tab, drop an item in and press the game's own Post. Run `/vg errors`.
+- Expect: the game's Buyout and Post buttons work and the game's own confirm boxes show, with no "action blocked" line in chat or in `/vg errors`. Vanguard writes nothing to the game's auction window (no tab in its tab row, no field) and only hooks three of its methods, which run after the game's own code.
+- If it fails, paste: the chat line or error that names the blocked action, the step id and `/vg errors`.
+
+### 33.1107 Prices of the items you use survive a full price store (WoW Forever)
+
+- Do: put a few items you do not have in your bags on a shopping list (by link or ID) and on Keep stocked (`/vg stock`), keep one more in your bags, and scan a busy auction house (Lists tab, Scan the auction house). Run `/vg ah` and `/vg mem`, then hover each of those items in a bag or a list.
+- Expect: if the house priced more than 6000 items, `/vg ah` says about 5400 are kept (more only if your lists, Keep stocked and bags hold more), and every item on your lists, on Keep stocked or in your bags still has its "AH:" price in its tooltip; `/vg mem` shows the account file's estimate well under its 16 MB budget (note the "ah" size). Nothing in `/vg errors`.
+- If it fails, paste: `/vg ah`, `/vg mem`, which item lost its price, the step id and `/vg errors`.
+
+### 33.1108 The Clear prices button (WoW Forever and Retail)
+
+- Do: after a scan or a search has priced something, open `/vg` > Town and gear, find Clear prices... under Scans and lists in the Auction house card, and click it. Press No. Click it again and press Forget. Hover the item you saw priced, then run `/vg ah`. Switch the Auction helper off under Modules and look at the button.
+- Expect: the first click shows a question that says it forgets every price on every realm and side, and nothing is lost on No. After Forget chat says "Forgot every auction price.", the item's tooltip has no "AH:" line and `/vg ah` says 0 items; the lists, your sales ledger and your settings are untouched. The button is greyed, with the reason on hover, while the helper is off. The label and the question fit their rows at a larger text size and in a long language. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1109 The page row and the host over the game's window (WoW Forever and Retail)
+
+- Do: open the auction house. Look along the bottom of the window: the game's Buy, Sell and Auctions tabs, and beside them two Vanguard tabs, Search and Posting. Click Search, then Posting. With each showing, click and scroll over every part of the window under the title, above the money line (the corners, the empty parts between the cards, and where the game's category list, search bar and star on a result row would be), then click the game's Buy tab, search for an item in the game's own list, and click Posting again. With Posting open, click an item in your bags. Close the house with Posting open and open it again.
+- Expect: the game's three tabs are where they always were, with no extra tab in their row, and they work; the Vanguard row sits beside them with both names whole, at a larger text size and in a long language too. Each page fills the window between the title and the money line with the look of the window (no game page, star or button showing through or taking a click, and the wheel over empty parts of the page scrolls nothing under it); the window's title names the page. The game's own tab clicked puts the page away and shows the game's page, and its title. With Posting open a bag click puts the item on the Sell card and Posting stays; with Search open it shows the game's own sell page instead. Closing and reopening opens on the Search page. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the window with each page open, which spot let a click through or showed the game's page, the step id and `/vg errors`.
+
+### 33.1110 The host in a fight, and the game's own Post and Buyout after it (WoW Forever)
+
+- Do: at the auction house, open Posting, then start a fight nearby (a training dummy or a mob) with the window still open. Switch between Search and Posting, click the game's Sell tab and then Posting again, then close the window and open it. After the fight, click the game's Sell tab, post one item with the game's own Post button, search in the game's Buy tab and buy out one cheap listing with the game's own Buyout. Run `/vg errors`.
+- Expect: in the fight Vanguard's page row, pages and the game's tabs all switch with no "action blocked" line in chat; the window closes and opens as it always does. After it, the game's own Post lists the item and its Buyout buys, with the game's own confirm boxes, and the game's other question boxes (cancelling an auction, deleting a grey item) still work. Nothing in `/vg errors`.
+- If it fails, paste: the chat line that names the blocked action (if any), what you were pressing, the step id and `/vg errors`.
+
+### 33.1111 The Search page: name, level and category searches (WoW Forever)
+
+- Do: open the auction house at an auctioneer. Run three searches on the Search page, each time with the game's own Buy tab for comparison: a name ("Linen Cloth"), a level range (20 to 25) with the category Weapon, and the category Armor alone. Click a column heading, scroll with the wheel and by dragging the bar at the table's left, and hover a row. Click a row. Press Enter in the name box.
+- Expect: each search lists the items the game's Buy tab shows for the same words, with no scan needed; Lvl and iLvl are filled for gear; the footer counts the rows found so far; the sort says whether it covers all rows or only those loaded; the scroll bar thumb follows the wheel and drags; the tooltip is the item's own; a click opens that item's listings (nothing is bought); Enter searches. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the Search page, what you typed, the step id and `/vg errors`.
+
+### 33.1112 A busy category browsed to its end, and a green's suffix (WoW Forever)
+
+- Do: search a busy category (Armor, or Trade Goods) and keep scrolling to the bottom until the footer stops growing; then sort by Price. Look for a green item with a suffix ("of the Bear") in the results.
+- Expect: more rows arrive as you reach the end, one request at a time, and stop at the last page; the sort line says "the rows loaded, not the whole house" until the game reports the whole list. The green's row names its suffix; if it shows the plain name, paste the row. Nothing in `/vg errors`.
+- If it fails, paste: the footer text, the row, the step id and `/vg errors`.
+
+### 33.1113 The Filters button and the window opening on Search (WoW Forever)
+
+- Do: pick a shopping list in the Lists pane; look at the Filters column; click a row's Filters button, then right-click another row. Close the house and open it again.
+- Expect: each list row has a Filters button, with a mark on rows that have filters or alerts set; the button and right-click both open the item's Filters. Reopening opens on the Search page, with the game's tabs still beside it. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1114 One press posts a whole commodity lot (WoW Forever and Retail)
+
+- Do: at the auction house, on Posting, click cloth or herbs that you have in two or more stacks in your bags (or in the reagent bag). Look at Quantity, the price, the receipt lines and the Deposit line, then click Post once. Check Your auctions.
+- Expect: the label says Quantity and holds everything in your bags (the game's count), and there are no Stack, Stacks, per-unit toggle or Skip controls. The receipt under the length says the price for all, "Cut at a faction house (5%)" and "You receive"; the Deposit line is the game's. One click puts the whole lot up as one auction at the unit price, the count line reads "posted 40 of 40" and Your auctions shows one lot. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the card, the chat lines that begin "Post:", the step id and `/vg errors`.
+
+### 33.1115 Identical items post as one multisell, with progress and Stop (WoW Forever and Retail)
+
+- Do: with three identical pieces of gear that the house takes as items, put one on Posting. Look at the quantity's label, click Post once and watch the guide. Do it again with three more, and press Stop while the progress shows. Then post three again and click the Search page while it runs.
+- Expect: the label says How many and starts at 3, with a bid box; one click posts all three ("Posting 1 of 3...", "2 of 3", then the card finishes at "posted 3 of 3"; the game's own progress bar is not needed). No price check goes out while it runs. Stop or the Search page stops the rest (the game's own progress bar goes away) and the count line says how many went up. If you can make the house refuse part of it (for instance, run out of gold for the deposits partway), the card says "Only 2 of 3 were listed: ..." and Post lists the one left. Nothing in `/vg errors`. [Needs in-game check: whether the game fires AUCTION_HOUSE_AUCTION_CREATED for each auction, and whether what is left still goes up after Stop or after the house closes.]
+- If it fails, paste: the chat lines that begin "Post:", a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1116 An item the game has not loaded yet, and the receipt against the vendor's price (WoW Forever and Retail)
+
+- Do: at the auction house, click an item you have just been given or never seen (a new drop, or after a fresh login) on Posting; if the card waits, watch it. Then put an item with a vendor sell price a little under what the auction house asks and type a price just over the vendor's.
+- Expect: while the game has not said what kind of item it is, the card is empty and the guide says it is waiting; it fills by itself within a few seconds, and if the game never says, the guide says so. Typing a price under what the vendor pays, once the house's 5% cut is taken, turns the price line red ("Under vendor price") and turns Post off with "Raise the price: after the house's cut it's under what a vendor pays." [Needs in-game check: the cut at your auction house (the neutral houses are said to take 15%), and whether the game rounds the cut up as the receipt does.]
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1117 The bag view, and the Not for sale list (WoW Forever and Retail)
+
+- Do: at the auction house, open Posting with a mix in your bags (cloth in two stacks, a few identical pieces of gear, a grey item, a bound item, something you keep stocked with `/vg stock`). Look at the Bags card in the middle, click a row, then press the toggle at the card's top right, and Remove an entry from the list it shows.
+- Expect: the Bags card lists one row for each commodity (all its stacks) and each group of identical items, with their count; a grey item, a bound or quest item, a locked stack and anything on the Not for sale list are not there, and a Keep-stocked item shows only the count above what is kept; the biggest stored total is first. A click on a row puts it on the Sell card (the card fills as a click in your bags does). The toggle reads "Not for sale (n)" and shows the list in the same place with a Remove on each row; the list is there after `/reload` and on your other characters. The Your auctions card still shows its rows, with Cancel next undercut and the count in a row at its foot. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the page, the step id and `/vg errors`.
+
+### 33.1118 A Posting run of ten kinds of item (WoW Forever)
+
+- Do: with about ten kinds in your bags (a commodity with no listings, gear that sells at the auction house, something you have never sold, an item with a stored price, one on Keep stocked), click Posting run on the Sell card with it empty. For each item, read the price source line and the progress line, then press Post, Skip or Not for sale; type a price for one with "No price known". Click an item in the Bags card mid-run.
+- Expect: the first item (the biggest stored total) is on the card with its quantity and price; Post is off for a moment and then on; each Post press lists it and the next item arrives by itself, never a post without a press. The progress line reads "Item 4 of 17 · 2 listed · 1 skipped", the price source line says Cheapest now, market with its age, 7-day low, You last sold it for ..., or No price known (the price box empty with the cursor, Post off until you type a price). Skip moves on; Not for sale moves on and the item is on the list; a click in the Bags card brings that item to the card and the run goes on after it. At the end the line says "Run done: 9 listed, 4 skipped, 2 not for sale". Stop ends it with "Run stopped: ...". Nothing in `/vg errors`. [Needs in-game check: the dwell's length (half a second); that the wait for each offer's price check is not felt; that the Bags card keeps up as each stack leaves your bags.]
+- If it fails, paste: a screenshot of the card at the item that went wrong, the chat lines that begin "Post:", the step id and `/vg errors`.
+
+### 33.1119 A run when things change under it (WoW Forever)
+
+- Do: start a run and, at an offer, (a) move that item out of your bags, (b) split a stack of it, (c) pick something else up into the bags, (d) enter a fight (or have a dummy hit you) and leave it, (e) press Post and then close the auction house while it is posting, (f) press Post on a multisell and click the Search page, (g) click an item in your own bags (not the Bags card).
+- Expect: (a) the offer is dropped with "An item left your bags, so it was dropped." and the next one arrives; (b) the quantity follows the new count and Post is off for a moment; (c) the new item joins the end of the queue; (d) Post is off with "Paused: a fight is on." and nothing posts, and after the fight Post is back after the dwell; (e) the run ends with one chat line of its totals, and the post is settled at the next visit; (f) the multisell stops (the game's progress bar goes away) and what was made counts, and Posting shows the same offer when you come back; (g) the run ends ("Run stopped: ...") and that item is on the card as a plain sale. Nothing in `/vg errors`. [Needs in-game check: whether the house stays open in a fight; whether a multisell cut short by closing the house still goes up.]
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1120 A Posting run on Retail (Retail)
+
+- Do: on Retail 12.1.5, at the auction house, run Posting run through a few items, one of them cheap enough to show the whole-silver rounding.
+- Expect: the same as 33.1118 (the game's three lengths; prices in whole silver where the client takes no copper values; no Forever-only event is registered). Nothing in `/vg errors`.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1121 Keys for the run (WoW Forever and Retail) [trial T2]
+
+- Do: in Game Menu > Options > Key Bindings > AddOns, find "Vanguard" with "Posting run: Post" and "Posting run: Skip". Check that no key is set. Bind a key you do not use in chat or movement to each, start a run, and press them; then press Post's key with the pointer anywhere, with the Search page showing, in a fight and in the first moment of a new offer; press the key while typing a price.
+- Expect: no default key. With a run on and Posting showing, the Post key lists the offer exactly as a click on Post does (and, if the game asks you to confirm, the next press is Confirm), the Skip key skips it; typing in a box types. With the Search page showing, with no run, in a fight or in the dwell, nothing happens. A key never posts when the on-screen button is off. [Needs in-game check: that a CLICK binding on a button of ours carries the press the game requires for PostItem/PostCommodity on WoW Forever and on Retail (T2); if the game blocks it (an "action blocked" line in `/vg errors`), the entries are to be removed.]
+- If it fails, paste: the chat lines that begin "Post:", the step id and `/vg errors`.
+
+### 33.1122 The Ledger page after a sale (WoW Forever and Retail)
+
+- Do: at the auction house, post something cheap and let it sell (or have one that sold), open the mailbox so the "Auction successful" mail shows, then go back to the auction house and pick the **Ledger** tab (third in Vanguard's row); switch By day and By item.
+- Expect: the sale is on today's header (and under its item's) once, not twice, at the price after the house's cut (the sale invoice's figure); a deposit row for the post; the line under the table adds them. Nothing changes if you open the mailbox again. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the page, `/dump GetInboxInvoiceInfo(1)` at the mailbox, the step id and `/vg errors`.
+
+### 33.1123 A purchase from the game's Buy tab appears (WoW Forever and Retail)
+
+- Do: buy one item and one commodity from the game's own Buy tab, then open the mailbox so the "Auction won" (or buyout) mails show; then look at the Ledger page.
+- Expect: each purchase is a Bought row with how many and what you paid (`/dump GetInboxInvoiceInfo(1)` on the mail says the amount); the line under the table counts them. [Needs in-game check: which of the invoice's bid and buyout holds the price paid.]
+- If it fails, paste: the `/dump GetInboxInvoiceInfo(1)` line of each mail, a screenshot and `/vg errors`.
+
+### 33.1124 Expired and cancelled mail, and the deposit (WoW Forever and Retail) [trial N5]
+
+- Do: post one cheap auction at the shortest length and let it expire; cancel another. Note your gold before and after each, then open the mailbox and look at the Ledger page.
+- Expect: an Expired row and a Cancelled row, each once, found by the game's own subject lines whoever the mail came from; a Deposit row for each post (the figure the Sell card showed). [Needs in-game check: whether the deposit came back on the expiry and on the cancel (N5); the ledger assumes neither.]
+- If it fails, paste: the mails' subject lines, your gold before and after, a screenshot and `/vg errors`.
+
+### 33.1125 Buy an item listing in two presses (WoW Forever and Retail) [B6]
+
+- Do: at the auction house on the Search page, search a piece of gear with a few listings and click its row; on a listing that is not yours press **Buy**, read the strip at the card's foot, then press **Confirm**. Try once more and press **Cancel** instead.
+- Expect: the first press makes no purchase: the strip says "Buy 1 x <item> for <buyout>?" with the whole stack's buyout, and Confirm and Cancel. Confirm buys that listing at its buyout (never a bid), chat says "Bought ...", the listings are read again and the bought one is gone; your gold falls by exactly the buyout. Cancel buys nothing. Your own listing has no Buy. [Needs in-game check: that PlaceBid at the buyout works from the Confirm click on Forever and Retail, and what the house sends when a listing was bought out first (we expect an error line, "Nothing was bought: ...").]
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1126 Buy a commodity by quantity with the quote (WoW Forever and Retail) [B6]
+
+- Do: open Strange Dust (or any commodity) from the Search page, look at the quantity box, type a small quantity, press **Buy**, read the total on the strip, then press **Confirm**. Put the item on Keep stocked first (`/vg stock <id> 20`) and open it again.
+- Expect: the box starts at what Keep stocked says you are short of (1 without it), never at everything listed. Buy asks for the price and the strip shows the quote's total for that quantity; Confirm buys it and chat says "Bought ...". With a max price on the list entry, a quote over it ends the offer ("Over your max price ..."); a quote more than 5 % over the listings' estimate ends it ("The price moved ..."). [Needs in-game check: the quote's unit price is the average (we compare the total), how long the quote lasts, and that ConfirmCommoditiesPurchase from a click is accepted.]
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1127 Buy from Deals, and Buy next on Restock (WoW Forever and Retail) [B6]
+
+- Do: on Deals press **Buy** on a row, then **Buy** or **Confirm** as the strip says. Then set a few Keep-stocked items (`/vg stock`), press **Restock** (or Buy list on Instance prep) and press **Buy next** repeatedly, confirming or ignoring each offer.
+- Expect: a deal's Buy searches, then offers its cheapest listing at the price it was found at (never above it); a commodity needs the Buy press for its quote, then Confirm. Each Buy next takes the next item still short: it never buys by itself, an offer on the strip is given up for the next item, and after the last item it says "Nothing left to buy" and the next press starts again. A listing over the entry's max price is never offered.
+- If it fails, paste: the strip's text, the chat lines, a screenshot and `/vg errors`.
+
+### 33.1128 Nothing buys in a fight or by itself (WoW Forever and Retail) [B6]
+
+- Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
+- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
+- If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
 
 ## 34. Retail
 
