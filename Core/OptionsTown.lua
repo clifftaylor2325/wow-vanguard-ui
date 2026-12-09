@@ -44,12 +44,13 @@ local function auctionTooltipRows()
   }
 end
 
--- The auction helper: its tabs, the sell card's undercut, length, vendor floor and recheck, then the scan, the lists
--- and the tooltip prices.
+-- The auction helper: the module's own switch (off, nothing on this card works), its pages, the sell card's undercut,
+-- length, vendor floor and recheck, then the scan, the lists and the tooltip prices.
 local function auctionRows()
   return append(append({
     { "header", L["Auction house"] },
-    O.ReloadRow(check(L["Lists and Posting tabs"], reloadSetting("AuctionHelper", "panel"))),
+    O.ModuleRow("AuctionHelper"),
+    O.ReloadRow(check(L["Search, Posting and Ledger pages"], reloadSetting("AuctionHelper", "panel"))),
     { "subhead", L["Selling"] },
     { "cycle", L["Undercut by"], { { "copper", L["1 copper"] }, { "silver", L["1 silver"] }, { "percent", "1 %" }, { "match", L["Match"] } }, liveMethod("AuctionHelper", "undercut", "PaintSell") },
     { "cycle", L["Auction length"], ns.GetModule("AuctionHelper").DurationSettingChoices(), liveMethod("AuctionHelper", "duration", "PaintSell") },

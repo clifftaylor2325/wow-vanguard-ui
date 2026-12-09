@@ -99,7 +99,7 @@ O.RENAMED = {
   ["Inbox search and send-to-alt presets"] =
     L["Search the inbox and send-to-alt presets beside the mail window (/vg mail)"],
   ["Keep items stocked from merchants"] = L["Keep items stocked from merchants (/vg stock)"],
-  ["Lists and Posting tabs"] =
+  ["Search, Posting and Ledger pages"] =
     L["Lists and Posting tabs on the auction house (lists, deals, upgrades, sell helper, your auctions, scan)"],
   ["Notice older ranks on bars"] = L["Notice older spell ranks on bar buttons (/vg ranks)"],
   ["Offer to sell your sell list"] = L["Offer to sell the items on your sell list (/vg junk)"],

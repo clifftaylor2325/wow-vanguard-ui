@@ -818,6 +818,9 @@ local function moduleRow(name)
     function(v) ns.SetModuleEnabled(name, v) end, nil, info[2], name, reload = not def.live, tip = def.reload }
 end
 
+-- A module's switch on its own area page too (the auction house card's first row): the same row as on the Modules page.
+O.ModuleRow = moduleRow
+
 -- The Modules page's groups, in the nav's order: a title and the modules under it (a module in none is under "More").
 O.MODULE_GROUPS = {
   { L["Unit frames"], { "UnitFrames", "CastBars", "FrameAuras", "PlayerAuras", "ComboPoints", "ClassBars", "PowerTicks", "SwingTimer", "UnitExtras", "PartyExtras", "GroupThreat", "MainTanks", "ClickCast", "Situations" } },
