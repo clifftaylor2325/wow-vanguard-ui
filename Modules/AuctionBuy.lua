@@ -82,10 +82,12 @@ function AH.BuyStart(itemID)
   return 1
 end
 
--- Gives an offer up: a quote asked for is cancelled with the game, and the offer is no longer the one in hand.
+-- Gives an offer up: a quote asked for is cancelled with the game, the offer is no longer the one in hand, and the searches
+-- held while it was out with the house go on (AH.Next).
 local function drop(o)
   if o and o.commodity and QUOTED[o.phase] then C_AuctionHouse.CancelCommoditiesPurchase() end
   if o and AH.buy == o then AH.buy = nil end
+  AH.Next()
 end
 
 -- The results of the item an offer was for, read again (a buy changed them, or the listing is not as it was).
@@ -248,7 +250,7 @@ local function quoteRefusal(o)
 end
 
 -- The house's price for the offer (COMMODITY_PRICE_UPDATED): it is the total the confirm shows, a later one replacing it, unless
--- it is refused (over the max price or too far up).
+-- it is refused (over the max price or too far up). The searches held while it was asked go on.
 function AH.OnQuote(unit, total)
   local o = AH.buy
   if not (o and o.commodity and QUOTED[o.phase]) then return end
@@ -256,6 +258,7 @@ function AH.OnQuote(unit, total)
   local why = not (o.unit and o.total) and L["The auction house has no price for that now."] or quoteRefusal(o)
   if why then return refuse(o, why, true) end
   o.phase = "confirm"
+  AH.Next()
   AH.PaintShop()
 end
 
@@ -312,12 +315,13 @@ function AH.PressConfirm()
   AH.PaintShop()
 end
 
--- The offer in hand bought (the game's word): chat says it, the results are read again.
+-- The offer in hand bought (the game's word): chat says it, the results are read again, and the searches held go on.
 local function bought(o)
   local values = { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }
   ns.Chat(ns.Format(L["Bought {count} x {item} for {total}."], values))
   AH.buy, AH.buyNote = nil, nil
   AH.RefreshAfterBuy(o)
+  AH.Next()
   AH.PaintShop()
 end
 

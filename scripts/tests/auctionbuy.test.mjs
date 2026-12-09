@@ -162,6 +162,39 @@ it("a purchase the house does not answer ends after the wait, telling the player
   expect([strip(addon)[0], chatHas(addon, /The auction house has not answered/)], "the sentence, the offer gone").toEqual(["The auction house has not answered. Look at the game's own list before buying again.", true]);
 });
 
+it("H75-v-2: no search goes out while a purchase is sent, so a dropped message is never read as the purchase's; the queue goes on after", () => {
+  const addon = atHouse();
+  openView(addon, 9999, false);
+  addon.eval("__wfgWorld.ah.noAnswer = true");
+  press(addon, `${VIEW}.table.rows[2].buy`);
+  press(addon, `${STRIP}.confirm`);
+  const before = queries(addon).length;
+  addon.advance(2);
+  addon.eval(`${HELPER}.Queue({ owned = true })`);
+  addon.update(0.01);
+  expect(queries(addon).slice(before), "the search waits for the purchase's answer").toEqual([]);
+  addon.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 501);
+  addon.update(0.01);
+  expect([chatHas(addon, /Bought 1 x TEST-ONLY Blade/), chatHas(addon, /Nothing was bought/)], "the purchase's own answer is read").toEqual([true, false]);
+  addon.advance(2);
+  expect(queries(addon).slice(before).includes("QueryOwnedAuctions"), "the waiting search is sent once the purchase is answered").toBe(true);
+});
+
+it("H75-v-2: no search goes out while a quote is asked for, and the queue goes on once it is quoted", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  addon.eval("__wfgWorld.ah.noAnswer = true");
+  press(addon, `${STRIP}.go`);
+  const before = queries(addon).length;
+  addon.advance(2);
+  addon.eval(`${HELPER}.Queue({ owned = true })`);
+  addon.update(0.01);
+  expect(queries(addon).slice(before), "the search waits for the quote").toEqual([]);
+  addon.fire("COMMODITY_PRICE_UPDATED", 136, 2300);
+  addon.advance(2);
+  expect(queries(addon).slice(before), "sent once the quote is in").toEqual(["QueryOwnedAuctions"]);
+});
+
 // Commodities --------------------------------------------------------------------------------------------
 
 it("a commodity's quantity starts at the Keep stocked shortfall, else 1, and never at everything listed", () => {
