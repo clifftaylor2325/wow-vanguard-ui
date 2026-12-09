@@ -394,6 +394,7 @@ it("the page tabs match the game's: its small text, and none narrower than the n
 
 it("one tab is lit at a time: over a page the game's picked tab reads as not picked and a click on it goes back to its page (Cliff, 0.9.17)", () => {
   const addon = atAuctionHouse();
+  // Whether each of the six tabs takes a click.
   const takesClick = () => allTabs(addon).map(([, , on]) => on);
   expect(takesClick(), "the Search page over Buy: Buy freed, so it takes a click").toEqual([true, true, true, true, true, true]);
   pickTab(addon, 1);
