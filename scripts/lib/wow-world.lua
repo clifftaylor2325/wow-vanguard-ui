@@ -2754,8 +2754,12 @@ end
 -- TEST-ONLY shapes of the game's PanelTemplates tab calls (Blizzard_SharedXML PanelTemplates.lua):
 -- the tab count and the selected tab are kept on the window. How many tabs the window has.
 function PanelTemplates_SetNumTabs(frame, n) frame.numTabs = n end
--- The selected tab, by number.
-function PanelTemplates_SetTab(frame, id) frame.selectedTab = id end
+-- The selected tab, by number, and each tab's state as PanelTemplates_UpdateTabs leaves it: the selected one disabled
+-- (PanelTemplates_SelectTab), the others enabled (PanelTemplates_DeselectTab), one the game greyed out (isDisabled) disabled.
+function PanelTemplates_SetTab(frame, id)
+  frame.selectedTab = id
+  for i, tab in ipairs(frame.Tabs or {}) do tab:SetEnabled(i ~= id and not tab.isDisabled) end
+end
 -- The selected tab's number.
 function PanelTemplates_GetSelectedTab(frame) return frame.selectedTab end
 -- A tab sized to its text (the text's width plus the padding, at least the minimum), as the game does.

@@ -132,8 +132,8 @@ read_globals = {
   "C_QuestLine",
   -- F6 Auction helper: the auction house API and the game's auction house window.
   "C_AuctionHouse", "AuctionHouseFrame", "AuctionCategories",
-  -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes.
-  "AuctionHouseFrameDisplayMode",
+  -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes; the tab it has picked.
+  "AuctionHouseFrameDisplayMode", "PanelTemplates_GetSelectedTab",
   -- F6 Auction helper, sell card: the item on the cursor.
   "C_Cursor",
   -- C1 Auction prices: the realm you're on, so each realm and faction keeps its own prices.

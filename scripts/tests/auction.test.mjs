@@ -377,6 +377,33 @@ it("the page tabs read as tabs: each a box as tall as the game's tabs, tops leve
   expect(addon.eval("return #ns.errors")).toBe(0);
 });
 
+// Each tab on the window, the game's three then the page row's, as [its width, its caption's font size (0 for the game's,
+// which the TEST-ONLY window gives no caption), whether it takes a click].
+const allTabs = (addon) => addon.eval(`local out = {}
+  local function add(t, label) out[#out + 1] = { t:GetWidth(), label and select(2, label:GetFont()) or 0, t:IsEnabled() } end
+  for _, t in ipairs(AuctionHouseFrame.Tabs) do add(t) end
+  for _, t in ipairs(${HELPER}.tabs) do add(t, t.label) end
+  return out`);
+it("the page tabs match the game's: its small text, and none narrower than the narrowest of its tabs (Cliff, 0.9.17)", () => {
+  const addon = atAuctionHouse();
+  const tabs = allTabs(addon);
+  const narrowest = Math.min(...tabs.slice(0, 3).map(([w]) => w));
+  const small = addon.eval("return ns.Theme.ScaledSize(ns.Theme.ROLES.small.size)");
+  expect(tabs.slice(3).map(([w, size]) => [w >= narrowest, size]), "each page tab at least the game's width, in the small text").toEqual([[true, small], [true, small], [true, small]]);
+});
+
+it("one tab is lit at a time: over a page the game's picked tab reads as not picked and a click on it goes back to its page (Cliff, 0.9.17)", () => {
+  const addon = atAuctionHouse();
+  const takesClick = () => allTabs(addon).map(([, , on]) => on);
+  expect(takesClick(), "the Search page over Buy: Buy freed, so it takes a click").toEqual([true, true, true, true, true, true]);
+  pickTab(addon, 1);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, title(addon), takesClick()], "Buy again: the page put away, the game's Buy page and its tab picked again (disabled, as the game leaves it)").toEqual([false, "Browse Auctions", [false, true, true, true, true, true]]);
+  pickTab(addon, 6);
+  pickTab(addon, 2);
+  expect([addon.frame("Vanguard_AuctionBook").visible, title(addon), takesClick()], "from the Ledger to Sell: the game's Sell tab picked, Buy free").toEqual([false, "Sell", [true, false, true, true, true, true]]);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("the Auction house card opens with the helper's own switch, the Modules page's, and it turns the module off for the next reload", () => {
   const addon = atAuctionHouse(CLICK_LUA);
   addon.eval('ns.Options.Show("town")');
