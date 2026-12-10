@@ -27,7 +27,7 @@ A release is a version bump merged to `main`, then the `release` workflow. Nothi
 7. **The site** (`clifftaylor2325/wow-vanguard-ui-site`): `scripts/lib/changelog-content.mjs` gets the release's lines in player language, each with the PR numbers it came from, and `site.config.json`'s `sourceRef` moves to the released commit when the site should show the new release as current. That is a PR on the site repo (its own `CLAUDE.md` applies: nothing hand-copied from the addon, `npm run check` before the PR).
 8. **The stores**: the listings job sends the same tag to CurseForge and Wago (it skips itself while either key is missing; then say so in the thread). Open both pages once.
 9. **The frozen surface**: run `npm run freeze:update` on `main` after the release and commit `scripts/tests/frozen-surface.json` in the next PR, so every setting, `/vg` word and API function this release shipped stays frozen (docs/RELEASING.md, Version policy).
-10. Reply in the thread with the release link and what was skipped.
+10. Reply in the thread with the release link, what was skipped, and the outcomes since the last release: reverts (`git log v<last>..v<version> --oneline --grep '^Revert'`), fix-forwards (merged PRs whose Risk line says "Fixes forward"), Cliff's in-game bug reports, and P1/P2 regressions. A count with links is enough; it is what the tiers and the reviewer are tuned on (CLAUDE.md, Risk and approval).
 
 ## Never
 

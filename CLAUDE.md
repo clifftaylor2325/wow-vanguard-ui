@@ -33,6 +33,17 @@ Before you say a change is done: `npm run quality` and `npm run coverage` must b
 
 **Tests run locally, not on pull requests** (Cliff, 2026-11-10). No PR runs a test in CI: `verify.yml` ("Quick checks") runs only spelling, the code-quality scan, the TOC check, luacheck, Lua 5.1 syntax, the release zip and the baselines against the base (`scripts/check-baselines.mjs`). Before an agent merges a PR, it brings `main` into the branch and runs the whole suite there, `npm run quality` and `npm run coverage` (every test, 100% floor), and the PR body says they passed and on which commit. A PR whose local suite is red does not merge. **For now CI runs no tests by itself** (Cliff, 2026-11-10): the suite took 45 to 60 minutes as one job, so the weekly run is off and `release.yml` runs the raid bench and the checks without the tests, until Cliff says to turn them back on (sharded CI and the Lua 5.1 engine have merged; whether to switch the weekly run back on is his call). The tests still run on the agent's machine before a merge, and from the Actions tab on demand (*full suite* → *Run workflow*, every test with the coverage floor). Before a release, run that hand-started suite on `main` or `scripts/release-local.mjs`, or say in the release thread that it was not run.
 
+## Risk and approval
+
+Cliff, 2026-12-09. Approval follows how bad it would be if the change were wrong, so Cliff's time goes where the harness can't see.
+
+- **Low risk** (look, layout, text, docs, tests): the agent merges once the local run above and one `/code-review` of the finished diff are clean.
+- **High risk** (code that can run in combat, protected or secure paths, taint, secret values, saved-variable migrations, release and CI workflows, attribution): Cliff approves with a card before it merges. These fail in the game, where nobody here can see them, or can't be undone. When the tier is unclear, say the risk in one line and ask.
+- **Ask again only when the intent or scope grows.** Follow-up commits that stay within an approved review's comments land without another ask.
+- **A change that is hard to classify is a design signal.** Shrink and isolate the risky path (login and startup, combat code) so most changes don't touch it, rather than adding review.
+- **Broken `main` comes first.** Fix `main`, then bring the open branches up to date; branches don't each fix it on their own.
+- **Safety is judged by outcomes**, not by review comments: reverts, fix-forwards (a later PR fixing what an earlier one shipped), Cliff's in-game bug reports and P1/P2 regressions. Each release reports them (the `release` skill); they say where the reviewer, the hunts or the tiers need tuning.
+
 ## Hard rules (the checks and tests enforce these)
 
 - **Functions:** every function has a comment on the line directly above it, and its body is at most 10 lines of code. Nested functions count toward the parent. Checked by `scripts/lib/code-quality.mjs`.
@@ -120,7 +131,7 @@ Claude usage and CI minutes are both limited. Pick the cheapest model and effort
   - Changing: `polish-module` (look or code of an existing module, a game window's skin), `fix-bug` (a behaviour bug), `fix-visual-issue` (a look bug).
   - Testing and shipping: `add-harness-scenario` (a test), `ready-pr` (before any PR), `release` (a version), `triage-game-report` (what Cliff pastes from the game), `sweep-prs` (the weekly PR and CI sweep).
 - **Patterns.** `docs/PATTERNS.md` shows the canonical shape of a module, a guarded callback, frame state, a secret-safe read, combat-deferred work, events and timers, a migration and a scenario. Copy from there, not from the nearest file.
-- **Before a PR is marked ready**, run the built-in `code-review` skill on the diff once (the `ready-pr` skill says how). It catches what the harness cannot.
+- **Before a PR is marked ready**, run the built-in `code-review` skill on the diff once (the `ready-pr` skill says how). It catches what the harness cannot. Fewer, useful findings beat many: real bugs before nits and pre-existing problems, a repeated pattern named once, and a later round reads only the new commits without reopening what was settled.
 - **Annotations.** The `ns.*` helpers in `Core/` carry `---@param` and `---@return` lines; keep them when you change a signature, and add them to a new helper.
 
 ## Commit and PR attribution
