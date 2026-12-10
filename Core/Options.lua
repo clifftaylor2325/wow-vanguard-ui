@@ -1035,7 +1035,7 @@ end
 
 -- Profiles: the settings-loss notice when there is one, export/import, reset, spec profiles, and every profile.
 local function profileRows()
-  local rows = append(ns.SettingsGuard.Rows(), currentProfileRows())
+  local rows = append(append(ns.SettingsGuard.Rows(), currentProfileRows()), O.ChangeRows and O.ChangeRows() or {})
   return append(append(rows, specRows()), profileListRows())
 end
 

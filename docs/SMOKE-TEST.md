@@ -8840,6 +8840,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the options window closes and a line across the top says how it works. Each frame gets an accent outline and a card beside the pointer with its name, what it is and "Drawn by Vanguard: <part>"; the character window's card says it is the game's own window, restyled by Vanguard. Clicking the action bar opens the options on the Action bars page with a setting marked; the right-click unlocks the frames; Escape ends it. The fight ends pointing at once, and nothing you clicked meanwhile did anything in the world.
 - If it fails, paste: a screenshot of a card, the step id and `/vg errors`.
 
+### 33.1148 Recent changes lists what you changed and Undo puts it back (WoW Forever and Retail)
+
+- Do: `/vg`, Action bars, drag a bar's size slider a few steps; General, change the accent; Modules, turn Group board (or any live module) off. Wait two seconds, open Profiles. Press Undo on the accent line, then Back to here on the oldest line and answer Yes. Type `/vg changes`.
+- Expect: Recent changes lists three lines, newest first, each "Setting: before → after" with "just now" under it, the slider as one line. Undo brings the old accent back at once and its line goes; Back to here brings the bar size back and the module on again, and both lines go. `/vg changes` then says there are no changes in this profile yet.
+- If it fails, paste: a screenshot of the Recent changes card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -274,6 +274,7 @@ Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua
 Modules/WhatsThis.lua
+Modules/ChangeHistory.lua
 Modules/ClickCast.lua
 Modules/ClickCastGame.lua
 Modules/ClickCastSpells.lua

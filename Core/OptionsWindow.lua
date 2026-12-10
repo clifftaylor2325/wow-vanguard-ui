@@ -1115,6 +1115,8 @@ end
 O.RowsOf, O.RowChanged, O.ChangedDot = rowsOf, rowChanged, changedDot
 -- The function that reads a row's setting, or nil (Core/OptionsSearch.lua finds a module's settings by it).
 O.GetterOf = getterOf
+-- The function that writes a row's setting, or nil (Modules/ChangeHistory.lua undoes a change through it).
+O.SetterOf = setterOf
 
 -- Pages --------------------------------------------------------------------------------------
 
