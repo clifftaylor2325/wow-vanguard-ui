@@ -694,9 +694,14 @@ end
 -- client only sends the units asked for; a client without that call gets the
 -- plain event, and the other units are dropped here.
 
+-- True when a subscription (ns.OnUnit) is pointed at the unit; nil is never one of its units.
+local function hasUnit(sub, unit)
+  return unit ~= nil and (unit == sub.vgUnit1 or unit == sub.vgUnit2 or unit == sub.vgUnit3)
+end
+
 -- A subscription's OnEvent: its handler under ns.TryRepeating, for its own units only.
 local function onUnitEvent(sub, event, unit, ...)
-  if sub.vgPlain and not sub.vgUnits[unit] then return end
+  if sub.vgPlain and not hasUnit(sub, unit) then return end
   ns.TryRepeating(label(event), sub.vgHandler, event, unit, ...)
 end
 
@@ -716,8 +721,8 @@ end
 ---@param unit3 string|nil
 function ns.SetUnits(sub, unit1, unit2, unit3)
   sub:UnregisterAllEvents()
-  -- A unit as a key; a number stands in for a missing one (no event names a number).
-  sub.vgUnits = { [unit1 or 1] = true, [unit2 or 2] = true, [unit3 or 3] = true }
+  -- Kept as three fields, not a table: a busy city points nameplates at new units many times a second.
+  sub.vgUnit1, sub.vgUnit2, sub.vgUnit3 = unit1, unit2, unit3
   if unit1 == nil then return end
   for _, event in ipairs(sub.vgEvents) do
     if sub.vgPlain then sub:RegisterEvent(event) else sub:RegisterUnitEvent(event, unit1, unit2, unit3) end
