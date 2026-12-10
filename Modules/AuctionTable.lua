@@ -25,10 +25,11 @@ local AH = ns.GetModule("AuctionHelper")
 -- The header line's height, the most columns a table has beside the name, and the room between two
 -- columns (the theme's gutter between columns, T.SPACE.col).
 AH.TABLE_HEAD, AH.TABLE_CELLS, AH.TABLE_GAP = 16, 5, T.SPACE.col
--- The room kept at the table's right edge for its scroll bar: the track sits on the edge and its inner 2 units share the
--- last column's own 2 of air, so the columns keep the room they had beside the thin thumb. And the height of the footer
--- line a table with a footer has under its rows.
-AH.TABLE_BAR, AH.TABLE_FOOT = T.SCROLL.track - 2, 16
+-- The room kept at the table's right edge for its scroll bar, and the height of the footer line a table with a footer has
+-- under its rows. The track sits on the edge; the room is the thumb's capsule (the track less its inner gutter), so the
+-- columns, a row's Buy and Filters buttons and what lines up with them keep their places, the track's faint inner rim
+-- passing under a row's button.
+AH.TABLE_BAR, AH.TABLE_FOOT = T.SCROLL.track - T.SCROLL.gutter, 16
 -- The sort arrow's size, and the room a heading keeps beside its text: the inset at the column's side, the
 -- arrow and the gap before it.
 AH.TABLE_ARROW = 10

@@ -3883,14 +3883,16 @@ local SCROLL_PIECES = { "Begin", "Middle", "End", "Texture" }
 -- (UIPanelScrollFrameTemplate) are its up and down buttons.
 local SCROLL_ARROWS = { "Back", "Forward" }
 local OLD_SCROLL_ARROWS = { "ScrollUpButton", "ScrollDownButton" }
--- What a game thumb's hooks note about the mouse: over it (OnEnter, OnLeave) and holding it (OnMouseDown, OnMouseUp).
+-- What a game thumb's hooks note: the mouse over it (OnEnter, OnLeave) and holding it (OnMouseDown, OnMouseUp), and
+-- whether it shows (the game hides the thumb when there is nothing to scroll and may leave the bar up).
 local THUMB_HOOKS = {
   OnEnter = { state = "over", on = true }, OnLeave = { state = "over", on = false },
   OnMouseDown = { state = "held", on = true }, OnMouseUp = { state = "held", on = false },
+  OnShow = { state = "shown", on = true }, OnHide = { state = "shown", on = false },
 }
 -- Per-frame state kept off the game's frames: a game thumb (an old scroll bar's slider, whose thumb is a
--- texture) -> { bar, track, over, held }, the T.SCROLL thumb and track Vanguard drew for its bar and where the
--- mouse is. (vgArrow, above, marks an arrow button faded once.)
+-- texture) -> { bar, track, over, held, shown }, the T.SCROLL thumb and track Vanguard drew for its bar, where the
+-- mouse is and whether the host shows. (vgArrow, above, marks an arrow button faded once.)
 local vgThumb = ns.FrameState("vgThumb")
 
 -- Fades one part of a scroll bar: a frame's own textures, or a texture, and its pieces.
@@ -3900,10 +3902,12 @@ local function fadePart(part)
   fadeKeys(part, SCROLL_PIECES)
 end
 
--- A game thumb's capsule at the lit alpha while the mouse is over the thumb or holds it, the rest alpha otherwise.
+-- A game thumb's capsule at the lit alpha while the mouse is over the thumb or holds it, the rest alpha otherwise; its
+-- track shown while the thumb is (as Vanguard's own bars hide the track when there is nothing to scroll).
 local function lightThumb(thumb)
   local s = vgThumb[thumb]
   s.bar:SetAlpha((s.over or s.held) and T.SCROLL.lit or T.SCROLL.rest)
+  s.track:SetShown(s.shown)
 end
 
 -- Follows the mouse on a game thumb through hooks (never its own scripts), relighting its capsule on each change.
@@ -3918,8 +3922,9 @@ end
 -- the game's thumb.
 local function dressBar(bar, along, thumb, host)
   if vgThumb[host] then return end
-  vgThumb[host] = { bar = T.ScrollThumb(host, thumb), track = T.ScrollTrack(bar, along) }
+  vgThumb[host] = { bar = T.ScrollThumb(host, thumb), track = T.ScrollTrack(bar, along), shown = host:IsShown() }
   watchThumb(host)
+  lightThumb(host)
 end
 
 -- A scroll arrow faded away, once: alpha 0, and no longer taking the mouse.

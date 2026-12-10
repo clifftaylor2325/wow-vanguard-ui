@@ -347,6 +347,9 @@ it("T.ScrollBar: the game's thumb carries the T.SCROLL thumb, lit while the mous
     t.__scripts.OnMouseUp(t, "LeftButton")
     return { held, off, __line:GetAlpha() }`);
   expect(drag, "lit while held, even with the mouse off the thumb; the rest alpha when let go").toEqual([1, 1, 0.5]);
+  expect(addon.eval(`local track = ns.FrameState('vgThumb')[__thumb].track
+    __thumb:Hide() local hidden = track:IsShown() __thumb:Show() return { hidden, track:IsShown() }`), "the track hides while the game hides the thumb (nothing to scroll) and comes back with it").toEqual([false, true]);
+  expect(addon.eval(`local b = __bar() b.Track.Thumb:Hide() ns.Theme.ScrollBar(b) return ns.FrameState('vgThumb')[b.Track.Thumb].track:IsShown()`), "a bar dressed while its thumb is hidden shows no track").toBe(false);
   expect(addon.eval("local f = CreateFrame('Frame', nil, UIParent) f.Back = CreateFrame('Button', nil, f) ns.Theme.ScrollBar(f) return { f.Back:GetAlpha(), ns.FrameState('vgArrow')[f.Back] == nil }"), "a frame without a thumb is left alone").toEqual([1, true]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
