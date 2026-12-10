@@ -31,7 +31,7 @@ ns.L = setmetatable({}, { __index = english, __newindex = translated })
 function ns.English(text)
   if not englishOf then
     englishOf = {}
-    for key, translated in pairs(ns.L) do englishOf[translated] = key end
+    for key, text in pairs(ns.L) do englishOf[text] = key end
   end
   return englishOf[text] or text
 end
