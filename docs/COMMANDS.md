@@ -19,6 +19,8 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | --- | --- |
 | `/vg unlock`, `/vg lock`, `/vg move` | Drag handles on every Vanguard frame |
 | `/vg reset <frame\|all>`, `/vg frames` | Put a frame back; list the frames you can move |
+| `/vg what` | Point at anything on screen to see what it is and open its settings |
+| `/vg changes [undo [n]]` | The settings you changed in this profile; undo the newest or line n |
 | `/vg grid`, `/vg snap` | The unlock-mode grid and snapping |
 | `/vg preview [party\|10\|25\|40\|off]` | Raid frames with sample players |
 
@@ -102,6 +104,8 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg unlock | lock drag handles on every Vanguard frame (also: right-click the addons button); /vg move is unlock
 /vg reset <frame|all>
 /vg frames        the frames you can move
+/vg what          point at anything on screen to see what it is and open its settings (Escape ends)
+/vg changes [undo [n]]          the settings you changed in this profile, newest first; undo puts back the newest (or line n)
 /vg grid [size|on|off]          the unlock-mode grid; /vg snap on|off   snapping while dragging
 /vg texelsnap [on|off]          still borders, fills, dividers and sheens snap to the screen's pixel grid; bars, sparks and icons never do (a side-by-side test, off by default)
 /vg nineslice [on|off]          shadows and glows drawn as one texture each, after a /reload (a side-by-side test, off by default)

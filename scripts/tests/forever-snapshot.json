@@ -72,6 +72,8 @@
     {"name":"SpellRanks","enabled":true},
     {"name":"Nameplates","enabled":true},
     {"name":"Situations","enabled":true},
+    {"name":"WhatsThis","enabled":true},
+    {"name":"ChangeHistory","enabled":true},
     {"name":"ClickCast","enabled":true},
     {"name":"Coexist","enabled":true},
     {"name":"GroupBoard","enabled":true}
@@ -829,6 +831,7 @@
     "Vanguard_TooltipAnchor": {"kind":"Frame","shown":true,"visible":true,"size":[180,56],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[{"point":"BOTTOMRIGHT","relativeTo":"UIParent","relativePoint":"BOTTOMRIGHT","x":-16,"y":200}],"texts":[]},
     "Vanguard_UnlockBar": {"kind":"Frame","shown":false,"visible":false,"size":[786,36],"scale":1,"alpha":1,"strata":"FULLSCREEN_DIALOG","level":2,"anchors":[{"point":"TOP","relativeTo":"UIParent","relativePoint":"TOP","x":0,"y":-40}],"texts":["Drag to move · right-click for anchor, scale, opacity · arrows nudge (Shift ×10)"]},
     "Vanguard_VehicleExit": {"kind":"Button","shown":true,"visible":true,"size":[36,36],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[{"point":"BOTTOM","relativeTo":"UIParent","relativePoint":"BOTTOM","x":260,"y":145.38}],"texts":["Exit"]},
+    "Vanguard_WhatsThisKey": {"kind":"Button","shown":true,"visible":true,"size":[0,0],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[],"texts":[]},
     "Vanguard_boss1": {"kind":"Button","shown":false,"visible":false,"size":[150.04,26.31],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[{"point":"TOPLEFT","relativeTo":"UIParent","relativePoint":"TOPLEFT","x":20,"y":-20}],"texts":[]},
     "Vanguard_boss2": {"kind":"Button","shown":false,"visible":false,"size":[150.04,26.31],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[{"point":"TOPLEFT","relativeTo":"Vanguard_boss1","relativePoint":"BOTTOMLEFT","x":0,"y":-6}],"texts":[]},
     "Vanguard_boss3": {"kind":"Button","shown":false,"visible":false,"size":[150.04,26.31],"scale":1,"alpha":1,"strata":"MEDIUM","level":2,"anchors":[{"point":"TOPLEFT","relativeTo":"Vanguard_boss2","relativePoint":"BOTTOMLEFT","x":0,"y":-6}],"texts":[]},
