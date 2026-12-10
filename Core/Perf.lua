@@ -306,12 +306,49 @@ function P.LiveMemory()
   return P.Memory()
 end
 
--- Ends the run: the timer stops, a clean reading is taken (out of combat) and the result prints.
+-- How many of the handlers that made the most garbage a memory run names.
+P.GARBAGE_TOP = 5
+
+-- Starts the garbage census (ns.garbage, Core/Events.lua) when Lua's own counter can be read here.
+local function startCensus()
+  ns.garbage = pcall(collectgarbage, "count") and {} or nil
+end
+
+-- More garbage first; equal ones by name.
+local function moreGarbage(a, b)
+  if a.kb ~= b.kb then return a.kb > b.kb end
+  return a.where < b.where
+end
+
+-- A census's sites (where -> KB) as { where, kb }, the most first, and the KB of them all.
+---@param sites table<string, number>|nil
+---@return table[] list, number total
+function P.GarbageSites(sites)
+  local list, total = {}, 0
+  for where, kb in pairs(sites or {}) do
+    list[#list + 1], total = { where = where, kb = kb }, total + kb
+  end
+  table.sort(list, moreGarbage)
+  return list, total
+end
+
+-- Ends the census and prints what Vanguard's handlers made in the run's `secs` seconds, the most first.
+local function censusReport(secs)
+  local list, total = P.GarbageSites(ns.garbage)
+  ns.garbage = nil
+  if #list == 0 then return end
+  local parts = {}
+  for i = 1, math.min(P.GARBAGE_TOP, #list) do parts[i] = string.format("%s %.0f KB", list[i].where, list[i].kb) end
+  ns.Chat(string.format("Garbage made inside Vanguard's handlers: %.0f KB (%.1f KB/s), the most by %s.", total, total / secs, table.concat(parts, ", ")))
+end
+
+-- Ends the run: the timer stops, a clean reading is taken (out of combat) and the result prints, then the census's.
 local function memFinish()
   local r = run
   run = nil
   r.ticker:Cancel()
   memReport(r, GetTime(), r.live and P.LiveMemory())
+  censusReport(math.max(1, GetTime() - r.at))
 end
 
 -- One timer call: a reading (none in combat), and the end of the run after its last.
@@ -320,6 +357,13 @@ local function memTick()
   local kb = P.Memory()
   if kb then run.kb[#run.kb + 1] = kb end
   if run.ticks >= P.MEM_TICKS then memFinish() end
+end
+
+-- Starts a run from its first reading (live: one taken after a garbage collection), with its timer and census.
+local function startRun(kb, live)
+  run = { kb = { kb }, live = live, ticks = 0, at = GetTime() }
+  run.ticker = C_Timer.NewTicker(P.MEM_EVERY, ns.Guard("timer memory run", memTick))
+  startCensus()
 end
 
 -- /vg mem: starts a one-minute memory run (a reading now and every few seconds), or ends the one
@@ -332,7 +376,6 @@ function P.MemCommand()
   local kb = live or P.Memory()
   local unreadable = ns.InCombat() and L["Vanguard's memory can't be read in combat; try again out of combat."]
   if not kb then return ns.Chat(unreadable or L["Vanguard's memory can't be read on this client."]) end
-  run = { kb = { kb }, live = live, ticks = 0, at = GetTime() }
-  run.ticker = C_Timer.NewTicker(P.MEM_EVERY, ns.Guard("timer memory run", memTick))
+  startRun(kb, live)
   ns.Chat(string.format("Measuring Vanguard's memory for %d s (a reading every %d s). Stand still out of combat; /vg mem again ends it early.", P.MEM_EVERY * P.MEM_TICKS, P.MEM_EVERY))
 end

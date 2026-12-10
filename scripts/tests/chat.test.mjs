@@ -1297,6 +1297,16 @@ it("chat: short channel names by default, off live and in a profile that turned 
   addon.eval('FCF_OpenTemporaryWindow("WHISPER", "TestOnly")');
   expect(addon.eval("return ns.GetModule('ChatExtras').scope.gates['wheel ' .. tostring(ChatFrame11)] ~= nil"), "a whisper window that opens later is followed too (its hooks are the scope's gates)").toBe(true);
 });
+it("chat: busy channels make no closures per line: every rewrite hands the game the same two functions", () => {
+  const addon = loggedIn(UI_ENV + CHAT_LINES_ENV + `
+    __seen = {}
+    local real = ChatFrame1.TransformMessages
+    ChatFrame1.TransformMessages = function(self, pred, transform) __seen[#__seen + 1] = { pred, transform } return real(self, pred, transform) end`);
+  addon.eval('for i = 1, 3 do ChatFrame1:AddMessage("|Hchannel:channel:2|h[2. Trade - City]|h [TEST-ONLY Name]: wts " .. i) end');
+  expect(addon.eval("return { #__seen, __seen[1][1] == __seen[3][1], __seen[1][2] == __seen[3][2], ns.GetModule('ChatExtras').swap.from == nil }"), "three lines, one predicate and one swap, nothing left held")
+    .toEqual([3, true, true, true]);
+  expect(lastLine(addon), "and each line is still rewritten").toBe("|Hchannel:channel:2|h[2]|h [TEST-ONLY Name]: wts 3");
+});
 it("chat: the wheel adds one line to the game's three, Shift too, Ctrl + wheel jumps to the top or bottom", () => {
   const addon = loggedIn(UI_ENV + CHAT_LINES_ENV);
   // The wheel over the main chat window, then where it jumped (or "none") and the lines it scrolled in all, the game's with Vanguard's.

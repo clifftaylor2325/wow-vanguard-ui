@@ -1140,12 +1140,19 @@ end
 -- The parts asked to repaint on the next frame (AB.dirty: part -> true), and what each part repaints.
 AB.dirty = {}
 local REPAINTS = { cooldown = updateCooldown, usable = updateUsable, state = updateState }
+-- The repaint order, fixed, so a fight's bursts (every cast) make no table: each part asked for is taken off
+-- AB.dirty before it repaints, so one asked for again meanwhile waits for the next frame.
+AB.REPAINT_ORDER = { "cooldown", "usable", "state" }
 
 -- Repaints every part asked for since the last frame, each on every button once.
 local function repaint()
   local parts = AB.dirty
-  AB.dirty = {}
-  for part in pairs(parts) do each(REPAINTS[part]) end
+  for _, part in ipairs(AB.REPAINT_ORDER) do
+    if parts[part] then
+      parts[part] = nil
+      each(REPAINTS[part])
+    end
+  end
 end
 
 -- An event handler that repaints `part` on the next frame: the client sends the usable, cooldown and state events

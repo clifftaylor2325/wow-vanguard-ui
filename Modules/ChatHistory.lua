@@ -64,11 +64,17 @@ function CHH.Unpack(line)
   return tonumber(at), part(1), part(3), part(5), text
 end
 
+-- When a saved line was shown (its leading seconds), or nil for a line that isn't one. Reads only the number, so a
+-- trim over a full window makes no copies of the lines' text and colour.
+function CHH.When(line)
+  return tonumber(type(line) == "string" and line:match("^(%d+)|%x%x%x%x%x%x|") or nil)
+end
+
 -- The newest `cap` lines that are not older than `cutoff`, as a new list.
 local function kept(list, cutoff, cap)
   local out = {}
   for i = math.max(1, #list - cap + 1), #list do
-    local at = CHH.Unpack(list[i])
+    local at = CHH.When(list[i])
     if at and at >= cutoff then out[#out + 1] = list[i] end
   end
   return out

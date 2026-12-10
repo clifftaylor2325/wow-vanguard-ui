@@ -3,7 +3,7 @@
 import { expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { createAddon, root } from "../lib/lua-harness.mjs";
+import { ENGINE, createAddon, root } from "../lib/lua-harness.mjs";
 import { CLICK_LUA, FOREVER_ENV, HEALING_ENV, RAID_ENV, UNITS_ENV, chatHas, expectErrors, healing, isTok, loggedIn, px, setCombat } from "./helpers.mjs";
 import { alphaOf, closeOf, escapes, insets, pressEscape, thumbOf, titleOf, titleSize } from "./dialogs.mjs";
 
@@ -513,6 +513,48 @@ it("/vg mem: asked again it ends early; readings missed in combat leave too few 
   addon.eval("__wfgStub.inCombat = true");
   addon.advance(50, 5);
   expect(Array.from(addon.chat()).pop().replace(/^.*Vanguard:\S*\s/, ""), "three readings are too few to split").toMatch(/^Too few readings to tell/);
+});
+// LIVE_ENV whose Lua counter (collectgarbage "count") reads __heap, so a case can make a handler's garbage by hand.
+const CENSUS_ENV = LIVE_ENV + "__heap = 0 collectgarbage = function(opt) if opt == 'count' then return __heap end return 0 end\n";
+it("/vg mem: names the handlers that made the most garbage during the run, outermost site only", () => {
+  const addon = loggedIn(CENSUS_ENV);
+  expect(addon.eval("return ns.garbage"), "no census until a run starts").toBe(null);
+  said(addon, "mem");
+  addon.eval(`for i = 1, 3 do ns.Try("TEST-ONLY busy", function() __heap = __heap + 100 ns.Try("TEST-ONLY inner", function() __heap = __heap + 50 end) end) end
+    ns.Try("TEST-ONLY quiet", function() __heap = __heap + 30 end)
+    ns.Try("TEST-ONLY collected", function() __heap = __heap - 500 end)`);
+  expect(addon.eval("return ns.garbage"), "a nested call counts in its outer site; a collection counts nothing").toEqual({ "TEST-ONLY busy": 450, "TEST-ONLY quiet": 30 });
+  addon.clearChat();
+  addon.advance(60, 5);
+  expect(Array.from(addon.chat()).pop().replace(/^.*Vanguard:\S*\s/, ""), "after the minute, the most first").toBe(
+    "Garbage made inside Vanguard's handlers: 480 KB (8.0 KB/s), the most by TEST-ONLY busy 450 KB, TEST-ONLY quiet 30 KB.");
+  expect(addon.eval("return ns.garbage"), "and the census is off again").toBe(null);
+  const refused = loggedIn(MEM_ENV);
+  said(refused, "mem");
+  expect(refused.eval("return ns.garbage"), "a client that refuses Lua's counter gets no census").toBe(null);
+});
+it("/vg mem: the census lists at most five handlers, equal ones by name", () => {
+  const list = loggedIn().eval("local l, total = ns.Perf.GarbageSites({ b = 5, a = 5, c = 9 }) return { l[1].where, l[2].where, l[3].where, total, #ns.Perf.GarbageSites(nil) }");
+  expect(list).toEqual(["c", "a", "b", 19, 0]);
+  const addon = loggedIn(CENSUS_ENV);
+  said(addon, "mem");
+  addon.eval("for i = 1, 7 do ns.Try('TEST-ONLY site ' .. i, function() __heap = __heap + i end) end");
+  addon.clearChat();
+  addon.advance(60, 5);
+  expect(Array.from(addon.chat()).pop()).toMatch(/the most by TEST-ONLY site 7 7 KB, TEST-ONLY site 6 6 KB, TEST-ONLY site 5 5 KB, TEST-ONLY site 4 4 KB, TEST-ONLY site 3 3 KB\.$/);
+});
+it("busy paths make no table or closure per call: the next-frame timer, the variant stand-in, the restriction check", () => {
+  const addon = loggedIn("__afters = {} local after = C_Timer.After C_Timer.After = function(s, fn) __afters[#__afters + 1] = fn return after(s, fn) end");
+  addon.eval("__afters = {} ns.Soon('TEST-ONLY soon', function() end)");
+  addon.update(0.016);
+  addon.eval("ns.Soon('TEST-ONLY soon', function() end)");
+  expect(addon.eval("return { #__afters, __afters[1] == __afters[2] }"), "the same key asks the game's timer with the same callback each frame").toEqual([2, true]);
+  expect(() => addon.eval("ns.Theme.NO_VARIANT.flat = true"), "the default look's stand-in can't be written to").toThrow(/read-only/);
+  if (ENGINE !== "wasm") return;
+  // KB Lua's counter rose by over 2000 calls of the chunk, the collector held still.
+  const kb = (lua) => addon.eval(`local f = function() ${lua} end collectgarbage("collect") collectgarbage("stop")
+    local before = collectgarbage("count") for _ = 1, 2000 do f() end local grew = collectgarbage("count") - before collectgarbage("restart") return grew`);
+  expect(kb("ns.Theme.OrnamentsOn() ns.Restricted('Combat') ns.Restricted('Chat')"), "the default look and an unrestricted client make nothing").toBeLessThan(1);
 });
 // Every distinct command word that follows "/vg " in the text, in order of first use.
 const vgWords = (text) => [...new Set([...text.matchAll(/\/vg ([a-z]+)/g)].map((m) => m[1]))];
