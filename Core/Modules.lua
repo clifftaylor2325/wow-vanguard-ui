@@ -204,12 +204,22 @@ local function releaseFailed(def)
   end, def.scope)
 end
 
+-- The module being built now (start), or nil: a frame made movable meanwhile is that module's (ns.MoverOwner).
+local building
+
+-- The module whose Enable is running now, or nil.
+---@return string|nil
+function ns.BuildingModule()
+  return building
+end
+
 -- Builds one module; a failure, in its settings' upgrade too, is reported (see ns.Report) instead of stopping the
 -- others, and what it registered through its scope before it failed is released.
 local function start(def)
   openScope(def)
-  def.entered = nil
+  def.entered, building = nil, def.name
   def.enabled = (ns.Try("module " .. def.name, build, def))
+  building = nil
   if not def.enabled and def.scope then releaseFailed(def) end
 end
 

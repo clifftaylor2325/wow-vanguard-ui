@@ -11,10 +11,17 @@ local function english(_, key)
   return key
 end
 
-ns.L = setmetatable({}, { __index = english })
-
 -- Each translated text's English key, built on first use from the active locale's translations.
 local englishOf
+
+-- A translation written in: kept, and the English keys are read again on next use (a locale file loads after the
+-- addon's first look, or a test adds one).
+local function translated(t, key, text)
+  rawset(t, key, text)
+  englishOf = nil
+end
+
+ns.L = setmetatable({}, { __index = english, __newindex = translated })
 
 -- The English key a translated text came from; the text itself when it is English or no translation's. Two keys
 -- translated alike give back either one, so a caller reads only what both share (the options window: a reload
@@ -24,7 +31,7 @@ local englishOf
 function ns.English(text)
   if not englishOf then
     englishOf = {}
-    for key, translated in pairs(ns.L) do englishOf[translated] = key end
+    for key, phrase in pairs(ns.L) do englishOf[phrase] = key end
   end
   return englishOf[text] or text
 end

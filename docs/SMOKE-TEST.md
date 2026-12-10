@@ -8852,6 +8852,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: every scroll bar is a slim dark track with round ends and a faint edge, the thumb a rounded bar inside it (half bright, full bright under the mouse or while dragged). In the guild window the member list's bar and the chat's bar sit inside their list's dark panel, not in the gap beside it, also after minimising and maximising, and Invite Member spans the member list's panel edge to edge.
 - If it fails, paste: a screenshot of the guild window on Chat and on Roster, the step id and `/vg errors`.
 
+### 33.1147 What's this? names what you point at and opens its settings (WoW Forever and Retail)
+
+- Do: `/vg`, General, Layout, press **What's this?**. Hover your player frame, an action bar, the minimap and the chat, then open the character window (C) and hover it. Click the action bar. Start it again with `/vg what`, right-click the player frame. Start it a third time and press Escape; then bind a key to it under Vanguard in Key Bindings, press it, attack a training dummy or a mob.
+- Expect: the options window closes and a line across the top says how it works. Each frame gets an accent outline and a card beside the pointer with its name, what it is and "Drawn by Vanguard: <part>"; the character window's card says it is the game's own window, restyled by Vanguard. Clicking the action bar opens the options on the Action bars page with a setting marked; the right-click unlocks the frames; Escape ends it. The fight ends pointing at once, and nothing you clicked meanwhile did anything in the world.
+- If it fails, paste: a screenshot of a card, the step id and `/vg errors`.
+
+### 33.1148 Recent changes lists what you changed and Undo puts it back (WoW Forever and Retail)
+
+- Do: `/vg`, Action bars, drag a bar's size slider a few steps; General, change the accent; Modules, turn Group board (or any live module) off. Wait two seconds, open Profiles. Press Undo on the accent line, then Back to here on the oldest line and answer Yes. Type `/vg changes`.
+- Expect: Recent changes lists three lines, newest first, each "Setting: before → after" with "just now" under it, the slider as one line. Undo brings the old accent back at once and its line goes; Back to here brings the bar size back and the module on again, and both lines go. `/vg changes` then says there are no changes in this profile yet.
+- If it fails, paste: a screenshot of the Recent changes card, the step id and `/vg errors`.
+
+### 33.1149 The group board puts the posts that fit you first and can chime for them (WoW Forever)
+
+- Do: on a character with a quest for a dungeon in your log (say Wailing Caverns at level 20 to 24), `/vg lfg` in a busy city for a few minutes. Hover a row with an accent bar on its left. Then `/vg`, Chat, Group board, tick **Chime when a post fits you** and wait for a new post for a dungeon your level fits that asks for your role. Click the toast. Untick **Posts that fit you first**.
+- Expect: the looking-for-more posts your level fits that ask for your role (or no role) are at the top with a thin accent bar, the dungeon you hold quests for first; the tooltip has a line in the accent, "Fits you: your level, your role, and N of your quests are there." The chime rings the alert sound once per fitting post with a toast "A group fits you: <dungeon>" and the post; the click opens a whisper with a message filled in, nothing sent. With the switch off the board goes back to newest first, bars still shown.
+- If it fails, paste: a screenshot of the board, the step id and `/vg errors`.
+
 ### 33.1150 Where a city's memory churn comes from, and busy chat still reads right (WoW Forever)
 
 - Do: stand still in a busy city (Ironforge or Stormwind, Trade chat moving) out of combat with no windows open, type `/vg mem` and wait the minute. Then switch Chat history on (`/vg history on`), let Trade run for two more minutes, and `/vg mem` again. Then fight a mob or a training dummy for half a minute.

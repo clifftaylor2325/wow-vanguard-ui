@@ -291,7 +291,7 @@ end
 -- waits out a fight, and the newest waiting alert of either kind wins.
 function CW.Notify(title, text, price, onClick)
   if not CW.toast then buildToast() end
-  if not ns.MoverFrame("chatwatch") then ns.Mover(CW.toast, "chatwatch", L["Chat alert"], CW.TOAST_SPOT) end
+  if not ns.MoverFrame("chatwatch") then ns.Mover(CW.toast, "chatwatch", L["Chat alert"], CW.TOAST_SPOT, "ChatWatch") end
   ns.OutOfCombat(function() notifyNow(title, text, price, onClick) end, "chatwatch toast")
 end
 

@@ -17,6 +17,8 @@ local HELP = {
   { "unlock | lock", L["drag handles on every Vanguard frame; click one, then arrow keys nudge (Shift: 10 px)"] },
   { "reset <frame|all>", L["put a frame (or every frame) back at its default spot"] },
   { "frames", L["list the movable frames"] },
+  { "what", L["point at anything on screen to see what it is and open its settings (Escape ends)"] },
+  { "changes [undo [n]]", L["the settings you changed in this profile, newest first; undo puts back the newest (or line n)"] },
   { "grid [size|on|off]", L["the unlock-mode grid; snap on|off   snapping while dragging"] },
   { "texelsnap [on|off]", L["still borders, fills and lines snap to the pixel grid (a test; off by default)"] },
   { "slug [on|off]", L["world text (nameplates, floating numbers) drawn with the SLUG font flag, at once (a test; off by default)"] },
@@ -949,6 +951,10 @@ local COMMANDS = {
   lock = lockCommand,
   reset = resetCommand,
   frames = framesCommand,
+  -- /vg what: point at anything on screen to see what it is (Modules/WhatsThis.lua)
+  what = function() ns.GetModule("WhatsThis").Toggle() end,
+  -- /vg changes [undo [n]]: the change history (Modules/ChangeHistory.lua)
+  changes = function(rest) ns.GetModule("ChangeHistory").Command(rest or "") end,
   accent = accentCommand,
   grid = gridCommand,
   snap = snapCommand,

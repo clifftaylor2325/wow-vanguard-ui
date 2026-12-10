@@ -272,7 +272,7 @@ it("group board: it holds still while the mouse is on a row, so a click opens th
   expect(addon.eval("return __tells[1]"), "the click opens the post under the mouse, the one that was read").toMatch(/^Wcleader \|/);
   addon.hover(null);
   addon.advance(0.6);
-  expect(senders(addon), "within half a second of leaving, the board catches up").toBe("Bfdtank, Wcleader, Healseeker");
+  expect(senders(addon), "within half a second of leaving, the board catches up (the WC post fits a level 24 mage, so it stays on top)").toBe("Wcleader, Bfdtank, Healseeker");
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
 it("group board: with the mouse off the rows a new post shows on the next frame, as before", () => {
@@ -522,7 +522,11 @@ it("H46-34-105 /vg lfg probe: a German client's lines hold no English word of th
 it("H46-G2-5 the probe's channel words are the options' check captions, in the options' order", () => {
   const addon = board();
   const pair = addon.eval(`local GB, captions, names = ns.GetModule("GroupBoard"), {}, {}
-    for _, row in ipairs(GB.Rows()) do if row[1] == "check" then captions[#captions + 1] = row[2] end end
+    local channels = false
+    for _, row in ipairs(GB.Rows()) do
+      channels = channels or row[1] == "subhead"
+      if channels and row[1] == "check" then captions[#captions + 1] = row[2] end
+    end
     for i, key in ipairs(GB.CHANNEL_ORDER) do names[i] = GB.CHANNEL_NAMES[key] end
     return { captions, names }`);
   expect(pair[0], "four channel switches, Numbered channels first").toEqual(["Numbered channels", "Yell", "Say", "Guild"]);
