@@ -339,7 +339,8 @@ local function censusReport(secs)
   if #list == 0 then return end
   local parts = {}
   for i = 1, math.min(P.GARBAGE_TOP, #list) do parts[i] = string.format("%s %.0f KB", list[i].where, list[i].kb) end
-  ns.Chat(string.format("Garbage made inside Vanguard's handlers: at least %.0f KB (%.1f KB/s), the most by %s.", total, total / secs, table.concat(parts, ", ")))
+  local text = "Garbage made inside Vanguard's handlers: at least %.0f KB (%.1f KB/s), the most by %s."
+  ns.Chat(string.format(text, total, total / secs, table.concat(parts, ", ")))
 end
 
 -- Ends the run: the timer stops, a clean reading is taken (out of combat) and the result prints, then the census's.
