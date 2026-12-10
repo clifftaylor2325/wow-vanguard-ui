@@ -527,7 +527,7 @@ it("/vg mem: names the handlers that made the most garbage during the run, outer
   addon.clearChat();
   addon.advance(60, 5);
   expect(Array.from(addon.chat()).pop().replace(/^.*Vanguard:\S*\s/, ""), "after the minute, the most first").toBe(
-    "Garbage made inside Vanguard's handlers: 480 KB (8.0 KB/s), the most by TEST-ONLY busy 450 KB, TEST-ONLY quiet 30 KB.");
+    "Garbage made inside Vanguard's handlers: at least 480 KB (8.0 KB/s), the most by TEST-ONLY busy 450 KB, TEST-ONLY quiet 30 KB.");
   expect(addon.eval("return ns.garbage"), "and the census is off again").toBe(null);
   const refused = loggedIn(MEM_ENV);
   said(refused, "mem");

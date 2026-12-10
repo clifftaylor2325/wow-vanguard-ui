@@ -1141,7 +1141,8 @@ end
 AB.dirty = {}
 local REPAINTS = { cooldown = updateCooldown, usable = updateUsable, state = updateState }
 -- The repaint order, fixed, so a fight's bursts (every cast) make no table: each part asked for is taken off
--- AB.dirty before it repaints, so one asked for again meanwhile waits for the next frame.
+-- AB.dirty just before it repaints, so a part asked for again by its own repaint (or by a later part's) waits for
+-- the next frame, and one asked for by an earlier part's repaint still repaints in this one.
 AB.REPAINT_ORDER = { "cooldown", "usable", "state" }
 
 -- Repaints every part asked for since the last frame, each on every button once.
