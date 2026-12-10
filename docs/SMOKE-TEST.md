@@ -8846,6 +8846,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the third line's total is well under the 1,032 KB of the run before this build (12-10, Darnassus), with `event NAME_PLATE_UNIT_ADDED`, `ticker cooldown glow`, `ticker boat poll` and `ticker info strip` each far lower. The buff's icon still glows near its end (an icon that just joined the row within a second), the strip's time and date stay right and the date turns over at midnight, the mob's plate still shows the gold `!`, and other players' plates never do. The boat bar comes up within a few seconds of sailing, as before.
 - If it fails, paste: all three `/vg mem` lines, the step id and `/vg errors`.
 
+### 33.1152 The chat dock after a resize makes no garbage, and the tabs still lay out (WoW Forever)
+
+- Do: drag the main chat window's corner to resize it (or change the UI scale), let go, then stand still for a minute with `/vg mem`. Then switch chat tabs, open a whisper tab and close it, and drag the window wider and narrower again.
+- Expect: `hook FCFDock_UpdateTabs` is not among the third line's handlers (before this build it led with about 10 MB a minute), and the total stays near the run before the resize. The tabs still sit in their row, each wide enough for its name, and the edit box still opens under the chat panel at its full width.
+- If it fails, paste: all three `/vg mem` lines, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

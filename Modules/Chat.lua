@@ -1370,6 +1370,28 @@ local function hookAlertFlash()
   after("FCF_StopAlertFlash", function(frame) setAlerting(frame, false) end)
 end
 
+-- Whether the game has coloured a tab since its last dock layout call: a layout that runs colours every docked tab
+-- (FCFDock_UpdateTabs, FCFTab_UpdateColors), and one with nothing to do returns before that.
+CH.dockColoured = false
+
+-- A tab coloured by the game: noted for the dock layout, and restyled.
+local function coloured(tab, selected)
+  CH.dockColoured = true
+  restyleTab(tab, selected)
+end
+
+-- After the game's dock layout call: the edit boxes and the scrolling tabs put right, only when it laid the dock out
+-- (forced, or it coloured the tabs). After the main window is resized the game asks again every frame until its
+-- scroll succeeds (FCFDock_OnUpdate), which can last the whole session, and those asks lay nothing out: following
+-- each one made garbage every frame.
+local function afterDockLayout(dock, forced)
+  local laid = forced or CH.dockColoured
+  CH.dockColoured = false
+  if not laid then return end
+  CH.PlaceEditBoxes()
+  fitDockTabs(dock)
+end
+
 -- Follows the game's anchoring of the dock, the edit boxes (its dock layout), a tab, the side
 -- buttons and a window's background (the Combat Log's band), and its colouring of a tab: each is
 -- put right after it.
@@ -1378,9 +1400,8 @@ local function hookLayout()
   after("FCFDock_SetPrimary", CH.PlaceDock)
   after("FCFDock_SelectWindow", carryTiles)
   after("FCFDockOverflowList_Update", fontOverflowRows)
-  after("FCFDock_UpdateTabs", CH.PlaceEditBoxes)
-  after("FCFDock_UpdateTabs", fitDockTabs)
-  after("FCFTab_UpdateColors", restyleTab)
+  after("FCFDock_UpdateTabs", afterDockLayout)
+  after("FCFTab_UpdateColors", coloured)
   after("FCF_SetTabPosition", placeFloatingTab)
   after("FCF_SetButtonSide", CH.StackButtons)
 end
