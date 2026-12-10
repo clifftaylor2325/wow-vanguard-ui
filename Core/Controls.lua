@@ -495,11 +495,12 @@ local function fillItem(i, choice, current, pick)
   b:Show()
 end
 
--- Sizes and places the menu's scroll thumb (T.SCROLL): shown only when the list is longer than the menu, as tall as
--- the menu's share of it, down its travel as far as the list is scrolled.
+-- Sizes and places the menu's scroll thumb (T.SCROLL): shown with its track only when the list is longer than the
+-- menu, as tall as the menu's share of it, down its travel as far as the list is scrolled.
 local function placeMenuThumb(shown)
   local total, h = #menu.choices, shown * MENU_ROW
   menu.thumb:SetShown(total > MENU_ROWS)
+  menu.track:SetShown(total > MENU_ROWS)
   if total <= MENU_ROWS then return end
   local size = math.max(MENU_ROW, h * shown / total)
   menu.thumb:SetHeight(size)
@@ -582,17 +583,17 @@ local function wireMenuState()
   end))
 end
 
--- The menu's item list and its scroll thumb (T.SCROLL): a text2 line at the rest alpha, placed by fillMenu, on a
--- frame over the items so a hovered row never covers it.
+-- The menu's item list and its scroll bar (T.SCROLL): the track down the items' height at the menu's right edge and
+-- the thumb in it (placed by fillMenu), on a frame over the items so a hovered row never covers them.
 local function addMenuThumb()
   menu.items = {}
   menu.thumbHost = CreateFrame("Frame", nil, menu)
   menu.thumbHost:SetAllPoints(menu)
   menu.thumbHost:SetFrameLevel(menu:GetFrameLevel() + MENU_ROWS + 2)
-  menu.thumb = T.Tint(menu.thumbHost:CreateTexture(nil, "OVERLAY"), "text2")
-  menu.thumb:SetTexture(T.WHITE)
-  menu.thumb:SetWidth(T.SCROLL.thumb)
-  menu.thumb:SetAlpha(T.SCROLL.rest)
+  menu.track = T.ScrollTrack(menu.thumbHost)
+  menu.track:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -2, -MENU_ITEM.pad)
+  menu.track:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -2, MENU_ITEM.pad)
+  menu.thumb = T.ScrollThumb(menu.thumbHost)
 end
 
 -- A hidden label on the menu that measures each choice as an item would draw it (menuWidth).

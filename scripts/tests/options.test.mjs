@@ -1619,7 +1619,7 @@ it("options: a card's title (on a page of one card; tabs name the cards of the o
   expect(lookOf(addon, title, "text"), "the title is card title text in the first tier, as written (no capitals)").toEqual([addon.eval("return ns.Theme.RoleSize('cardTitle')"), true]);
 });
 
-it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb wide at the rest alpha, 12 right of the view, the wheel moves it 40 and the thumb and top edge follow; a short page has no thumb", () => {
+it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.track wide at the rest alpha, 12 right of the view, the wheel moves it 40 and the thumb and top edge follow; a short page has no thumb", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("modules")');
   // The visible page view: scroll, child height, view height, thumb shown, width, alpha, offset right of the view, top edge shown.
@@ -1627,7 +1627,7 @@ it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb
     return { math.floor(w:GetVerticalScroll()), w.child:GetHeight() > w:GetHeight(), w.thumb:IsShown(), w.thumb:GetWidth(), w.thumb:GetAlpha(), (w.thumb.__points.TOPRIGHT or {}).x, w.fadeTop:IsShown() } end end`);
   const [scroll, overflows, shown, width, alpha, out, top] = view();
   expect([scroll, overflows, shown, alpha, out, top], "Modules' Unit frames tab is taller than its view: the thumb shows at the rest alpha, 12 right of the view; at the top").toEqual([0, true, true, addon.eval("return ns.Theme.SCROLL.rest"), 12, false]);
-  expect(width, "T.SCROLL.thumb wide").toBe(addon.eval("return ns.Theme.SCROLL.thumb"));
+  expect(width, "as wide as the T.SCROLL track").toBe(addon.eval("return ns.Theme.SCROLL.track"));
   // How far down the view its thumb sits.
   const thumbTop = () => addon.eval("for _, w in ipairs(__wfgStub.frames) do if w.fadeTop and ns.Options.RevealRow(w) then return -w.thumb.__points.TOPRIGHT.y end end");
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.fadeTop and ns.Options.RevealRow(w) then __page = w end end`);
@@ -1872,16 +1872,18 @@ it("a dropdown menu opens above its dropdown when the screen's bottom is nearer 
   expect(hang(400), "room for the menu: under it as before").toEqual(["TOPLEFT", true, "BOTTOMLEFT", -2]);
 });
 
-it("a menu of more than 16 rows shows the 4 px thumb at the rest alpha and moves it as the list scrolls; a short one has none", () => {
+it("a menu of more than 16 rows shows the T.SCROLL track and thumb at the rest alpha and moves it as the list scrolls; a short one has none", () => {
   const addon = loggedIn();
   openDropdown(addon, 4);
-  expect(addon.eval("return Vanguard_Menu.thumb:IsShown()"), "four rows: no thumb").toBe(false);
+  expect(addon.eval("return { Vanguard_Menu.thumb:IsShown(), Vanguard_Menu.track:IsShown() }"), "four rows: no thumb, no track").toEqual([false, false]);
   addon.eval("ns.Widgets.CloseMenu()");
   openDropdown(addon, 40);
   // The menu thumb: shown, width, alpha, height and its y offset.
   const thumb = () => addon.eval("local t = Vanguard_Menu.thumb return { t:IsShown(), t:GetWidth(), t:GetAlpha(), t:GetHeight(), select(5, t:GetPoint()) }");
   const top = thumb();
-  expect(top.slice(0, 3), "forty rows: the thumb shows, 4 wide, at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.thumb"), addon.eval("return ns.Theme.SCROLL.rest")]);
+  expect(top.slice(0, 3), "forty rows: the thumb shows, as wide as the track, at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.track"), addon.eval("return ns.Theme.SCROLL.rest")]);
+  expect(addon.eval("local t, m = Vanguard_Menu.track, Vanguard_Menu return { t:IsShown(), math.abs(t:GetHeight() - (m:GetHeight() - 2 * ns.Widgets.MENU_ITEM.pad)) < 1e-6, t:GetRight() == m:GetRight() - 2 }"),
+    "and its track down the items' height, 2 in from the menu's right edge").toEqual([true, true, true]);
   addon.eval("Vanguard_Menu.__scripts.OnMouseWheel(Vanguard_Menu, -1)");
   expect(thumb()[4], "scrolled a row, the thumb sits lower").toBeLessThan(top[4]);
 });

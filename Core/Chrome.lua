@@ -124,12 +124,13 @@ local function maxScroll(view)
   return math.max(0, view.child:GetHeight() - view:GetHeight())
 end
 
--- Sizes and places the thumb (hidden, with its grip, while everything fits): as tall as the view's share
+-- Sizes and places the thumb (hidden, with its track and grip, while everything fits): as tall as the view's share
 -- of the content, THUMB_MIN at least, as far down its travel as the view is scrolled.
 local function updateThumb(view)
   local vh, ch = view:GetHeight(), view.child:GetHeight()
   local shown = vh > 0 and ch > vh + 1
   view.thumb:SetShown(shown)
+  view.track:SetShown(shown)
   view.grip:SetShown(shown)
   if not shown then return end
   local h = math.max(THUMB_MIN, vh * vh / ch)
@@ -195,11 +196,13 @@ local function wireGrip(view, grip)
   grip:SetScript("OnHide", ns.Guard("hide scroll grip", function() stopDrag(view) end))
 end
 
--- The thumb: the one scroll line (T.SCROLL) right of the view, with its invisible grip over it.
+-- The scroll bar (T.SCROLL) right of the view: its track down the view's height, the thumb in it, and the thumb's
+-- invisible grip over it.
 local function addThumb(view, holder)
-  view.thumb = W.Flat(holder, "OVERLAY", "text2")
-  view.thumb:SetWidth(T.SCROLL.thumb)
-  view.thumb:SetAlpha(T.SCROLL.rest)
+  view.track = T.ScrollTrack(holder)
+  view.track:SetPoint("TOPRIGHT", view, "TOPRIGHT", THUMB_OUT, 0)
+  view.track:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", THUMB_OUT, 0)
+  view.thumb = T.ScrollThumb(holder)
   view.grip = CreateFrame("Frame", nil, holder)
   view.grip:SetPoint("TOP", view.thumb, "TOP")
   view.grip:SetPoint("BOTTOM", view.thumb, "BOTTOM")
@@ -258,14 +261,14 @@ local function followCursor(view, box)
 end
 
 -- A scroll view: a ScrollFrame holding view.child (opts.child, a frame you made, or a Frame opts.width wide),
--- with the one scroll thumb (T.SCROLL) right of it under a grip you can drag, soft panel-coloured edges where
+-- with the one scroll bar (T.SCROLL: a track, the thumb in it) right of it under a grip you can drag, soft panel-coloured edges where
 -- there is more above or below, the wheel scrolling WHEEL_STEP a step, and no arrows. It re-reads its thumb and
 -- edges when its own size changes, as when the client first lays out a view sized by its anchors (no height
 -- before that, so a thumb worked out earlier would be missing). view:Fit(height) sizes the content and clamps
 -- the scroll; view:ScrollTo(y); view:FollowCursor(editBox) keeps a cursor in view.
 ---@param parent table
 ---@param opts table|nil  child, width
----@return table view  the ScrollFrame, with child, thumb, grip, Fit, ScrollTo and FollowCursor
+---@return table view  the ScrollFrame, with child, track, thumb, grip, Fit, ScrollTo and FollowCursor
 function ns.ScrollView(parent, opts)
   opts = opts or {}
   local view = CreateFrame("ScrollFrame", nil, parent)

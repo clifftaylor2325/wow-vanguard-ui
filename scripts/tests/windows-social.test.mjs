@@ -252,6 +252,38 @@ it("H66-c-2 guild window: the window's own Inset is faded when maximised and kep
   expect(state(), "maximised again").toEqual([0, true]);
 });
 
+// The chat's messages and scroll bar (CommunitiesChatFrame.xml), and the max/min frame's Maximize, which runs the game's
+// OnMaximize (CommunitiesFrame.lua): it hangs the bar 15 right of the messages, in the gutter past the chat's well.
+const CHAT_BAR = `local chat = CommunitiesFrame.Chat
+  chat.MessageFrame = CreateFrame("Frame", nil, chat) chat.MessageFrame:SetAllPoints()
+  chat.ScrollBar = CreateFrame("Frame", nil, chat)
+  function CommunitiesFrame.MaximizeMinimizeFrame:Maximize()
+    chat.ScrollBar:SetPoint("TOPLEFT", chat.MessageFrame, "TOPRIGHT", 15, 1) chat.ScrollBar:SetPoint("BOTTOMLEFT", chat.MessageFrame, "BOTTOMRIGHT", 10, -25)
+  end
+`;
+
+it("guild window: the member list's and the chat's scroll bars sit inside their wells, the chat's placed again after a maximise", () => {
+  const addon = loggedIn(GUILD_ENV + `COMMUNITIES_FRAME_DISPLAY_MODES = { CHAT = 1, MINIMIZED = 2 }
+    function CommunitiesFrame:GetDisplayMode() return __mode end __mode = 1
+` + LEVELS + CHAT_BAR);
+  addon.eval("CommunitiesFrame:Show()");
+  // A pane's fill: whether its corners hang on the pane's inset, and how far right of the inset's right edge it ends.
+  const well = (key) => addon.eval(`local inset = CommunitiesFrame.${key}.InsetFrame local p = ns.FrameState("vgInsetFill")[inset].__points
+    return { p.TOPLEFT.rel == inset, p.BOTTOMRIGHT.rel == inset, p.BOTTOMRIGHT.x, p.BOTTOMRIGHT.y }`);
+  expect([well("MemberList"), well("Chat")], "the member list's well 16 past its inset (the list's edge), the chat's 6 past its own (16 past the messages)")
+    .toEqual([[true, true, 16, 0], [true, true, 6, 0]]);
+  // The chat bar's two anchors: { relative to the messages, relative point, x, y } each.
+  const bar = () => addon.eval(`local m, p = CommunitiesFrame.Chat.MessageFrame, CommunitiesFrame.Chat.ScrollBar.__points
+    return { { p.TOPLEFT.rel == m, p.TOPLEFT.relPoint, p.TOPLEFT.x, p.TOPLEFT.y }, { p.BOTTOMLEFT.rel == m, p.BOTTOMLEFT.relPoint, p.BOTTOMLEFT.x, p.BOTTOMLEFT.y } }`);
+  const inside = [[true, "TOPRIGHT", 4, 0], [true, "BOTTOMRIGHT", 4, 0]];
+  expect(bar(), "4 right of the messages, down their height").toEqual(inside);
+  addon.eval("CommunitiesFrame.MaximizeMinimizeFrame:Maximize()");
+  expect(bar(), "a maximise hangs it back in the gutter and it is placed again").toEqual(inside);
+  addon.eval("__mode = 2 CommunitiesFrame.Chat.ScrollBar:SetPoint('TOPLEFT', CommunitiesFrame.Chat.MessageFrame, 'TOPRIGHT', 13, 0) CommunitiesFrame:SetDisplayMode(2)");
+  expect(bar()[0], "minimised: the game's own place is left").toEqual([true, "TOPRIGHT", 13, 0]);
+  expect([windowErrors(addon), addon.eval("return #ns.errors")], "no errors").toEqual(["none", 0]);
+});
+
 it("H66-c-3 guild window: the chat's message box is drawn 20 tall, inside the chat's recess", () => {
   const addon = loggedIn(GUILD_ENV + `CommunitiesFrame.ChatEditBox = CreateFrame("EditBox", nil, CommunitiesFrame) CommunitiesFrame.ChatEditBox:SetHeight(32)`);
   addon.eval("CommunitiesFrame:Show()");
@@ -551,14 +583,14 @@ it("guild window: the chat box, jump button, dropdowns and bottom row of buttons
 });
 
 // Blizzard_Communities/CommunitiesFrame.xml hangs InviteButton (130 wide) at the window's BOTTOMRIGHT -5,5, lined up with
-// nothing; the member list's well ends 26 up and its scroll bar reaches 12 past it.
+// nothing; the member list's well ends 26 up, and Vanguard widens it to reach 16 past the list, round its scroll bar.
 it("guild window: Invite Member spans the member list's column on the footer row", () => {
   const addon = loggedIn(COMMUNITIES_ENV);
   addon.eval("CommunitiesFrame.InviteButton:SetPoint('BOTTOMRIGHT', CommunitiesFrame, 'BOTTOMRIGHT', -5, 5) CommunitiesFrame:Show()");
   // The button's anchor n: { point, relative to the member list's well, relative point, x, y }.
   const point = (n) => addon.eval(`local f = CommunitiesFrame local p, rel, rp, x, y = f.InviteButton:GetPoint(${n}) return { p, rel == f.MemberList.InsetFrame, rp, x, y }`);
-  expect([point(1), point(2), addon.eval("return CommunitiesFrame.InviteButton:GetNumPoints()")], "left on the well's left edge, right on the scroll bar's, 21 under the well")
-    .toEqual([["BOTTOMLEFT", true, "BOTTOMLEFT", 0, -21], ["BOTTOMRIGHT", true, "BOTTOMRIGHT", 12, -21], 2]);
+  expect([point(1), point(2), addon.eval("return CommunitiesFrame.InviteButton:GetNumPoints()")], "left on the well's left edge, right on its widened right edge, 21 under the well")
+    .toEqual([["BOTTOMLEFT", true, "BOTTOMLEFT", 0, -21], ["BOTTOMRIGHT", true, "BOTTOMRIGHT", 16, -21], 2]);
 });
 
 it("guild window: with the group off the lists, roster and controls stay the game's; a window missing the new parts loads cleanly", () => {

@@ -565,20 +565,35 @@ local function dressGuildButton(button)
 end
 
 -- The guild window's footer row (CommunitiesFrame.xml): its buttons sit 5 above the window's bottom. The member list's well
--- ends 26 above it (the list's 28, its inset 2 lower), so a button there hangs 21 below the well; the list's scroll bar
--- reaches 12 past the well's right edge (4 out, 8 wide).
-GW.GUILD_FOOTER = { drop = 21, reach = 12 }
+-- ends 26 above it (the list's 28, its inset 2 lower), so a button there hangs 21 below the well.
+GW.GUILD_FOOTER = { drop = 21 }
+-- The guild lists' scroll bars inside their wells: the game hangs the member list's bar 4 right of the list (8 wide), past
+-- the well's edge; the chat's bar Vanguard hangs the same `out` right of the messages. Each well then ends 16 past its
+-- list (4 out, 8 of bar, 4 to spare): by pane, how far that is past its InsetFrame's right edge (the member list's inset
+-- ends at the list's edge, the chat's 10 past the messages).
+GW.GUILD_BAR = { out = 4, reach = { MemberList = 16, Chat = 6 } }
 
--- The Invite Member button under the member list, as wide as the list's column: from its well's left edge to its scroll
--- bar's right edge, on the footer row (the game hangs it 5 from the window's corner, lined up with nothing). The game
--- never anchors it again; the settings and recruitment buttons hang off its left edge and follow it.
+-- A pane's well (the fill under its InsetFrame) widened round the pane's scroll bar, GW.GUILD_BAR.reach[key] past the
+-- inset's right edge.
+local function wrapBar(frame, key)
+  local inset = type(frame[key]) == "table" and frame[key].InsetFrame
+  local fill = type(inset) == "table" and vgInsetFill[inset]
+  if not fill then return end
+  fill:ClearAllPoints()
+  fill:SetPoint("TOPLEFT", inset, "TOPLEFT")
+  fill:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", GW.GUILD_BAR.reach[key], 0)
+end
+
+-- The Invite Member button under the member list, as wide as the list's column: from its well's left edge to its right
+-- edge, on the footer row (the game hangs it 5 from the window's corner, lined up with nothing). The game never anchors
+-- it again; the settings and recruitment buttons hang off its left edge and follow it.
 local function alignGuildInvite(frame)
   local button, list = frame.InviteButton, frame.MemberList
   local well = type(list) == "table" and list.InsetFrame
   if type(button) ~= "table" or not button.SetPoint or type(well) ~= "table" then return end
   button:ClearAllPoints()
   button:SetPoint("BOTTOMLEFT", well, "BOTTOMLEFT", 0, -GW.GUILD_FOOTER.drop)
-  button:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", GW.GUILD_FOOTER.reach, -GW.GUILD_FOOTER.drop)
+  button:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", GW.GUILD_BAR.reach.MemberList, -GW.GUILD_FOOTER.drop)
 end
 
 -- How tall the chat's message box is drawn (the game's 32 hung 8 units across the chat well's bottom edge); with its
@@ -617,6 +632,25 @@ local function dressGuildInset(frame)
   if fill then fill:SetShown(not minimised) end
 end
 
+-- The chat's scroll bar inside the chat's well while maximised: GW.GUILD_BAR.out right of the messages, down their
+-- height. The game hangs it in the gutter past the well on each maximise, on its TOPLEFT and BOTTOMLEFT; these are the
+-- same two points, so its minimise placement still replaces them whole.
+local function placeChatBar(frame)
+  local chat = type(frame.Chat) == "table" and frame.Chat or {}
+  local bar, messages = chat.ScrollBar, chat.MessageFrame
+  if isMinimised(frame) or type(bar) ~= "table" or not bar.SetPoint or type(messages) ~= "table" then return end
+  bar:SetPoint("TOPLEFT", messages, "TOPRIGHT", GW.GUILD_BAR.out, 0)
+  bar:SetPoint("BOTTOMLEFT", messages, "BOTTOMRIGHT", GW.GUILD_BAR.out, 0)
+end
+
+-- The member list's and the chat's scroll bars inside their wells (each well widened round its bar), the chat's bar
+-- placed again after every maximise, which runs after the page switch that skins the window.
+local function dressGuildBars(frame)
+  for key in pairs(GW.GUILD_BAR.reach) do wrapBar(frame, key) end
+  placeChatBar(frame)
+  GW.HookAfter(frame.MaximizeMinimizeFrame, "Maximize", function() placeChatBar(frame) end)
+end
+
 -- The guild window: the window skin (its maximize and minimize buttons with it), the portrait art faded, each pane
 -- dressed, its dropdowns, buttons and pages' parts; again whenever the game switches pages (SetDisplayMode). The side
 -- tabs are the tabs stream's.
@@ -625,6 +659,7 @@ function GW.SkinGuildWindow(frame)
   dressPortrait(frame)
   for _, key in ipairs(GW.GUILD_PANES) do dressPane(frame[key]) end
   dressGuildInset(frame)
+  dressGuildBars(frame)
   dressGuildControls(frame)
   dressGuildPages(frame)
   GW.SkinCommunitiesDialogs(frame)
