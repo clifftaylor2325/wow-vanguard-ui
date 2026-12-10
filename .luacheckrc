@@ -84,6 +84,8 @@ read_globals = {
   "C_Calendar",
   -- Info strip: a click on durability opens the character window, on free space or gold the bags.
   "ToggleCharacter", "ToggleAllBags",
+  -- Bag pouches: the game's own bag calls: ToggleBag is hooked, the rest open and close the fifth bag slot's window with the combined bag.
+  "ToggleBag", "OpenBag", "CloseBag", "IsBagOpen", "OpenBackpack", "CloseBackpack",
   -- Info strip: a click on the time opens the game's clock window, or turns off its ringing alarm (Blizzard_TimeManager).
   "ToggleTimeManager", "TimeManager_IsAlarmFiring", "TimeManager_TurnOffAlarm",
   -- Info strip: the time in the game's clock format, realm and local (Blizzard_FrameXMLUtil/GameTimeUtil.lua).
