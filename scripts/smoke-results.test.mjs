@@ -97,3 +97,11 @@ it("a major release needs a pass for that build on every core step; fail, partia
   expect(unpassedCore(entries, core, "1.0.0")).toEqual(["1.4", "1.5", "2.1", "3.1"]);
   expect(unpassedCore(entries, core, "1.0.1"), "a patch is not gated by the core path").toEqual([]);
 });
+
+it("Cliff's waiver clears a core step for that major build only, and only a major build can carry one", () => {
+  const waived = { ...OK, step: "1.3", build: "1.0.0", result: "waived" };
+  expect(unpassedCore([waived], ["1.3", "1.4"], "1.0.0")).toEqual(["1.4"]);
+  expect(unpassedCore([waived], ["1.3"], "2.0.0"), "a waiver is for its own build").toEqual(["1.3"]);
+  expect(ledgerProblems([waived], STEPS)).toEqual([]);
+  expect(ledgerProblems([{ ...waived, build: "1.0.1" }], STEPS).join("\n")).toContain("only a major release's core path can be waived");
+});
