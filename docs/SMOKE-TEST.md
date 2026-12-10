@@ -8840,6 +8840,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each run ends with a third line, `Garbage made inside Vanguard's handlers: at least N KB (R KB/s), the most by ...`, naming up to five handlers (`event CHAT_MSG_CHANNEL`, `ticker ...`). It is a floor, not the whole: the game collects garbage in small steps that can land inside a handler, and frames' own scripts aren't counted, so read it for which handlers lead, and paste it with the first line's KB/s either way. Channel tags still read `[2]`, the saved history still comes back after a `/reload`, and in the fight cooldowns, usable tints and the cast bar still update on the action bars.
 - If it fails, paste: all three lines of both runs, the step id and `/vg errors`.
 
+### 33.1151 A busy city's garbage after the second trim, and the trimmed parts still work (WoW Forever)
+
+- Do: stand still out of combat by a busy auction house or bank (players coming and going) with the Cooldown Manager glow on (`/vg cdmglow on`) and the boat timer on, type `/vg mem` and wait the minute. Then cast a buff the Cooldown Manager tracks and watch its icon near the end; walk around and check the info strip's time and date; take a quest that needs a mob and look at that mob's plate; ride a boat or zeppelin standing still on deck.
+- Expect: the third line's total is well under the 1,032 KB of the run before this build (12-10, Darnassus), with `event NAME_PLATE_UNIT_ADDED`, `ticker cooldown glow`, `ticker boat poll` and `ticker info strip` each far lower. The buff's icon still glows near its end (an icon that just joined the row within a second), the strip's time and date stay right and the date turns over at midnight, the mob's plate still shows the gold `!`, and other players' plates never do. The boat bar comes up within a few seconds of sailing, as before.
+- If it fails, paste: all three `/vg mem` lines, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -24,10 +24,13 @@ local function placeName()
   if type(zone) == "string" and zone ~= "" then return zone end
 end
 
+-- The client calls that rule a ride out when they answer true for you.
+ER.NO_RIDE = { "UnitOnTaxi", "UnitIsDeadOrGhost" }
+
 -- Whether nothing rules a ride out: you are not on a flight, dead or in an instance. A hidden answer rules it out
 -- too (nothing is judged from what the client hides), and is never compared.
 local function rideCanBe()
-  for _, name in ipairs({ "UnitOnTaxi", "UnitIsDeadOrGhost" }) do
+  for _, name in ipairs(ER.NO_RIDE) do
     local answer = ER.ask(name, "player")
     if ns.IsSecret(answer) or answer == true then return false end
   end
@@ -44,6 +47,41 @@ local function mapless()
   if not id or ns.IsSecret(id) or not rideCanBe() then return false end
   local position = map.GetPlayerMapPosition(id, "player")
   return not ns.IsSecret(position) and position == nil
+end
+
+-- How many checks in a row may skip the map while you stand still where it placed you: a ship the client doesn't
+-- count as moving you is still seen within this many seconds.
+ER.STILL_SKIPS = 5
+
+-- Where you stood at the last check (your world position), whether the map placed you there, and how many checks
+-- in a row have skipped it since.
+ER.spot = { skipped = 0 }
+
+-- Your world position (two numbers), or nil when the client hides it or can't say.
+local function worldSpot()
+  local y, x = ER.ask("UnitPosition", "player")
+  y, x = ns.PlainNumber(y), ns.PlainNumber(x)
+  if y and x then return y, x end
+end
+
+-- True when you stand where the map last placed you, and fewer than ER.STILL_SKIPS checks have skipped it: no ride
+-- can have started. Notes the spot.
+local function stillPlaced(y, x)
+  local spot = ER.spot
+  local still = y ~= nil and spot.y == y and spot.x == x and spot.placed == true and spot.skipped < ER.STILL_SKIPS
+  spot.skipped = still and spot.skipped + 1 or 0
+  spot.y, spot.x = y, x
+  return still
+end
+
+-- Whether the map gives no position for you. Standing still where it placed you, it is not asked again for a few
+-- checks: the client makes a new table for each position it gives, and a bank or an auction house would make one
+-- every second. While a ride may have started or is under way, it is asked at every check.
+function ER.MaplessNow()
+  if ER.boat == nil and stillPlaced(worldSpot()) then return false end
+  local answer = mapless()
+  ER.spot.placed = not answer
+  return answer
 end
 
 -- The destination of the route you took last from a place, and its saved seconds (either may be nil).
@@ -86,7 +124,7 @@ end
 -- One check, every ER.BOAT_POLL seconds (never in combat, where positions may be hidden).
 function ER.PollBoat()
   if ns.InCombat() then return end
-  if not mapless() then return ashore(ER.boat) end
+  if not ER.MaplessNow() then return ashore(ER.boat) end
   ER.boat = ER.boat or { from = ER.place, seen = 0, at = now() }
   if not ER.boat.known then ER.boat.to, ER.boat.known = ER.BoatGuess(ER.boat.from) end
   afloat(ER.boat)

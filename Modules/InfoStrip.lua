@@ -909,14 +909,25 @@ local function addButtons(frame)
   for _, key in ipairs(sortedKeys(IS.TIPS)) do IS.hits[key] = addHit(frame, key) end
 end
 
--- The strip's timer while it shows: the clock and date every second, fps and latency every third, the rates
+-- Repaints the clock, and the date only as the clock's text moves on (a new minute) and on the check after (the
+-- date comes from another clock, which may turn over a moment later): the date's calendar read makes a new table
+-- each time, and it can only change as the time does.
+function IS.PaintTime()
+  local fs = IS.fonts and IS.fonts.clock
+  local before = fs and fs.last
+  IS.Paint("clock")
+  local moved = not (fs and fs.last == before and fs:IsShown())
+  if moved or IS.timeMoved then IS.Paint("date") end
+  IS.timeMoved = moved
+end
+
+-- The strip's timer while it shows: the clock every second (the date as it changes), fps and latency every third, the rates
 -- every fifth.
 local function ticker(frame)
   local ticks = 0
   ns.Every("info strip", 1, function()
     ticks = ticks + 1
-    IS.Paint("clock")
-    IS.Paint("date")
+    IS.PaintTime()
     if ticks % 3 == 0 then IS.Paint("system") end
     if ticks % 5 == 0 then IS.PaintRates() end
   end, frame)
