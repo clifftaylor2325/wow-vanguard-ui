@@ -5171,5 +5171,656 @@
     "date": "2026-12-09",
     "result": "skip",
     "note": "Not run: Cliff cut 0.9.17 as a test build to play these steps on before 1.0.0. His pick, 2026-12-09: “Cut 0.9.17 now” (for the bag pouch fix, without waiting for the auction fix)."
+  },
+  {
+    "step": "33.1133",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1134",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1135",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1136",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1140",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1141",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1142",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1143",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1144",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1145",
+    "build": "0.9.18",
+    "date": "2026-12-09",
+    "result": "skip",
+    "note": "Not run: Cliff cut 0.9.18 as the last test build before 1.0.0, to play these steps on it. His pick, 2026-12-09: “Cut 0.9.18 now”."
+  },
+  {
+    "step": "33.1146",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 1.0.0 before playing the steps merged after 0.9.18. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.1150",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 1.0.0 before playing the steps merged after 0.9.18. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.1151",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 1.0.0 before playing the steps merged after 0.9.18. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.1152",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff shipped 1.0.0 before playing the steps merged after 0.9.18. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "1.2b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "1.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "1.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "1.5",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "1.5a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.1f",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.1h",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.1d",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.2a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.1084",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.5",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "3.7",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "4.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "4.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "4.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "4.8",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "12.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "12.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "13.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "4.7",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.2i",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.2o",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.2p",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.2q",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.3b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.5",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.390",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.390a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "8.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "8.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "8.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "8.4a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "8.5",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.387",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "10.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.346",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "10.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.2a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "15.6c",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "15.6e",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.386",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.4a",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "9.4b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.14.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "2.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "6.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "10.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "10.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "10.1h",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.4.2",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.8.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.14.3",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.14.7",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "14.10",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "22.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "18.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "18.4b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "6.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "6.2b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.344",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.4",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "7.6",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "28.1b",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "24.1",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "15.6d",
+    "build": "1.0.0",
+    "date": "2026-12-10",
+    "result": "waived",
+    "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
   }
 ]

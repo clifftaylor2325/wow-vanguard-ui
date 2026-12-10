@@ -377,6 +377,34 @@ it("the page tabs read as tabs: each a box as tall as the game's tabs, tops leve
   expect(addon.eval("return #ns.errors")).toBe(0);
 });
 
+// Each tab on the window, the game's three then the page row's, as [its width, its caption's font size (0 for the game's,
+// which the TEST-ONLY window gives no caption), whether it takes a click].
+const allTabs = (addon) => addon.eval(`local out = {}
+  local function add(t, label) out[#out + 1] = { t:GetWidth(), label and select(2, label:GetFont()) or 0, t:IsEnabled() } end
+  for _, t in ipairs(AuctionHouseFrame.Tabs) do add(t) end
+  for _, t in ipairs(${HELPER}.tabs) do add(t, t.label) end
+  return out`);
+it("the page tabs match the game's: its small text, and none narrower than the narrowest of its tabs (Cliff, 0.9.17)", () => {
+  const addon = atAuctionHouse();
+  const tabs = allTabs(addon);
+  const narrowest = Math.min(...tabs.slice(0, 3).map(([w]) => w));
+  const small = addon.eval("return ns.Theme.ScaledSize(ns.Theme.ROLES.small.size)");
+  expect(tabs.slice(3).map(([w, size]) => [w >= narrowest, size]), "each page tab at least the game's width, in the small text").toEqual([[true, small], [true, small], [true, small]]);
+});
+
+it("one tab is lit at a time: over a page the game's picked tab reads as not picked and a click on it goes back to its page (Cliff, 0.9.17)", () => {
+  const addon = atAuctionHouse();
+  // Whether each of the six tabs takes a click.
+  const takesClick = () => allTabs(addon).map(([, , on]) => on);
+  expect(takesClick(), "the Search page over Buy: Buy freed, so it takes a click").toEqual([true, true, true, true, true, true]);
+  pickTab(addon, 1);
+  expect([addon.frame("Vanguard_AuctionShopping").visible, title(addon), takesClick()], "Buy again: the page put away, the game's Buy page and its tab picked again (disabled, as the game leaves it)").toEqual([false, "Browse Auctions", [false, true, true, true, true, true]]);
+  pickTab(addon, 6);
+  pickTab(addon, 2);
+  expect([addon.frame("Vanguard_AuctionBook").visible, title(addon), takesClick()], "from the Ledger to Sell: the game's Sell tab picked, Buy free").toEqual([false, "Sell", [true, false, true, true, true, true]]);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
 it("the Auction house card opens with the helper's own switch, the Modules page's, and it turns the module off for the next reload", () => {
   const addon = atAuctionHouse(CLICK_LUA);
   addon.eval('ns.Options.Show("town")');
@@ -420,10 +448,19 @@ it("three tabs on the page row beside the game's three; each shows its page on t
   const apart = (a, c) => a[6] <= c[5] || c[6] <= a[5] || a[8] >= c[7] || c[8] >= a[7];
   expect([apart(boxes[0], boxes[1]), apart(boxes[0], boxes[2]), apart(boxes[3], boxes[4]), apart(boxes[4], boxes[5]), apart(boxes[3], boxes[5])], "no two boxes on a page overlap").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local AH = ${HELPER} return { AH.shopCard.body.table.nameHead:GetText(), AH.upCard.table.nameHead:GetText(), AH.ownedCard.table.nameHead:GetText(), AH.pane.rows[1].name.__justifyH, AH.shopCard.body.table.rows[1].name.__justifyH }`), "the name column headed where rows name an item; names kept to the left").toEqual(["Item", "", "Item", "LEFT", "LEFT"]);
-  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() < c.price:GetBottom(), c.bid:GetLeft() == c.price:GetLeft(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c:GetRight(), c.length:GetRight() <= c:GetRight() }`), "the bid under the price, and the form inside its box").toEqual([true, true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.sellCard return { c.bid:GetTop() < c.price:GetBottom(), c.bid:GetLeft() == c.price:GetLeft(), c.bid:GetRight() <= c:GetRight(), c.undercut:GetRight() <= c.box:GetRight(), c.length:GetRight() <= c.box:GetRight() }`), "the bid under the price, and the form inside its box").toEqual([true, true, true, true, true]);
+  // The undercut and length rows sit flush with the card's text: the caption on its left edge, the last segment on its
+  // right edge (level with Post); every form row ends there too (Max, the price, the bid), Max as wide as the labels.
+  expect(addon.eval(`local c = ${HELPER}.sellCard
+    local function last(r) local s for _, x in ipairs(r.segments) do if x:IsShown() then s = x end end return s:GetRight() end
+    return { c.undercut.label:GetLeft() - c:GetLeft(), c:GetRight() - last(c.undercut), c:GetRight() - last(c.length),
+      c:GetRight() - c.qtyMax:GetRight(), c:GetRight() - c.price:GetRight(), c:GetRight() - c.bid:GetRight(), c.qtyMax:GetWidth() - 60 }`),
+  "caption on the card's edge; segments, Max, price and bid ending on its right edge").toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect(addon.eval(`local p = ${HELPER}.pane return { p.actions[3]:GetRight() <= p:GetRight(), p.rows[1]:GetTop() - #p.rows * 20 > p.actions[1]:GetTop(), p.actions[6]:GetBottom() >= p:GetBottom() }`), "the action buttons inside the pane's box, under its last row").toEqual([true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.sellCard return { c.post:GetBottom() - 40 >= c:GetBottom(), c.length:GetBottom() > c.receipt[1]:GetTop(), c.receipt[3]:GetBottom() > c.post:GetTop(), c.price:GetBottom() > c.length:GetTop() or c.bid:GetBottom() > c.price:GetTop(), c.price:GetLeft() == c.qty:GetLeft() }`), "the sell form fits its card with room for the two lines under Post, one field a row, the receipt between the length and Post").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.ownedCard return { c.cancelNext:GetLeft() == c:GetLeft(), c.check:GetRight() == c:GetRight(), c.table.rows[#c.table.rows]:GetBottom() >= c.cancelNext:GetTop(), c.count:GetLeft() > c.cancelNext:GetRight() }`), "Check undercuts on the heading line, Cancel next undercut at the card's foot under the rows, the count after it").toEqual([true, true, true, true]);
+  expect(addon.eval(`local c = ${HELPER}.ownedCard local b = c.cancelNext
+    return (c.count:GetTop() + c.count:GetBottom()) / 2 - (b:GetTop() + b:GetBottom()) / 2`), "the count centred on Cancel next undercut's label").toBe(0);
   pickTab(addon, 5);
   expect([addon.frame("Vanguard_AuctionShopping").visible, addon.frame("Vanguard_AuctionSelling").visible, title(addon)], "Posting").toEqual([false, true, "Posting"]);
   pickTab(addon, 1);

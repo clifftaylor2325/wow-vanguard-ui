@@ -382,6 +382,10 @@ function T.Variant()
   return T.VARIANTS[T.Settings().variant]
 end
 
+-- The default look's stand-in for a variant: no fields, shared, so `(T.Variant() or T.NO_VARIANT).flat` makes no table
+-- on the paint paths that ask it many times a second. Never written to.
+T.NO_VARIANT = setmetatable({}, { __newindex = function() error("T.NO_VARIANT is read-only") end })
+
 -- r, g, b, a of the panel (or, with inset, the darker inset) fill.
 function T.PanelColor(inset)
   local v = T.Variant()
@@ -1007,17 +1011,20 @@ local function placeEdges(e, frame, pad, geo)
   for side, points in pairs(EDGE_POINTS) do placeEdge(e[side], frame, side, points, T.PixelRound(frame, pad or 0), geo) end
 end
 
+-- Whether a corner of a geometry's art is cut to a point.
+function corner.pointed(art, point)
+  return art ~= nil and art[point] == "point"
+end
+
 -- Shows the four edges, except a side cut to a shield point (its two cuts meet at mid-height, so the frame has no
 -- outer edge) or the bottom of a banner's hem (both corners pointed, meeting under the middle), judged from the
 -- geometry, never the frame's size, which a fight may hide.
 function corner.showEdges(e, geo)
-  local art = type(geo) == "table" and geo.art or nil
-  -- Whether a corner of the geometry is cut to a point.
-  local function pointed(point) return art ~= nil and art[point] == "point" end
+  local art, pointed = type(geo) == "table" and geo.art or nil, corner.pointed
   e.top:Show()
-  e.bottom:SetShown(not (pointed("BOTTOMLEFT") and pointed("BOTTOMRIGHT")))
-  e.left:SetShown(not pointed("TOPLEFT"))
-  e.right:SetShown(not pointed("TOPRIGHT"))
+  e.bottom:SetShown(not (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT")))
+  e.left:SetShown(not pointed(art, "TOPLEFT"))
+  e.right:SetShown(not pointed(art, "TOPRIGHT"))
 end
 
 -- Four edge textures around frame, `pad` units out past its edges (sized to one pixel when painted).
@@ -1316,14 +1323,17 @@ end
 -- Runs a large panel's fill (a floating window's: opts.shadow, or opts.gradient) a shade lighter
 -- toward its top while the panelGradient setting is on (VERTICAL runs bottom to top).
 local function shadeBg(bg, opts, r, g, b, a)
-  if not (T.Settings().panelGradient and (opts.shadow or opts.gradient) and bg.SetGradient) or (T.Variant() or {}).flat then return end
+  if not (T.Settings().panelGradient and (opts.shadow or opts.gradient) and bg.SetGradient) or (T.Variant() or T.NO_VARIANT).flat then return end
   bg:SetGradient("VERTICAL", lighter(r, g, b, a, T.PANEL_GRADIENT[1]), lighter(r, g, b, a, T.PANEL_GRADIENT[2]))
 end
+
+-- A painted frame's rounded fill parts, by key (tintFills walks them on every repaint).
+T.ROUND_FILL_PARTS = { "roundSides", "roundFill" }
 
 -- Tints a painted frame's fill textures: the background and, once rounded, its side strips and corners.
 local function tintFills(p, r, g, b, a)
   p.bg:SetVertexColor(r, g, b, a)
-  for _, key in ipairs({ "roundSides", "roundFill" }) do
+  for _, key in ipairs(T.ROUND_FILL_PARTS) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetVertexColor(r, g, b, a) end
   end
 end
@@ -2762,9 +2772,11 @@ T.CHAT_SHADOW = 6
 -- the controls' radius) set `pad` units in from the row's sides under the text, with an accent rail `rail` screen
 -- pixels wide down its left edge, `railInset` units short of the row's top and bottom (the style guide's nav item).
 T.SELECT = { rail = 2, railUnits = 1.5, fill = "controlHover", pad = T.SPACE.tight, railInset = T.SPACE.tight }
--- The one scroll thumb (the options window, ns.ScrollView and T.ScrollBar): how wide (units), in text2 at
--- the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
-T.SCROLL = { thumb = 4, rest = 0.5, lit = 1 }
+-- The one scroll bar (the options window, ns.ScrollView, the dropdown menu, the auction tables and T.ScrollBar): a
+-- recessed track (a tall capsule `track` units wide in `fill` with a `line` outline, the style guide's soft edge) down the
+-- thumb's whole travel, and inside it the thumb, a tall `text2` capsule `thumb` units wide (a `gutter` of track showing
+-- round it) at the rest alpha, and at the lit alpha while the mouse is over it or it is dragged; no arrows.
+T.SCROLL = { track = 8, thumb = 4, gutter = 2, rest = 0.5, lit = 1, fill = "meterTrack", line = "softEdge" }
 -- The window controls' look (the ghost tile, docs/design/UI-COHERENCE.md 12a): nothing behind the glyph at rest;
 -- under the mouse a rounded tile (fill and one-pixel line) in `hover`, held down in `press` with the glyph one
 -- pixel lower. The glyph's colour at rest, lit, and lit on close (the state vermilion: only its mark is coloured).
@@ -2934,6 +2946,66 @@ function T.PlaceCapsule(parts, frame, height)
   parts[3]:SetPoint("TOPRIGHT", frame)
   parts[3]:SetPoint("BOTTOMRIGHT", frame)
   parts[3]:SetWidth(cap)
+end
+
+-- A tall capsule's three parts of Media/Textures/<name> on frame, the art turned upright (its left end on top: the
+-- eight corners SetTexCoord takes, upper left, lower left, upper right, lower right), in one theme color, not yet
+-- placed. Returns the parts top to bottom.
+function T.TallCapsuleArt(frame, layer, name, color)
+  local parts = T.CapsuleArt(frame, layer, name, color)
+  for i, cut in ipairs(CAPSULE_CUTS) do parts[i]:SetTexCoord(cut[1], 0, cut[2], 0, cut[1], 1, cut[2], 1) end
+  return parts
+end
+
+-- Lays a tall capsule `width` wide down frame, `inset` (0 when not given) in from each edge: each round end half
+-- its width tall, the middle between them.
+function T.PlaceTallCapsule(parts, frame, width, inset)
+  local i, cap = inset or 0, width / 2
+  parts[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", i, -i)
+  parts[1]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -i, -i)
+  parts[1]:SetHeight(cap)
+  parts[2]:SetPoint("TOPLEFT", frame, "TOPLEFT", i, -i - cap)
+  parts[2]:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -i, i + cap)
+  parts[3]:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", i, i)
+  parts[3]:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -i, i)
+  parts[3]:SetHeight(cap)
+end
+
+-- A frame of a scroll bar's own (track or thumb) on parent, `above` levels over it and T.SCROLL.track wide; given
+-- along (a frame or region), it runs along's length, centred on it.
+local function scrollPart(parent, above, along)
+  local part = CreateFrame("Frame", nil, parent)
+  part:SetFrameLevel((ns.PlainNumber(parent:GetFrameLevel()) or 0) + above)
+  part:SetWidth(T.SCROLL.track)
+  if along then part:SetPoint("TOP", along, "TOP") part:SetPoint("BOTTOM", along, "BOTTOM") end
+  return part
+end
+
+-- A scroll bar's track (T.SCROLL): a recessed tall capsule in the track fill with its soft outline, on a frame of its
+-- own at parent's level (so under the thumb and anything parent holds), its width set. Given along it runs along's
+-- length, centred on it; else the caller anchors its top and bottom to the thumb's travel. Returns the frame.
+---@param parent table
+---@param along table|nil
+---@return table track
+function T.ScrollTrack(parent, along)
+  local track = scrollPart(parent, 0, along)
+  T.PlaceTallCapsule(T.TallCapsuleArt(track, "BACKGROUND", "Pill", T.SCROLL.fill), track, T.SCROLL.track)
+  T.PlaceTallCapsule(T.TallCapsuleArt(track, "BORDER", "PillLine", T.SCROLL.line), track, T.SCROLL.track)
+  return track
+end
+
+-- A scroll bar's thumb (T.SCROLL): a frame as wide as the track, one level over parent, holding a tall text2 capsule
+-- T.SCROLL.thumb wide set the gutter in from every edge, at the rest alpha. Given along it runs along's length,
+-- centred on it; else the caller sizes and places it along the travel (as the track: the capsule keeps its gutter at
+-- both ends). The caller lights it with SetAlpha.
+---@param parent table
+---@param along table|nil
+---@return table thumb
+function T.ScrollThumb(parent, along)
+  local thumb = scrollPart(parent, 1, along)
+  T.PlaceTallCapsule(T.TallCapsuleArt(thumb, "ARTWORK", "Pill", "text2"), thumb, T.SCROLL.thumb, T.SCROLL.gutter)
+  thumb:SetAlpha(T.SCROLL.rest)
+  return thumb
 end
 
 -- A capsule of `height` across frame: its fill in the color `tier` (a theme token, "inset" for a track) and a
@@ -3821,57 +3893,48 @@ local SCROLL_PIECES = { "Begin", "Middle", "End", "Texture" }
 -- (UIPanelScrollFrameTemplate) are its up and down buttons.
 local SCROLL_ARROWS = { "Back", "Forward" }
 local OLD_SCROLL_ARROWS = { "ScrollUpButton", "ScrollDownButton" }
--- What a game thumb's hooks note about the mouse: over it (OnEnter, OnLeave) and holding it (OnMouseDown, OnMouseUp).
+-- What a game thumb's hooks note: the mouse over it (OnEnter, OnLeave) and holding it (OnMouseDown, OnMouseUp), and
+-- whether it shows (the game hides the thumb when there is nothing to scroll and may leave the bar up).
 local THUMB_HOOKS = {
   OnEnter = { state = "over", on = true }, OnLeave = { state = "over", on = false },
   OnMouseDown = { state = "held", on = true }, OnMouseUp = { state = "held", on = false },
+  OnShow = { state = "shown", on = true }, OnHide = { state = "shown", on = false },
 }
 -- Per-frame state kept off the game's frames: a game thumb (an old scroll bar's slider, whose thumb is a
--- texture) -> { bar, over, held }, the T.SCROLL line Vanguard drew down it and where the mouse is.
--- (vgArrow, above, marks an arrow button faded once.)
+-- texture) -> { bar, track, over, held, shown }, the T.SCROLL thumb and track Vanguard drew for its bar, where the
+-- mouse is and whether the host shows. (vgArrow, above, marks an arrow button faded once.)
 local vgThumb = ns.FrameState("vgThumb")
 
--- Fades one part of a scroll bar: a frame's own textures (but those in keep), or a texture, and its pieces.
-local function fadePart(part, keep)
+-- Fades one part of a scroll bar: a frame's own textures, or a texture, and its pieces.
+local function fadePart(part)
   if type(part) ~= "table" then return end
-  if part.GetRegions then T.FadeRegions(part, keep) elseif part.SetAlpha then part:SetAlpha(0) end
+  if part.GetRegions then T.FadeRegions(part) elseif part.SetAlpha then part:SetAlpha(0) end
   fadeKeys(part, SCROLL_PIECES)
 end
 
--- A game thumb's line at the lit alpha while the mouse is over the thumb or holds it, the rest alpha otherwise.
+-- A game thumb's capsule at the lit alpha while the mouse is over the thumb or holds it, the rest alpha otherwise; its
+-- track shown while the thumb is (as Vanguard's own bars hide the track when there is nothing to scroll).
 local function lightThumb(thumb)
   local s = vgThumb[thumb]
   s.bar:SetAlpha((s.over or s.held) and T.SCROLL.lit or T.SCROLL.rest)
+  s.track:SetShown(s.shown)
 end
 
--- Follows the mouse on a game thumb through hooks (never its own scripts), relighting its line on each change.
+-- Follows the mouse on a game thumb through hooks (never its own scripts), relighting its capsule on each change.
 local function watchThumb(thumb)
   for script, note in pairs(THUMB_HOOKS) do
     thumb:HookScript(script, ns.Guard("scroll thumb " .. script, function() vgThumb[thumb][note.state] = note.on; lightThumb(thumb) end))
   end
 end
 
--- The one scroll line (T.SCROLL) down the middle of a game thumb, drawn on host (the thumb, or an old
--- scroll bar's slider) along the thumb: text2, T.SCROLL.thumb wide, at the rest alpha.
-local function thumbLine(host, thumb)
-  local bar = T.Tint(T.Snap(host:CreateTexture(nil, "OVERLAY"), "fill"), "text2")
-  bar:SetTexture(T.WHITE)
-  bar:SetWidth(T.SCROLL.thumb)
-  bar:SetPoint("TOP", thumb)
-  bar:SetPoint("BOTTOM", thumb)
-  bar:SetAlpha(T.SCROLL.rest)
-  return bar
-end
-
--- The line Vanguard drew for a game thumb, on host (the thumb itself unless given), made (and the host's
--- mouse watched) the first time.
-local function thumbBar(thumb, host)
-  host = host or thumb
-  if not vgThumb[host] then
-    vgThumb[host] = { bar = thumbLine(host, thumb) }
-    watchThumb(host)
-  end
-  return vgThumb[host].bar
+-- The T.SCROLL track and thumb Vanguard drew for a game bar, made (and the mouse on host watched) the first time: the
+-- track on the bar down the thumb's travel (along), the thumb on host (the game's thumb, or an old bar's slider) along
+-- the game's thumb.
+local function dressBar(bar, along, thumb, host)
+  if vgThumb[host] then return end
+  vgThumb[host] = { bar = T.ScrollThumb(host, thumb), track = T.ScrollTrack(bar, along), shown = host:IsShown() }
+  watchThumb(host)
+  lightThumb(host)
 end
 
 -- A scroll arrow faded away, once: alpha 0, and no longer taking the mouse.
@@ -3889,12 +3952,13 @@ local function oldArrow(bar, key)
 end
 
 -- The game's old scroll bar (UIPanelScrollFrameTemplate's slider, whose thumb is a texture) in the
--- theme: its art faded, the thumb texture too, the one scroll line drawn on the slider along the thumb
--- (lit while the mouse is over the bar or drags it), the up and down buttons faded away.
+-- theme: its art faded, the thumb texture too, the T.SCROLL track down the slider and the thumb drawn on it
+-- along the thumb texture (lit while the mouse is over the bar or drags it), the up and down buttons faded away.
 local function oldScrollBar(bar)
   local thumb = type(bar.GetThumbTexture) == "function" and bar:GetThumbTexture() or bar.ThumbTexture
   if type(thumb) ~= "table" then return bar end
-  T.FadeRegions(bar, { [thumbBar(thumb, bar)] = true })
+  T.FadeRegions(bar)
+  dressBar(bar, bar, thumb, bar)
   for _, key in ipairs(OLD_SCROLL_ARROWS) do
     local button = oldArrow(bar, key)
     if type(button) == "table" then fadeArrow(button) end
@@ -3902,15 +3966,17 @@ local function oldScrollBar(bar)
   return bar
 end
 
--- One of the game's scroll bars in the theme: its track and art faded, the thumb's art too with the one
--- scroll line (T.SCROLL) down its middle, lit while the mouse is over the thumb or drags it, and the
--- Back and Forward arrows faded away. The old scroll bar (UIPanelScrollFrameTemplate) gets the same look.
--- A bar without a thumb (not one of the game's) is left alone. Safe to run again.
+-- One of the game's scroll bars in the theme: its track and art faded, and the one scroll bar (T.SCROLL) drawn in
+-- their place: the recessed track down the thumb's travel (the game's Track, else the bar) and the capsule thumb
+-- over the game's, lit while the mouse is over the thumb or drags it; the Back and Forward arrows faded away. The
+-- old scroll bar (UIPanelScrollFrameTemplate) gets the same look. A bar without a thumb (not one of the game's) is
+-- left alone. Safe to run again.
 function T.ScrollBar(bar)
   local thumb = bar.Thumb or (type(bar.Track) == "table" and bar.Track.Thumb)
   if type(thumb) ~= "table" then return oldScrollBar(bar) end
   for _, key in ipairs(T.SCROLL_ART) do fadePart(bar[key]) end
-  fadePart(thumb, { [thumbBar(thumb)] = true })
+  fadePart(thumb)
+  dressBar(bar, type(bar.Track) == "table" and bar.Track or bar, thumb, thumb)
   for _, key in ipairs(SCROLL_ARROWS) do if type(bar[key]) == "table" then fadeArrow(bar[key]) end end
   return bar
 end
@@ -4488,7 +4554,7 @@ end
 -- Whether ornaments show: the ornaments setting or a variant that brings them. High contrast (a flat variant)
 -- shows none: decoration is the first thing it drops.
 function T.OrnamentsOn()
-  local variant = T.Variant() or {}
+  local variant = T.Variant() or T.NO_VARIANT
   return (T.Settings().ornaments == true or variant.ornaments == true) and not variant.flat
 end
 

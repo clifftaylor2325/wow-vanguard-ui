@@ -162,6 +162,58 @@ it("a purchase the house does not answer ends after the wait, telling the player
   expect([strip(addon)[0], chatHas(addon, /The auction house has not answered/)], "the sentence, the offer gone").toEqual(["The auction house has not answered. Look at the game's own list before buying again.", true]);
 });
 
+it("H75-v-2: no search goes out while a purchase is sent, so a dropped message is never read as the purchase's; the queue goes on after", () => {
+  const addon = atHouse();
+  openView(addon, 9999, false);
+  addon.eval("__wfgWorld.ah.noAnswer = true");
+  press(addon, `${VIEW}.table.rows[2].buy`);
+  press(addon, `${STRIP}.confirm`);
+  const before = queries(addon).length;
+  addon.advance(2);
+  addon.eval(`${HELPER}.Queue({ owned = true })`);
+  addon.update(0.01);
+  expect(queries(addon).slice(before), "the search waits for the purchase's answer").toEqual([]);
+  addon.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 501);
+  addon.update(0.01);
+  expect([chatHas(addon, /Bought 1 x TEST-ONLY Blade/), chatHas(addon, /Nothing was bought/)], "the purchase's own answer is read").toEqual([true, false]);
+  addon.advance(2);
+  expect(queries(addon).slice(before).includes("QueryOwnedAuctions"), "the waiting search is sent once the purchase is answered").toBe(true);
+});
+
+it("H75-v-2: no search goes out while a quote is asked for, and the queue goes on once it is quoted", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  addon.eval("__wfgWorld.ah.noAnswer = true");
+  press(addon, `${STRIP}.go`);
+  const before = queries(addon).length;
+  addon.advance(2);
+  addon.eval(`${HELPER}.Queue({ owned = true })`);
+  addon.update(0.01);
+  expect(queries(addon).slice(before), "the search waits for the quote").toEqual([]);
+  addon.fire("COMMODITY_PRICE_UPDATED", 136, 2300);
+  addon.advance(2);
+  expect(queries(addon).slice(before), "sent once the quote is in").toEqual(["QueryOwnedAuctions"]);
+});
+
+it("H75-v-2 review: a quote held on Confirm lets searches go on, and their dropped messages leave the offer alone", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  addon.fire("COMMODITY_PRICE_UPDATED", 136, 2300);
+  addon.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED");
+  addon.fire("AUCTION_HOUSE_SHOW_ERROR", 1);
+  expect([chatHas(addon, /Nothing was bought/), addon.eval(`return ${HELPER}.buy and ${HELPER}.buy.phase`)], "the quote stays to confirm").toEqual([false, "confirm"]);
+});
+
+it("H75-v-2 review: an offer that held nothing sends no queued search when it is replaced", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  addon.eval(`${HELPER}.pending = nil ${HELPER}.queue = { { owned = true } } ${HELPER}.lastSent = 0`);
+  const before = queries(addon).length;
+  addon.eval(`${HELPER}.SetOffer({ itemID = 9999, key = { itemID = 9999 }, quantity = 1, unit = 1, total = 1, preview = 1, phase = "confirm" })`);
+  expect(queries(addon).slice(before), "putting an offer on the strip sends nothing").toEqual([]);
+});
+
 // Commodities --------------------------------------------------------------------------------------------
 
 it("a commodity's quantity starts at the Keep stocked shortfall, else 1, and never at everything listed", () => {
@@ -272,6 +324,55 @@ it("Cancel on a quoted offer cancels the quote with the game", () => {
   press(addon, `${STRIP}.go`);
   press(addon, `${STRIP}.cancel`);
   expect([queries(addon).includes("CancelCommoditiesPurchase"), strip(addon)[0]], "cancelled; back to the quantity").toEqual([true, "Quantity"]);
+});
+
+it("H75-v-1: leaving for the game's own Buy tab gives a quoted offer up, so the game's own quote never becomes Vanguard's total", () => {
+  const addon = atHouse();
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  expect(strip(addon)[0], "Vanguard's own quote for 17").toBe("Buy 17 x Strange Dust for 23s 0c?");
+  // The game's buy dialog asks its own quote (AuctionHouseFrameMixin:StartCommoditiesPurchase in
+  // Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua); COMMODITY_PRICE_UPDATED names no item
+  // (Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua), so it can't be told from Vanguard's.
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  expect([addon.eval(`return ${HELPER}.buy == nil`), queries(addon).includes("CancelCommoditiesPurchase")], "the offer is given up and its quote cancelled with the game").toEqual([true, true]);
+  addon.eval("C_AuctionHouse.StartCommoditiesPurchase(10940, 1)");
+  addon.update(0.01);
+  expect([addon.eval(`return ${HELPER}.buy == nil`), strip(addon)[0]], "the game's quote for 1 shows nowhere on the strip").toEqual([true, "Quantity"]);
+});
+
+it("H75-v-3: Confirm on a commodity quote that has run out buys nothing: the offer ends with a sentence and the results are read again", () => {
+  // The game's own buy dialog gives its quote up when C_AuctionHouse.GetQuoteDurationRemaining() reaches 0
+  // (AuctionHouseBuyDialogMixin:OnUpdate, Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBuyDialog.lua,
+  // forever and live); the harness counts the quote down from world.ah.quoteLife seconds.
+  const addon = atHouse("__wfgWorld.ah.quoteLife = 30");
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  expect(strip(addon)[0], "quoted").toBe("Buy 17 x Strange Dust for 23s 0c?");
+  addon.advance(31);
+  const before = queries(addon).length;
+  press(addon, `${STRIP}.confirm`);
+  expect([calls(addon).map((c) => c[0]), bought(addon), chatHas(addon, /The auction house has no price for that now\./), addon.eval(`return ${HELPER}.buy == nil`)],
+    "no purchase sent; said; the offer is gone").toEqual([["StartCommoditiesPurchase"], [], true, true]);
+  addon.advance(2);
+  expect(queries(addon).slice(before), "the quote cancelled and the listings read again").toEqual(["CancelCommoditiesPurchase", "SendSearchQuery"]);
+});
+
+it("H75-v-3: Confirm within the quote's time buys as before", () => {
+  const addon = atHouse("__wfgWorld.ah.quoteLife = 30");
+  openView(addon, 10940, true);
+  press(addon, `${STRIP}.go`);
+  addon.advance(20);
+  press(addon, `${STRIP}.confirm`);
+  expect(bought(addon), "bought at the quote").toEqual([["ConfirmCommoditiesPurchase", 10940, 17, 2300]]);
+});
+
+it("H75-v-1: an item offer stays when the host steps aside", () => {
+  const addon = atHouse();
+  openView(addon, 9999, false);
+  press(addon, `${VIEW}.table.rows[2].buy`);
+  addon.eval("AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)");
+  expect([addon.eval(`return ${HELPER}.buy.phase`), queries(addon).includes("CancelCommoditiesPurchase")], "the item offer is kept; nothing is cancelled").toEqual(["confirm", false]);
 });
 
 // Deals and Buy next --------------------------------------------------------------------------------------

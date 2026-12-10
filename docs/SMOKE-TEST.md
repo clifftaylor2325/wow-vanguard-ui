@@ -68,7 +68,7 @@ If time is short, do these first and stop after any step that throws a Lua error
 
 ## Core path (the 1.0 gate)
 
-The steps every player meets, picked by how many players hit them rather than by area: what 1.0.0 promises was seen working. A major release (1.0.0, 2.0.0) refuses to publish until every step below has a `pass` for that version in [smoke-results.json](smoke-results.json) (`scripts/release-local.mjs`); `fail`, `partial` and `skip` all block. A step that can't pass for a good reason leaves this list in a commit that says why, and goes under Known issues in README.md. Other releases name their own steps in their changelog section, as before.
+The steps every player meets, picked by how many players hit them rather than by area: what 1.0.0 promises was seen working. A major release (1.0.0, 2.0.0) refuses to publish until every step below has a `pass` for that version in [smoke-results.json](smoke-results.json) (`scripts/release-local.mjs`); `fail`, `partial` and `skip` all block. The one other way through is `waived`: Cliff chose to ship that major release without playing the step, and the entry's note quotes him (1.0.0 shipped that way on 2026-12-10). A step that can't pass for a good reason leaves this list in a commit that says why, and goes under Known issues in README.md. Other releases name their own steps in their changelog section, as before.
 
 Run the sessions in order; within a session, top to bottom. Each line is a step below in this file, with its full Do and Expect. End every session with `/vg errors` and `/vg report`: an error there counts against every step of that session.
 
@@ -230,8 +230,8 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 ### 1.5 Memory over a minute
 
 - Do: stand still in a city out of combat, type `/vg mem`, and wait a minute without opening windows. Then repeat it once.
-- Expect: first `Saved data (estimate): account file X of a 16.0 MB budget; largest: ...` and `This character's file: ...` (note both, and the real size of `WTF\Account\<name>\SavedVariables\Vanguard.lua` on disk, so the estimate can be checked); then the line `Measuring Vanguard's memory for 60 s`; after a minute two lines: `Vanguard's memory over 60 s: A MB to B MB (+N KB, +R KB/s), low L, high H MB.` and `After a garbage collection: A MB at the start, B MB at the end (+N KB); ...` (the game may hitch briefly as it starts and ends). If the line is instead a low-point verdict (`The low point held` or `The low point rose`), note it: the client refused the collection. A clean rise of a few hundred KB once is normal; one that rises on every run is not. Note the two clean figures for the report. In combat `/vg mem` says it can't read, and `/vg perf` says `memory: not read in combat`. Without `/vg perf cpu` set, `/vg perf` starts `CPU 0.xx ms a frame now (... on average, ... in boss fights, peak ... ms, N % of all addons; frames over 1 / 5 / 10 ms: N / N / N)`; note the line. If it says `CPU off` instead, the client has no always-on profiler. Then type `/vg perf slow`: expect `Vanguard's slowest handlers, timed through login and from your first /vg perf slow until you reload (calls over N ms):` and up to ten lines such as `1. event PLAYER_LOGIN  longest N ms, ...`; paste them into the report, they say what to make faster.
-- If it fails, paste: both result lines of each run, what you did during the minute, and `/vg errors`.
+- Expect: first `Saved data (estimate): account file X of a 16.0 MB budget; largest: ...` and `This character's file: ...` (note both, and the real size of `WTF\Account\<name>\SavedVariables\Vanguard.lua` on disk, so the estimate can be checked); then the line `Measuring Vanguard's memory for 60 s`; after a minute two lines: `Vanguard's memory over 60 s: A MB to B MB (+N KB, +R KB/s), low L, high H MB.` and `After a garbage collection: A MB at the start, B MB at the end (+N KB); ...` (the game may hitch briefly as it starts and ends), then `Garbage made inside Vanguard's handlers: at least N KB (R KB/s), the most by ...` naming up to five handlers. If the second line is instead a low-point verdict (`The low point held` or `The low point rose`), note it: the client refused the collection. A clean rise of a few hundred KB once is normal; one that rises on every run is not. Note the two clean figures for the report. In combat `/vg mem` says it can't read, and `/vg perf` says `memory: not read in combat`. Without `/vg perf cpu` set, `/vg perf` starts `CPU 0.xx ms a frame now (... on average, ... in boss fights, peak ... ms, N % of all addons; frames over 1 / 5 / 10 ms: N / N / N)`; note the line. If it says `CPU off` instead, the client has no always-on profiler. Then type `/vg perf slow`: expect `Vanguard's slowest handlers, timed through login and from your first /vg perf slow until you reload (calls over N ms):` and up to ten lines such as `1. event PLAYER_LOGIN  longest N ms, ...`; paste them into the report, they say what to make faster.
+- If it fails, paste: all three result lines of each run, what you did during the minute, and `/vg errors`.
 
 ## 2. Options window and wizard
 
@@ -8768,6 +8768,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the Auctions and Bids tabs start at the left edge of the summary list under them, both labels at the same height whichever is picked; the list's column headers reach close to its right edge, with the rows under them lined up; the Cancel Auction button's right edge is level with the list's right edge, with a small gap between the lists and the button.
 - If it fails, paste: a screenshot of the Auctions page, the step id and `/vg errors`.
 
+### 33.1133 An options card's controls share one left edge (WoW Forever and Retail)
+
+- Do: `/vg`, open Combat tools and scroll to the Vanguard meter card and then to Officer loot tools; open Chat and find Keep lines for; open Town and gear and look at a row with the small reset arrow (change a setting to make one show).
+- Expect: in each card every dropdown, slider and set of choices starts on one left edge: Meter segment and Keep lines for are dropdowns now, not a row of buttons poking further left. The soft-reserve buttons in Officer loot tools are one width on both lines, their edges stacked in columns. The reset arrow is a little smaller and stands clear of the card's edge and of the caption.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1134 Click casting's hover keys line up (WoW Forever and Retail)
+
+- Do: `/vg`, open Click casting and add a hover key under Keys while hovering (Add key, press a key, pick a spell).
+- Expect: the hover-key rows start on the same left edge as the Add key box and the card's title, and their Remove buttons still end inside the card.
+- If it fails, paste: a screenshot of the page, the step id and `/vg errors`.
+
+### 33.1135 The Sell card, the Ledger and Your auctions line up (WoW Forever and Retail)
+
+- Do: open the auction house, pick an item to sell on Vanguard's Sell page, then open the Ledger page. Have at least one auction up so Your auctions shows its count.
+- Expect: on the Sell card, Undercut by starts on the card's left text edge; the undercut choices, the length choices, Max, the price box and the bid box all end on the card's right edge, level with Post. Max is about as wide as the Quantity label. On the Ledger, By day and By item start on the card's left edge with the heading and the table. The count beside Cancel next undercut is centred on the button's label.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1136 The raid tools bar's rows end together (WoW Forever and Retail)
+
+- Do: lead a party (or be raid lead or assistant) so the raid tools bar shows; then convert to a raid if you can.
+- Expect: the call buttons on top (Ready, Pull, Roles, and Raid in a party) and the two rows of icons under them start and end on the same two lines; in a party the icons spread a little to match the wider top row.
+- If it fails, paste: a screenshot of the bar, the step id and `/vg errors`.
+
 ### 33.1137 Common problems on General, and /vg fix (WoW Forever and Retail)
 
 - Do: open `/vg` → General and look at the tab row, then click **Common problems**. Point at a few rows, then click "Chat is full of gold sellers". Type `/vg fix`, click "Text is hard to read", and once more `/vg fix` and "How long is this flight?". Type `/vg help` and find the fix line.
@@ -8785,6 +8809,102 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: in a raid group, start a ready check (or `/vg prep`) without a flask, elixir or food buff, then again after drinking an elixir and eating buff food. Enter Molten Core (or Onyxia's Lair) and type `/vg prep`. If you can, stand in Blackwing Lair without an Onyxia Scale Cloak and with one. Then switch **Raid list in a raid** off under Town and gear → Instance prep and `/vg prep` again. Run `/vg prep buffs` once with an elixir on.
 - Expect: the card shows "Flask or elixir · missing" and "Food buff · missing", and they go once the elixir and Well Fed are on (an elixir counts). Inside Molten Core or Onyxia's Lair a grey line under the rows reads "Fire resistance: <the number the character pane shows>", and walking in with nothing short brings no card for that line alone. In Blackwing Lair the door card names the Onyxia Scale Cloak as missing while you carry none, and not once you do. Switched off, none of these rows or the line show. `/vg prep buffs` says your elixir counts for "Flask or elixir". Nothing in `/vg errors`.
 - If it fails, paste: a screenshot of the card, the `/vg prep buffs` lines, which raid you stood in, and `/vg errors`.
+
+### 33.1140 Leaving for the game's auction tab gives up a commodity price (WoW Forever and Retail)
+
+- Do: at the auction house, on Vanguard's Lists page open Strange Dust (or any commodity) and Buy 5, so Confirm shows. Click the game's own Buy tab, start a buy of 1 of any commodity there and cancel it, then come back to Lists.
+- Expect: Vanguard's strip has no offer (it reads Quantity), never the game's total for 1, and Confirm is gone.
+- If it fails, paste: a screenshot of the strip, the step id and `/vg errors`.
+
+### 33.1141 Confirm refuses a commodity price that has run out (WoW Forever and Retail)
+
+- Do: on Vanguard's Lists page Buy 1 of a cheap commodity so Confirm shows. Run `/dump C_AuctionHouse.GetQuoteDurationRemaining()` every few seconds until it reads 0, then press Confirm.
+- Expect: the numbers count down to 0; then chat and the strip say "The auction house has no price for that now.", nothing is bought, your gold is unchanged, and the listings are read again.
+- If it fails, paste: the `/dump` answers, what chat said, the step id and `/vg errors`.
+
+### 33.1142 A spell waiting for its target never lands on a bag item Vanguard moves (WoW Forever and Retail)
+
+- Do: cast Disenchant (or use a sharpening stone or a poison) so the cursor waits for a target. With it waiting, click a mail preset on the Send Mail tab, answer Sell on `/vg sell <an item>` at a merchant, and at the bank pick a group to send to the bank.
+- Expect: each time chat says to finish or cancel the spell first, and nothing is disenchanted, enchanted, attached, sold or moved.
+- If it fails, paste: what happened to the item, the step id and `/vg errors`.
+
+### 33.1143 No game swing bars after a reload in a fight (WoW Forever)
+
+- Do: as a warrior (or any melee class) with the game's Show Swing Timer setting on, attack a mob, `/reload` during the fight and keep swinging.
+- Expect: only Vanguard's swing row shows; no game swing bar beside it, during the fight or after.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1144 The Click Casting window's headers aren't rows (WoW Forever and Retail)
+
+- Do: open Click Casting from the spellbook and hover the Default bindings and Custom bindings headers.
+- Expect: no hover wash on either header; the rows under them still light up and click as before.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
+### 33.1145 The auction house's tabs read as one set, one lit at a time (WoW Forever and Retail)
+
+- Do: open the auction house (it opens on Search). Look at the tab row, then click the game's Buy tab, then Ledger, then Sell.
+- Expect: Search, Posting and Ledger have the same small caption as Buy, Sell and Auctions and are never narrower than the narrowest of them, so the six read as one row. Only one tab is lit at a time: on Search, Buy is not lit, and one click on Buy brings back the game's Buy page (before, it took a click on another tab first). From Ledger, Sell opens the game's Sell page with Sell lit.
+- If it fails, paste: a screenshot of the tab row on Search and on Buy, the step id and `/vg errors`.
+
+### 33.1146 Scroll bars have a track, and the guild lists' bars sit inside their lists (WoW Forever and Retail)
+
+- Do: open the guild window (J) on the Chat page with enough members online to scroll, then the Roster page. Scroll each list, hover and drag a thumb. Minimise the window and maximise it again. Then open a long options page (`/vg`, Modules), a long dropdown (Bar texture) and the auction house's Ledger with many rows.
+- Expect: every scroll bar is a slim dark track with round ends and a faint edge, the thumb a rounded bar inside it (half bright, full bright under the mouse or while dragged). In the guild window the member list's bar and the chat's bar sit inside their list's dark panel, not in the gap beside it, also after minimising and maximising, and Invite Member spans the member list's panel edge to edge.
+- If it fails, paste: a screenshot of the guild window on Chat and on Roster, the step id and `/vg errors`.
+
+### 33.1150 Where a city's memory churn comes from, and busy chat still reads right (WoW Forever)
+
+- Do: stand still in a busy city (Ironforge or Stormwind, Trade chat moving) out of combat with no windows open, type `/vg mem` and wait the minute. Then switch Chat history on (`/vg history on`), let Trade run for two more minutes, and `/vg mem` again. Then fight a mob or a training dummy for half a minute.
+- Expect: each run ends with a third line, `Garbage made inside Vanguard's handlers: at least N KB (R KB/s), the most by ...`, naming up to five handlers (`event CHAT_MSG_CHANNEL`, `ticker ...`). It is a floor, not the whole: the game collects garbage in small steps that can land inside a handler, and frames' own scripts aren't counted, so read it for which handlers lead, and paste it with the first line's KB/s either way. Channel tags still read `[2]`, the saved history still comes back after a `/reload`, and in the fight cooldowns, usable tints and the cast bar still update on the action bars.
+- If it fails, paste: all three lines of both runs, the step id and `/vg errors`.
+
+### 33.1151 A busy city's garbage after the second trim, and the trimmed parts still work (WoW Forever)
+
+- Do: stand still out of combat by a busy auction house or bank (players coming and going) with the Cooldown Manager glow on (`/vg cdmglow on`) and the boat timer on, type `/vg mem` and wait the minute. Then cast a buff the Cooldown Manager tracks and watch its icon near the end; walk around and check the info strip's time and date; take a quest that needs a mob and look at that mob's plate; ride a boat or zeppelin standing still on deck.
+- Expect: the third line's total is well under the 1,032 KB of the run before this build (12-10, Darnassus), with `event NAME_PLATE_UNIT_ADDED`, `ticker cooldown glow`, `ticker boat poll` and `ticker info strip` each far lower. The buff's icon still glows near its end (an icon that just joined the row within a second), the strip's time and date stay right and the date turns over at midnight, the mob's plate still shows the gold `!`, and other players' plates never do. The boat bar comes up within a few seconds of sailing, as before.
+- If it fails, paste: all three `/vg mem` lines, the step id and `/vg errors`.
+
+### 33.1152 The chat dock after a resize makes no garbage, and the tabs still lay out (WoW Forever)
+
+- Do: drag the main chat window's corner to resize it (or change the UI scale), let go, then stand still for a minute with `/vg mem`. Then switch chat tabs, open a whisper tab and close it, and drag the window wider and narrower again.
+- Expect: `hook FCFDock_UpdateTabs` is not among the third line's handlers (before this build it led with about 10 MB a minute), and the total stays near the run before the resize. The tabs still sit in their row, each wide enough for its name, and the edit box still opens under the chat panel at its full width.
+- If it fails, paste: all three `/vg mem` lines, the step id and `/vg errors`.
+
+### 33.1153 The herb pouch opens and closes with the bag (WoW Forever)
+
+- Do: with a bag in the fifth bag slot (an Apprentice's Herb Pouch) holding a few herbs and **Combined bag in sections** on, close every bag. Out of a fight, press the key bound to Toggle Backpack in the game's keybindings (bind one if none is set), then press it again. Click the backpack button on the bag bar, then close the bag with its close button. Press the all-bags key (B) twice. Click the bag count on the info strip twice. Press Escape with the bag open.
+- Expect: each way of opening shows the combined bag with the pouch's card under Consumables, its herbs in their slots, and no small pouch window beside the bag; each way of closing closes the bag and leaves no pouch window behind. The all-bags key and the info strip click each open everything with one press and close everything with the next (never close and at once reopen). Say whether you hear one bag sound or two on an open and on a close.
+- If it fails, paste: a screenshot of what stayed open (or of the bag without the pouch card), which key or button you used, the step id and `/vg errors`.
+
+### 33.1154 A click on the herb pouch on the bag bar opens and closes the whole bag (WoW Forever)
+
+- Do: with the bags closed and out of a fight, click the herb pouch's button on the bag bar, then click it again. Open the bag with the backpack key and click the pouch's button. Click another bag's button on the bag bar, then the pouch's. If you have a keyring, click the keyring's button with the bags closed. Take the pouch out of the fifth bag slot and click the empty slot.
+- Expect: the first click opens the whole combined bag with the pouch's card (never the small pouch window alone); the next closes the bag and the pouch. With the bag already open the pouch's button closes both. Another bag's button opens and closes the bag with the pouch's card as the backpack button does. The keyring's button still opens and closes the keyring alone, as before. The empty fifth slot opens nothing.
+- If it fails, paste: a screenshot after the click that went wrong, the step id and `/vg errors`.
+
+### 33.1155 A folded herb pouch card, and the pouch with the plain grid (WoW Forever)
+
+- Do: open the bag, click the pouch card's title to fold it, and close the bag. Open and close the bag a few times, then unfold the card. Switch **Combined bag in sections** off under Bars and bags, press the backpack key, click the pouch's button on the bag bar, and press the all-bags key. Switch the sections back on.
+- Expect: the folded card stays folded and no empty pouch window shows after a close; unfolded, every slot and herb is back. With the plain grid everything is the game's own again: the backpack key opens the bag alone, the pouch's button opens and closes the game's small pouch window with its slots and herbs in it, and the all-bags key opens both. With the sections back on, 33.1153 holds again.
+- If it fails, paste: a screenshot of the pouch window or card that looks wrong, the step id and `/vg errors`.
+
+### 33.1156 The herb pouch and the bag in a fight (WoW Forever)
+
+- Do: with the bags closed, start a fight with a training dummy or a mob and press the backpack key. Leave the fight with the bag open. Enter a fight again with the bag and pouch card showing, close the bag, and leave the fight. In a fight with the bags closed, click the pouch's button on the bag bar.
+- Expect: opened in a fight, the bag shows without the pouch's card, and the card joins it a moment after the fight ends. Closed in a fight, the bag goes and the pouch's own window may stay until the fight ends, then closes by itself. The pouch's button in a fight does what the game makes it do (its small window), and nothing more opens when the fight ends. No "action blocked" message at any point.
+- If it fails, paste: a screenshot, the exact words of any blocked-action message, the step id and `/vg errors`.
+
+### 33.1157 Using a bag item in a fight after Vanguard opened the bag (WoW Forever)
+
+- Do: put a healing potion (or any usable item: a bandage, food) in your bags and a herb in the pouch. Out of a fight, open the bag with a click on the herb pouch's button on the bag bar, start a fight, and right-click the potion in the bag, then drag the herb on the pouch's card to another pouch slot. After the fight, close the bags and `/reload`. Open the bag with the backpack button on the bag bar, start a fight, and right-click the potion again. Repeat once with the bag opened by the backpack key and once by the info strip's bag count.
+- Expect: the potion is used each time and the herb moves; no "Vanguard has been blocked from an action only available to the Blizzard UI" message and no "Interface action failed because of an AddOn" line in chat, whichever way the bag was opened.
+- If it fails, paste: the exact message, which way the bag was opened, which item and card, the step id, `/vg errors` and, if you can, the lines `/console taintLog 1` wrote to `Logs/taint.log` for the blocked action.
+
+### 33.1158 The herb pouch with a window per bag, and on a screen too short for its card (WoW Forever)
+
+- Do: switch **Combined bag (reload)** off under Bars and bags and reload (or untick the game's own combined bag setting), then click the herb pouch's button on the bag bar twice. Switch it back on and reload. Then, only if you can make the bag's cards nearly fill the screen's height (a full set of large bags, the game's UI scale raised to 115%): press the backpack key, then the all-bags key.
+- Expect: with a window per bag the pouch's button opens and closes its own small window alone, as the game does it, and no backpack window opens with it. On the short screen the backpack key shows the bag in its cards without the pouch's card (and no pouch window) rather than the plain grid; the all-bags key shows the plain grid with the game's pouch window beside it, as before 1.0.1.
+- If it fails, paste: a screenshot, the UI scale and screen size, the step id and `/vg errors`.
 
 ## 34. Retail
 

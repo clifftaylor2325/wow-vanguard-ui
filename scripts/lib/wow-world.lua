@@ -1898,6 +1898,9 @@ function C_NewItems.ClearAll() world.newItems = {} end
 -- Whether the spell on the cursor waits for an item to target (world.spellTargetsItem): a poison, an enchant, Feed
 -- Pet (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua opens every bag then, forever and live).
 function SpellCanTargetItem() return world.spellTargetsItem == true end
+-- Whether any spell waits on the cursor for its target (world.spellTargeting), an item-targeting one included
+-- (Blizzard_UIPanels_Game Mainline/ContainerFrame.lua Gamepad_UseItemAction reads it, forever and live).
+function SpellIsTargeting() return world.spellTargeting == true or world.spellTargetsItem == true end
 
 -- Equipped items: world.inventory[slotId] = { itemID, durability, maxDurability }; world.worn[slotId]
 -- = the item's link, for what GetInventoryItemLink gives.
@@ -2404,6 +2407,9 @@ end
 --     off the listings, COMMODITY_PURCHASE_SUCCEEDED, COMMODITY_PURCHASED and COMMODITY_SEARCH_RESULTS_UPDATED fire;
 --     without one, or with world.ah.buyFail, COMMODITY_PURCHASE_FAILED.
 --   CancelCommoditiesPurchase() forgets the quote (recorded in world.ah.queries).
+--   GetQuoteDurationRemaining(): the seconds left on the quote the house holds (0 with none), counted down on the test clock
+--     from world.ah.quoteLife (TEST-ONLY default 30, UNVERIFIED: the client's quote length is not documented). The game's own
+--     buy dialog gives its quote up at 0 (AuctionHouseBuyDialogMixin:OnUpdate).
 -- world.ah.noAnswer = true: the house takes the calls and says nothing (a test fires an answer, or lets the wait run out).
 -- world.ah.ready = false before a call is the throttle a test sets: the model does not look at it (the addon must).
 
@@ -2445,7 +2451,7 @@ local function answerQuote(itemID, quantity)
   after(0, function()
     local total = not world.ah.noQuote and commodityQuote(itemID, quantity)
     if not total then return stub.fire("COMMODITY_PRICE_UNAVAILABLE") end
-    world.ah.quote = { itemID = itemID, quantity = quantity, total = total }
+    world.ah.quote = { itemID = itemID, quantity = quantity, total = total, at = stub.now }
     stub.fire("COMMODITY_PRICE_UPDATED", math.ceil(total / quantity), total)
   end)
 end
@@ -2626,6 +2632,13 @@ C_AuctionHouse = {
   GetReplicateItemLink = replicateLink,
 }
 
+-- The seconds left on the quote the house holds, 0 with none (the purchase model, above).
+function C_AuctionHouse.GetQuoteDurationRemaining()
+  local q = world.ah.quote
+  if not q then return 0 end
+  return math.max(0, (world.ah.quoteLife or 30) - (stub.now - q.at))
+end
+
 -- Browse results, as the client has them. world.ah.browse is what is in (a new table at each change: the client
 -- hands out a copy). world.ah.browseAll, when a test sets it to the house's whole answer ({ BrowseResultInfo, ... }),
 -- turns on the paging model (B0, from Blizzard_AuctionHouseBrowseResultsFrame.lua; the page size is UNVERIFIED until
@@ -2744,8 +2757,12 @@ end
 -- TEST-ONLY shapes of the game's PanelTemplates tab calls (Blizzard_SharedXML PanelTemplates.lua):
 -- the tab count and the selected tab are kept on the window. How many tabs the window has.
 function PanelTemplates_SetNumTabs(frame, n) frame.numTabs = n end
--- The selected tab, by number.
-function PanelTemplates_SetTab(frame, id) frame.selectedTab = id end
+-- The selected tab, by number, and each tab's state as PanelTemplates_UpdateTabs leaves it: the selected one disabled
+-- (PanelTemplates_SelectTab), the others enabled (PanelTemplates_DeselectTab), one the game greyed out (isDisabled) disabled.
+function PanelTemplates_SetTab(frame, id)
+  frame.selectedTab = id
+  for i, tab in ipairs(frame.Tabs or {}) do tab:SetEnabled(i ~= id and not tab.isDisabled) end
+end
 -- The selected tab's number.
 function PanelTemplates_GetSelectedTab(frame) return frame.selectedTab end
 -- A tab sized to its text (the text's width plus the padding, at least the minimum), as the game does.

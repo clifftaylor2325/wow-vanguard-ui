@@ -593,7 +593,7 @@ it("the markdownlint settings keep the defaults on and say why each rule is off"
 
 it("the pull request template has the sections CLAUDE.md asks a pull request for", () => {
   const headings = repoText(".github/PULL_REQUEST_TEMPLATE.md").split("\n").filter((l) => l.startsWith("## "));
-  expect(headings).toEqual(["## Tasks", "## Tests added", "## Skipped", "## Needs in-game check"]);
+  expect(headings).toEqual(["## Risk", "## Tasks", "## Tests added", "## Skipped", "## Needs in-game check"]);
 });
 
 it("every lua-suite run keeps the Retail-only tests and the coverage floor", () => {

@@ -136,6 +136,12 @@ it("by item: each item is a section header in name order with its sales after th
   expect(rows(addon)[2], "the blade's two sales after their cuts").toEqual(["#TEST-ONLY BLADE", "x 2", "77s 90c"]);
 });
 
+it("the view choice starts on the card's text edge, with the heading and the table (Cliff's Ledger, 0.9.16: it stood 64 in)", () => {
+  const addon = atLedger();
+  expect(addon.eval(`local t = ${TABLE} local c = t:GetParent()
+    return { c.view.segments[1]:GetLeft() - c:GetLeft(), c.title:GetLeft() - c:GetLeft(), t:GetLeft() - c:GetLeft() }`)).toEqual([0, 0, 0]);
+});
+
 it("the view choice switches between the days and the items", () => {
   const addon = atLedger();
   note(addon, "sold", "Strange Dust", 20, 2000, 100, 60);

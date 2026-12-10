@@ -117,14 +117,14 @@ it("the info strip under the minimap", () => {
   expect(block(addon, "gold").shown, "a block turns off at once").toBe(false);
   expect(addon.eval('return { ns.MoverPoint("infostrip") }'), "the strip is movable, under the minimap").toEqual(["TOPRIGHT", "TOPRIGHT", -12, -200]);
 });
-it("the info strip lays its blocks out again only when a block's text or shown state changed, not on every tick", () => {
+it("the info strip lays its blocks out again only when a block's text width or shown state changed, not on every tick", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + CLICK_LUA);
   addon.eval(`__moves = 0 for _, fs in pairs(ns.GetModule("InfoStrip").fonts) do
     local clear = fs.ClearAllPoints fs.ClearAllPoints = function(self) __moves = __moves + 1 return clear(self) end end`);
   addon.eval("__wfgStub.advance(10)");
   expect(addon.eval("return __moves"), "ten quiet seconds leave every anchor alone").toBe(0);
-  addon.eval("__fps = 30 __wfgStub.advance(3.1)");
-  expect(addon.eval("return __moves") > 0, "a changed text lays the strip out once more").toBe(true);
+  addon.eval("__fps = 130 __wfgStub.advance(3.1)");
+  expect(addon.eval("return __moves") > 0, "a text that changed width lays the strip out once more").toBe(true);
   addon.eval("__moves = 0 ns.GetModule('InfoStrip').UpdateAll()");
   expect(addon.eval("return __moves") > 0, "UpdateAll always lands a full fit").toBe(true);
 });
@@ -210,6 +210,17 @@ it("the info strip's date is the day of the time beside it: the realm's date whi
   expect(dateNow(""), "realm time: the realm's Monday, not the computer's Tuesday").toBe("Mon 03 Oct");
   expect(dateNow("__local = true"), "local time: the computer's date").toBe("Tue 14 Oct");
   expect(dateNow("__local = false __realm = { weekday = { __secret = true }, monthDay = 3, month = 10 }"), "a realm date the client hides: the computer's").toBe("Tue 14 Oct");
+});
+it("the info strip's date is read again only when the time moves on, not every second (each realm date read is a new table)", () => {
+  const addon = loggedIn(STRIP_ENV + `__time, __reads = "23:30", 0 GameTime_GetTime = function() return __time end
+    GetCVarBool = function() return false end
+    C_DateAndTime = { GetCurrentCalendarTime = function() __reads = __reads + 1 return { weekday = 2, monthDay = 3, month = 10 } end }`);
+  addon.eval("__reads = 0 __wfgStub.advance(5)");
+  expect(addon.eval("return __reads"), "five seconds in one minute: no read").toBe(0);
+  addon.eval("__time = '23:31' __wfgStub.advance(1)");
+  expect([addon.eval("return __reads"), block(addon, "date").text], "a new minute: read").toEqual([1, "Mon 03 Oct"]);
+  addon.eval("__wfgStub.advance(3)");
+  expect(addon.eval("return __reads"), "and once more on the next second, in case the date's clock turns over a moment later").toBe(2);
 });
 it("the info strip's calendar button counts the invites waiting, and is absent where the realm has no calendar", () => {
   const addon = loggedIn(STRIP_ENV + "__invites = 0 C_Calendar = { GetNumPendingInvites = function() return __invites end }");
@@ -427,6 +438,33 @@ it("boat timer: off by default, and quiet where a ride can't be judged", () => {
   expect(quiet("C_Map.GetBestMapForUnit = function() return 37 end ns.InCombat = function() return true end"), "nothing is read in combat").toBe(false);
   const bare = loggedIn("C_Map = nil", BOATS_ON);
   expect(bare.eval("return Vanguard_BoatTimer == nil"), "a client without the map calls loads cleanly").toBe(true);
+});
+it("boat timer: standing still where the map placed you, it is asked only every sixth second (each answer is a new table)", () => {
+  // TEST-ONLY: the boat check's own asks for a map position are counted (the minimap's are not); __y is where you stand.
+  const MOVES = BOAT_ENV + ` __asks, __y = 0, 100 local get = C_Map.GetPlayerMapPosition
+    C_Map.GetPlayerMapPosition = function(...)
+      if debug.traceback():find("ErrandsBoats") then __asks = __asks + 1 end
+      return get(...)
+    end
+    UnitPosition = function() return __y, 50, 0, 0 end`;
+  const addon = loggedIn(MOVES, BOATS_ON);
+  wait(addon, "", 1);
+  wait(addon, "__asks = 0", 5);
+  expect(addon.eval("return __asks"), "five checks standing at a bank: skipped").toBe(0);
+  wait(addon, "", 1);
+  expect(addon.eval("return __asks"), "the sixth asks again").toBe(1);
+  wait(addon, "__y = 101", 1);
+  expect(addon.eval("return __asks"), "a step: asked again").toBe(2);
+  wait(addon, "__y = 102 __pos = false", 1);
+  wait(addon, "__pos = true", 4);
+  expect(boatBar(addon).shown, "a stray answer is checked again at once, so it is no ride").toBe(false);
+  for (let i = 0; i < 4; i++) wait(addon, `__pos = false __y = ${103 + i}`, 1);
+  expect(boatBar(addon), "a ship that sails you along is seen").toMatchObject({ shown: true, text: "Timing this ride" });
+  wait(addon, "__pos = true __y = 120", 2);
+  wait(addon, "__pos = false", 10);
+  expect(boatBar(addon).shown, "and one the client doesn't count as moving you, within a few seconds").toBe(true);
+  wait(addon, "__pos = true __y = { __secret = true } __asks = 0", 3);
+  expect(addon.eval("return __asks"), "a hidden position is no answer: the map is asked every check").toBe(3);
 });
 // TEST-ONLY model of the Forever game menu: pooled buttons numbered from 1 by InitButtons on every
 // show, then a layout that orders the shown children by layoutIndex (LayoutFrame.lua).
@@ -1472,4 +1510,25 @@ it("H66-h-16 the minimap sits a whole screen pixel inside its holder, at the new
   addon.fire("UI_SCALE_CHANGED");
   addon.advance(0.1);
   expect(inset().map((n) => Math.round(n * 100) / 100), "still one pixel at another scale").toEqual([1, 2]);
+});
+
+it("H75-z-1 the info strip refits only when a block's width changes, not for every new figure", () => {
+  const addon = loggedIn(STRIP_ENV);
+  addon.advance(1.1, 0.1);
+  // TEST-ONLY counters on the strip's own frame and font strings: re-anchors and re-sizes.
+  addon.eval(`local IS = ns.GetModule("InfoStrip") __anchors, __sizes = 0, 0
+    for _, fs in pairs(IS.fonts) do local clear = fs.ClearAllPoints fs.ClearAllPoints = function(self) __anchors = __anchors + 1 return clear(self) end end
+    local size = IS.frame.SetSize IS.frame.SetSize = function(self, ...) __sizes = __sizes + 1 return size(self, ...) end`);
+  // The frame rate and latency block's text.
+  const system = () => addon.eval("return ns.GetModule('InfoStrip').fonts.system:GetText()");
+  const before = system();
+  for (let i = 0; i < 9; i++) {
+    addon.eval(`__fps = ${40 + i}`);
+    addon.advance(1, 0.1);
+  }
+  expect(system(), "the figure moved").not.toBe(before);
+  expect(addon.eval("return { __anchors, __sizes }"), "a figure of the same width moves nothing").toEqual([0, 0]);
+  addon.eval("__fps = 100");
+  addon.advance(4, 0.1);
+  expect([system(), addon.eval("return __sizes")], "a wider figure refits the strip").toEqual(["100 fps · 64 ms", 1]);
 });

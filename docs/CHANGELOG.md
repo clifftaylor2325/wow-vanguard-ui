@@ -4,6 +4,43 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.0.0
+
+<!-- SMOKE steps 33.1146, steps 33.1150 to 33.1152 -->
+
+Vanguard 1.0, made from the 0.9 test builds of this week: the bag kit, the raid frames' new look, the auction house workbench, options as cards and one-click setup, then a stabilization pass. This release adds rounder scroll bars and cuts the memory Vanguard churns through in a busy city. It shipped before every step of the in-game core path was played on it (Cliff's call, 2026-12-10); what has been checked in the game is in [smoke-results.json](smoke-results.json), and the herb pouch card's known bug is fixed in 1.0.1.
+
+### Look (1.0.0)
+
+- Every scroll bar has a slim recessed track with round ends and a soft edge, the thumb a rounded bar inside it, and the guild window's member list and chat bars now sit inside their lists.
+
+### Performance (1.0.0)
+
+- In a busy city Vanguard makes far less garbage for the game to collect: the chat dock no longer lays out its edit box and tabs again on every frame after a resize, player nameplates skip the quest-mark lookup no player needs, and the cooldown glow, boat timer and info strip ask the game less often.
+- `/vg mem` names the Vanguard handlers that made the most garbage over its minute, so a report says where the churn comes from.
+
+## 0.9.18
+
+<!-- SMOKE steps 33.1133 to 33.1136, steps 33.1140 to 33.1145 -->
+
+The last test build before 1.0.0: controls across the options and auction windows line up, the auction tabs match the game's, and fixes from a stabilization pass for buying, posting and spells waiting for a target. None of it has been checked in the game yet.
+
+### Look (0.9.18)
+
+- Options cards, click casting's hover keys, the auction Sell card, the Ledger and the raid tools bar line up: controls share one edge, and a new check keeps near misses from coming back.
+- The auction house's Search, Posting and Ledger tabs match the game's Buy, Sell and Auctions tabs (same small caption, never narrower), and only one tab is lit at a time.
+
+### Fixes (0.9.18)
+
+- Buying a commodity at the auction house: going to one of the game's own auction tabs now gives up the price you were about to confirm, Confirm refuses a price that has run out, and a dropped search can no longer make chat say nothing was bought when it was.
+- A Posting run no longer counts a late listing from a run you stopped.
+- Over a Vanguard auction page, the game's Buy tab now takes a click straight away (before, it needed a click on another tab first).
+- With a spell waiting for its target (Disenchant, an enchant, a stone, a poison), mail presets, Sell, the junk sale and sending a bag group to the bank no longer use your bag items, so the spell can't land on the wrong item.
+- After a reload in a fight, the game's own swing bars no longer show beside Vanguard's swing timer.
+- The Click Casting window's list headers no longer light up like rows.
+- Replace on the stat weights import question after switching Gear upgrades off no longer raises a Lua error.
+- The info strip does less work when a figure on it changes, such as the frame rate in a fight.
+
 ## 0.9.17
 
 <!-- SMOKE steps 33.1129 to 33.1132 -->

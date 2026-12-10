@@ -140,6 +140,17 @@ it("upgrades: switching Gear upgrades off closes the wizard, and an import box l
   expect([addon.eval("return #ns.errors"), addon.eval("return Vanguard_TextDialog:IsShown()"), chatHas(addon, /Gear upgrades is switched off/)], "Import says it is off, no error, the box closes").toEqual([0, false, true]);
 });
 
+it("H75-x-1 Replace answered on the import question after Gear upgrades went off imports nothing and says it is off", () => {
+  const addon = loggedIn(GEAR_ENV);
+  addon.slash("weights set STR 1.5");
+  addon.slash("weights import");
+  addon.eval(`Vanguard_TextEdit:SetText('( Tool: v1: "TEST-ONLY": Class=Warrior, Strength=1 )') Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)`);
+  expect(addon.eval("return Vanguard_Question:IsShown()"), "the Replace question is up").toBe(true);
+  addon.eval("ns.SetModuleEnabled('Upgrades', false)");
+  addon.click("Vanguard_Question.confirm");
+  expect([addon.eval("return #ns.errors"), chatHas(addon, /Gear upgrades is switched off/)], "no error, chat says it is off").toEqual([0, true]);
+});
+
 it("upgrades: the weights wizard has a slider for every stat, and saves only on Save", () => {
   const addon = loggedIn(GEAR_ENV);
   // Runs Lua in the client.

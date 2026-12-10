@@ -51,7 +51,7 @@ end
 -- variant is flat, or the shared texture it names is no longer shared.
 function T.PanelSurface()
   local pick = T.Settings().panelTexture
-  if pick == "flat" or (T.Variant() or {}).flat then return nil end
+  if pick == "flat" or (T.Variant() or T.NO_VARIANT).flat then return nil end
   local own = T.PANEL_TEXTURES[pick]
   if own then return own.path, own.alpha end
   local path = T.SharedPath("background", pick)

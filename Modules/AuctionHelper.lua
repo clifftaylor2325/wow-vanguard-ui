@@ -107,6 +107,21 @@ function AH.Card(f, title, y, h, count)
   return c
 end
 
+-- The inside width of a card of the Sell column (units): the column less its pad and the card's inset, each side.
+function AH.CardWidth()
+  return AH.WIDTH - 2 * AH.PAD - 2 * AH.INSET
+end
+
+-- A choice row (W.Choice) across a card of the Sell column at y, flush with what the card holds: the row reaches its
+-- own insets past the card's edges, so its caption starts on the card's text edge and its control ends on the card's
+-- right edge, level with the card's buttons (Cliff's Posting page, 0.9.16: both sat 8 in).
+function AH.CardChoice(c, caption, choices, get, set, y)
+  local width = AH.CardWidth() + W.CAPTION_INSET + W.COLUMN_INSET
+  local r = W.Choice(c, caption, choices, get, set, width)
+  r:SetPoint("TOPLEFT", -W.CAPTION_INSET, y)
+  return r
+end
+
 -- The inner size of a card's box h tall: what its parts have room for.
 function AH.Inner(h)
   return h - 2 * AH.INSET
@@ -199,11 +214,13 @@ end
 -- Sends the next queued search: one in flight at a time, and AH.SEND_GAP seconds apart (at most
 -- 60 a minute, well under the client's 100). The one after follows its results, or AH.FALLBACK seconds (the
 -- timer starts before the send, so a send that raises still frees the queue). None goes while a post is sent and not
--- answered: the game is using the message throttle, and the answers it sends (an error, a dropped message) must be the
--- post's alone; AH.EndSend sends the next when it is over.
+-- answered, nor while a purchase is sent or a commodity's quote asked (AH.BuyBusy): the game is using the message throttle,
+-- and the answers it sends (an error, a dropped message) must be the post's or the purchase's alone; AH.EndSend, and an
+-- offer leaving its busy phase (Modules/AuctionBuy.lua), send the next when it is over. A quote held on Confirm asks nothing
+-- more, so searches go on then and the buy ignores their answers (AH.OnBuyFailed).
 function AH.Next()
   local place = nextPlace()
-  if AH.pending or not place or not AH.open or AH.sending then return end
+  if AH.pending or not place or not AH.open or AH.sending or AH.BuyBusy() then return end
   local wait = AH.lastSent + AH.SEND_GAP - GetTime()
   if wait > 0 then return sendLater(wait) end
   local s = table.remove(AH.queue, place)

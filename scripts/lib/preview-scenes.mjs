@@ -578,9 +578,10 @@ export const TOC_VERSION = fs.readFileSync(path.join(root, "Vanguard.toc"), "utf
 const SAVED = `VanguardDB = { version = 2, profiles = {}, setupDone = true, whatsNewSeen = "${TOC_VERSION}" }\nVanguardCharDB = {}`;
 
 // The addon logged in to a scene and settled for a quarter second, as the preview draws it. textFit loads it in
-// the text-fit client (real font widths, every string a third longer: scripts/tests/textfit.test.mjs).
-export function buildScene(scene, { textFit = false } = {}) {
-  const addon = createAddon({ savedVariables: SAVED, textFit });
+// the text-fit client (real font widths, every string a third longer: scripts/tests/textfit.test.mjs); fontMetrics
+// in a client with the real font widths and the English as written (scripts/tests/alignment.test.mjs).
+export function buildScene(scene, { textFit = false, fontMetrics = false } = {}) {
+  const addon = createAddon({ savedVariables: SAVED, textFit, fontMetrics });
   addon.eval(`__wfgWorld.addons.Vanguard.Version = "${TOC_VERSION}"`);
   addon.eval(UNITS + ACTIONS + WORLD + TOOLTIP + GROUP + "GetSpecialization = function() return 1 end");
   if (scene.before) addon.eval(scene.before);

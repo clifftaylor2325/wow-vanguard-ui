@@ -345,6 +345,25 @@ it("the house closing ends the run with one chat line of its totals; the Not for
   expect(addon.eval(`return { ${HELPER}.run == nil, ${HELPER}.IsNotForSale(9999), ${CARD}.runLine:GetText() }`), "no run, the list kept").toEqual([true, true, ""]);
 });
 
+it("H75-v-4: a post from a stopped run that the house lists after a new run starts is not counted in the new run", () => {
+  const addon = atBench();
+  start(addon);
+  answer(addon);
+  addon.click(`${CARD}.skip`);
+  answer(addon);
+  expect(addon.eval(`return ${HELPER}.sell.id`), "the linen is offered").toBe(2589);
+  addon.eval("__wfgWorld.ah.refuse = 'silent'");
+  post(addon);
+  expect(addon.eval(`return ${HELPER}.sending ~= nil`), "the linen post is sent and unanswered").toBe(true);
+  addon.click(`${CARD}.stop`);
+  start(addon);
+  expect(addon.eval(`return { ${HELPER}.run ~= nil, ${HELPER}.run.listed }`), "a new run, nothing listed in it").toEqual([true, 0]);
+  addon.eval("__wfgWorld.ah.refuse = nil");
+  addon.fire("AUCTION_HOUSE_AUCTION_CREATED", 77);
+  addon.update(0.01);
+  expect(addon.eval(`return { ${HELPER}.run and ${HELPER}.run.listed, ${CARD}.runLine:GetText() }`), "the old run's linen is not this run's").toEqual([0, "Item 1 of 6 · 0 listed · 0 skipped"]);
+});
+
 it("a run with nothing to offer says so and starts nothing", () => {
   const addon = atBench();
   addon.eval("for bag = 0, 4 do __wfgWorld.bags[bag] = {} end");

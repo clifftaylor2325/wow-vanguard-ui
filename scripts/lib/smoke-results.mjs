@@ -2,13 +2,14 @@
 // one entry per SMOKE-TEST.md step and build. The checks here are pure; scripts/smoke-results.test.mjs
 // runs them on the committed file, and scripts/release-local.mjs refuses a version whose own steps
 // (the ones its changelog section names) have no entry for that build, and a major version (1.0.0)
-// whose core path (SMOKE-TEST.md, "Core path") has a step without a pass for that build.
+// whose core path (SMOKE-TEST.md, "Core path") has a step without a pass for that build. A waived
+// entry is Cliff shipping a major release without playing that core step; its note quotes him.
 
 import fs from "node:fs";
 import path from "node:path";
 
 export const LEDGER = "docs/smoke-results.json";
-export const RESULTS = ["pass", "fail", "partial", "skip"];
+export const RESULTS = ["pass", "fail", "partial", "skip", "waived"];
 const FIELDS = ["step", "build", "date", "result", "note"];
 export const STEP_ID = /^\d+(?:\.\d+)*[a-z]?$/;
 
@@ -32,6 +33,7 @@ function entryProblems(e, i, steps) {
   if (typeof e.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || Number.isNaN(Date.parse(e.date))) out.push(`${at}: date ${e.date} is not YYYY-MM-DD`);
   if (!RESULTS.includes(e.result)) out.push(`${at}: result ${e.result} is not one of ${RESULTS.join(", ")}`);
   if (typeof e.note !== "string" || !e.note.trim()) out.push(`${at}: the note is empty (say what was seen)`);
+  if (e.result === "waived" && !isMajor(e.build)) out.push(`${at}: only a major release's core path can be waived`);
   return out;
 }
 
@@ -81,9 +83,12 @@ export function coreSteps(md) {
 // Whether a version is a major release (1.0.0, 2.0.0), the ones the core path gates.
 export const isMajor = (version) => /^[1-9]\d*\.0\.0$/.test(version ?? "");
 
-// The core steps with no pass for a version: every core step for a major release, none for any other.
+// Whether an entry clears a core step: a pass, or Cliff's waiver.
+const cleared = (e) => e.result === "pass" || e.result === "waived";
+
+// The core steps with no pass (or Cliff's waiver) for a version: every core step for a major release, none for any other.
 export function unpassedCore(entries, core, version) {
   if (!isMajor(version)) return [];
-  const passed = new Set(entries.filter((e) => e.build === version && e.result === "pass").map((e) => e.step));
+  const passed = new Set(entries.filter((e) => e.build === version && cleared(e)).map((e) => e.step));
   return core.filter((id) => !passed.has(id));
 }

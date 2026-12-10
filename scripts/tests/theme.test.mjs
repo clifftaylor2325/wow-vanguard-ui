@@ -712,7 +712,7 @@ const SCROLL_LUA = `
   end
 `;
 
-it("the game's scroll bars: track art faded, the one T.SCROLL line on the thumb (lit under the mouse), the arrows faded away", () => {
+it("the game's scroll bars: track art faded, the T.SCROLL track down the game's Track and the capsule thumb on the thumb (lit under the mouse), the arrows faded away", () => {
   const addon = loggedIn(SCROLL_LUA);
   const minimal = addon.eval(`
     local bar = __bar() ns.Theme.ScrollBar(bar) ns.Theme.ScrollBar(bar)
@@ -722,15 +722,20 @@ it("the game's scroll bars: track art faded, the one T.SCROLL line on the thumb 
     thumb.__scripts.OnEnter(thumb)
     local lit = line:GetAlpha()
     thumb.__scripts.OnLeave(thumb)
+    local track = ns.FrameState('vgThumb')[thumb].track
     return { bar.Track.Begin.__alpha, thumb.Middle.__alpha, bar.Back:GetAlpha(), bar.Back.__mouse, line:GetWidth(), rest, lit, line:GetAlpha(),
-      ns.FrameState('vgArrow')[bar.Back] ~= nil, ns.FrameState('vgArrow')[bar.Forward] ~= nil }`);
-  expect(minimal, "faded; the line T.SCROLL.thumb wide at the rest alpha, lit under the mouse; the arrows at alpha 0 without the mouse, marked once").toEqual([0, 0, 0, false, 4, 0.5, 1, 0.5, true, true]);
+      ns.FrameState('vgArrow')[bar.Back] ~= nil, ns.FrameState('vgArrow')[bar.Forward] ~= nil,
+      track:GetParent() == bar, track.__points.TOP.rel == bar.Track, track.__points.BOTTOM.rel == bar.Track, line:GetParent() == thumb, line.__points.TOP.rel == thumb }`);
+  expect(minimal, "faded; the thumb as wide as the track at the rest alpha, lit under the mouse; the arrows at alpha 0 without the mouse, marked once; the track on the bar down the game's Track, the thumb on the game's thumb")
+    .toEqual([0, 0, 0, false, 8, 0.5, 1, 0.5, true, true, true, true, true, true, true]);
   const trim = addon.eval("local bar = __bar(true) ns.Theme.ScrollBar(bar) return { bar.Background.__alpha, bar.Track.Thumb.Middle.__alpha }");
   expect(trim, "the trim bar's background goes too").toEqual([0, 0]);
+  const bare = addon.eval("local bar = CreateFrame('Frame', nil, UIParent) bar.Thumb = CreateFrame('Button', nil, bar) ns.Theme.ScrollBar(bar) return ns.FrameState('vgThumb')[bar.Thumb].track.__points.TOP.rel == bar");
+  expect(bare, "a bar whose thumb is its own (no Track): the track runs down the bar").toBe(true);
   expect(addon.eval("local f = CreateFrame('Frame', nil, UIParent) f.Back = CreateFrame('Button', nil, f) ns.Theme.ScrollBar(f) return ns.FrameState('vgArrow')[f.Back] == nil"), "a frame without a thumb is left alone").toBe(true);
 });
 
-it("the game's old scroll bar (UIPanelScrollFrameTemplate): its art and thumb texture faded, the one T.SCROLL line on the slider along the thumb, the up and down buttons faded away", () => {
+it("the game's old scroll bar (UIPanelScrollFrameTemplate): its art and thumb texture faded, the T.SCROLL track down the slider and the thumb along the thumb texture, the up and down buttons faded away", () => {
   const addon = loggedIn(`
     local bar = CreateFrame("Frame", "TEST_OldScroll", UIParent) bar.Top = bar:CreateTexture() bar.ThumbTexture = bar:CreateTexture()
     bar.ScrollUpButton = CreateFrame("Button", nil, bar) CreateFrame("Button", "TEST_OldScrollScrollDownButton", bar)
@@ -738,8 +743,9 @@ it("the game's old scroll bar (UIPanelScrollFrameTemplate): its art and thumb te
   const out = addon.eval(`local bar = TEST_OldScroll local line = ns.FrameState('vgThumb')[bar].bar
     local rest = line:GetAlpha() bar.__scripts.OnMouseDown(bar) local held = line:GetAlpha() bar.__scripts.OnMouseUp(bar)
     return { bar.Top.__alpha, bar.ThumbTexture.__alpha, line:GetAlpha(), line.__points.TOP.rel == bar.ThumbTexture, line.__points.BOTTOM.rel == bar.ThumbTexture,
-      rest, held, line:GetAlpha(), bar.ScrollUpButton:GetAlpha(), TEST_OldScrollScrollDownButton:GetAlpha(), select("#", bar:GetRegions()) }`);
-  expect(out, "faded; the line along the thumb texture at the rest alpha, lit while held; the up button (by key) and down button (by name) at alpha 0; painted once").toEqual([0, 0, 0.5, true, true, 0.5, 1, 0.5, 0, 0, 3]);
+      rest, held, line:GetAlpha(), bar.ScrollUpButton:GetAlpha(), TEST_OldScrollScrollDownButton:GetAlpha(), select("#", bar:GetChildren()), ns.FrameState('vgThumb')[bar].track.__points.TOP.rel == bar }`);
+  expect(out, "faded; the thumb along the thumb texture at the rest alpha, lit while held; the up button (by key) and down button (by name) at alpha 0; one track and thumb (with the two buttons), the track down the slider")
+    .toEqual([0, 0, 0.5, true, true, 0.5, 1, 0.5, 0, 0, 4, true]);
 });
 
 it("the game's font objects: the theme font at Text size, kept after a theme change", () => {

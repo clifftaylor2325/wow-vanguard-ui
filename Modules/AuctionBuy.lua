@@ -9,10 +9,10 @@
 --   * Press two buys: Confirm sends PlaceBid(auctionID, buyout) for an item (the buyout is the amount: never a bid) or
 --     ConfirmCommoditiesPurchase(itemID, quantity) for a commodity, each inside the click.
 --   * The quantity starts at what Keep stocked says is short, or 1, never at everything listed. A list's max price caps
---     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, and a quote
---     more than 5 % over what the listings came to (the game's own limit, Blizzard_AuctionHouseBuyDialog.lua), are refused
---     with a sentence and fresh results. A fight refuses every press. Nothing buys from a timer, an event or a key binding:
---     the events here only show an offer, a quote or an answer.
+--     a buy: an offer, or a quote, over it is refused. A listing that is gone or changed at the second press, a quote that
+--     has run out, and a quote more than 5 % over what the listings came to (the game's own limit,
+--     Blizzard_AuctionHouseBuyDialog.lua), are refused with a sentence and fresh results. A fight refuses every press.
+--     Nothing buys from a timer, an event or a key binding: the events here only show an offer, a quote or an answer.
 --   * Buy next walks the Restock list, one item per press: it picks the next item still short that this walk has not
 --     offered, searches it through the queue and offers its cheapest listing within the entry's max price.
 --
@@ -82,10 +82,13 @@ function AH.BuyStart(itemID)
   return 1
 end
 
--- Gives an offer up: a quote asked for is cancelled with the game, and the offer is no longer the one in hand.
+-- Gives an offer up: a quote asked for is cancelled with the game, the offer is no longer the one in hand, and the searches
+-- held while it was out with the house (AH.BuyBusy) go on (AH.Next); an offer that held nothing sends nothing.
 local function drop(o)
+  local held = o ~= nil and AH.buy == o and AH.BuyBusy()
   if o and o.commodity and QUOTED[o.phase] then C_AuctionHouse.CancelCommoditiesPurchase() end
   if o and AH.buy == o then AH.buy = nil end
+  if held then AH.Next() end
 end
 
 -- The results of the item an offer was for, read again (a buy changed them, or the listing is not as it was).
@@ -248,7 +251,7 @@ local function quoteRefusal(o)
 end
 
 -- The house's price for the offer (COMMODITY_PRICE_UPDATED): it is the total the confirm shows, a later one replacing it, unless
--- it is refused (over the max price or too far up).
+-- it is refused (over the max price or too far up). The searches held while it was asked go on.
 function AH.OnQuote(unit, total)
   local o = AH.buy
   if not (o and o.commodity and QUOTED[o.phase]) then return end
@@ -256,6 +259,7 @@ function AH.OnQuote(unit, total)
   local why = not (o.unit and o.total) and L["The auction house has no price for that now."] or quoteRefusal(o)
   if why then return refuse(o, why, true) end
   o.phase = "confirm"
+  AH.Next()
   AH.PaintShop()
 end
 
@@ -283,10 +287,21 @@ local function stillUp(o)
   return false
 end
 
--- Why the second press can't buy: over the max price, or an item's listing gone or changed (nil when it can).
+-- Whether the house's quote has run out: the game's own buy dialog gives its quote up when GetQuoteDurationRemaining reaches 0
+-- (AuctionHouseBuyDialogMixin:OnUpdate, Blizzard_AuctionHouseBuyDialog.lua), so a confirm then could buy at a price not shown.
+-- A count the client hides is taken as not run out.
+local function quoteRunOut()
+  local left = ns.PlainNumber(C_AuctionHouse.GetQuoteDurationRemaining())
+  return left ~= nil and left <= 0
+end
+
+-- Why the second press can't buy: over the max price, a commodity's quote run out, or an item's listing gone or changed (nil
+-- when it can).
 local function confirmRefusal(o)
   local why = overCap(o)
-  if why or o.commodity or stillUp(o) then return why end
+  if why then return why end
+  if o.commodity then return quoteRunOut() and L["The auction house has no price for that now."] or nil end
+  if stillUp(o) then return nil end
   return L["That listing has changed or is gone. The results are read again."]
 end
 
@@ -312,12 +327,13 @@ function AH.PressConfirm()
   AH.PaintShop()
 end
 
--- The offer in hand bought (the game's word): chat says it, the results are read again.
+-- The offer in hand bought (the game's word): chat says it, the results are read again, and the searches held go on.
 local function bought(o)
   local values = { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }
   ns.Chat(ns.Format(L["Bought {count} x {item} for {total}."], values))
   AH.buy, AH.buyNote = nil, nil
   AH.RefreshAfterBuy(o)
+  AH.Next()
   AH.PaintShop()
 end
 
@@ -334,9 +350,10 @@ function AH.OnCommodityBought()
 end
 
 -- The game refused what was sent or asked (a failed purchase, an error, a dropped message), as the offer in hand's sentence.
+-- Only while it is out with the house (AH.BuyBusy): a quote held on Confirm asks nothing, so an answer then is a search's.
 function AH.OnBuyFailed(answer)
+  if not AH.BuyBusy() then return end
   local o = AH.buy
-  if not (o and (o.phase == "sending" or o.commodity and QUOTED[o.phase])) then return end
   refuse(o, ns.Format(L["Nothing was bought: {answer}."], { answer = answer }), true)
 end
 
@@ -354,6 +371,13 @@ function AH.CancelBuy()
   drop(o)
   AH.buyNote = nil
   AH.PaintShop()
+end
+
+-- The host steps aside for one of the game's own pages: a commodity's quote is given up (cancelled with the game). The game's
+-- buy dialog there asks quotes of its own, and COMMODITY_PRICE_UPDATED names no item, so its quote would read as this offer's.
+function AH.LeaveBuy()
+  local o = AH.buy
+  if o and o.commodity and QUOTED[o.phase] then AH.CancelBuy() end
 end
 
 -- A view of listings changes (Back, another item): its offer is given up, and the sentence before it is forgotten.

@@ -191,13 +191,18 @@ local function paintJunkValue(list)
   if header.count:GetStringWidth() > room then header.count:SetText(tostring(count)) end
 end
 
+-- Whether the bag is set to show its cards: the sections switch on and the game's gamepad interface off.
+function BG.WantsCards()
+  return ns.Settings("Bags", BG.defaults).sections and not BG.GamepadUI()
+end
+
 -- Sections in the open bag window (when switched on); a layout already showing the same sections is left
 -- as it is. The Junk header's value is painted each time, as a stack can change without moving a section.
 -- With the game's gamepad interface on, the bag stays the game's plain grid (its per-bag tiles and collapsed
 -- bags are laid out by the game), read at every layout, as with the switch off. So it does when the
 -- sections would not fit the screen (BG.FitsScreen).
 function BG.LayOutSections(frame)
-  if not ns.Settings("Bags", BG.defaults).sections or BG.GamepadUI() then return BG.PlainBag(frame) end
+  if not BG.WantsCards() then return BG.PlainBag(frame) end
   if not frame:IsShown() then return end
   local list, sig = BG.Group(buttonsOf(frame))
   if not BG.FitsScreen(frame, list) then return BG.PlainBag(frame) end
