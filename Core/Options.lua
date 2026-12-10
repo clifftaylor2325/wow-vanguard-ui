@@ -593,7 +593,19 @@ function O.MoveFramesRow()
   return { "button", L["Move frames"], function() ns.UnlockFromOptions(O.current) end }
 end
 
--- General, part three: moving frames, then the graphics check, each under its label.
+-- General, part three's What's this? (Modules/WhatsThis.lua): what it does and its button, greyed while it is off.
+local function whatsThisRows()
+  local words = L["Point at anything on screen to see what it is and open its settings (its key is under Vanguard in Key Bindings; /vg what)."]
+  return {
+    { "subhead", L["What's this?"] },
+    { "text", words },
+    { "button", L["What's this?"], function() ns.GetModule("WhatsThis").Start() end,
+      function() return ns.ModuleLive("WhatsThis") end, why = O.NeedsModule("WhatsThis") },
+    { "subhead", L["Graphics"] },
+  }
+end
+
+-- General, part three: moving frames, What's this?, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
     { "subhead", L["Moving frames"] },
@@ -603,8 +615,7 @@ local function layoutRows()
     check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
-    { "subhead", L["Graphics"] },
-  }), ns.Graphics.Rows())
+  }), append(whatsThisRows(), ns.Graphics.Rows()))
 end
 
 -- General, part four: one frame's scale, opacity and size.

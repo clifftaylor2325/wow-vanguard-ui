@@ -8834,6 +8834,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: every scroll bar is a slim dark track with round ends and a faint edge, the thumb a rounded bar inside it (half bright, full bright under the mouse or while dragged). In the guild window the member list's bar and the chat's bar sit inside their list's dark panel, not in the gap beside it, also after minimising and maximising, and Invite Member spans the member list's panel edge to edge.
 - If it fails, paste: a screenshot of the guild window on Chat and on Roster, the step id and `/vg errors`.
 
+### 33.1147 What's this? names what you point at and opens its settings (WoW Forever and Retail)
+
+- Do: `/vg`, General, Layout, press **What's this?**. Hover your player frame, an action bar, the minimap and the chat, then open the character window (C) and hover it. Click the action bar. Start it again with `/vg what`, right-click the player frame. Start it a third time and press Escape; then bind a key to it under Vanguard in Key Bindings, press it, attack a training dummy or a mob.
+- Expect: the options window closes and a line across the top says how it works. Each frame gets an accent outline and a card beside the pointer with its name, what it is and "Drawn by Vanguard: <part>"; the character window's card says it is the game's own window, restyled by Vanguard. Clicking the action bar opens the options on the Action bars page with a setting marked; the right-click unlocks the frames; Escape ends it. The fight ends pointing at once, and nothing you clicked meanwhile did anything in the world.
+- If it fails, paste: a screenshot of a card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

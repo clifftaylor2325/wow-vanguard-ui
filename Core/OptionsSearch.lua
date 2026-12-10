@@ -143,6 +143,20 @@ function O.FindSettings(text)
   return collect(function(row, note) return matches(row, words, note) end)
 end
 
+-- Whether a row sets one of a module's own settings (its getter is tagged with the module, Core/Options.lua O.Tag).
+local function setsModule(row, name)
+  local get = O.GetterOf(row)
+  return get ~= nil and O.SettingOf(get) == name
+end
+
+-- A module's first setting, page by page in the nav's order, as a search hit (O.OpenHit opens it), or nil when no
+-- page has one (What's this?, Modules/WhatsThis.lua, opens the module's switch instead).
+---@param name string
+---@return table|nil
+function O.ModuleHit(name)
+  return (collect(function(row) return setsModule(row, name) end))[1]
+end
+
 -- Hit lines ------------------------------------------------------------------------------------
 
 -- A line's caption (left): in a slot of its own, on one line, shrunk to fit it (a long translation would be cut).

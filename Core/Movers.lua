@@ -313,7 +313,7 @@ end
 -- unlocked (a module switched on meanwhile) gets its handle at once.
 function ns.Mover(frame, key, label, default)
   local m = reclaim(frame, key)
-  m.label, m.default = label or key, default
+  m.label, m.default, m.owner = label or key, default, m.owner or ns.BuildingModule()
   local added = not movers[key]
   if added then order[#order + 1] = key end
   movers[key] = m
@@ -1012,6 +1012,14 @@ function ns.ResetMovers(key)
     end
   end
   return n
+end
+
+-- The module that made a frame movable (the one being built when it registered, or the scope's), or nil when
+-- that is not known (a frame registered later, outside its module's start).
+---@param key string
+---@return string|nil
+function ns.MoverOwner(key)
+  return movers[key] and movers[key].owner
 end
 
 -- Mover keys and labels, in registration order.

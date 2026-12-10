@@ -1113,6 +1113,8 @@ end
 
 -- A page's rows for the search (Core/OptionsSearch.lua), and whether one differs from its default.
 O.RowsOf, O.RowChanged, O.ChangedDot = rowsOf, rowChanged, changedDot
+-- The function that reads a row's setting, or nil (Core/OptionsSearch.lua finds a module's settings by it).
+O.GetterOf = getterOf
 
 -- Pages --------------------------------------------------------------------------------------
 

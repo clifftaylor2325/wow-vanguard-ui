@@ -273,6 +273,7 @@ Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua
+Modules/WhatsThis.lua
 Modules/ClickCast.lua
 Modules/ClickCastGame.lua
 Modules/ClickCastSpells.lua
