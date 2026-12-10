@@ -161,19 +161,35 @@ function BG.RecountPouches()
   end
 end
 
--- Whether the fifth bag slot's window follows the combined bag: on WoW Forever, while the bag is set to show its cards
--- (Retail's reagent bag and the plain grid's bag windows stay the game's).
+-- Whether the game is set to its combined bag (the combinedBags setting; with a window per bag, every bag's window
+-- and button stay the game's).
+local function gameCombines()
+  return ns.CallIf(C_CVar, "GetCVar", "combinedBags") == "1"
+end
+
+-- Whether the fifth bag slot's window follows the combined bag: on WoW Forever, while the game shows its combined bag
+-- and the bag is set to show its cards (Retail's reagent bag and the plain grid's bag windows stay the game's).
 local function pouchFollows()
-  return ns.IsForever() and BG.sectionFrame ~= nil and BG.WantsCards()
+  return ns.IsForever() and BG.sectionFrame ~= nil and BG.WantsCards() and gameCombines()
+end
+
+-- The pouch shut again and the cards laid out without its card: the bag as it was before Vanguard opened the pouch.
+local function withoutPouch()
+  ns.CallIf(_G, "CloseBag", BG.POUCH_BAG)
+  BG.RefreshSections()
 end
 
 -- Brings the pouch's window in line with the bag, by the game's own calls (they open nothing for an empty bag slot
--- and leave an open window as it is): opened while the bag shows its cards, closed once the bag is shut.
+-- and leave an open window as it is): opened while the bag shows its cards, closed once the bag is shut. The game's
+-- opening lays the cards out again with the pouch's among them; if they no longer fit the screen (the plain grid came
+-- back), the pouch is shut again and the bag keeps its cards.
 local function syncPouch()
   if not pouchFollows() then return end
   local frame = BG.sectionFrame
   if not frame:IsShown() then return ns.CallIf(_G, "CloseBag", BG.POUCH_BAG) end
-  if BG.Sectioned(frame) then ns.CallIf(_G, "OpenBag", BG.POUCH_BAG) end
+  if not BG.Sectioned(frame) then return end
+  ns.CallIf(_G, "OpenBag", BG.POUCH_BAG)
+  if not BG.Sectioned(frame) then withoutPouch() end
 end
 
 -- The pouch's window opened or closed with the bag (the bag showed or hid), out of a fight only (the file's header).
@@ -211,14 +227,20 @@ local function hasPouch()
   return (ns.PlainNumber(C_Container.GetContainerNumSlots(BG.POUCH_BAG)) or 0) > 0
 end
 
+-- Nothing: what waits for a fight's end once the player's own click on the pouch's button has decided (below).
+local function leavePouch() end
+
 -- After the game toggled a bag by its bag bar button or its key. The pouch's opens or closes its own small window
 -- alone; out of a fight the whole bag then follows it, as it follows any other bag's button: opened with the pouch
--- card, or closed with the pouch. In a fight the click stays the game's, and nothing waits for the fight's end.
+-- card, or, while it shows its cards, closed with the pouch (beside the plain grid the pouch's window is the game's,
+-- and closes alone). In a fight the click stays the game's and stands: whatever waited for the fight's end to open
+-- or close the pouch gives way to it.
 function BG.AfterToggleBag(bag)
-  if bag ~= BG.POUCH_BAG or ns.InCombat() or not (pouchFollows() and hasPouch()) then return end
-  local open, shown = ns.CallIf(_G, "IsBagOpen", bag) == true, BG.sectionFrame:IsShown()
-  if open and not shown then return ns.CallIf(_G, "OpenBackpack") end
-  if shown and not open then ns.CallIf(_G, "CloseBackpack") end
+  if bag ~= BG.POUCH_BAG or not (pouchFollows() and hasPouch()) then return end
+  if ns.InCombat() then return ns.OutOfCombat(leavePouch, "bag pouch") end
+  local frame, open = BG.sectionFrame, ns.CallIf(_G, "IsBagOpen", bag) == true
+  if open and not frame:IsShown() then return ns.CallIf(_G, "OpenBackpack") end
+  if frame:IsShown() and BG.Sectioned(frame) and not open then ns.CallIf(_G, "CloseBackpack") end
 end
 
 -- Lays the pouch cards out whenever the game places its bag windows, opens the pouch with the bag, closes it and

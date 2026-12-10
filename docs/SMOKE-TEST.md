@@ -8882,6 +8882,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the potion is used each time and the herb moves; no "Vanguard has been blocked from an action only available to the Blizzard UI" message and no "Interface action failed because of an AddOn" line in chat, whichever way the bag was opened.
 - If it fails, paste: the exact message, which way the bag was opened, which item and card, the step id, `/vg errors` and, if you can, the lines `/console taintLog 1` wrote to `Logs/taint.log` for the blocked action.
 
+### 33.1158 The herb pouch with a window per bag, and on a screen too short for its card (WoW Forever)
+
+- Do: switch **Combined bag (reload)** off under Bars and bags and reload (or untick the game's own combined bag setting), then click the herb pouch's button on the bag bar twice. Switch it back on and reload. Then, only if you can make the bag's cards nearly fill the screen's height (a full set of large bags, the game's UI scale raised to 115%): press the backpack key, then the all-bags key.
+- Expect: with a window per bag the pouch's button opens and closes its own small window alone, as the game does it, and no backpack window opens with it. On the short screen the backpack key shows the bag in its cards without the pouch's card (and no pouch window) rather than the plain grid; the all-bags key shows the plain grid with the game's pouch window beside it, as before 1.0.1.
+- If it fails, paste: a screenshot, the UI scale and screen size, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
