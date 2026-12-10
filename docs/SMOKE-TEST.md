@@ -8846,6 +8846,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Recent changes lists three lines, newest first, each "Setting: before → after" with "just now" under it, the slider as one line. Undo brings the old accent back at once and its line goes; Back to here brings the bar size back and the module on again, and both lines go. `/vg changes` then says there are no changes in this profile yet.
 - If it fails, paste: a screenshot of the Recent changes card, the step id and `/vg errors`.
 
+### 33.1149 The group board puts the posts that fit you first and can chime for them (WoW Forever)
+
+- Do: on a character with a quest for a dungeon in your log (say Wailing Caverns at level 20 to 24), `/vg lfg` in a busy city for a few minutes. Hover a row with an accent bar on its left. Then `/vg`, Chat, Group board, tick **Chime when a post fits you** and wait for a new post for a dungeon your level fits that asks for your role. Click the toast. Untick **Posts that fit you first**.
+- Expect: the looking-for-more posts your level fits that ask for your role (or no role) are at the top with a thin accent bar, the dungeon you hold quests for first; the tooltip has a line in the accent, "Fits you: your level, your role, and N of your quests are there." The chime rings the alert sound once per fitting post with a toast "A group fits you: <dungeon>" and the post; the click opens a whisper with a message filled in, nothing sent. With the switch off the board goes back to newest first, bars still shown.
+- If it fails, paste: a screenshot of the board, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

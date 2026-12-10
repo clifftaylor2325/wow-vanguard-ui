@@ -17,7 +17,8 @@ local L = ns.L
 
 local GB = ns.Module("GroupBoard", {
   clients = { forever = true },
-  defaults = { role = "auto", minutes = 10, mine = true, channels = { channel = true, yell = true, say = false, guild = false } },
+  defaults = { role = "auto", minutes = 10, mine = true, fitFirst = true, fitChime = false,
+    channels = { channel = true, yell = true, say = false, guild = false } },
   live = true,
 })
 
@@ -198,6 +199,7 @@ function GB.Add(e)
   table.insert(GB.entries, 1, e)
   GB.Prune(e.time)
   if GB.Changed then GB.Changed() end
+  if GB.FitAlert then GB.FitAlert(e) end
 end
 
 -- True for your own line: your name, alone or with your realm (ns.Home.IsMe; a hidden name is never you, and
@@ -334,13 +336,14 @@ local function needsFirst(posts)
   return first
 end
 
--- The posts the board shows, newest first (with Needs my role, the ones that need you come first).
+-- The posts the board shows, newest first (with Needs my role, the ones that need you come first; else, with Posts
+-- that fit you first, the ones that fit you, Modules/GroupFit.lua).
 function GB.Shown()
   local out, level = {}, GB.Level()
   for _, e in ipairs(GB.entries) do
     if shows(e, level) then out[#out + 1] = e end
   end
-  return GB.filter == "role" and needsFirst(out) or out
+  return GB.filter == "role" and needsFirst(out) or GB.FitOrder(out)
 end
 
 -- The whisper ---------------------------------------------------------------------------------
@@ -383,18 +386,27 @@ local function channel(key)
     function(v) ns.Settings("GroupBoard", GB.defaults).channels[key] = v end, GB.defaults.channels[key]
 end
 
+-- The channel switches at the foot of the board's card.
+local function channelRows()
+  return {
+    { "subhead", L["Channels it reads"] },
+    { "check", L["Numbered channels"], channel("channel") },
+    { "check", L["Yell"], channel("yell") }, { "check", L["Say"], channel("say") }, { "check", L["Guild"], channel("guild") },
+  }
+end
+
 -- The board's card on the Chat page.
 function GB.Rows()
-  return {
+  local rows = {
     { "header", L["Group board"] },
     { "text", L["Looking-for-more and looking-for-group posts from chat, by dungeon, role and level (/vg lfg). A click opens a whisper you send yourself."] },
     { "button", L["Open the group board"], function() GB.Toggle() end },
     { "cycle", L["Your role, for the whisper"], { { "auto", L["Automatic"] }, { "tank", L["Tank"] }, { "healer", L["Healer"] }, { "dps", L["DPS"] } }, setting("role") },
     { "cycle", L["Keep posts for"], { { 5, L["5 minutes"] }, { 10, L["10 minutes"] }, { 20, L["20 minutes"] } }, setting("minutes") },
-    { "subhead", L["Channels it reads"] },
-    { "check", L["Numbered channels"], channel("channel") },
-    { "check", L["Yell"], channel("yell") }, { "check", L["Say"], channel("say") }, { "check", L["Guild"], channel("guild") },
+    { "check", L["Posts that fit you first"], setting("fitFirst") }, { "check", L["Chime when a post fits you"], setting("fitChime") },
   }
+  for _, row in ipairs(channelRows()) do rows[#rows + 1] = row end
+  return rows
 end
 ns.Options.AddRows("chat", GB.Rows)
 
