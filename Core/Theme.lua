@@ -382,6 +382,10 @@ function T.Variant()
   return T.VARIANTS[T.Settings().variant]
 end
 
+-- The default look's stand-in for a variant: no fields, shared, so `(T.Variant() or T.NO_VARIANT).flat` makes no table
+-- on the paint paths that ask it many times a second. Never written to.
+T.NO_VARIANT = setmetatable({}, { __newindex = function() error("T.NO_VARIANT is read-only") end })
+
 -- r, g, b, a of the panel (or, with inset, the darker inset) fill.
 function T.PanelColor(inset)
   local v = T.Variant()
@@ -1007,17 +1011,20 @@ local function placeEdges(e, frame, pad, geo)
   for side, points in pairs(EDGE_POINTS) do placeEdge(e[side], frame, side, points, T.PixelRound(frame, pad or 0), geo) end
 end
 
+-- Whether a corner of a geometry's art is cut to a point.
+function corner.pointed(art, point)
+  return art ~= nil and art[point] == "point"
+end
+
 -- Shows the four edges, except a side cut to a shield point (its two cuts meet at mid-height, so the frame has no
 -- outer edge) or the bottom of a banner's hem (both corners pointed, meeting under the middle), judged from the
 -- geometry, never the frame's size, which a fight may hide.
 function corner.showEdges(e, geo)
-  local art = type(geo) == "table" and geo.art or nil
-  -- Whether a corner of the geometry is cut to a point.
-  local function pointed(point) return art ~= nil and art[point] == "point" end
+  local art, pointed = type(geo) == "table" and geo.art or nil, corner.pointed
   e.top:Show()
-  e.bottom:SetShown(not (pointed("BOTTOMLEFT") and pointed("BOTTOMRIGHT")))
-  e.left:SetShown(not pointed("TOPLEFT"))
-  e.right:SetShown(not pointed("TOPRIGHT"))
+  e.bottom:SetShown(not (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT")))
+  e.left:SetShown(not pointed(art, "TOPLEFT"))
+  e.right:SetShown(not pointed(art, "TOPRIGHT"))
 end
 
 -- Four edge textures around frame, `pad` units out past its edges (sized to one pixel when painted).
@@ -1316,14 +1323,17 @@ end
 -- Runs a large panel's fill (a floating window's: opts.shadow, or opts.gradient) a shade lighter
 -- toward its top while the panelGradient setting is on (VERTICAL runs bottom to top).
 local function shadeBg(bg, opts, r, g, b, a)
-  if not (T.Settings().panelGradient and (opts.shadow or opts.gradient) and bg.SetGradient) or (T.Variant() or {}).flat then return end
+  if not (T.Settings().panelGradient and (opts.shadow or opts.gradient) and bg.SetGradient) or (T.Variant() or T.NO_VARIANT).flat then return end
   bg:SetGradient("VERTICAL", lighter(r, g, b, a, T.PANEL_GRADIENT[1]), lighter(r, g, b, a, T.PANEL_GRADIENT[2]))
 end
+
+-- A painted frame's rounded fill parts, by key (tintFills walks them on every repaint).
+T.ROUND_FILL_PARTS = { "roundSides", "roundFill" }
 
 -- Tints a painted frame's fill textures: the background and, once rounded, its side strips and corners.
 local function tintFills(p, r, g, b, a)
   p.bg:SetVertexColor(r, g, b, a)
-  for _, key in ipairs({ "roundSides", "roundFill" }) do
+  for _, key in ipairs(T.ROUND_FILL_PARTS) do
     for _, t in pairs(p[key] or NO_PARTS) do t:SetVertexColor(r, g, b, a) end
   end
 end
@@ -4544,7 +4554,7 @@ end
 -- Whether ornaments show: the ornaments setting or a variant that brings them. High contrast (a flat variant)
 -- shows none: decoration is the first thing it drops.
 function T.OrnamentsOn()
-  local variant = T.Variant() or {}
+  local variant = T.Variant() or T.NO_VARIANT
   return (T.Settings().ornaments == true or variant.ornaments == true) and not variant.flat
 end
 

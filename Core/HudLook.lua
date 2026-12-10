@@ -192,7 +192,7 @@ end
 ---@param entry table a painted entry (opts.role)
 ---@return boolean
 function T.HudBare(entry)
-  if (T.Variant() or {}).flat then return false end
+  if (T.Variant() or T.NO_VARIANT).flat then return false end
   local bare = LOOKS[T.HudLook()].bare
   return bare ~= nil and bare[entry.opts.role] == true
 end

@@ -428,12 +428,27 @@ local function note(where, ms)
   if ms > ns.SLOW_MS then t.slow = t.slow + 1 end
 end
 
+-- The garbage each outermost ns.Try site made while /vg mem measures (Core/Perf.lua): where -> KB that Lua's own
+-- counter rose by across the call. nil (off) the rest of the time, so a handler pays one field read. A call nested in
+-- another counts in the outermost site only; a call the game collected garbage in counts what was left (never below 0).
+ns.garbage = nil
+
+-- Notes the KB Lua's counter rose by since `before` under `where`, while a census is on (ns.garbage).
+local function noteGarbage(where, before)
+  local sites = ns.garbage
+  if not sites then return end
+  local grew = collectgarbage("count") - before
+  if grew > 0 then sites[where] = (sites[where] or 0) + grew end
+end
+
 -- Puts the outer ns.Try's site and loop guard back and notes the time taken since start (when the
--- client has the clock); passes xpcall's results through. An outer Try entered with the guard off, so
--- it clears a handler failure; a Try that runs inside the game's handler leaves the guard set.
-local function finished(outer, held, where, start, ...)
+-- client has the clock) and the garbage made since `before` (during a census); passes xpcall's results through.
+-- An outer Try entered with the guard off, so it clears a handler failure; a Try that runs inside the game's
+-- handler leaves the guard set.
+local function finished(outer, held, where, start, before, ...)
   current, forwarding = outer, held
   if start then note(where, debugprofilestop() - start) end
+  if before then noteGarbage(where, before) end
   return ...
 end
 
@@ -448,7 +463,8 @@ function ns.Try(where, fn, ...)
   local outer, clock, held = current, debugprofilestop, forwarding
   current, forwarding = where, held and held + 1
   local start = ns.timingOn and type(clock) == "function" and clock() or nil
-  return finished(outer, held, where, start, xpcall(fn, traced, ...))
+  local before = ns.garbage and outer == nil and collectgarbage("count") or nil
+  return finished(outer, held, where, start, before, xpcall(fn, traced, ...))
 end
 
 -- Error budget ---------------------------------------------------------------------------------
