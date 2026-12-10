@@ -4,6 +4,21 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.0.0
+
+<!-- SMOKE steps 33.1146, steps 33.1150 to 33.1152 -->
+
+Vanguard 1.0, made from the 0.9 test builds of this week: the bag kit, the raid frames' new look, the auction house workbench, options as cards and one-click setup, then a stabilization pass. This release adds rounder scroll bars and cuts the memory Vanguard churns through in a busy city. It shipped before every step of the in-game core path was played on it (Cliff's call, 2026-12-10); what has been checked in the game is in [smoke-results.json](smoke-results.json), and the herb pouch card's known bug is fixed in 1.0.1.
+
+### Look (1.0.0)
+
+- Every scroll bar has a slim recessed track with round ends and a soft edge, the thumb a rounded bar inside it, and the guild window's member list and chat bars now sit inside their lists.
+
+### Performance (1.0.0)
+
+- In a busy city Vanguard makes far less garbage for the game to collect: the chat dock no longer lays out its edit box and tabs again on every frame after a resize, player nameplates skip the quest-mark lookup no player needs, and the cooldown glow, boat timer and info strip ask the game less often.
+- `/vg mem` names the Vanguard handlers that made the most garbage over its minute, so a report says where the churn comes from.
+
 ## 0.9.18
 
 <!-- SMOKE steps 33.1133 to 33.1136, steps 33.1140 to 33.1145 -->

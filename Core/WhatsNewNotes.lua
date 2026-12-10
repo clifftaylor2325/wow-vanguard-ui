@@ -10,6 +10,15 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.0.0", groups = {
+    { module = "Other", label = "Look", items = {
+      { text = "Scroll bars are slim rounded tracks, and the guild window's list and chat bars sit inside their lists." },
+    } },
+    { module = "Other", label = "Performance", items = {
+      { text = "A busy city makes far less garbage: the chat dock, player plates and a few timers do less work." },
+      { text = "/vg mem names the handlers that made the most garbage over its minute." },
+    } },
+  } },
   { version = "0.9.18", groups = {
     { module = "Other", label = "Look", items = {
       { text = "Options cards, click casting's hover keys, the auction cards and the raid tools bar line up on one edge." },
