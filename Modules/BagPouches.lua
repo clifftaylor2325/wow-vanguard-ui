@@ -7,6 +7,16 @@
 -- window is raised one strata, so its slots stay over the bag when the bag is clicked. Vanguard lays them out after
 -- the game places its bag windows (a hook on UpdateContainerFrameAnchors). Neither the windows nor their slots have a
 -- protected or secure template, so this holds in combat too.
+--
+-- On WoW Forever the game opens the fifth bag slot's window only for its all-bags key: the backpack key and button
+-- open the combined bag alone, the pouch's own bag bar button opens its small window alone, and closing the combined
+-- bag leaves it (Mainline/ContainerFrame.lua: ToggleBackpack_Combined, ToggleBag_Individual, IsUsingCombinedBags).
+-- So while the bag is set to show its cards, Vanguard opens that window with the bag and closes it a frame after the
+-- bag (the game goes first), and makes the pouch's button toggle the whole bag, through the game's own OpenBag,
+-- CloseBag, OpenBackpack and CloseBackpack. Out of a fight only: a bag window opened by addon code is built in
+-- tainted code, and nothing here can see in game what that does to a click on a bag item in a fight (the game keeps
+-- each slot's bag id clear of it: ContainerFrameItemButtonMixin:SetBagID). The keyring opens only when the game
+-- opens it.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -19,6 +29,9 @@ local vgDocked = ns.FrameState("vgPouchDocked")
 
 -- The strata a docked pouch window takes: one above the bag windows' MEDIUM (ContainerFrame.xml).
 BG.POUCH_STRATA = "HIGH"
+-- The bag whose window Vanguard opens and closes with the combined bag on WoW Forever: the fifth bag slot's (a herb
+-- pouch), the one held bag the game's all-bags key opens beside the combined bag (OpenAllBagsInternal).
+BG.POUCH_BAG = 5
 
 -- The game's list of the bag windows it shows, or nil where the client has none.
 local function shownBags()
@@ -106,13 +119,15 @@ function BG.DockPouch(pouch, card)
 end
 
 -- Gives one docked pouch window its own look back: its parts' alpha and clicks, its own clicks and strata, and its
--- slots in its own grid (the game's layout call).
+-- slots, every one shown again (a folded card hid them; the game shows them only as it opens the window), in its own
+-- grid (the game's layout call).
 local function undock(pouch, state)
   for part, alpha in pairs(state.faded) do part:SetAlpha(alpha) end
   for part in pairs(state.deaf) do part:EnableMouse(true) end
   pouch:EnableMouse(state.mouse)
   pouch:SetFrameStrata(state.strata)
   vgDocked[pouch] = nil
+  for _, button in pouch:EnumerateValidItems() do button:Show() end
   if type(pouch.UpdateItemLayout) == "function" then pouch:UpdateItemLayout() end
 end
 
@@ -146,11 +161,74 @@ function BG.RecountPouches()
   end
 end
 
--- Lays the pouch cards out whenever the game places its bag windows, gives the windows back when the bag closes, and
+-- Whether the fifth bag slot's window follows the combined bag: on WoW Forever, while the bag is set to show its cards
+-- (Retail's reagent bag and the plain grid's bag windows stay the game's).
+local function pouchFollows()
+  return ns.IsForever() and BG.sectionFrame ~= nil and BG.WantsCards()
+end
+
+-- Brings the pouch's window in line with the bag, by the game's own calls (they open nothing for an empty bag slot
+-- and leave an open window as it is): opened while the bag shows its cards, closed once the bag is shut.
+local function syncPouch()
+  if not pouchFollows() then return end
+  local frame = BG.sectionFrame
+  if not frame:IsShown() then return ns.CallIf(_G, "CloseBag", BG.POUCH_BAG) end
+  if BG.Sectioned(frame) then ns.CallIf(_G, "OpenBag", BG.POUCH_BAG) end
+end
+
+-- The pouch's window opened or closed with the bag (the bag showed or hid), out of a fight only (the file's header).
+-- In a fight it waits for the fight's end, and then follows what the bag shows by then.
+function BG.SyncPouch()
+  ns.OutOfCombat(syncPouch, "bag pouch")
+end
+
+-- Hides every docked pouch window's slots: all that still shows of one, its own look being faded.
+local function hideDockedSlots()
+  for pouch in pairs(vgDocked) do
+    for _, button in pouch:EnumerateValidItems() do button:Hide() end
+  end
+end
+
+-- A frame after the bag hid, unless it is open again: the docked pouch windows get their look back, and the pouch's
+-- window closes with the bag if the game has not closed it. Not at once: the game's all-bags key closes the combined
+-- bag first and then counts the other windows it closes, and opens every bag again when it finds one already shut
+-- (ToggleAllBags).
+function BG.SettlePouches()
+  local frame = BG.sectionFrame
+  if frame and frame:IsShown() then return end
+  BG.UndockPouches()
+  BG.SyncPouch()
+end
+
+-- The bag hid: nothing of its docked pouch windows shows from now, and a frame later they settle.
+function BG.BagHidden()
+  hideDockedSlots()
+  ns.Soon("bag pouches settle", BG.SettlePouches)
+end
+
+-- Whether a bag sits in the fifth bag slot (an empty slot's button opens and closes nothing).
+local function hasPouch()
+  return (ns.PlainNumber(C_Container.GetContainerNumSlots(BG.POUCH_BAG)) or 0) > 0
+end
+
+-- After the game toggled a bag by its bag bar button or its key. The pouch's opens or closes its own small window
+-- alone; out of a fight the whole bag then follows it, as it follows any other bag's button: opened with the pouch
+-- card, or closed with the pouch. In a fight the click stays the game's, and nothing waits for the fight's end.
+function BG.AfterToggleBag(bag)
+  if bag ~= BG.POUCH_BAG or ns.InCombat() or not (pouchFollows() and hasPouch()) then return end
+  local open, shown = ns.CallIf(_G, "IsBagOpen", bag) == true, BG.sectionFrame:IsShown()
+  if open and not shown then return ns.CallIf(_G, "OpenBackpack") end
+  if shown and not open then ns.CallIf(_G, "CloseBackpack") end
+end
+
+-- Lays the pouch cards out whenever the game places its bag windows, opens the pouch with the bag, closes it and
+-- gives the windows back a frame after the bag closes, makes the pouch's bag bar button toggle the whole bag, and
 -- keeps the cards' counts.
 function BG.WatchPouches(frame)
   if type(hooksecurefunc) ~= "function" or type(_G.UpdateContainerFrameAnchors) ~= "function" then return end
   hooksecurefunc("UpdateContainerFrameAnchors", ns.Guard("hook UpdateContainerFrameAnchors", BG.AfterBagAnchors))
-  frame:HookScript("OnHide", ns.Guard("bag hidden: undock pouches", function() BG.UndockPouches() end))
+  frame:HookScript("OnShow", ns.Guard("bag shown: open pouch", BG.SyncPouch))
+  frame:HookScript("OnHide", ns.Guard("bag hidden: settle pouches", BG.BagHidden))
+  if type(_G.ToggleBag) == "function" then hooksecurefunc("ToggleBag", ns.Guard("hook ToggleBag", BG.AfterToggleBag)) end
   ns.On("BAG_UPDATE_DELAYED", BG.RecountPouches)
 end
