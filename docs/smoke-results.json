@@ -5822,5 +5822,47 @@
     "date": "2026-12-10",
     "result": "waived",
     "note": "Core path step not played on 1.0.0: Cliff shipped it with the core-path check waived. His pick, 2026-12-10: “1.0.0 now, check waived”, after “ok, let's ship 1.0.0”."
+  },
+  {
+    "step": "33.1153",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1154",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1155",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1156",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1157",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1158",
+    "build": "1.0.1",
+    "date": "2026-12-10",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
   }
 ]

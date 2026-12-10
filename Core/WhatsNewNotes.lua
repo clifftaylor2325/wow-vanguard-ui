@@ -10,6 +10,12 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.0.1", groups = {
+    { module = "Bags", label = "Bags", items = {
+      { text = "On WoW Forever the herb pouch's card is in the bag however you open it, and closes with the bag." },
+      { text = "A click on the herb pouch on the bag bar opens and closes the whole bag." },
+    } },
+  } },
   { version = "1.0.0", groups = {
     { module = "Other", label = "Look", items = {
       { text = "Scroll bars are slim rounded tracks, and the guild window's list and chat bars sit inside their lists." },
