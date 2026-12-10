@@ -71,7 +71,7 @@ it("retail housing: the decor catalog, the collection and the plot tooltips are 
   const addon = housing();
   addon.eval("HousingDashboardFrame:Show() HouseFinderFrame:Show()");
   const catalog = addon.eval(`local c = HousingDashboardFrame.CatalogContent
-    return { __alpha(c.Background), __alpha(c.Categories.Background), __alpha(c.Categories.TopBorder), __panel(c.OptionsContainer.ScrollBar.Thumb),
+    return { __alpha(c.Background), __alpha(c.Categories.Background), __alpha(c.Categories.TopBorder), (ns.FrameState("vgThumb")[c.OptionsContainer.ScrollBar.Thumb] ~= nil),
       __alpha(HousingDashboardFrame.CollectionContent.Background),
       __alpha(HousingDashboardFrame.CollectionContent.Categories.Background), __alpha(HousingDashboardFrame.CollectionContent.Categories.TopBorder),
       __alpha(c.Categories.SubcategoriesDivider), __alpha(HousingDashboardFrame.CollectionContent.Categories.SubcategoriesDivider) }`);

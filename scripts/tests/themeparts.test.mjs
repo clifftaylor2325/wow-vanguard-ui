@@ -140,7 +140,7 @@ it("the layout constants: T.SPACE, T.ALPHA, T.CREST, T.ROW, T.SCROLL and the con
     { opaque: 1, dialog: 0.98, overlay: 0.94, alert: 0.92, calm: 0.35, found: 0.18, unavailable: 0.4 },
     { title: 20, footer: 20, card: 44, watermark: 96, wash: 0.1 },
     { height: 28 },
-    { thumb: 4, rest: 0.5, lit: 1 },
+    { track: 8, thumb: 4, gutter: 2, rest: 0.5, lit: 1, fill: "meterTrack", line: "softEdge" },
     [20, 26],
     { display: true, title: true, heading: true },
   ]);

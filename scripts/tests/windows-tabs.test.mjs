@@ -819,7 +819,7 @@ const BARS_ENV = PANE_ENV + `
     if key then parent[key] = bar end
     return bar
   end
-  function __barState(bar) return { __a(bar.Track.Begin), __a(bar.Track.Thumb.Middle), __panel(bar.Track.Thumb), ns.FrameState('vgArrow')[bar.Back] ~= nil } end
+  function __barState(bar) return { __a(bar.Track.Begin), __a(bar.Track.Thumb.Middle), (ns.FrameState("vgThumb")[bar.Track.Thumb] ~= nil), ns.FrameState('vgArrow')[bar.Back] ~= nil } end
   __window("TestOnlyList")
   __bar(TestOnlyList, "ScrollBar")
   TestOnlyList.Pane = CreateFrame("Frame", nil, TestOnlyList)
@@ -842,7 +842,7 @@ it("scroll bars: a window's ScrollBar key and the bar paired with a ScrollBox ar
   const addon = loggedIn(BARS_ENV);
   // The window's and the pane's scroll bar states.
   const bars = () => addon.eval("return { __barState(TestOnlyList.ScrollBar), __barState(TestOnlyList.Pane.ScrollBar) }");
-  expect(bars(), "the window's own bar and the pane's, paired with its ScrollBox: track and thumb art faded, the thumb panelled, arrows drawn").toEqual([[0, 0, true, true], [0, 0, true, true]]);
+  expect(bars(), "the window's own bar and the pane's, paired with its ScrollBox: track and thumb art faded, the thumb dressed, arrows drawn").toEqual([[0, 0, true, true], [0, 0, true, true]]);
   expect(addon.eval("return __barState(__holder.ScrollBar)"), "and the bar on a ScrollBox's own parent").toEqual([0, 0, true, true]);
   expect(addon.eval("return __barState(TestOnlyList.Far.One.Two.Three.Four.ScrollBar)[1]"), "a bar nested deeper than the search goes is the game's").toBe(-1);
   addon.eval("TestOnlyList:Show()");
