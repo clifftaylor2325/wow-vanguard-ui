@@ -4,6 +4,18 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.0.1
+
+<!-- SMOKE steps 33.1153 to 33.1158 -->
+
+A fix for the herb pouch on WoW Forever, the known bug 1.0.0 shipped with.
+
+### Bags (1.0.1)
+
+- With the combined bag in sections, the herb pouch's card is there whether you open the bag with the backpack key, the backpack button or the all-bags key, and closing the bag closes the pouch too, so no empty pouch window is left behind.
+- A click on the herb pouch on the bag bar, or its key, opens and closes the whole bag with the pouch's card in it. In a fight the button stays the game's, and the bag catches up when the fight ends.
+- The plain grid, a window for each bag, the gamepad interface, Retail and the keyring work as before.
+
 ## 1.0.0
 
 <!-- SMOKE steps 33.1146, steps 33.1150 to 33.1152 -->
