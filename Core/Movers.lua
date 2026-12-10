@@ -310,10 +310,11 @@ local function listChanged()
 end
 
 -- Registers a placeable frame. default = { point, relPoint, x, y } on UIParent. One registered while the frames are
--- unlocked (a module switched on meanwhile) gets its handle at once.
-function ns.Mover(frame, key, label, default)
+-- unlocked (a module switched on meanwhile) gets its handle at once. owner: the module that draws it (What's this?
+-- names it), for a frame registered outside that module's start; else the module being started, if any.
+function ns.Mover(frame, key, label, default, owner)
   local m = reclaim(frame, key)
-  m.label, m.default, m.owner = label or key, default, m.owner or ns.BuildingModule()
+  m.label, m.default, m.owner = label or key, default, owner or m.owner or ns.BuildingModule()
   local added = not movers[key]
   if added then order[#order + 1] = key end
   movers[key] = m

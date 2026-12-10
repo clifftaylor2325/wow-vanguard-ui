@@ -135,3 +135,30 @@ it("group fit: the board's card has both switches, and they write the board's se
   addon.eval('__click("Chime when a post fits you")');
   expect(addon.eval('local s = ns.Settings("GroupBoard") return { s.fitFirst, s.fitChime }'), "first off, chime on").toEqual([false, true]);
 });
+
+it("group fit: a group that posts again rings once; another dungeon, or past the time posts are kept, rings again", () => {
+  const addon = fitting();
+  addon.eval('ns.Settings("GroupBoard").fitChime = true');
+  // How many times the alert sound has played.
+  const rings = () => addon.eval("local n = 0 for _, s in ipairs(__wfgWorld.sounds) do if s == 3081 then n = n + 1 end end return n");
+  post(addon, "LFM WC need dps", "Wc");
+  addon.advance(30);
+  post(addon, "LFM WC need dps!", "Wc");
+  expect(rings(), "the same group again: once").toBe(1);
+  post(addon, "LFM SFK need dps", "Wc");
+  expect(rings(), "now for another dungeon").toBe(2);
+  addon.advance(11 * 60);
+  post(addon, "LFM SFK need dps", "Wc");
+  expect(rings(), "past the ten minutes a post is kept").toBe(3);
+});
+
+it("group fit: the board's switches are followed by Change history and found by What's this?", () => {
+  const addon = fitting();
+  addon.eval('time = function() return 1000000 end');
+  addon.advance(1.1);
+  addon.eval('ns.Options.Show("chat")');
+  addon.eval('__click("Posts that fit you first")');
+  addon.advance(1.1);
+  expect(addon.eval('local CH = ns.GetModule("ChangeHistory") return CH.LineText(CH.Lines()[1])')).toBe("Posts that fit you first: on → off");
+  expect(addon.eval('local hit = ns.Options.ModuleHit("GroupBoard") return hit ~= nil')).toBe(true);
+});

@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { createAddon } from "../lib/lua-harness.mjs";
 import { chatHas, loggedIn, SETUP_DONE, setCombat } from "./helpers.mjs";
 import { lifecycleCases } from "./lifecycle-helpers.mjs";
+import { pressEscape } from "./dialogs.mjs";
 
 const WT = 'ns.GetModule("WhatsThis")';
 
@@ -194,4 +195,19 @@ it("what's this: its key starts and ends pointing, and with the module off it sa
   expect(state(addon).shown, "the module going off ends pointing").toBe(false);
   addon.slash("what");
   expect(chatHas(addon, /What's this\? is off/)).toBe(true);
+});
+
+it("what's this: Escape ends pointing, as the game's windows close", () => {
+  const addon = pointing();
+  expect(state(addon).shown).toBe(true);
+  pressEscape(addon);
+  expect(state(addon).shown, "Escape hides the cover").toBe(false);
+  addon.slash("what");
+  expect(state(addon).shown, "and it starts again").toBe(true);
+});
+
+it("what's this: a frame made movable later names the module it gives (the chat alert's toast, Chat watch)", () => {
+  const addon = pointing();
+  addon.eval('ns.GetModule("ChatWatch").Notify("TEST-ONLY", "TEST-ONLY line")');
+  expect(addon.eval('return ns.MoverOwner("chatwatch")')).toBe("ChatWatch");
 });

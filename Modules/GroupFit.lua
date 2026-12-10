@@ -82,10 +82,21 @@ function GB.FitLine(e)
   return ns.Format(L["Fits you: your level, your role, and {count} of your quests are there."], { count = quests })
 end
 
--- A new post (GB.Add): with Chime when a post fits you on, one that fits you rings the chat alert with its line; a
--- click on the alert opens the whisper.
+-- The dungeon each sender's last fitting post named, and when: a group that posts again rings once.
+local chimed = {}
+
+-- Whether the sender's group rang already for this dungeon, posting again within the time posts are kept; the post
+-- becomes the sender's latest either way.
+local function rangBefore(e)
+  local last = chimed[e.sender]
+  chimed[e.sender] = { name = e.dungeon.name, time = e.time }
+  return last ~= nil and last.name == e.dungeon.name and e.time - last.time < GB.settings.minutes * 60
+end
+
+-- A new post (GB.Add): with Chime when a post fits you on, one that fits you rings the chat alert with its line, once
+-- per group and dungeon while it keeps posting; a click on the alert opens the whisper.
 function GB.FitAlert(e)
-  if not (GB.settings.fitChime and GB.FitsYou(e, GB.Level())) then return end
+  if not (GB.settings.fitChime and GB.FitsYou(e, GB.Level())) or rangBefore(e) then return end
   local title = ns.Format(L["A group fits you: {dungeon}"], { dungeon = e.dungeon.name })
   ns.GetModule("ChatWatch").Notify(title, e.text, nil, function() GB.Whisper(e) end)
 end

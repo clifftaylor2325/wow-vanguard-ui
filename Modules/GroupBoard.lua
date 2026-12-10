@@ -374,16 +374,17 @@ end
 
 -- Options ---------------------------------------------------------------------------------------
 
--- get/set for one of the board's settings (also while the module is off), and its default.
+-- get/set for one of the board's settings (also while the module is off), and its default. The getter is tagged
+-- (O.Tag), so Change history follows it and What's this? finds the board's card.
 local function setting(key)
-  return function() return ns.Settings("GroupBoard", GB.defaults)[key] end,
-    function(v) ns.Settings("GroupBoard", GB.defaults)[key] = v end, GB.defaults[key]
+  local get = ns.Options.Tag(function() return ns.Settings("GroupBoard", GB.defaults)[key] end, "GroupBoard", key)
+  return get, function(v) ns.Settings("GroupBoard", GB.defaults)[key] = v end, GB.defaults[key]
 end
 
 -- get/set for one channel switch, and its default.
 local function channel(key)
-  return function() return ns.Settings("GroupBoard", GB.defaults).channels[key] end,
-    function(v) ns.Settings("GroupBoard", GB.defaults).channels[key] = v end, GB.defaults.channels[key]
+  local get = ns.Options.Tag(function() return ns.Settings("GroupBoard", GB.defaults).channels[key] end, "GroupBoard", "channels." .. key)
+  return get, function(v) ns.Settings("GroupBoard", GB.defaults).channels[key] = v end, GB.defaults.channels[key]
 end
 
 -- The channel switches at the foot of the board's card.

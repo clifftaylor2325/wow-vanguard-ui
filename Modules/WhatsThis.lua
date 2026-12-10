@@ -107,14 +107,20 @@ local function buildHint(cover)
   return hint
 end
 
+-- The cover's clicks, and its ends: a hide (Escape closes it as the game's windows close, ns.CloseOnEscape) ends pointing.
+local function takeClicks(cover)
+  cover:EnableMouse(true)
+  cover:SetScript("OnMouseUp", ns.Guard("click what's this", function(_, button) WT.Click(button) end))
+  cover:SetScript("OnHide", ns.Guard("hide what's this", function() WT.Ended() end))
+  ns.CloseOnEscape(cover)
+end
+
 -- The cover over the whole screen that takes the clicks while pointing, with its outline, card and hint; made once.
 local function buildCover()
   local cover = CreateFrame("Frame", "Vanguard_WhatsThis", UIParent)
   cover:SetAllPoints(UIParent)
   cover:SetFrameStrata("FULLSCREEN_DIALOG")
-  cover:EnableMouse(true)
-  cover:SetScript("OnMouseUp", ns.Guard("click what's this", function(_, button) WT.Click(button) end))
-  cover:SetScript("OnHide", ns.Guard("hide what's this", function() WT.Ended() end))
+  takeClicks(cover)
   cover.outline = T.Panel(CreateFrame("Frame", nil, cover), { accent = true, noBg = true })
   cover.card, cover.hint = buildCard(cover), buildHint(cover)
   cover:Hide()

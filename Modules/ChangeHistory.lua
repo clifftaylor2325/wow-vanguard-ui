@@ -22,7 +22,7 @@ CH.EVERY, CH.MAX, CH.JOIN, CH.SHOWN = 1, 200, 5, 8
 
 -- The settings the history follows, by id ("<table>\0<key>"): { read, write, label, row }; the value each had when
 -- last looked at; and the profile they were read from.
-local index, seen, profile = {}, {}, nil
+local index, seen, profile, situation = {}, {}, nil, nil
 
 -- The clock in seconds, or 0 when the client hides it.
 function CH.Now()
@@ -82,10 +82,17 @@ local function valueOf(spec)
   if ok and type(v) ~= "table" and type(v) ~= "function" then return v end
 end
 
+-- Which situation override is on screen or being recorded (Modules/Situations.lua): its writes over the profile, on
+-- and off, are the situation's, not the player's, so a change of it starts a fresh look.
+local function situationNow()
+  local si = ns.GetModule("Situations")
+  return si and tostring(si.applied) .. "|" .. tostring(si.recording) or ""
+end
+
 -- Reads every followed setting as it is now, recording nothing: at the start, and when another profile is in use.
 local function baseline()
   buildIndex()
-  seen, profile = {}, ns.ProfileName()
+  seen, profile, situation = {}, ns.ProfileName(), situationNow()
   for id, spec in pairs(index) do seen[id] = valueOf(spec) end
 end
 
@@ -117,7 +124,7 @@ end
 -- Looks the profile over (CH.EVERY, out of combat): every setting whose value changed since the last look is noted.
 function CH.Check()
   if ns.InCombat() then return end
-  if profile ~= ns.ProfileName() then return baseline() end
+  if profile ~= ns.ProfileName() or situation ~= situationNow() then return baseline() end
   local changed = false
   for id, spec in pairs(index) do
     local v = valueOf(spec)
@@ -154,15 +161,21 @@ function CH.Ago(t)
   return ns.Format(L["{count} days ago"], { count = math.floor(seconds / 86400) })
 end
 
+-- Reads every followed setting again after an undo, so what its row's setter changed beside it is no new line.
+local function resync()
+  for id, spec in pairs(index) do seen[id] = valueOf(spec) end
+end
+
 -- Undoes line i: its setting goes back to the old value through its own row (or module switch), and the line goes.
--- Refused in a fight (a row's change may rebuild frames); a line whose setting no row reads any more only goes.
+-- Refused in a fight (a row's change may rebuild frames); a line whose setting no row reads any more, or whose old
+-- value could not be read, only goes.
 function CH.Undo(i)
   if ns.InCombat() then return ns.Chat(L["Undo waits until the fight is over."]) end
   local lines = CH.Lines()
   local line, spec = lines[i], lines[i] and index[lines[i].id]
   if not line then return end
   table.remove(lines, i)
-  if spec then spec.write(line.old) seen[line.id] = valueOf(spec) end
+  if spec and line.old ~= nil then spec.write(line.old) resync() end
   if O.Frame() then O.Refresh() end
   shown()
 end
@@ -175,7 +188,8 @@ end
 -- /vg changes: every line of the profile in use, newest first, numbered as Undo counts them; /vg changes undo [n]
 -- undoes line n (the newest when no number).
 function CH.Command(rest)
-  local n = rest:match("^undo%s*(%d*)")
+  if not ns.ModuleLive("ChangeHistory") then return ns.Chat(L["Change history is off (Modules page)."]) end
+  local n = rest:match("^undo%s*(%d*)%s*$")
   if n then return CH.Undo(tonumber(n) or 1) end
   local lines = CH.Lines()
   if #lines == 0 then return ns.Chat(L["No changes in this profile yet."]) end

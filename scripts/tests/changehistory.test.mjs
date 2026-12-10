@@ -200,3 +200,54 @@ it("change history: the Profiles page's Recent changes card shows the lines with
   addon.advance(1);
   expect(card().join(" ")).toMatch(/Modules page/);
 });
+
+it("change history: a situation's override going on or off is the situation's doing, not a line", () => {
+  const addon = character();
+  later(addon, 2);
+  // TEST-ONLY: the raid's override is on, held there (the real one follows the group you are in).
+  addon.eval('local SI = ns.GetModule("Situations") SI.Apply = function() end SI.applied = "raid"');
+  setThrough(addon, "PartyExtras", "show", "true");
+  later(addon, 2);
+  expect(lines(addon), "the override and its writes start a fresh look").toEqual([]);
+  addon.eval('ns.GetModule("Situations").applied = nil');
+  setThrough(addon, "PartyExtras", "show", "false");
+  later(addon, 2);
+  expect(lines(addon), "taking it off too").toEqual([]);
+  setThrough(addon, "PartyExtras", "show", "true");
+  later(addon, 2);
+  expect(lines(addon), "then your own change is a line").toHaveLength(1);
+});
+
+it("change history: what an undone row's setter changed beside it is no new line, and an unread old value only goes", () => {
+  const addon = character();
+  setThrough(addon, "PartyExtras", "show", "true");
+  later(addon, 10);
+  // TEST-ONLY: turning the setting off also switches Reduce motion on, as a setter with a side effect would.
+  addon.eval(`local s = ns.Settings("PartyExtras") local was = s.show s.show = nil
+    setmetatable(s, { __index = function(t, k) if k == "show" then return rawget(t, "_show") end end,
+      __newindex = function(t, k, v) if k ~= "show" then return rawset(t, k, v) end rawset(t, "_show", v) if v == false then ns.Settings("theme").reduceMotion = true end end })
+    s.show = was`);
+  addon.eval(`${CH}.Undo(1)`);
+  later(addon, 2);
+  expect(addon.eval('return { ns.Settings("PartyExtras").show, ns.Settings("theme").reduceMotion }'), "both changed").toEqual([false, true]);
+  expect(lines(addon), "no line for Reduce motion").toEqual([]);
+  setThrough(addon, "theme", "reduceMotion", "false");
+  later(addon, 10);
+  addon.eval(`${CH}.Lines()[1].old = nil ${CH}.Undo(1)`);
+  expect([lines(addon), addon.eval('return ns.Settings("theme").reduceMotion')], "the line goes, nothing written").toEqual([[], false]);
+});
+
+it("change history: /vg changes says the module is off, and an undo it can't read lists instead", () => {
+  const addon = character();
+  setThrough(addon, "PartyExtras", "show", "true");
+  later(addon, 10);
+  addon.clearChat();
+  addon.slash("changes undo last");
+  expect(addon.eval('return ns.Settings("PartyExtras").show'), "nothing undone").toBe(true);
+  expect(chatHas(addon, /1\. Party pets and targets/), "the list instead").toBe(true);
+  addon.eval('ns.SetModuleEnabled("ChangeHistory", false)');
+  addon.advance(0.1);
+  addon.slash("changes undo");
+  expect(chatHas(addon, /Change history is off/)).toBe(true);
+  expect(addon.eval('return ns.Settings("PartyExtras").show'), "still nothing undone").toBe(true);
+});
