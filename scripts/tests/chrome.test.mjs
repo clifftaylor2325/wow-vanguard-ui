@@ -115,7 +115,10 @@ it("a scroll view that overflows: the T.SCROLL thumb right of the view, ScrollTo
   const addon = loggedIn(PANEL_LUA + VIEW_LUA(800));
   expect(viewState(addon), "at the top: the thumb (a quarter of the view, 50) at the top, 12 right of the view; only the bottom edge").toEqual([0, true, true, false, true, 50, 12, 0, 800]);
   const thumb = addon.frame("__view.thumb");
-  expect([thumb.rect.width / addon.eval("return __view:GetEffectiveScale()"), thumb.alpha, isTok(addon, thumb.vertexColor, "text2")], "T.SCROLL.thumb wide, text2, at the rest alpha").toEqual([4, 0.5, true]);
+  expect([thumb.rect.width / addon.eval("return __view:GetEffectiveScale()"), thumb.alpha], "the T.SCROLL thumb, as wide as its track, at the rest alpha").toEqual([8, 0.5]);
+  expect(addon.eval(`local t, v = __view.track, __view
+    return { t:IsShown(), t.__points.TOPRIGHT.rel == v, t.__points.TOPRIGHT.x, t.__points.TOPRIGHT.y, t.__points.BOTTOMRIGHT.rel == v, t.__points.BOTTOMRIGHT.x, t.__points.BOTTOMRIGHT.y }`),
+  "the track shows down the view's whole height, its right edge level with the thumb's").toEqual([true, true, 12, 0, true, 12, 0]);
   addon.eval("__view:ScrollTo(100)");
   expect(viewState(addon).slice(0, 8), "scrolled 100 of 600: both edges, the thumb a sixth of its travel (150) down").toEqual([100, true, true, true, true, 50, 12, 25]);
   addon.eval("__view:ScrollTo(10000)");
@@ -320,18 +323,18 @@ const BAR_LUA = `
   end
 `;
 
-it("T.ScrollBar: the game's thumb carries the one T.SCROLL line, lit while the mouse is over it or drags it; the arrows fade and stop taking the mouse", () => {
+it("T.ScrollBar: the game's thumb carries the T.SCROLL thumb, lit while the mouse is over it or drags it; the arrows fade and stop taking the mouse", () => {
   const addon = loggedIn(PANEL_LUA + BAR_LUA);
   addon.eval("__gbar = __bar() ns.Theme.ScrollBar(__gbar) ns.Theme.ScrollBar(__gbar) __thumb = __gbar.Track.Thumb __line = ns.FrameState('vgThumb')[__thumb].bar");
   const line = addon.frame("__line");
   const scale = addon.eval("return __thumb:GetEffectiveScale()");
-  expect([line.rect.width / scale, line.rect.height / scale, line.alpha, isTok(addon, line.vertexColor, "text2"), line.visible], "T.SCROLL.thumb wide, the thumb's height, at the rest alpha, text2, after two dressings").toEqual([4, 60, 0.5, true, true]);
+  expect([line.rect.width / scale, line.rect.height / scale, line.alpha, line.visible], "as wide as the track, the thumb's height, at the rest alpha, after two dressings").toEqual([8, 60, 0.5, true]);
   const faded = addon.eval(`local b = __gbar
     local lines = 0
     for _, r in ipairs({ __thumb:GetRegions() }) do if r.__alpha ~= 0 then lines = lines + 1 end end
-    return { b.Track.Begin.__alpha, __thumb.Middle.__alpha, lines, b.Back:GetAlpha(), b.Forward:GetAlpha(), b.Back.__mouse, b.Forward.__mouse,
+    return { b.Track.Begin.__alpha, __thumb.Middle.__alpha, lines, select("#", __thumb:GetChildren()), b.Back:GetAlpha(), b.Forward:GetAlpha(), b.Back.__mouse, b.Forward.__mouse,
       ns.FrameState('vgArrow')[b.Back] ~= nil, (__line:GetLeft() + __line:GetRight()) / 2 - (__thumb:GetLeft() + __thumb:GetRight()) / 2 }`);
-  expect(faded, "the track and thumb art faded, the line the only thing left on the thumb and centred on it; the arrows at alpha 0 without the mouse, marked once").toEqual([0, 0, 1, 0, 0, false, false, true, 0]);
+  expect(faded, "the track and thumb art faded, nothing of the game's left on the thumb, one Vanguard thumb on it and centred on it; the arrows at alpha 0 without the mouse, marked once").toEqual([0, 0, 0, 1, 0, 0, false, false, true, 0]);
   addon.hover("__thumb");
   expect(addon.frame("__line").alpha, "lit under the mouse").toBe(1);
   addon.hover(null);
@@ -344,8 +347,41 @@ it("T.ScrollBar: the game's thumb carries the one T.SCROLL line, lit while the m
     t.__scripts.OnMouseUp(t, "LeftButton")
     return { held, off, __line:GetAlpha() }`);
   expect(drag, "lit while held, even with the mouse off the thumb; the rest alpha when let go").toEqual([1, 1, 0.5]);
+  expect(addon.eval(`local track = ns.FrameState('vgThumb')[__thumb].track
+    __thumb:Hide() local hidden = track:IsShown() __thumb:Show() return { hidden, track:IsShown() }`), "the track hides while the game hides the thumb (nothing to scroll) and comes back with it").toEqual([false, true]);
+  expect(addon.eval(`local b = __bar() b.Track.Thumb:Hide() ns.Theme.ScrollBar(b) return ns.FrameState('vgThumb')[b.Track.Thumb].track:IsShown()`), "a bar dressed while its thumb is hidden shows no track").toBe(false);
   expect(addon.eval("local f = CreateFrame('Frame', nil, UIParent) f.Back = CreateFrame('Button', nil, f) ns.Theme.ScrollBar(f) return { f.Back:GetAlpha(), ns.FrameState('vgArrow')[f.Back] == nil }"), "a frame without a thumb is left alone").toEqual([1, true]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+
+// The parts of a T.SCROLL track or thumb: per region { texture, layer, the art's left end on top (upright), tinted token }.
+const SCROLL_PARTS = (ref, token) => `local out = {}
+  for _, r in ipairs({ ${ref}:GetRegions() }) do
+    local ulx, uly, llx, lly = r:GetTexCoord()
+    local cr, cg, cb = r:GetVertexColor()
+    local tr, tg, tb = ns.Theme.RGB("${token}")
+    out[#out + 1] = { r.__texture:match("(%a+)$"), r.__layer, uly == 0 and lly == 0 and llx > ulx, math.abs(cr - tr) + math.abs(cg - tg) + math.abs(cb - tb) < 1e-6 }
+  end
+  return out`;
+
+it("T.ScrollTrack and T.ScrollThumb: a recessed tall capsule with its soft outline under a text2 capsule set the gutter in, each on its own frame", () => {
+  const addon = loggedIn(PANEL_LUA);
+  addon.eval(`__host = __panel("TestOnlyScrollHost") __host:SetFrameLevel(7)
+    __track, __thumbF = ns.Theme.ScrollTrack(__host), ns.Theme.ScrollThumb(__host, __host)`);
+  // One part as SCROLL_PARTS reads it.
+  const pill = (layer, upright, tinted, name = "Pill") => [name, layer, upright, tinted];
+  expect(addon.eval(SCROLL_PARTS("__track", "meterTrack")).slice(0, 3), "the track's fill: three upright Pill slices in the track tint").toEqual(Array(3).fill(pill("BACKGROUND", true, true)));
+  expect(addon.eval(SCROLL_PARTS("__track", "softEdge")).slice(3), "its outline: three upright PillLine slices in the soft edge").toEqual(Array(3).fill(pill("BORDER", true, true, "PillLine")));
+  expect(addon.eval(SCROLL_PARTS("__thumbF", "text2")), "the thumb: three upright Pill slices in text2").toEqual(Array(3).fill(pill("ARTWORK", true, true)));
+  const S = addon.eval("local s = ns.Theme.SCROLL return { s.track, s.thumb, s.gutter }");
+  expect(addon.eval(`local top, mid, bottom = __thumbF:GetRegions()
+    local p1, p2, p3 = top.__points, mid.__points, bottom.__points
+    return { __track:GetWidth(), __thumbF:GetWidth(), __track:GetFrameLevel(), __thumbF:GetFrameLevel(), __thumbF:GetAlpha(), p1.TOPLEFT.x, p1.TOPLEFT.y, top:GetHeight(),
+      p2.TOPLEFT.y, p2.BOTTOMRIGHT.y, p3.BOTTOMRIGHT.x, p3.BOTTOMRIGHT.y, __thumbF.__points.TOP.rel == __host, __track.__points.TOP == nil }`),
+  "both as wide as the track; the track at the host's level, the thumb one over at the rest alpha; the thumb's capsule the gutter in, round ends half its width; along the host when asked")
+    .toEqual([S[0], S[0], 7, 8, 0.5, S[2], -S[2], S[1] / 2, -S[2] - S[1] / 2, S[2] + S[1] / 2, -S[2], S[2], true, true]);
+  addon.slash("variant contrast");
+  expect(addon.eval(SCROLL_PARTS("__track", "meterTrack")).slice(0, 1), "the track follows a look change").toEqual([pill("BACKGROUND", true, true)]);
 });
 
 it("one empty state (C3): a quiet line in the muted tier on the list's own left edge, wrapped to its width, at its top", () => {

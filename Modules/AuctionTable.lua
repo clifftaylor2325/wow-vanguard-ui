@@ -25,9 +25,11 @@ local AH = ns.GetModule("AuctionHelper")
 -- The header line's height, the most columns a table has beside the name, and the room between two
 -- columns (the theme's gutter between columns, T.SPACE.col).
 AH.TABLE_HEAD, AH.TABLE_CELLS, AH.TABLE_GAP = 16, 5, T.SPACE.col
--- The room kept at the table's right edge for its scroll bar (the thumb and a little air), and the height of the
--- footer line a table with a footer has under its rows.
-AH.TABLE_BAR, AH.TABLE_FOOT = T.SCROLL.thumb + 2, 16
+-- The room kept at the table's right edge for its scroll bar, and the height of the footer line a table with a footer has
+-- under its rows. The track sits on the edge; the room is the thumb's capsule (the track less its inner gutter), so the
+-- columns, a row's Buy and Filters buttons and what lines up with them keep their places, the track's faint inner rim
+-- passing under a row's button.
+AH.TABLE_BAR, AH.TABLE_FOOT = T.SCROLL.track - T.SCROLL.gutter, 16
 -- The sort arrow's size, and the room a heading keeps beside its text: the inset at the column's side, the
 -- arrow and the gap before it.
 AH.TABLE_ARROW = 10
@@ -225,17 +227,18 @@ end
 -- Painting -------------------------------------------------------------------------------------
 
 -- The scroll bar: a thumb as tall as the rows' share of the items, down the track as far as the table is scrolled;
--- it and its grip show only while there are more items than rows.
+-- it, its track and its grip show only while there are more items than rows.
 local function paintBar(t)
   local total, n = #t.items, #t.rows
   t.thumb:SetShown(total > n)
+  t.track:SetShown(total > n)
   t.grip:SetShown(total > n)
   if total <= n then return end
   local track = n * AH.ROW_H
   local size = math.max(AH.ROW_H, track * n / total)
   t.thumb:SetHeight(size)
   t.thumb:ClearAllPoints()
-  t.thumb:SetPoint("TOPRIGHT", t, "TOPRIGHT", -1, -(AH.TABLE_HEAD + t.offset / (total - n) * (track - size)))
+  t.thumb:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -(AH.TABLE_HEAD + t.offset / (total - n) * (track - size)))
 end
 
 -- The footer line, when the table has one (opts.footer gives its text from the table).
@@ -310,19 +313,25 @@ local function stopDrag(t)
   t.grip:SetScript("OnUpdate", nil)
 end
 
--- The scroll bar: a thumb (the one scroll line, T.SCROLL) and, over the rows' right edge, the grip that a drag
--- on it moves the table by.
-local function scrollBar(t, n)
-  t.thumb = W.Flat(t, "OVERLAY", "text2")
-  t.thumb:SetWidth(T.SCROLL.thumb)
-  t.thumb:SetAlpha(T.SCROLL.rest)
-  t.grip = CreateFrame("Frame", nil, t)
-  t.grip:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -AH.TABLE_HEAD)
-  t.grip:SetSize(AH.TABLE_BAR, n * AH.ROW_H)
+-- The grip's mouse: a press starts a drag, letting go or the grip hiding ends it.
+local function wireGrip(t)
   t.grip:EnableMouse(true)
   t.grip:SetScript("OnMouseDown", ns.Guard("press table scroll bar", function(_, button) startDrag(t, button) end))
   t.grip:SetScript("OnMouseUp", ns.Guard("release table scroll bar", function() stopDrag(t) end))
   t.grip:SetScript("OnHide", ns.Guard("hide table scroll bar", function() stopDrag(t) end))
+end
+
+-- The scroll bar (T.SCROLL): the track down the rows at the table's right edge, the thumb in it and, over the rows'
+-- right edge, the grip that a drag on it moves the table by.
+local function scrollBar(t, n)
+  t.grip = CreateFrame("Frame", nil, t)
+  t.grip:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -AH.TABLE_HEAD)
+  t.grip:SetSize(AH.TABLE_BAR, n * AH.ROW_H)
+  wireGrip(t)
+  t.track = T.ScrollTrack(t)
+  t.track:SetPoint("TOPRIGHT", t.grip, "TOPRIGHT")
+  t.track:SetPoint("BOTTOMRIGHT", t.grip, "BOTTOMRIGHT")
+  t.thumb = T.ScrollThumb(t)
 end
 
 -- The status line, shown while there is something to say (over the rows' place): a status ("searching...",

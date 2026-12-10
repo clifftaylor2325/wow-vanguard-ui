@@ -8828,6 +8828,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Search, Posting and Ledger have the same small caption as Buy, Sell and Auctions and are never narrower than the narrowest of them, so the six read as one row. Only one tab is lit at a time: on Search, Buy is not lit, and one click on Buy brings back the game's Buy page (before, it took a click on another tab first). From Ledger, Sell opens the game's Sell page with Sell lit.
 - If it fails, paste: a screenshot of the tab row on Search and on Buy, the step id and `/vg errors`.
 
+### 33.1146 Scroll bars have a track, and the guild lists' bars sit inside their lists (WoW Forever and Retail)
+
+- Do: open the guild window (J) on the Chat page with enough members online to scroll, then the Roster page. Scroll each list, hover and drag a thumb. Minimise the window and maximise it again. Then open a long options page (`/vg`, Modules), a long dropdown (Bar texture) and the auction house's Ledger with many rows.
+- Expect: every scroll bar is a slim dark track with round ends and a faint edge, the thumb a rounded bar inside it (half bright, full bright under the mouse or while dragged). In the guild window the member list's bar and the chat's bar sit inside their list's dark panel, not in the gap beside it, also after minimising and maximising, and Invite Member spans the member list's panel edge to edge.
+- If it fails, paste: a screenshot of the guild window on Chat and on Roster, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

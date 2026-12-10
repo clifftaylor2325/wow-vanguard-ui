@@ -147,7 +147,7 @@ it("what's new: a long list scrolls with the wheel, with the soft bottom edge wh
   addon.wheel("Vanguard_WhatsNew.view", -1);
   expect(view(), "a notch down scrolls 40").toEqual([40, true]);
   for (let i = 0; i < 40; i++) addon.wheel("Vanguard_WhatsNew.view", -1);
-  expect(addon.eval("local v = Vanguard_WhatsNew.view return { v.thumb:IsShown(), v.thumb:GetWidth(), v.thumb:GetAlpha() }"), "the thumb is the shared one: T.SCROLL.thumb wide at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.thumb"), addon.eval("return ns.Theme.SCROLL.rest")]);
+  expect(addon.eval("local v = Vanguard_WhatsNew.view return { v.thumb:IsShown(), v.thumb:GetWidth(), v.thumb:GetAlpha() }"), "the thumb is the shared one: as wide as the T.SCROLL track, at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.track"), addon.eval("return ns.Theme.SCROLL.rest")]);
   const bottom = addon.eval("local v = Vanguard_WhatsNew.view return math.floor(v.child:GetHeight() - v:GetHeight())");
   expect(view(), "at the bottom the edge goes").toEqual([bottom, false]);
   addon.wheel("Vanguard_WhatsNew.view", 100);

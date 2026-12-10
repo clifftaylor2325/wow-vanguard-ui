@@ -2666,9 +2666,8 @@ local function skinAuctionForms(frame)
 end
 
 -- The room a list keeps right of its headers and rows for its scroll bar: the bar's gap from the rows (the game's 9) and
--- the theme's thin thumb, T.SPACE.tight in from the list's edge (the game kept 26 for its wide bar, so the headers stopped
--- short of the list's edge).
-GW.AH_BAR_ROOM = 9 + T.SCROLL.thumb + T.SPACE.tight
+-- the theme's track (the game kept 26 for its wide bar, so the headers stopped short of the list's edge).
+GW.AH_BAR_ROOM = 9 + T.SCROLL.track
 
 -- Each result list's headers (and the rows, which follow their right edge) reach GW.AH_BAR_ROOM from its edge.
 local function widenHeaders(frame)
