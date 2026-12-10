@@ -67,11 +67,20 @@ local function indexModules()
   for _, name in ipairs(ns.ModuleNames()) do index["modules\0" .. name] = switchOf(name) end
 end
 
+-- A page's own rows, as its builder hands them back: not the window's prepared copy (O.RowsOf), which it keeps for
+-- the opening and reads translations into. A page whose builder fails here (one that reads the game, at a moment
+-- the game can't say) is left out until the next look; the window reports its error when that page opens.
+local function pageRows(page)
+  local ok, rows = pcall(page.rows)
+  if ok and type(rows) == "table" then return rows end
+  return {}
+end
+
 -- Builds the index from every page's rows, in the nav's order.
 local function buildIndex()
   index = {}
   for _, page in ipairs(O.NavOrder()) do
-    for _, row in ipairs(O.RowsOf(page)) do indexRow(row) end
+    for _, row in ipairs(pageRows(page)) do indexRow(row) end
   end
   indexModules()
 end
@@ -86,14 +95,22 @@ end
 -- and off, are the situation's, not the player's, so a change of it starts a fresh look.
 local function situationNow()
   local si = ns.GetModule("Situations")
-  return si and tostring(si.applied) .. "|" .. tostring(si.recording) or ""
+  return si and tostring(si.applied or nil) .. "|" .. tostring(si.recording or nil) or ""
 end
 
--- Reads every followed setting as it is now, recording nothing: at the start, and when another profile is in use.
+-- Reads every followed setting again, recording nothing: after an undo (what its row's setter changed beside it is
+-- no new line), and when a situation's override goes on or off.
+local function resync()
+  situation = situationNow()
+  for id, spec in pairs(index) do seen[id] = valueOf(spec) end
+end
+
+-- Reads which settings there are and each one as it is now, recording nothing: at the start, and when another
+-- profile is in use.
 local function baseline()
   buildIndex()
-  seen, profile, situation = {}, ns.ProfileName(), situationNow()
-  for id, spec in pairs(index) do seen[id] = valueOf(spec) end
+  seen, profile = {}, ns.ProfileName()
+  resync()
 end
 
 -- Drops the lines past CH.MAX, the oldest first.
@@ -115,16 +132,17 @@ function CH.Note(id, old, new)
   trim(lines)
 end
 
--- The Profiles page shows the list as it is now, when the window is open.
+-- The Profiles page shows the list as it is now, when the window is open on it.
 local function shown()
   local window = O.Frame()
-  if window and window:IsShown() then O.RebuildPage("profiles") end
+  if window and window:IsShown() and O.current == "profiles" then O.RebuildPage("profiles") end
 end
 
 -- Looks the profile over (CH.EVERY, out of combat): every setting whose value changed since the last look is noted.
 function CH.Check()
   if ns.InCombat() then return end
-  if profile ~= ns.ProfileName() or situation ~= situationNow() then return baseline() end
+  if profile ~= ns.ProfileName() then return baseline() end
+  if situation ~= situationNow() then return resync() end
   local changed = false
   for id, spec in pairs(index) do
     local v = valueOf(spec)
@@ -159,11 +177,6 @@ function CH.Ago(t)
   if seconds < 3600 then return ns.Format(L["{count} min ago"], { count = math.floor(seconds / 60) }) end
   if seconds < 86400 then return ns.Format(L["{count} h ago"], { count = math.floor(seconds / 3600) }) end
   return ns.Format(L["{count} days ago"], { count = math.floor(seconds / 86400) })
-end
-
--- Reads every followed setting again after an undo, so what its row's setter changed beside it is no new line.
-local function resync()
-  for id, spec in pairs(index) do seen[id] = valueOf(spec) end
 end
 
 -- Undoes line i: its setting goes back to the old value through its own row (or module switch), and the line goes.

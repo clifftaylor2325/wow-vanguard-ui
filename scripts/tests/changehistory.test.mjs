@@ -251,3 +251,17 @@ it("change history: /vg changes says the module is off, and an undo it can't rea
   expect(chatHas(addon, /Change history is off/)).toBe(true);
   expect(addon.eval('return ns.Settings("PartyExtras").show'), "still nothing undone").toBe(true);
 });
+
+it("change history: a page whose rows fail to build here is left out, quietly, and the rest are still followed", () => {
+  const addon = character();
+  // TEST-ONLY: a page whose builder reads something the client can't say at this moment.
+  addon.eval('table.insert(ns.Options.PAGES, { key = "testonly", title = "TEST-ONLY", order = 999, rows = function() error("TEST-ONLY no answer") end })');
+  addon.eval('ns.SetModuleEnabled("ChangeHistory", false)');
+  addon.advance(0.1);
+  addon.eval('ns.SetModuleEnabled("ChangeHistory", true)');
+  later(addon, 2);
+  addon.eval("table.remove(ns.Options.PAGES)");
+  setThrough(addon, "PartyExtras", "show", "true");
+  later(addon, 2);
+  expect([lines(addon).length, addon.eval("return #ns.errors")]).toEqual([1, 0]);
+});
