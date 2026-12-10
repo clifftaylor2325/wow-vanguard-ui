@@ -428,12 +428,27 @@ local function note(where, ms)
   if ms > ns.SLOW_MS then t.slow = t.slow + 1 end
 end
 
+-- The garbage each outermost ns.Try site made while /vg mem measures (Core/Perf.lua): where -> KB that Lua's own
+-- counter rose by across the call. nil (off) the rest of the time, so a handler pays one field read. A call nested in
+-- another counts in the outermost site only; a call the game collected garbage in counts what was left (never below 0).
+ns.garbage = nil
+
+-- Notes the KB Lua's counter rose by since `before` under `where`, while a census is on (ns.garbage).
+local function noteGarbage(where, before)
+  local sites = ns.garbage
+  if not sites then return end
+  local grew = collectgarbage("count") - before
+  if grew > 0 then sites[where] = (sites[where] or 0) + grew end
+end
+
 -- Puts the outer ns.Try's site and loop guard back and notes the time taken since start (when the
--- client has the clock); passes xpcall's results through. An outer Try entered with the guard off, so
--- it clears a handler failure; a Try that runs inside the game's handler leaves the guard set.
-local function finished(outer, held, where, start, ...)
+-- client has the clock) and the garbage made since `before` (during a census); passes xpcall's results through.
+-- An outer Try entered with the guard off, so it clears a handler failure; a Try that runs inside the game's
+-- handler leaves the guard set.
+local function finished(outer, held, where, start, before, ...)
   current, forwarding = outer, held
   if start then note(where, debugprofilestop() - start) end
+  if before then noteGarbage(where, before) end
   return ...
 end
 
@@ -448,7 +463,8 @@ function ns.Try(where, fn, ...)
   local outer, clock, held = current, debugprofilestop, forwarding
   current, forwarding = where, held and held + 1
   local start = ns.timingOn and type(clock) == "function" and clock() or nil
-  return finished(outer, held, where, start, xpcall(fn, traced, ...))
+  local before = ns.garbage and outer == nil and collectgarbage("count") or nil
+  return finished(outer, held, where, start, before, xpcall(fn, traced, ...))
 end
 
 -- Error budget ---------------------------------------------------------------------------------
@@ -678,9 +694,14 @@ end
 -- client only sends the units asked for; a client without that call gets the
 -- plain event, and the other units are dropped here.
 
+-- True when a subscription (ns.OnUnit) is pointed at the unit; nil is never one of its units.
+local function hasUnit(sub, unit)
+  return unit ~= nil and (unit == sub.vgUnit1 or unit == sub.vgUnit2 or unit == sub.vgUnit3)
+end
+
 -- A subscription's OnEvent: its handler under ns.TryRepeating, for its own units only.
 local function onUnitEvent(sub, event, unit, ...)
-  if sub.vgPlain and not sub.vgUnits[unit] then return end
+  if sub.vgPlain and not hasUnit(sub, unit) then return end
   ns.TryRepeating(label(event), sub.vgHandler, event, unit, ...)
 end
 
@@ -700,8 +721,8 @@ end
 ---@param unit3 string|nil
 function ns.SetUnits(sub, unit1, unit2, unit3)
   sub:UnregisterAllEvents()
-  -- A unit as a key; a number stands in for a missing one (no event names a number).
-  sub.vgUnits = { [unit1 or 1] = true, [unit2 or 2] = true, [unit3 or 3] = true }
+  -- Kept as three fields, not a table: a busy city points nameplates at new units many times a second.
+  sub.vgUnit1, sub.vgUnit2, sub.vgUnit3 = unit1, unit2, unit3
   if unit1 == nil then return end
   for _, event in ipairs(sub.vgEvents) do
     if sub.vgPlain then sub:RegisterEvent(event) else sub:RegisterUnitEvent(event, unit1, unit2, unit3) end

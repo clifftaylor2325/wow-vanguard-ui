@@ -239,3 +239,18 @@ it("H55-32 cooldown glow: a share outside 10 to 60 from an edited profile is kep
   buff(text, 5);
   expect(lit(text), "a word acts as the default 30: 25 percent left is lit").toBe(true);
 });
+
+it("cooldown glow: the rows are asked for their items once a second, not at every look (the game builds a new list each ask)", () => {
+  const COUNT = "__asks = 0 local get = BuffIconCooldownViewer.GetItemFrames function BuffIconCooldownViewer:GetItemFrames() __asks = __asks + 1 return get(self) end\n";
+  const addon = loggedIn(UNITS_ENV + TOOLS_ENV + ITEM + COUNT, { savedVariables: ON });
+  addon.eval("__asks = 0");
+  addon.advance(0.9);
+  expect(addon.eval("return __asks"), "three looks inside the second share the list from the last ask").toBe(0);
+  addon.advance(0.2);
+  expect(addon.eval("return __asks"), "a second on, the rows are asked again").toBe(1);
+  addon.eval("local item = __item(BuffIconCooldownViewer) item.auraInstanceID = 78");
+  addon.world.addAura("player", { name: "TEST-ONLY Renew", duration: 20, auraInstanceID: 78 });
+  addon.advance(19);
+  const late = addon.eval("local g = ns.FrameState('vgGlow')[BuffIconCooldownViewer.items[2]] return g and g[1]:IsShown() or false");
+  expect(late, "an item that joins the row is picked up at the next ask, and lit").toBe(true);
+});

@@ -211,6 +211,17 @@ it("the info strip's date is the day of the time beside it: the realm's date whi
   expect(dateNow("__local = true"), "local time: the computer's date").toBe("Tue 14 Oct");
   expect(dateNow("__local = false __realm = { weekday = { __secret = true }, monthDay = 3, month = 10 }"), "a realm date the client hides: the computer's").toBe("Tue 14 Oct");
 });
+it("the info strip's date is read again only when the time moves on, not every second (each realm date read is a new table)", () => {
+  const addon = loggedIn(STRIP_ENV + `__time, __reads = "23:30", 0 GameTime_GetTime = function() return __time end
+    GetCVarBool = function() return false end
+    C_DateAndTime = { GetCurrentCalendarTime = function() __reads = __reads + 1 return { weekday = 2, monthDay = 3, month = 10 } end }`);
+  addon.eval("__reads = 0 __wfgStub.advance(5)");
+  expect(addon.eval("return __reads"), "five seconds in one minute: no read").toBe(0);
+  addon.eval("__time = '23:31' __wfgStub.advance(1)");
+  expect([addon.eval("return __reads"), block(addon, "date").text], "a new minute: read").toEqual([1, "Mon 03 Oct"]);
+  addon.eval("__wfgStub.advance(3)");
+  expect(addon.eval("return __reads"), "and once more on the next second, in case the date's clock turns over a moment later").toBe(2);
+});
 it("the info strip's calendar button counts the invites waiting, and is absent where the realm has no calendar", () => {
   const addon = loggedIn(STRIP_ENV + "__invites = 0 C_Calendar = { GetNumPendingInvites = function() return __invites end }");
   // The badge's text and whether its backing shows, after the game says the invites changed to n (Lua).
@@ -427,6 +438,33 @@ it("boat timer: off by default, and quiet where a ride can't be judged", () => {
   expect(quiet("C_Map.GetBestMapForUnit = function() return 37 end ns.InCombat = function() return true end"), "nothing is read in combat").toBe(false);
   const bare = loggedIn("C_Map = nil", BOATS_ON);
   expect(bare.eval("return Vanguard_BoatTimer == nil"), "a client without the map calls loads cleanly").toBe(true);
+});
+it("boat timer: standing still where the map placed you, it is asked only every sixth second (each answer is a new table)", () => {
+  // TEST-ONLY: the boat check's own asks for a map position are counted (the minimap's are not); __y is where you stand.
+  const MOVES = BOAT_ENV + ` __asks, __y = 0, 100 local get = C_Map.GetPlayerMapPosition
+    C_Map.GetPlayerMapPosition = function(...)
+      if debug.traceback():find("ErrandsBoats") then __asks = __asks + 1 end
+      return get(...)
+    end
+    UnitPosition = function() return __y, 50, 0, 0 end`;
+  const addon = loggedIn(MOVES, BOATS_ON);
+  wait(addon, "", 1);
+  wait(addon, "__asks = 0", 5);
+  expect(addon.eval("return __asks"), "five checks standing at a bank: skipped").toBe(0);
+  wait(addon, "", 1);
+  expect(addon.eval("return __asks"), "the sixth asks again").toBe(1);
+  wait(addon, "__y = 101", 1);
+  expect(addon.eval("return __asks"), "a step: asked again").toBe(2);
+  wait(addon, "__y = 102 __pos = false", 1);
+  wait(addon, "__pos = true", 4);
+  expect(boatBar(addon).shown, "a stray answer is checked again at once, so it is no ride").toBe(false);
+  for (let i = 0; i < 4; i++) wait(addon, `__pos = false __y = ${103 + i}`, 1);
+  expect(boatBar(addon), "a ship that sails you along is seen").toMatchObject({ shown: true, text: "Timing this ride" });
+  wait(addon, "__pos = true __y = 120", 2);
+  wait(addon, "__pos = false", 10);
+  expect(boatBar(addon).shown, "and one the client doesn't count as moving you, within a few seconds").toBe(true);
+  wait(addon, "__pos = true __y = { __secret = true } __asks = 0", 3);
+  expect(addon.eval("return __asks"), "a hidden position is no answer: the map is asked every check").toBe(3);
 });
 // TEST-ONLY model of the Forever game menu: pooled buttons numbered from 1 by InitButtons on every
 // show, then a layout that orders the shown children by layoutIndex (LayoutFrame.lua).

@@ -102,7 +102,7 @@ end
 -- default) and the theme variant asks for it (Classic look).
 function MM.IsRound(settings)
   if settings.shape == "round" then return true end
-  return settings.shape ~= "square" and (T.Variant() or {}).minimapRound == true
+  return settings.shape ~= "square" and (T.Variant() or T.NO_VARIANT).minimapRound == true
 end
 
 -- The object at a path under the global table, or nil.

@@ -2,6 +2,7 @@
 // BagPouches.lua), Vanguard's real Lua in the TEST-ONLY headless client (scripts/lib/lua-harness.mjs).
 
 import { expect, it } from "vitest";
+import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { BAG_FRAME, CLICK_LUA, ITEMS_ENV, cardOfSlot, cardTitles, clickTitle, loggedIn, setCombat } from "./helpers.mjs";
 
 const BAG_ENV = ITEMS_ENV + BAG_FRAME;
@@ -214,7 +215,12 @@ it("no ribbon in a fight or with its switch off; the loot still counts, and swit
 // builds them: bag 5's (an herb pouch of 12 slots holding 3 herbs) and the keyring's (4 slots, 1 key), in MEDIUM strata
 // as ContainerFrame.xml has them, each with its title, its background art, a close button, its slots and its own grid
 // (UpdateItemLayout, counted in __layouts); the game's list of the bag windows it shows; and its placing of them
-// (UpdateContainerFrameAnchors, counted in __anchors), a column right of the screen.
+// (UpdateContainerFrameAnchors, counted in __anchors), a column right of the screen, also as a window hides
+// (ContainerFrame_OnHide). Then the game's bag calls over them, as that file has them with the combined bag on:
+// the combined bag holds bags 0 to 4 (IsUsingCombinedBags), so OpenBag, CloseBag, IsBagOpen and ToggleBag show, hide
+// or ask it for those and a window of its own for bag 5 and the keyring (a bag with no slots opens nothing);
+// ToggleBackpack (the backpack key and button) and CloseBackpack touch the combined bag alone; ToggleAllBags (the
+// all-bags key) closes whatever is open, and opens the combined bag and bag 5 unless every bag was open.
 const POUCH_ENV = `
   __wfgWorld.items[90010] = { name = "TEST-ONLY Peacebloom", quality = 1, classID = 7, subClassID = 9 }
   __wfgWorld.items[90011] = { name = "TEST-ONLY Key", quality = 1, classID = 13 }
@@ -250,6 +256,40 @@ const POUCH_ENV = `
   function UpdateContainerFrameAnchors()
     __anchors = __anchors + 1
     for i, p in ipairs({ __herb, __ring }) do p:ClearAllPoints() p:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10, i * 200) end
+  end
+  local combined, windows = ContainerFrameCombinedBags, { [5] = __herb, [-2] = __ring }
+  for _, p in pairs(windows) do p:SetScript("OnHide", function() UpdateContainerFrameAnchors() end) end
+  local function inCombined(bag) return bag >= 0 and bag <= 4 end
+  local function generate(p) p:Show() p:UpdateItemLayout() UpdateContainerFrameAnchors() end
+  function IsBagOpen(bag)
+    if inCombined(bag) then return combined:IsShown() end
+    return windows[bag]:IsShown()
+  end
+  function OpenBag(bag)
+    if IsBagOpen(bag) then return end
+    if inCombined(bag) then __openBag() return UpdateContainerFrameAnchors() end
+    if C_Container.GetContainerNumSlots(bag) > 0 then generate(windows[bag]) end
+  end
+  function CloseBag(bag)
+    local window = inCombined(bag) and combined or windows[bag]
+    local wasShown = window:IsShown()
+    window:Hide()
+    return wasShown
+  end
+  function OpenBackpack() OpenBag(0) end
+  function CloseBackpack() return CloseBag(0) end
+  function ToggleBackpack() if combined:IsShown() then combined:Hide() else OpenBackpack() end end
+  function ToggleBag(bag)
+    if inCombined(bag) then return ToggleBackpack() end
+    if C_Container.GetContainerNumSlots(bag) <= 0 and bag ~= -2 then return end
+    if windows[bag]:IsShown() then windows[bag]:Hide() else generate(windows[bag]) end
+  end
+  function ToggleAllBags()
+    local open, total = 0, C_Container.GetContainerNumSlots(5) > 0 and 2 or 1
+    for _, bag in ipairs({ 0, -2, 5 }) do
+      if IsBagOpen(bag) then open = open + 1 CloseBag(bag) end
+    end
+    if open < total then OpenBackpack() OpenBag(5) end
   end
 `;
 // Opens every bag, as the game does for the bag key: the combined bag, the two pouch windows (each laid out), then
@@ -290,7 +330,9 @@ it("a pouch closed, the bag closed or the plain grid gives the pouch window its 
   expect([cardTitles(addon).includes("TEST-ONLY Keyring"), pouchLook(addon, "__ring"), addon.eval("return __layouts") - layouts], "the keyring closed: no card; its look, clicks, strata and own grid back").toEqual([false, ["MEDIUM", true, 1, 1, true], 1]);
   expect(addon.eval("return ContainerFrameCombinedBags:GetHeight()"), "the bag shrinks to the herb pouch's card").toBe(477);
   addon.eval("ContainerFrameCombinedBags:Hide()");
-  expect(pouchLook(addon, "__herb"), "the bag closed: the pouch's look back").toEqual(["MEDIUM", true, 1, 1, true]);
+  expect([cardOfSlot(addon, "p5s1"), addon.eval("return __herb.TitleText:GetAlpha()")], "the bag closed: nothing of the pouch shows").toEqual([null, 0]);
+  addon.update(0.01);
+  expect([addon.eval("return __herb:IsShown()"), pouchLook(addon, "__herb")], "a frame later the pouch is closed, its look back").toEqual([false, ["MEDIUM", true, 1, 1, true]]);
   openAll(addon);
   const before = addon.eval("return __anchors");
   addon.slash("");
@@ -309,4 +351,137 @@ it("a pouch the game names nothing is titled Bags; a client without the game's l
   const bare = loggedIn(BAG_ENV);
   bare.eval("__openBag()");
   expect(bare.eval("return #ns.errors"), "no placing call at all: nothing hooked, no error").toBe(0);
+});
+
+// Which bag windows show: [the combined bag, the herb pouch's own window, the keyring's].
+const shown = (addon) => Object.values(addon.eval("return { ContainerFrameCombinedBags:IsShown(), __herb:IsShown(), __ring:IsShown() }"));
+// Whether the herb pouch has its card in the bag.
+const herbCard = (addon) => cardTitles(addon).includes("TEST-ONLY Herb Pouch");
+// What the player does (the game's own calls, as its keys and bag bar buttons make them), then the next frame.
+const act = (addon, lua) => {
+  addon.eval(lua);
+  addon.update(0.01);
+};
+
+it("the backpack key opens the herb pouch with the bag, so its card is always there, and closing the bag closes the pouch", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  addon.eval("ToggleBackpack()");
+  expect([shown(addon), herbCard(addon), cardOfSlot(addon, "p5s1")], "the game opens the combined bag alone: the pouch opens with it at once, its herbs on its card; the keyring stays shut").toEqual([[true, true, false], true, "TEST-ONLY Herb Pouch"]);
+  expect(pouchLook(addon, "__herb"), "docked under its card, not a window of its own").toEqual(["HIGH", false, 0, 0, false]);
+  addon.eval("ToggleBackpack()");
+  expect([shown(addon), pouchLook(addon, "__herb")[2], addon.eval("return __slots.p5s1:IsShown()")], "the bag closed: nothing of the pouch shows, though the game has not closed it").toEqual([[false, true, false], 0, false]);
+  addon.update(0.01);
+  expect([shown(addon), pouchLook(addon, "__herb")], "a frame later the pouch is closed with it, its own look back for the next time").toEqual([[false, false, false], ["MEDIUM", true, 1, 1, true]]);
+  act(addon, "OpenBackpack() CloseBag(0)");
+  expect(shown(addon), "the bag's own close button closes the pouch too").toEqual([false, false, false]);
+  addon.eval("ToggleAllBags()");
+  expect([shown(addon), herbCard(addon)], "the all-bags key, which opens the pouch itself: both, once").toEqual([[true, true, false], true]);
+  addon.eval("ToggleAllBags()");
+  expect(shown(addon), "and closes both itself, at once: Vanguard closed neither first, so the game does not open them again").toEqual([false, false, false]);
+  act(addon, "ToggleBag(-2) ToggleAllBags()");
+  expect([shown(addon), herbCard(addon)], "with the keyring open the all-bags key still opens the rest").toEqual([[true, true, false], true]);
+  act(addon, "ToggleBackpack() ToggleBackpack()");
+  expect([shown(addon), herbCard(addon)], "closed and opened again within a frame: the pouch stays a card").toEqual([[true, true, false], true]);
+});
+
+it("a click on the herb pouch on the bag bar opens the whole bag with the pouch card, and the next closes both", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  act(addon, "ToggleBag(5)");
+  expect([shown(addon), herbCard(addon), pouchLook(addon, "__herb")[0]], "not the game's small pouch window alone: the bag, the pouch a card in it").toEqual([[true, true, false], true, "HIGH"]);
+  act(addon, "ToggleBag(5)");
+  expect([shown(addon), pouchLook(addon, "__herb")[0]], "the second click closes the bag and the pouch").toEqual([[false, false, false], "MEDIUM"]);
+  act(addon, "ToggleBag(1)");
+  expect([shown(addon), herbCard(addon)], "another bag's button toggles the bag as the game does, the pouch with it").toEqual([[true, true, false], true]);
+  act(addon, "ToggleBag(-2) ToggleBag(-2)");
+  expect(shown(addon), "the keyring's button opens and closes the keyring alone, as before").toEqual([true, true, false]);
+  act(addon, "ToggleBag(1)");
+  act(addon, "__wfgWorld.bagSizes[5] = 0 ToggleBackpack() ToggleBag(5)");
+  expect(shown(addon), "no bag in the fifth slot: its button does nothing to an open bag").toEqual([true, false, false]);
+});
+
+it("in a fight Vanguard opens and closes no bag window: the pouch joins the open bag, or closes after it, when the fight ends", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  setCombat(addon, true);
+  act(addon, "ToggleBackpack()");
+  expect([shown(addon), herbCard(addon)], "opened in a fight: the bag as the game opens it, no pouch card yet").toEqual([[true, false, false], false]);
+  setCombat(addon, false);
+  expect([shown(addon), herbCard(addon)], "the fight over, the bag still open: the pouch card joins it").toEqual([[true, true, false], true]);
+  setCombat(addon, true);
+  act(addon, "ToggleBackpack()");
+  expect([shown(addon), pouchLook(addon, "__herb")], "closed in a fight: the pouch stays, a game window again").toEqual([[false, true, false], ["MEDIUM", true, 1, 1, true]]);
+  setCombat(addon, false);
+  expect(shown(addon), "the fight over, the bag still shut: the pouch closes after it").toEqual([false, false, false]);
+  setCombat(addon, true);
+  act(addon, "ToggleBackpack()");
+  act(addon, "ToggleBackpack()");
+  act(addon, "ToggleBag(5)");
+  expect(shown(addon), "the pouch's button in a fight, the bag opened and closed before it: the game's small window alone").toEqual([false, true, false]);
+  setCombat(addon, false);
+  expect(shown(addon), "the click stands: nothing waits for the fight's end to open the bag or to close the pouch").toEqual([false, true, false]);
+  act(addon, "ToggleBackpack()");
+  expect([shown(addon), pouchLook(addon, "__herb")[0]], "the bag opened next takes it as its card").toEqual([[true, true, false], "HIGH"]);
+});
+
+it("with the plain grid, the gamepad interface or on Retail the pouch stays the game's: it opens and closes by its own button only", () => {
+  const plain = loggedIn(BAG_ENV + POUCH_ENV + CLICK_LUA);
+  plain.slash("");
+  act(plain, '__click("Bars and bags") __click("Combined bag in sections") ToggleBackpack()');
+  expect(shown(plain), "sections off: the backpack key opens the combined bag alone").toEqual([true, false, false]);
+  act(plain, "ToggleBag(5)");
+  expect(shown(plain), "the pouch's button opens its own window beside the bag").toEqual([true, true, false]);
+  act(plain, "ToggleBackpack()");
+  expect(shown(plain), "and it stays when the bag closes").toEqual([false, true, false]);
+  act(plain, "ToggleBag(5) ToggleBag(5)");
+  expect(shown(plain), "with the bag shut its button opens the small window alone").toEqual([false, true, false]);
+  const pad = loggedIn(BAG_ENV + POUCH_ENV + "InputUtil = { IsGamepadUIEnabled = function() return true end }");
+  act(pad, "ToggleBag(5)");
+  expect(shown(pad), "the gamepad interface: the game's own windows").toEqual([false, true, false]);
+  const retail = loggedIn(BAG_ENV + POUCH_ENV, { client: RETAIL_CLIENT });
+  act(retail, "ToggleBackpack()");
+  expect([shown(retail), herbCard(retail)], "Retail: the reagent bag opens when the game opens it").toEqual([[true, false, false], false]);
+  act(retail, "ToggleBag(5)");
+  expect([shown(retail), herbCard(retail)], "by its own button, a card as before").toEqual([[true, true, false], true]);
+  act(retail, "ToggleBackpack() ToggleBag(5) ToggleBag(5)");
+  expect(shown(retail), "it stays when the bag closes, and its button opens it alone").toEqual([false, true, false]);
+});
+
+it("a pouch window given back to the game shows every slot again, the ones its folded card hid too", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + CLICK_LUA);
+  act(addon, "ToggleBackpack()");
+  clickTitle(addon, "pouch:5");
+  expect(cardOfSlot(addon, "p5s1"), "folded: its slots hidden").toBeNull();
+  setCombat(addon, true);
+  act(addon, "ToggleBackpack()");
+  expect(addon.eval("return { __herb:IsShown(), __slots.p5s1:IsShown(), __slots.p5s12:IsShown() }"), "the bag closed in a fight: the pouch's own window is not left empty").toEqual([true, true, true]);
+  setCombat(addon, false);
+  act(addon, "ToggleBackpack()");
+  expect(cardOfSlot(addon, "p5s1"), "open again: still folded").toBeNull();
+  addon.slash("");
+  addon.eval('__click("Bars and bags") __click("Combined bag in sections")');
+  expect(addon.eval("return { __herb:IsShown(), __slots.p5s1:IsShown() }"), "the plain grid: the game's pouch window with its herbs").toEqual([true, true]);
+});
+
+it("where the cards fit the screen only without the pouch's the bag keeps its cards, and beside the plain grid the pouch's button closes the pouch alone", () => {
+  const short = loggedIn(BAG_ENV + POUCH_ENV + "__wfgStub.setScreen(1365, 430)");
+  act(short, "ToggleBackpack()");
+  expect([shown(short), cardTitles(short).length, herbCard(short)], "430 px: the pouch's card would not fit, so Vanguard shuts the pouch again and the cards stay").toEqual([[true, false, false], 7, false]);
+  act(short, "ToggleAllBags()");
+  expect([shown(short), cardTitles(short).length], "the all-bags key opens the pouch itself: the plain grid, the game's pouch window beside it").toEqual([[true, true, false], 0]);
+  act(short, "ToggleBackpack()");
+  expect(shown(short), "and the pouch closes with the bag").toEqual([false, false, false]);
+  const tiny = loggedIn(BAG_ENV + POUCH_ENV + "__wfgStub.setScreen(1365, 400)");
+  act(tiny, "ToggleBackpack()");
+  expect([shown(tiny), cardTitles(tiny).length], "400 px: no cards fit, the plain grid, and Vanguard opens no pouch").toEqual([[true, false, false], 0]);
+  act(tiny, "ToggleBag(5)");
+  expect(shown(tiny), "the pouch's button opens the game's window beside the plain grid").toEqual([true, true, false]);
+  act(tiny, "ToggleBag(5)");
+  expect(shown(tiny), "and closes it alone: the bag stays").toEqual([true, false, false]);
+});
+
+it("with the game set to a window for each bag the pouch's button stays the game's", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  act(addon, 'C_CVar.SetCVar("combinedBags", "0") ToggleBag(5)');
+  expect(shown(addon), "the pouch's own window alone: Vanguard opens no backpack to go with it").toEqual([false, true, false]);
+  act(addon, "ToggleBag(5)");
+  expect(shown(addon), "and closes alone").toEqual([false, false, false]);
 });

@@ -273,6 +273,13 @@ local function chatLockdown()
   return ok and not ns.IsSecret(locked) and locked == true
 end
 
+-- The client's number for "no restriction" (Enum.AddOnRestrictionState.Inactive), 0 when it doesn't say. Read
+-- without a fallback table, as this runs on every restricted-mode check.
+local function inactiveState()
+  local states = _G.Enum and _G.Enum.AddOnRestrictionState
+  return type(states) == "table" and states.Inactive or 0
+end
+
 -- True while the client restricts add-ons for this kind ("Combat", "Encounter", "ChallengeMode", "PvPMatch",
 -- "Map" or "Chat"), also while the restriction is starting. False when the client doesn't say: a client
 -- without these calls, or one that errors or hides its answer, is treated as unrestricted and each read
@@ -281,8 +288,7 @@ end
 ---@return boolean
 function ns.Restricted(kind)
   local state = restrictionState(kind)
-  local inactive = ((_G.Enum or {}).AddOnRestrictionState or {}).Inactive or 0
-  if state ~= nil and state ~= inactive then return true end
+  if state ~= nil and state ~= inactiveState() then return true end
   return kind == "Chat" and chatLockdown()
 end
 
@@ -337,6 +343,18 @@ local function runSoon(key)
   ns.Try(key, fn)
 end
 
+-- The timer callback for each key, made once: a burst of events every frame (a fight's cooldown and usable
+-- events) would otherwise make a new closure each time.
+local runners = {}
+
+-- Makes and keeps key's timer callback, which calls run(key).
+local function newRunner(key, run)
+  -- Runs key's waiting work.
+  local runner = function() run(key) end
+  runners[key] = runner
+  return runner
+end
+
 -- Runs fn on the next frame, once however often it is asked for before then
 -- (a burst of events in one frame becomes one refresh): a call with a key
 -- already waiting replaces its work. Without the client's timer it runs now.
@@ -346,7 +364,7 @@ function ns.Soon(key, fn)
   if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return fn() end
   local waiting = soon[key] ~= nil
   soon[key] = fn
-  if not waiting then C_Timer.After(0, function() runSoon(key) end) end
+  if not waiting then C_Timer.After(0, runners[key] or newRunner(key, runSoon)) end
 end
 
 -- Runs step() once a frame, from the next one, while it returns true: work too big for one frame (frames

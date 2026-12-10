@@ -115,8 +115,15 @@ function CG.Light(item, strength)
   for _, piece in ipairs(glow) do if given then piece:SetAlpha(strength) end end
 end
 
--- The list CG.Items fills, reused by every look (four a second), so a look makes no garbage.
-local items = {}
+-- How often the looks ask the rows for their items again (seconds): the game builds a new list each time it is
+-- asked (GetItemFrames), so the four looks a second share one list for this long.
+CG.LIST_EVERY = 1
+
+-- A row that gives no item list: no items (one shared empty list, not a new one each look).
+CG.NONE = {}
+
+-- The list CG.Items fills, reused by every look, and when it was last filled (GetTime).
+local items, filledAt = {}, nil
 
 -- Every item the Cooldown Manager's rows hold right now, in a list that is filled again on the next
 -- call (read it before then).
@@ -126,9 +133,16 @@ function CG.Items()
   for _, name in ipairs(CG.VIEWERS) do
     local viewer = _G[name]
     local frames = type(viewer) == "table" and type(viewer.GetItemFrames) == "function" and viewer:GetItemFrames()
-    for _, item in ipairs(type(frames) == "table" and frames or {}) do out[#out + 1] = item end
+    for _, item in ipairs(type(frames) == "table" and frames or CG.NONE) do out[#out + 1] = item end
   end
+  filledAt = GetTime()
   return out
+end
+
+-- The items for a look: the list from the last CG.Items while it is under CG.LIST_EVERY old, else a new one.
+function CG.ItemsNow()
+  if filledAt and GetTime() - filledAt < CG.LIST_EVERY then return items end
+  return CG.Items()
 end
 
 -- The share (per cent) the glow looks for: the setting kept within CG.PERCENT (an imported or edited profile may
@@ -141,7 +155,7 @@ end
 -- Looks at every item again.
 function CG.Tick()
   local percent = CG.Percent()
-  for _, item in ipairs(CG.Items()) do CG.Light(item, CG.Strength(item, percent)) end
+  for _, item in ipairs(CG.ItemsNow()) do CG.Light(item, CG.Strength(item, percent)) end
 end
 
 -- Puts every glow out.

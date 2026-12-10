@@ -668,6 +668,28 @@ const CHAT_DOCK_ENV = `
   __alphaCalls = 0
   function FCFTab_UpdateAlpha(frame) __alphaCalls = __alphaCalls + 1 _G[frame:GetName() .. "Tab"]:SetAlpha(CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA) end
 `;
+it("chat dock: the edit boxes and tabs are put right only when the game lays the dock out, not on its every-frame retry after a resize", () => {
+  // TEST-ONLY: the game's layout returns at once when the dock is not dirty and the call not forced (FCFDock_UpdateTabs).
+  const EARLY = CHAT_DOCK_ENV + `local lay = FCFDock_UpdateTabs
+    function FCFDock_UpdateTabs(dock, force) if not dock.isDirty and not force then return end dock.isDirty = false return lay(dock, force) end`;
+  const addon = loggedIn(UI_ENV + EARLY);
+  addon.eval("local C = ns.GetModule('Chat') local place = C.PlaceEditBoxes __placed = 0 C.PlaceEditBoxes = function(...) __placed = __placed + 1 return place(...) end");
+  // How often the edit boxes were put right after the Lua ran.
+  const placed = (lua) => addon.eval(`__placed = 0 ${lua} return __placed`);
+  expect(placed("for _ = 1, 60 do FCFDock_UpdateTabs(GENERAL_CHAT_DOCK) end"), "a second of retries with nothing to lay out: nothing done").toBe(0);
+  expect(placed("GENERAL_CHAT_DOCK.isDirty = true FCFDock_UpdateTabs(GENERAL_CHAT_DOCK)"), "a dirty dock is laid out, and followed").toBe(1);
+  expect([placed("FCFDock_UpdateTabs(GENERAL_CHAT_DOCK, true)"), addon.eval("return #ns.errors")], "a forced layout is followed, with no error").toEqual([1, 0]);
+  expect(placed("FCFTab_UpdateColors(ChatFrame2Tab, false) FCFDock_UpdateTabs(GENERAL_CHAT_DOCK) FCFDock_UpdateTabs(GENERAL_CHAT_DOCK)"), "a tab coloured outside a layout: the next call is followed once, no more").toBe(1);
+  // The scrolling tab's width after the Lua ran, from the game's 70.
+  const tabWidth = (lua) => addon.eval(`GENERAL_CHAT_DOCK.scrollFrame:SetWidth(400) ChatFrame2Tab:SetWidth(70) ${lua} return ChatFrame2Tab:GetWidth()`);
+  expect(tabWidth("FCFDock_UpdateTabs(GENERAL_CHAT_DOCK)"), "a retry leaves the tab as it is").toBe(70);
+  expect(tabWidth("GENERAL_CHAT_DOCK.isDirty = true FCFDock_UpdateTabs(GENERAL_CHAT_DOCK)"), "a layout fits it to its label").not.toBe(70);
+  // (The client runs OnSizeChanged when the room changes size; the harness doesn't, so the test runs it.)
+  expect(tabWidth("GENERAL_CHAT_DOCK.scrollFrame:SetWidth(500) __wfgStub.runScript(GENERAL_CHAT_DOCK.scrollFrame, 'OnSizeChanged', 500, 20)"), "and so does the dock's room changing size, which a retry no longer follows").not.toBe(70);
+  const bare = loggedIn(UI_ENV + EARLY + "\nFCFTab_UpdateColors = nil");
+  bare.eval("local C = ns.GetModule('Chat') local place = C.PlaceEditBoxes __placed = 0 C.PlaceEditBoxes = function(...) __placed = __placed + 1 return place(...) end");
+  expect(bare.eval("__placed = 0 FCFDock_UpdateTabs(GENERAL_CHAT_DOCK) return __placed"), "a client without the colouring call follows every call, as before").toBe(1);
+});
 it("chat tabs stay visible: the game's six tab alphas are 1 while the switch is on and applied to every tab; off gives the game's own back; the Chat page has the switch", () => {
   const addon = loggedIn(UI_ENV + CLICK_LUA + CHAT_DOCK_ENV);
   // The six alphas, the second tab's alpha and how often the game's updater ran.
@@ -1296,6 +1318,16 @@ it("chat: short channel names by default, off live and in a profile that turned 
   expect(addon.eval('ChatFrame2:AddMessage("plain TEST-ONLY line") local m = ChatFrame2.__messages return m[#m]'), "a line without a channel tag is left alone").toBe("plain TEST-ONLY line");
   addon.eval('FCF_OpenTemporaryWindow("WHISPER", "TestOnly")');
   expect(addon.eval("return ns.GetModule('ChatExtras').scope.gates['wheel ' .. tostring(ChatFrame11)] ~= nil"), "a whisper window that opens later is followed too (its hooks are the scope's gates)").toBe(true);
+});
+it("chat: busy channels make no closures per line: every rewrite hands the game the same two functions", () => {
+  const addon = loggedIn(UI_ENV + CHAT_LINES_ENV + `
+    __seen = {}
+    local real = ChatFrame1.TransformMessages
+    ChatFrame1.TransformMessages = function(self, pred, transform) __seen[#__seen + 1] = { pred, transform } return real(self, pred, transform) end`);
+  addon.eval('for i = 1, 3 do ChatFrame1:AddMessage("|Hchannel:channel:2|h[2. Trade - City]|h [TEST-ONLY Name]: wts " .. i) end');
+  expect(addon.eval("return { #__seen, __seen[1][1] == __seen[3][1], __seen[1][2] == __seen[3][2], ns.GetModule('ChatExtras').swap.from == nil }"), "three lines, one predicate and one swap, nothing left held")
+    .toEqual([3, true, true, true]);
+  expect(lastLine(addon), "and each line is still rewritten").toBe("|Hchannel:channel:2|h[2]|h [TEST-ONLY Name]: wts 3");
 });
 it("chat: the wheel adds one line to the game's three, Shift too, Ctrl + wheel jumps to the top or bottom", () => {
   const addon = loggedIn(UI_ENV + CHAT_LINES_ENV);
