@@ -455,7 +455,7 @@ it("H50-32 the Gaps card names a chosen item the client had not loaded when its 
 
 it("H50-32 an item load nobody waits for does not rebuild the Cooldowns page", () => {
   const addon = card("5512");
-  addon.eval("__rebuilds = 0 local o = ns.Options.RebuildPage ns.Options.RebuildPage = function(k, ...) __rebuilds = __rebuilds + 1 return o(k, ...) end");
+  addon.eval("__rebuilds = 0 local o = ns.Options.RebuildPage ns.Options.RebuildPage = function(k, ...) if k == 'cooldowns' then __rebuilds = __rebuilds + 1 end return o(k, ...) end");
   addon.fire("GET_ITEM_INFO_RECEIVED", 4242, true);
   addon.update(0.5);
   expect(addon.eval("return __rebuilds"), "typing in the add box is not interrupted by other items").toBe(0);

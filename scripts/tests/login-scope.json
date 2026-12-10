@@ -137,6 +137,7 @@
       "H26-1-2 your cast bar keeps riding the action bars switched off this session, still on screen until the reload",
       "your cast bar sits above the action bars and moves up when they grow, so they never hide it"
     ],
+    "scripts/tests/changehistory.test.mjs": [],
     "scripts/tests/characterextras.test.mjs": [],
     "scripts/tests/chat-bubbles.test.mjs": [],
     "scripts/tests/chat.test.mjs": [
@@ -237,6 +238,7 @@
     ],
     "scripts/tests/graphics.test.mjs": [],
     "scripts/tests/groupboard.test.mjs": [],
+    "scripts/tests/groupfit.test.mjs": [],
     "scripts/tests/groupthreat.test.mjs": [],
     "scripts/tests/guideprobe.test.mjs": [],
     "scripts/tests/healing.test.mjs": [],
@@ -710,6 +712,14 @@
     ],
     "scripts/tests/waypoints.test.mjs": [],
     "scripts/tests/whatsnew.test.mjs": [],
+    "scripts/tests/whatsthis.test.mjs": [
+      "what's this: a click opens the options at the part's first setting, marked, and ends pointing",
+      "what's this: a frame the client hides from addons, or whose size it holds, is never pointed at",
+      "what's this: a right-click unlocks the frames to move it; a click on nothing just ends",
+      "what's this: an action bar under the pointer is outlined, named and said to be drawn by Action bars",
+      "what's this: an open game window wins over the frame under it, and a click opens Game windows",
+      "what's this: the card sits right of the pointer, and left of it near the screen's right edge"
+    ],
     "scripts/tests/windows-all.test.mjs": [],
     "scripts/tests/windows-later.test.mjs": [],
     "scripts/tests/windows-map.test.mjs": [],
