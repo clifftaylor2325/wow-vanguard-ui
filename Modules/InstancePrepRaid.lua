@@ -18,6 +18,11 @@ local L = ns.L
 
 local PR = ns.GetModule("InstancePrep")
 
+-- Where the client's answers sit: the instance id is GetInstanceInfo's eighth value, the effective resistance
+-- UnitResistance's third; and fire's damage class (Enum.Damageclass).
+PR.RAID_KEYS = { instanceIdAt = 8, effectiveResistanceAt = 3, fire = 2 }
+local K = PR.RAID_KEYS
+
 -- Raids by instance id (GetInstanceInfo's eighth value): the damage class (Enum.Damageclass) of the school its bosses
 -- hit with, and the item a raider carries in ({ id, English name }: the row is counted by the id and named by the client,
 -- the English name only until the client has the item's data, as a class reagent's row is), per client (ns.ClientData).
@@ -25,16 +30,16 @@ local PR = ns.GetModule("InstancePrep")
 PR.RAIDS = ns.ClientData({
   forever = {
     -- Molten Core and Onyxia's Lair: fire.
-    [409] = { school = 2 },
-    [249] = { school = 2 },
+    [409] = { school = K.fire },
+    [249] = { school = K.fire },
     -- Blackwing Lair: fire, and the Onyxia Scale Cloak against Nefarian's shadow flame.
-    [469] = { school = 2, item = { 15138, "Onyxia Scale Cloak" } },
+    [469] = { school = K.fire, item = { 15138, "Onyxia Scale Cloak" } },
   },
   retail = {},
 })
 
 -- The resistance line's words, by damage class.
-PR.RESISTANCE = { [2] = L["Fire resistance: {value}"] }
+PR.RESISTANCE = { [K.fire] = L["Fire resistance: {value}"] }
 
 -- Calls a client function by name (ns.Client.Call); nil when this client doesn't have it.
 local ask = ns.Client.Call
@@ -47,7 +52,7 @@ end
 -- The raid you stand in, as PR.RAIDS knows it, or nil (outside a raid, or one the list doesn't know).
 local function thisRaid()
   if ns.Where() ~= "raid" then return nil end
-  return PR.RAIDS[ns.PlainNumber((select(8, ask("GetInstanceInfo"))))]
+  return PR.RAIDS[ns.PlainNumber((select(K.instanceIdAt, ask("GetInstanceInfo"))))]
 end
 
 -- A "missing" row for the raid's item when you carry none of it (a count the client hides makes no row), or nil.
@@ -81,13 +86,14 @@ end
 
 -- Your resistance to a damage class (the client's effective figure), or nil when the client can't or won't say.
 local function resistance(class)
-  return ns.PlainNumber((select(3, ask("UnitResistance", "player", class))))
+  return ns.PlainNumber((select(K.effectiveResistanceAt, ask("UnitResistance", "player", class))))
 end
 
 -- The raid list's lines under the rows: your resistance to the school of the raid you stand in, when the list knows it.
 function PR.RaidLines()
   local raid = PR.RaidListOn() and thisRaid()
-  local value = raid and raid.school and resistance(raid.school)
+  local words = raid and PR.RESISTANCE[raid.school]
+  local value = words and resistance(raid.school)
   if not value then return {} end
-  return { { ns.Format(PR.RESISTANCE[raid.school], { value = value }), "line" } }
+  return { { ns.Format(words, { value = value }), "line" } }
 end
