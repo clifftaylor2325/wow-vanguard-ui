@@ -8,6 +8,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | --- | --- |
 | `/vg` | The options window (also `/vg options`, `/vg config`, the addons button by the minimap) |
 | `/vg setup` | The first-run setup again |
+| `/vg fix` | Common problems: each with the setting that fixes it |
 | `/vg whatsnew` | What changed in this version |
 | `/vg modules`, `/vg enable <module>`, `/vg disable <module>` | List the parts; switch one (a part that can't switch at once says `/reload to apply`; one that needs a part that is off says it starts once that part is on) |
 | `/vg skins` | Addons skinned through the API; `skins <addon> on\|off` |
@@ -100,6 +101,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg               the options window (also: left-click the addons button by the minimap; /vanguard, /vg options and /vg config do the same)
 /vg help          every command with a line on what it does
 /vg setup         the first-run setup again: layout, screen, look, the guided steps, then move things
+/vg fix           the Common problems tab of the General page: problems players often have (everything too big, chat full of gold sellers...), each with the setting that fixes it; click one to open it
 /vg whatsnew      what's new in this version, grouped by module; click a line to open its setting
 /vg unlock | lock drag handles on every Vanguard frame (also: right-click the addons button); /vg move is unlock
 /vg reset <frame|all>

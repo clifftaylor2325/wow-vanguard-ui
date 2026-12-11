@@ -3,7 +3,7 @@
 // raid's door, on a ready check, or with /vg prep.
 
 import { expect, it } from "vitest";
-import { createAddon } from "../lib/lua-harness.mjs";
+import { createAddon, RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { BUFF_NAMES, BUFF_NAMES_DE, CLICK_LUA, SETUP_DONE, chatHas, isTok, loggedIn, setCombat, spellNames } from "./helpers.mjs";
 import { alphaOf, closeOf, insets } from "./dialogs.mjs";
 
@@ -493,4 +493,92 @@ it("prep: /vg prep reads its words in any case (H48-8-2)", () => {
   expect(chatHas(addon, /Your \d+ buff\(s\)|Your \d+ buffs?, and the Instance prep check/), "BUFFS prints the report").toBe(true);
   addon.slash("prep SETUP");
   expect(addon.frame("Vanguard_PrepWizard").visible, "SETUP opens the wanted-amounts window").toBe(true);
+});
+
+// The raid list (Modules/InstancePrepRaid.lua) -------------------------------------------------------------------
+
+// TEST-ONLY elixir names by spell id, as an English client gives them, and a raid group switch (__raid).
+const RAID_LIST_ENV = BUFF_ENV + spellNames({ 17538: "Elixir of the Mongoose", 11405: "Elixir of the Giants" }) + `
+  __raid = false
+  IsInRaid = function() return __raid end
+`;
+
+// A packed level 60 warrior with fire resistance 54, buff checks off.
+function raider(extra = "") {
+  const addon = character("WARRIOR", 60, { extra: RAID_LIST_ENV + extra });
+  addon.world.setUnit("player", { resist2: 54 });
+  return addon;
+}
+
+// The card's shown lines under the rows (the dungeon card's and the raid list's).
+const infoLines = (addon) => Object.values(addon.eval(`local out = {}
+  for _, fs in ipairs(ns.GetModule("InstancePrep").card.info) do if fs:IsShown() then out[#out + 1] = fs:GetText() end end
+  return out`));
+
+it("prep raid list: inside Molten Core the card on demand lists a flask or elixir and a food buff, and your fire resistance", () => {
+  const addon = raider();
+  enter(addon, true, "raid", 409);
+  expect(shown(addon), "nothing short at the door: the resistance line alone doesn't bring the card").toBe(false);
+  addon.slash("prep");
+  expect(rows(addon), "on demand: the flask or elixir and the food buff you lack").toEqual([["Flask or elixir", "missing"], ["Food buff", "missing"]]);
+  expect(infoLines(addon), "your fire resistance under them").toEqual(["Fire resistance: 54"]);
+  buff(addon, "Elixir of the Mongoose");
+  buff(addon, "Well Fed");
+  addon.slash("prep");
+  expect(rows(addon), "an elixir counts, and food: nothing left").toEqual([]);
+  expect(addon.texts("Everything's packed.").length, "everything's packed, the line still there").toBe(1);
+  expect(infoLines(addon), "with the resistance").toEqual(["Fire resistance: 54"]);
+});
+
+it("prep raid list: Blackwing Lair's door card names the Onyxia Scale Cloak you don't carry", () => {
+  const addon = raider();
+  enter(addon, true, "raid", 469);
+  expect(shown(addon), "the cloak is missing: the door card shows").toBe(true);
+  expect(rows(addon), "the cloak, by its English name until the client has the item, and no buff rows at the door").toEqual([["Onyxia Scale Cloak", "missing"]]);
+  expect(infoLines(addon), "and the fire resistance line").toEqual(["Fire resistance: 54"]);
+  expect(addon.eval("return ns.GetModule('InstancePrep').card.buy:IsShown()"), "the cloak can't be bought: no Buy list").toBe(false);
+  addon.eval("__wfgWorld.items[15138] = { name = 'TEST-ONLY Onyxia Scale Cloak', classID = 4, subClassID = 1 } __carry(15138, 1)");
+  addon.advance(21);
+  enter(addon, false, "none");
+  enter(addon, true, "raid", 469);
+  expect(shown(addon), "carried: nothing short, no card").toBe(false);
+});
+
+it("prep raid list: a raid group's ready check outside lists the buffs but no raid's item or resistance", () => {
+  const addon = raider("__raid = true");
+  addon.fire("READY_CHECK", "TEST-ONLY Leader", 30);
+  expect(rows(addon), "the flask or elixir and the food buff").toEqual([["Flask or elixir", "missing"], ["Food buff", "missing"]]);
+  expect(infoLines(addon), "no raid known outside, so no resistance line").toEqual([]);
+  addon.eval("__raid = false");
+  addon.slash("prep");
+  expect(rows(addon), "out of the raid group: no raid list").toEqual([]);
+});
+
+it("prep raid list: with the buff checks on, theirs stand, the flask check counting an elixir; switched off, none of it", () => {
+  const addon = raider("__raid = true __wfgWorld.worn[16] = nil __wfgWorld.worn[17] = nil");
+  addon.eval("ns.GetModule('InstancePrep').settings.buffs = true");
+  ["Elixir of the Giants", "Power Word: Fortitude", "Mark of the Wild", "Arcane Intellect"].forEach((n) => buff(addon, n));
+  addon.slash("prep");
+  expect(rows(addon), "the buff checks' food row once, the elixir counting for the flask").toEqual([["Food buff", "missing"]]);
+  addon.eval("ns.GetModule('InstancePrep').settings.raidList = false ns.GetModule('InstancePrep').settings.buffs = false");
+  enter(addon, true, "raid", 469);
+  addon.slash("prep");
+  expect([rows(addon), infoLines(addon)], "the raid list off: no cloak, no buffs, no resistance").toEqual([[], []]);
+});
+
+it("prep raid list: buffs the client hides and a resistance it won't give make no row and no line", () => {
+  const addon = raider("UnitResistance = nil");
+  enter(addon, true, "raid", 409);
+  addon.eval("__wfgWorld.aurasSecret = true");
+  addon.slash("prep");
+  expect([rows(addon), infoLines(addon)], "hidden auras: no buff rows; no resistance call: no line").toEqual([[], []]);
+});
+
+it("prep raid list: Retail knows no raid and no flask, so a raid group's list is the food buff alone", () => {
+  const addon = loggedIn(PREP_ENV + CLICK_LUA + RAID_LIST_ENV + "__raid = true", { client: RETAIL_CLIENT });
+  addon.world.setUnit("player", { class: "WARRIOR", level: 80, resist2: 54 });
+  addon.eval("__carry(4536, 20) __carry(1251, 10) __carry(118, 3)");
+  enter(addon, true, "raid", 409);
+  addon.slash("prep");
+  expect([rows(addon).map((r) => r[0]), infoLines(addon)], "the food buff, no resistance line").toEqual([["Food buff"], []]);
 });

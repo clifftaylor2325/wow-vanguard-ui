@@ -96,6 +96,7 @@ Core/OptionsTools.lua
 Core/OptionsTown.lua
 Core/OptionsWindow.lua
 Core/OptionsSearch.lua
+Core/OptionsFixes.lua
 Core/OptionsPreview.lua
 Core/ErrorBadge.lua
 Core/OptionsProfiles.lua
@@ -189,6 +190,7 @@ Modules/ErrandsBoats.lua
 Modules/ErrandsStock.lua
 Modules/InstancePrep.lua
 Modules/InstancePrepBuffs.lua
+Modules/InstancePrepRaid.lua
 Modules/InstancePrepWizard.lua
 Modules/DungeonCard.lua
 Modules/TalentPlanner.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]

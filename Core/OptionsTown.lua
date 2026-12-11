@@ -145,9 +145,18 @@ local function dungeonCardRows()
   return { O.Renamed(check(ns.DungeonCard.NAME, setting("InstancePrep", "dungeonCard")), ns.DungeonCard.LABEL) }
 end
 
--- Instance prep's dungeon card and buff checks (flask, food, oil or poison, raid buffs; world buffs), and the note on wanted amounts.
+-- The raid list's switch (Modules/InstancePrepRaid.lua), what it checks in its tip.
+local function raidListRows()
+  return {
+    check(L["Raid list in a raid"], setting("InstancePrep", "raidList")),
+    { "text", L["In a raid or a raid group: a flask or elixir and a food buff on a ready check, the raid's item, and your resistance to its school."], "note" },
+  }
+end
+
+-- Instance prep's dungeon card, buff checks (flask, food, oil or poison, raid buffs; world buffs) and raid list, and the note on
+-- wanted amounts.
 local function prepBuffRows()
-  return append(append({ { "subhead", ns.DungeonCard.NAME } }, dungeonCardRows()), {
+  return append(append(append({ { "subhead", ns.DungeonCard.NAME } }, dungeonCardRows()), raidListRows()), {
     check(L["Buff checks on the card"], setting("InstancePrep", "buffs")),
     O.Under(check(L["World buffs among them"], setting("InstancePrep", "worldBuffs"))),
     { "subhead", L["Supplies"] },

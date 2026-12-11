@@ -8792,6 +8792,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the call buttons on top (Ready, Pull, Roles, and Raid in a party) and the two rows of icons under them start and end on the same two lines; in a party the icons spread a little to match the wider top row.
 - If it fails, paste: a screenshot of the bar, the step id and `/vg errors`.
 
+### 33.1137 Common problems on General, and /vg fix (WoW Forever and Retail)
+
+- Do: open `/vg` → General and look at the tab row, then click **Common problems**. Point at a few rows, then click "Chat is full of gold sellers". Type `/vg fix`, click "Text is hard to read", and once more `/vg fix` and "How long is this flight?". Type `/vg help` and find the fix line.
+- Expect: General's tabs read Look, HUD, Layout, Common problems (a longer translation may fold the last under More). The tab has fifteen rows under five small labels, each a problem at the left and the name of its fix at the right in grey, nothing cut or overlapping at your Text size; pointing at a row shows what the fix does. Each click opens the right page and tab with the fix's row marked: Chat → Chat watch with Filter chat, General → Look with Text size, Town and gear → Trade with Flight timer. `/vg help` lists `fix`. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the tab, the row you clicked and where it landed, and `/vg errors`.
+
+### 33.1138 Setup's All set step points to Common problems (WoW Forever and Retail)
+
+- Do: `/vg setup`, Next through to All set, once changing nothing and once switching one helper on.
+- Expect: under the list (and under Undo setup when it shows) a grey line says "Something not right later? Common problems, a tab of General in /vg, points to the setting that fixes it (/vg fix)."; it sits inside the window, above Back and Done, wrapping at the window's edge. Undo setup (when it shows) leaves the step as it was. Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the All set step and `/vg errors`.
+
+### 33.1139 The raid list on the Instance prep card (WoW Forever)
+
+- Do: in a raid group, start a ready check (or `/vg prep`) without a flask, elixir or food buff, then again after drinking an elixir and eating buff food. Enter Molten Core (or Onyxia's Lair) and type `/vg prep`. If you can, stand in Blackwing Lair without an Onyxia Scale Cloak and with one. Then switch **Raid list in a raid** off under Town and gear → Instance prep and `/vg prep` again. Run `/vg prep buffs` once with an elixir on.
+- Expect: the card shows "Flask or elixir · missing" and "Food buff · missing", and they go once the elixir and Well Fed are on (an elixir counts). Inside Molten Core or Onyxia's Lair a grey line under the rows reads "Fire resistance: <the number the character pane shows>", and walking in with nothing short brings no card for that line alone. In Blackwing Lair the door card names the Onyxia Scale Cloak as missing while you carry none, and not once you do. Switched off, none of these rows or the line show. `/vg prep buffs` says your elixir counts for "Flask or elixir". Nothing in `/vg errors`.
+- If it fails, paste: a screenshot of the card, the `/vg prep buffs` lines, which raid you stood in, and `/vg errors`.
+
 ### 33.1140 Leaving for the game's auction tab gives up a commodity price (WoW Forever and Retail)
 
 - Do: at the auction house, on Vanguard's Lists page open Strange Dust (or any commodity) and Buy 5, so Confirm shows. Click the game's own Buy tab, start a buy of 1 of any commodity there and cancel it, then come back to Lists.
