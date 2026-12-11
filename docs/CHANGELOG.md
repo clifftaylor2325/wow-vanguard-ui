@@ -4,6 +4,26 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.1.0
+
+<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149 -->
+
+Help where you need it: a tab of common problems that points to their fixes, a way to ask what any part of the screen is, a list of your recent setting changes with Undo, a raid ready list, and a group board that puts the groups that fit you first.
+
+### Options (1.1.0)
+
+- General has a Common problems tab: fifteen everyday problems, each with the setting that fixes it. A click opens the right page with that setting marked, and `/vg fix` opens the tab. Setup's last step points to it.
+- **What's this?** (under General → Layout, `/vg what`, or a key you bind) lets you point at any part of the screen to see what it is and which Vanguard part draws it; a click opens its settings, a right-click unlocks the frames, and Escape or a fight ends it.
+- Profiles has a Recent changes card that lists the settings you changed, newest first, each with Undo, and Back to here returns the profile to an earlier point. `/vg changes` lists them too.
+
+### Instance prep (1.1.0)
+
+- In a raid the Instance prep card also lists a missing flask or elixir and a missing food buff, shows your fire resistance in Molten Core and Onyxia's Lair, and names a missing Onyxia Scale Cloak at Blackwing Lair. **Raid list in a raid** switches it off.
+
+### Group board (1.1.0)
+
+- On WoW Forever the posts that fit your level and role go to the top, the dungeons you hold quests for first, with an accent bar and a tooltip that says why (**Posts that fit you first**). **Chime when a post fits you** *(off)* plays a sound and shows a toast for each new post that fits.
+
 ## 1.0.1
 
 <!-- SMOKE steps 33.1153 to 33.1158 -->

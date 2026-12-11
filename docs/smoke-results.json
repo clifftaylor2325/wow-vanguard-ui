@@ -5864,5 +5864,47 @@
     "date": "2026-12-10",
     "result": "skip",
     "note": "Not run: Cliff released 1.0.1 before the herb pouch steps were played in the game. His pick, 2026-12-10: “Merge it and release in 1.0.1”."
+  },
+  {
+    "step": "33.1137",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
+  },
+  {
+    "step": "33.1138",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
+  },
+  {
+    "step": "33.1139",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
+  },
+  {
+    "step": "33.1147",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
+  },
+  {
+    "step": "33.1148",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
+  },
+  {
+    "step": "33.1149",
+    "build": "1.1.0",
+    "date": "2026-12-11",
+    "result": "pass",
+    "note": "Played by Cliff in the game on main at b2101d7, the code released as 1.1.0. His report, 2026-12-11: “everything looks great!”"
   }
 ]

@@ -10,6 +10,21 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.1.0", groups = {
+    { module = "Other", label = "Options", items = {
+      { text = "General has a Common problems tab that points each everyday problem to the setting that fixes it (/vg fix)." },
+      { text = "What's this? names any part of the screen you point at, and a click opens its settings.", page = "general", row = "What's this?" },
+      { text = "Profiles lists your recent setting changes, each with Undo (/vg changes)." },
+    } },
+    { module = "InstancePrep", label = "Instance prep", items = {
+      { text = "In a raid the prep card lists a missing flask, elixir or food buff and your fire resistance.", page = "town", row = "Raid list in a raid" },
+    } },
+    { module = "GroupBoard", label = "Group board", items = {
+      { text = "On WoW Forever the posts that fit your level and role come first, with a bar and a tooltip saying why.", page = "chat",
+        row = "Posts that fit you first" },
+      { text = "It can chime for a new post that fits you.", page = "chat", row = "Chime when a post fits you", off = true },
+    } },
+  } },
   { version = "1.0.1", groups = {
     { module = "Bags", label = "Bags", items = {
       { text = "On WoW Forever the herb pouch's card is in the bag however you open it, and closes with the bag." },
