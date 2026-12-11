@@ -4,7 +4,7 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
-## 1.1.0 (not released yet)
+## 1.1.0
 
 <!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149 -->
 
