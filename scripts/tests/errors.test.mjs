@@ -29,6 +29,18 @@ it("/vg errors: what Vanguard caught this session", () => {
   broken.eval('ns.Report("TEST-ONLY", 1)');
   expect(broken.chat().filter((l) => /TEST-ONLY: 1  \(once per error/.test(l)).length, "/vg errors clear starts the session's chat lines over").toBe(1);
 });
+it("/vg errors with nothing caught this session opens the bug log when it keeps entries from earlier sessions", () => {
+  const addon = loggedIn();
+  addon.eval('ns.ClearErrors() VanguardDB.bugLog.entries = {} ns.ShowTextAtEnd = function(title, text) __shown = { title, text } end');
+  addon.slash("errors");
+  expect([chatHas(addon, /No errors caught this session/), addon.eval("return __shown == nil")], "an empty log: chat says so and no window opens").toEqual([true, true]);
+  addon.eval('VanguardDB.bugLog.entries = { { kind = "error", text = "TEST-ONLY earlier", count = 2 } }');
+  addon.clearChat();
+  addon.slash("errors");
+  expect(chatHas(addon, /No errors caught this session/) && chatHas(addon, /The bug log keeps 1 from earlier sessions, opened in the copy window\./), "chat says so, then names what the log keeps").toBe(true);
+  expect(addon.eval("return __shown[1]"), "the bug log opens in the copy window").toMatch(/^Vanguard bug log/);
+  expect(addon.eval("return __shown[2]"), "with the earlier entry").toMatch(/TEST-ONLY earlier/);
+});
 // The game's error handler and debugstack as a client has them, recording what each was given.
 const ERRORS_ENV = `
   __handled = {} geterrorhandler = function() return function(msg) __handled[#__handled + 1] = msg end end

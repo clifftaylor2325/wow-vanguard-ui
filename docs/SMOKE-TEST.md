@@ -171,7 +171,7 @@ For every failed step, paste all of this (steps below say "If it fails, paste:" 
 
 1. The step id (for example `3.3`).
 2. The whole output of `/vg status`. Today it is eight lines: the version, profile and module count; the skinned, painted and waiting-on-combat counts; the client line (`Client WoW Forever`, the build, `auras on the engine` or `auras on the fallback`, `aura values readable` or `hidden right now`, and whether secure snippets work); a `Client has: ... lacks: ...` line; a `Game restrictions: none` (or the kinds that are on) line; the `UI scale ... text ... chat ...` line; a `Game fonts: ...` line; and a `Game windows: ...` line.
-3. The `/vg errors` result: either `No errors caught this session.` in chat, or a copy window (text selected, Ctrl+C works) with a header with the version, interface number and error count, the client line, and each error with `(xN)` and its stack lines.
+3. The `/vg errors` result: either `No errors caught this session.` in chat (followed by the bug log in the copy window when it keeps entries from earlier sessions), or a copy window (text selected, Ctrl+C works) with a header with the version, interface number and error count, the client line, and each error with `(xN)` and its stack lines.
 4. A screenshot (Print Screen; the files land in the game's Screenshots folder).
 
 Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`### Vanguard report v1 ###` to `### end ###`): the version, interface number, profile and module count; the client, `Client has / lacks`, `Game restrictions` and `UI scale` lines; the screen size, the modules turned off, the skins, what was left off and the error count; then each caught error as `[i] ...  (xN)` with its stack lines. It has no skinned, painted, game fonts or game windows lines; those are only in `/vg status`. Press Ctrl+C and paste it whole; it is the same block the feedback form on vanguardui.com reads. `/vg feedback` (or Report a bug on the Feedback page in `/vg`, the last page in the list) goes one further: it asks the form's own questions in game and makes one block, the report inside it, that fills the form when pasted into it.
@@ -8923,6 +8923,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: switch **Combined bag (reload)** off under Bars and bags and reload (or untick the game's own combined bag setting), then click the herb pouch's button on the bag bar twice. Switch it back on and reload. Then, only if you can make the bag's cards nearly fill the screen's height (a full set of large bags, the game's UI scale raised to 115%): press the backpack key, then the all-bags key.
 - Expect: with a window per bag the pouch's button opens and closes its own small window alone, as the game does it, and no backpack window opens with it. On the short screen the backpack key shows the bag in its cards without the pouch's card (and no pouch window) rather than the plain grid; the all-bags key shows the plain grid with the game's pouch window beside it, as before 1.0.1.
 - If it fails, paste: a screenshot, the UI scale and screen size, the step id and `/vg errors`.
+
+### 33.1159 `/vg errors` after a reload shows the bug log (WoW Forever)
+
+- Do: with at least one entry in the bug log (Feedback page → Bug log → Open the bug log lists one), `/reload`, then type `/vg errors`. Then Clear the bug log..., answer Yes, and type `/vg errors` again.
+- Expect: the first time chat says `No errors caught this session.` and `The bug log keeps N from earlier sessions, opened in the copy window.`, and the copy window opens on the bug log, its newest entry last. After the clear, only `No errors caught this session.` shows and no window opens.
+- If it fails, paste: the chat lines, a screenshot and the step id.
 
 ## 34. Retail
 

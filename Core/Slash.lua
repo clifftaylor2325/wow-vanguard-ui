@@ -811,13 +811,24 @@ local function resumeCommand()
   chat(L["Paused parts run again."])
 end
 
+-- /vg errors with nothing caught: chat says so and, when the bug log keeps entries from earlier sessions (this
+-- session's list starts empty after every /reload and login), opens the log so what the player saw is still there.
+local function nothingCaught()
+  chat(L["No errors caught this session."])
+  local store = ns.BugLog.Store()
+  local kept = store and #store.entries or 0
+  if kept == 0 then return end
+  chat(ns.Format(L["The bug log keeps {count} from earlier sessions, opened in the copy window."], { count = kept }))
+  ns.BugLog.Show()
+end
+
 -- /vg errors [clear|resume]: the errors Vanguard caught this session, newest last, in the copy window with the
 -- version, client and aura backend a bug report needs; clear empties the list, resume runs paused parts again.
 local function errorsCommand(rest)
   local word = rest:lower()
   if word == "clear" then ns.ClearErrors() return chat(L["Cleared."]) end
   if word == "resume" then return resumeCommand() end
-  if #ns.errors + #ns.paused + #ns.blocked + #ns.notes == 0 then return chat(L["No errors caught this session."]) end
+  if #ns.errors + #ns.paused + #ns.blocked + #ns.notes == 0 then return nothingCaught() end
   chat(ns.Format(L["{count} error(s), opened in the copy window."], { count = #ns.errors }))
   ns.ShowErrors(L["Vanguard errors: Ctrl+C to copy"], errorsText())
 end

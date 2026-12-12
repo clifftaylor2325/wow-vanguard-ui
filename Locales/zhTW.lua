@@ -2318,6 +2318,7 @@ L["The backup can't be restored: {reason}."] = "無法還原備份：{reason}。
 L["The backup profile is gone, so only the guided steps' settings went back."] = "備份設定檔已不存在，因此只恢復了引導步驟的設定。"
 L["The bag window"] = "背包視窗"
 L["The bar at the top: Save and lock, or Exit without saving."] = "頂部的列：儲存並鎖定，或不儲存並離開。"
+L["The bug log keeps {count} from earlier sessions, opened in the copy window."] = "錯誤記錄保留了先前工作階段的{count}筆記錄，已在複製視窗中開啟。"
 L["The calendar"] = "行事曆"
 L["The character window"] = "角色視窗"
 L["The check waits for the end of the fight: try /vg graphics again then."] = "檢查會等到戰鬥結束：屆時再試 /vg graphics。"

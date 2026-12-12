@@ -2318,6 +2318,7 @@ L["The backup can't be restored: {reason}."] = "Резервную копию н
 L["The backup profile is gone, so only the guided steps' settings went back."] = "Резервный профиль пропал, поэтому вернулись только настройки пошаговых шагов."
 L["The bag window"] = "Окно сумок"
 L["The bar at the top: Save and lock, or Exit without saving."] = "Панель сверху: «Сохранить и закрепить» или «Выйти без сохранения»."
+L["The bug log keeps {count} from earlier sessions, opened in the copy window."] = "В журнале ошибок есть записи из прошлых сеансов: {count}, открыты в окне копирования."
 L["The calendar"] = "Календарь"
 L["The character window"] = "Окно персонажа"
 L["The check waits for the end of the fight: try /vg graphics again then."] = "Проверка ждет окончания боя: попробуйте тогда снова /vg graphics."
