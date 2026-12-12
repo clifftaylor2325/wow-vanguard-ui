@@ -2318,6 +2318,7 @@ L["The backup can't be restored: {reason}."] = "La sauvegarde ne peut pas être 
 L["The backup profile is gone, so only the guided steps' settings went back."] = "Le profil de sauvegarde a disparu : seuls les réglages des étapes guidées sont revenus."
 L["The bag window"] = "La fenêtre des sacs"
 L["The bar at the top: Save and lock, or Exit without saving."] = "La barre en haut : Enregistrer et verrouiller, ou Quitter sans enregistrer."
+L["The bug log keeps {count} from earlier sessions, opened in the copy window."] = "Le journal des bugs en garde {count} des sessions précédentes, ouverts dans la fenêtre de copie."
 L["The calendar"] = "Le calendrier"
 L["The character window"] = "La fenêtre du personnage"
 L["The check waits for the end of the fight: try /vg graphics again then."] = "Le test attend la fin du combat : réessayez /vg graphics à ce moment-là."

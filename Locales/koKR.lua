@@ -2318,6 +2318,7 @@ L["The backup can't be restored: {reason}."] = "백업을 복원할 수 없음: 
 L["The backup profile is gone, so only the guided steps' settings went back."] = "백업 프로필이 없어 안내 단계의 설정만 복원되었습니다."
 L["The bag window"] = "가방 창"
 L["The bar at the top: Save and lock, or Exit without saving."] = "위쪽 바: 저장하고 잠금, 또는 저장하지 않고 나가기."
+L["The bug log keeps {count} from earlier sessions, opened in the copy window."] = "버그 기록에 이전 세션의 항목 {count}개가 있어 복사 창에 열었습니다."
 L["The calendar"] = "달력"
 L["The character window"] = "캐릭터 창"
 L["The check waits for the end of the fight: try /vg graphics again then."] = "확인은 전투가 끝날 때까지 기다립니다: 그때 /vg graphics를 다시 시도하세요."
