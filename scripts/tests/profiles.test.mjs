@@ -88,6 +88,7 @@ it("export and import", () => {
   const dst = loggedIn("", { client: RETAIL_CLIENT });
   dst.slash("import");
   dst.eval(`Vanguard_TextEdit:SetText(${JSON.stringify(text)}); Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)`);
+  dst.eval('Vanguard_SafeTryDialog.import:GetScript("OnClick")(Vanguard_SafeTryDialog.import)');
   expect(dst.eval("return { VanguardCharDB.profile, VanguardCharDB.pendingProfile }"), "a whole-profile import becomes a new profile this character uses after the reload").toEqual(["Default", "Imported"]);
   expect(dst.eval("return VanguardDB.profiles.Imported.positions.uf_player.x") === 1 && dst.eval("return VanguardDB.profiles.Imported.theme.accent[1]") === 1, "with every setting").toBeTruthy();
   expect(dst.eval("return Vanguard_Question:IsShown() and Vanguard_Question.title:GetText()"), "it asks about the UI scale the profile was made at first").toBe("This profile was made at UI scale 100% on a 1920 x 1080 screen (yours: 100%). Use its UI scale?");
@@ -638,10 +639,20 @@ it("a frame's scale and opacity travel with the profile: export, import and a st
   next.login();
   expect(next.eval("local f = ns.MoverFrame('minimap') return { f:GetScale(), f:GetAlpha() }"), "the staged profile's scale and opacity apply at the next load").toEqual([1.5, 0.5]);
 });
-// Pastes a string into /vg import and clicks Import.
+// Clicks Import all on Safe try's panel (Core/SafeTryPanel.lua) when it is open: the import as it was before it.
+const importAll = (addon) => addon.eval(`local p = Vanguard_SafeTryDialog if p and p:IsShown() then p.import:GetScript("OnClick")(p.import) end`);
+// Runs n frames, taking Import all once Safe try's panel opens on a string read over frames.
+const runFrames = (addon, n) => {
+  for (let frames = 0; frames < n; frames++) {
+    addon.update(0.02);
+    importAll(addon);
+  }
+};
+// Pastes a string into /vg import, clicks Import, then Import all once Safe try opens on it.
 const importText = (addon, text) => {
   addon.slash("import");
   addon.eval(`Vanguard_TextEdit:SetText(${JSON.stringify(text)}) Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)`);
+  importAll(addon);
 };
 it("profile strings carry the UI scale and screen; importing one asks whether to use its UI scale", () => {
   const src = loggedIn("__wfgStub.setScreen(2560, 1440) UIParent:SetScale(0.7)");
@@ -914,6 +925,7 @@ it("an imported ForeverUI 0.3.0 profile gets today's button size with today's da
   a.eval("ns.ImportDialog()");
   a.eval(`Vanguard_TextEdit:SetText(${JSON.stringify(a.eval(OLD_SIZES))})`);
   a.eval('__click("Import")');
+  importAll(a);
   a.fire("PLAYER_LOGOUT");
   const sv = a.savedVariables();
   const b = createAddon({ savedVariables: `VanguardDB = ${luaValue(sv.account)}\nVanguardCharDB = ${luaValue(sv.char)}\n` });
@@ -1267,13 +1279,15 @@ it("a large string is imported across frames, with its progress in the box's tit
   importText(addon, text);
   expect(chatHas(addon, /Import failed: an import is still running\./), "a second import waits for the first").toBe(true);
   const seen = [];
-  for (let frames = 0; frames < 400 && state()[2] === false; frames++) {
+  for (let frames = 0; frames < 400 && !addon.eval("return Vanguard_SafeTryDialog ~= nil and Vanguard_SafeTryDialog:IsShown()"); frames++) {
     const percent = state()[0].match(/^Importing… (\d+)%$/);
     if (percent) seen.push(Number(percent[1]));
     addon.update(0.02);
   }
   expect(seen.length, "it took many frames").toBeGreaterThan(5);
   expect(seen.every((p, i) => i === 0 || p >= seen[i - 1]), `the percentage only goes up (${seen.join(" ")})`).toBe(true);
+  expect(state()[2], "read, Safe try opens on it, and nothing is imported yet").toBe(false);
+  runFrames(addon, 400);
   expect(addon.eval("return { VanguardCharDB.pendingProfile, VanguardDB.profiles.Imported.TestOnlyBig['TEST-ONLY key 400'], Vanguard_TextDialog:IsShown() }"), "then it finishes like any import").toEqual(["Imported", 400, false]);
 });
 // Starts a large import in the box and runs the frames until it would have finished: what is staged (false for nothing).
@@ -1284,7 +1298,7 @@ function bigImportThen(action) {
   importText(addon, text);
   expect(addon.eval("return Vanguard_TextDialog.title:GetText()"), "the import is under way").toMatch(/^Importing… \d+%$/);
   action(addon);
-  for (let frames = 0; frames < 400; frames++) addon.update(0.02);
+  runFrames(addon, 400);
   return addon;
 }
 it("Cancel on the import box stops a large string that is still being read", () => {
@@ -1313,7 +1327,7 @@ it("/vg import while an import runs is refused, and leaves the running import go
   addon.clearChat();
   addon.slash("import");
   expect([chatHas(addon, /Import failed: an import is still running\./), addon.eval("return ns.ImportRunning()")], "refused before the box is asked for").toEqual([true, true]);
-  for (let frames = 0; frames < 400; frames++) addon.update(0.02);
+  runFrames(addon, 400);
   expect(addon.eval("return { VanguardCharDB.pendingProfile, ns.ImportRunning() }"), "it finished by itself").toEqual(["Imported", false]);
 });
 it("hiding every UI (Alt-Z hides UIParent, not the box) does not cancel a large import", () => {
@@ -1326,11 +1340,11 @@ it("a large string that fails part way says why, and a failing step ends the imp
   addon.eval("ns.Serialize.BUDGET = 20");
   addon.clearChat();
   importText(addon, text.slice(0, -40));
-  for (let frames = 0; frames < 50; frames++) addon.update(0.02);
+  runFrames(addon, 50);
   expect(chatHas(addon, /Import failed: the string is incomplete \(was it cut off when pasting\?\)\./), "a cut-off string is found out after its checksum").toBe(true);
   expect(addon.eval("return { Vanguard_TextDialog.title:GetText(), Vanguard_TextDialog.primary:IsShown() }"), "and the box is back, to paste again").toEqual(["Paste a Vanguard string, then Import", true]);
   expectErrors("profile import: eval:2: TEST-ONLY import failure");
-  addon.eval('ns.ApplyImport = function() error("TEST-ONLY import failure") end');
+  addon.eval('ns.ApplyImport = function() error("TEST-ONLY import failure") end ns.SafeTry.Read = ns.ApplyImport');
   importText(addon, "VG1:x:0000:AAAA");
   expect(chatHas(addon, /Import failed: something went wrong while importing it \(see \/vg errors\)\./), "a step that fails ends the import with a reason").toBe(true);
   const sync = addon.eval(`ns.ApplyImport = function(scope) return scope end

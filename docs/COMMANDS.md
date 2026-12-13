@@ -22,6 +22,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | `/vg reset <frame\|all>`, `/vg frames` | Put a frame back; list the frames you can move |
 | `/vg what` | Point at anything on screen to see what it is and open its settings |
 | `/vg changes [undo [n]]` | The settings you changed in this profile; undo the newest or line n |
+| `/vg postcard [ui]` | A clean picture with a caption; ui keeps your UI with chat, gold and names hidden |
 | `/vg grid`, `/vg snap` | The unlock-mode grid and snapping |
 | `/vg preview [party\|10\|25\|40\|off]` | Raid frames with sample players |
 
@@ -101,13 +102,14 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg               the options window (also: left-click the addons button by the minimap; /vanguard, /vg options and /vg config do the same)
 /vg help          every command with a line on what it does
 /vg setup         the first-run setup again: layout, screen, look, the guided steps, then move things
-/vg fix           the Common problems tab of the General page: problems players often have (everything too big, chat full of gold sellers...), each with the setting that fixes it; click one to open it
+/vg fix           the Common problems tab of the General page: problems players often have (everything too big, chat full of gold sellers...), each with the setting that fixes it; click one to open it. Check my setup at its top looks for the ones you have
 /vg whatsnew      what's new in this version, grouped by module; click a line to open its setting
 /vg unlock | lock drag handles on every Vanguard frame (also: right-click the addons button); /vg move is unlock
 /vg reset <frame|all>
 /vg frames        the frames you can move
 /vg what          point at anything on screen to see what it is and open its settings (Escape ends)
 /vg changes [undo [n]]          the settings you changed in this profile, newest first; undo puts back the newest (or line n)
+/vg postcard [ui]               takes a clean picture with a caption (your name, level, zone and the date); ui keeps your UI with chat, gold and names hidden
 /vg grid [size|on|off]          the unlock-mode grid; /vg snap on|off   snapping while dragging
 /vg texelsnap [on|off]          still borders, fills, dividers and sheens snap to the screen's pixel grid; bars, sparks and icons never do (a side-by-side test, off by default)
 /vg nineslice [on|off]          shadows and glows drawn as one texture each, after a /reload (a side-by-side test, off by default)
@@ -126,7 +128,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg theme reset                 every theme setting back to default
 /vg modules       the list of modules; /vg enable|disable <module> (a part that can't switch at once says /reload to apply; one whose required part is off says it starts once that is on)
 /vg skins         addons skinned through the API; skins <addon> on|off
-/vg preset [name]               presets on offer (healer, damage, tank, and any an addon registers); a name asks to apply it
+/vg preset [name]               presets on offer (healer, damage, tank, and any an addon registers); a name opens Safe try on it: what it would change, to try for 10 minutes or apply whole
 /vg profile [name]              switch (any case; a name that matches nothing asks before creating one); profile new|copy|delete <name> (copy and delete ask first), profile reset (asks and backs up first); a profile's exact name wins over these words; /vg spec, profile copy and profile delete match a name in any case too
 /vg export [part ...|pick] | import   profile strings: the whole profile, or only some parts (layout, situations, global, a module's name); pick opens a switch for each part
 /vg spec [profile|off]          use a profile whenever you're in this specialization

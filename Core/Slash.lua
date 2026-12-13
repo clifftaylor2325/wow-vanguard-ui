@@ -12,12 +12,13 @@ local HELP_INTRO = L["A from-scratch UI suite. /vg opens the options window; /vg
 -- /vg help: each command as it is typed (never translated) and what it does.
 local HELP = {
   { "setup", L["first-run setup again: layout, screen, look, then move things"] },
-  { "fix", L["common problems (everything too big, chat full of gold sellers...) and the setting that fixes each"] },
+  { "fix", L["common problems and the setting that fixes each; Check my setup looks for the ones you have"] },
   { "whatsnew", L["what's new in this version of Vanguard; click a line to open its setting"] },
   { "unlock | lock", L["drag handles on every Vanguard frame; click one, then arrow keys nudge (Shift: 10 px)"] },
   { "reset <frame|all>", L["put a frame (or every frame) back at its default spot"] },
   { "frames", L["list the movable frames"] },
   { "what", L["point at anything on screen to see what it is and open its settings (Escape ends)"] },
+  { "postcard [ui]", L["a clean picture with a caption; ui keeps your UI with chat, gold and names hidden"] },
   { "changes [undo [n]]", L["the settings you changed in this profile, newest first; undo puts back the newest (or line n)"] },
   { "grid [size|on|off]", L["the unlock-mode grid; snap on|off   snapping while dragging"] },
   { "texelsnap [on|off]", L["still borders, fills and lines snap to the pixel grid (a test; off by default)"] },
@@ -39,8 +40,8 @@ local HELP = {
   { "profile [name]", L["show profiles, or switch this character to one"] },
   { "profile new|copy|delete <name>, profile reset", L["manage profiles"] },
   { "export [part ...|pick]", L["copy the profile as a string, or only some parts of it: layout, situations, global or a module's name; pick opens a panel with a switch for each part"] },
-  { "import", L["paste a string from /vg export: a whole profile becomes a new profile, a partial one merges into yours (backed up first)"] },
-  { "preset [name]", L["presets on offer (Vanguard's healer, damage and tank, and any an addon registers); a name asks to apply it, backed up first"] },
+  { "import", L["paste a string from /vg export: Safe try shows what it would change, to try for 10 minutes or import all"] },
+  { "preset [name]", L["presets on offer (healer, damage, tank, and any an addon registers); a name opens Safe try on it"] },
   { "spec [profile|off]", L["use a profile whenever you're in this specialization"] },
   { "copy", L["the recent chat of the shown tab as plain text, ready to copy"] },
   { "situation [record <name>|stop|clear [name]|list]", L["Situations: record a layout and settings for solo, party, raid, pvp, instance or resting (on Retail also mythicplus or delve)"] },
@@ -566,26 +567,41 @@ local function offerImportReload(done, detail)
   ns.OfferReload(done)
 end
 
+-- Why the pasted string can't be read: the box stays, to try again.
+local function readFailed(why)
+  ns.TextProgress(nil)
+  chat(ns.Format(L["Import failed: {reason}."], { reason = why }))
+end
+
 -- The end of /vg import: why it failed (the box stays, to try again), or the notes (fonts and
 -- textures this client lacks, the backup), the UI scale question for a whole profile that
 -- carries one, then the reload (when nothing needs one, what happened is said in chat at once).
 local function imported(done, detail)
-  if not done then
-    ns.TextProgress(nil)
-    return chat(ns.Format(L["Import failed: {reason}."], { reason = detail }))
-  end
+  if not done then return readFailed(detail) end
   ns.HideText()
   printLines(detail.notes)
   if not detail.reload then chat(done) end
   ns.OfferDisplay(detail.display, function() if detail.reload then offerImportReload(done, detail) end end)
 end
 
--- Reads the pasted string; Cancel, closing the box or text to copy opening in it stops a string that takes
--- more than a frame (ns.OnTextDismissed), so nothing is imported that the player walked away from.
-local function startImport(text)
-  local job = ns.StartImport(text, importProgress, imported)
+-- Cancel, closing the box or text to copy opening in it stops a string that takes more than a frame
+-- (ns.OnTextDismissed), so nothing is read or imported that the player walked away from; a job of false (another
+-- import still running) is refused in chat.
+local function watchJob(job)
   if not job then return chat(L["Import failed: an import is still running."]) end
   ns.OnTextDismissed(function() ns.CancelImport(job) end)
+end
+
+-- Imports the pasted string whole, as an import always did (Safe try's Import all).
+local function importWhole(text)
+  watchJob(ns.StartImport(text, importProgress, imported))
+end
+
+-- Reads the pasted string and opens Safe try on it (Core/SafeTryPanel.lua): nothing changes until Try or Import all.
+local function startImport(text)
+  -- Safe try's Import all: the whole string, as before.
+  local opts = { progress = importProgress, failed = readFailed, importAll = function() importWhole(text) end }
+  watchJob(ns.SafeTry.Open(text, L["a pasted string"], opts))
 end
 
 -- /vg import: a box to paste into. A large string is read a frame's work at a time, with
@@ -966,6 +982,8 @@ local COMMANDS = {
   what = function() ns.GetModule("WhatsThis").Toggle() end,
   -- /vg changes [undo [n]]: the change history (Modules/ChangeHistory.lua)
   changes = function(rest) ns.GetModule("ChangeHistory").Command(rest or "") end,
+  -- /vg postcard [ui]: a clean picture with a caption (Modules/Postcard.lua)
+  postcard = function(rest) ns.GetModule("Postcard").Command(rest or "") end,
   accent = accentCommand,
   grid = gridCommand,
   snap = snapCommand,

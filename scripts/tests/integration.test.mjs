@@ -72,7 +72,7 @@ it("OpenOptions opens a page and a row", () => {
   expect(addon.eval("return ns.Options.current"), "the first of the pages it was split into").toBe("bars");
 });
 
-it("a built-in preset applies after a question, and keeps local data", () => {
+it("a built-in preset applies from Safe try's Import all, and keeps local data", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Profile().positions = { uf_player = { x = 7, y = 9 } } ns.Profile().RaidFrames = { width = 120, sortByRole = false }');
   addon.slash("preset");
@@ -81,7 +81,7 @@ it("a built-in preset applies after a question, and keeps local data", () => {
   addon.slash("preset nothing");
   expect(chatHas(addon, /No preset called nothing/), "an unknown name says so").toBeTruthy();
   addon.slash("preset healer");
-  expect(addon.eval('return __click("Apply")'), "the question has an Apply button").toBeTruthy();
+  expect(addon.eval('return __click("Import all")'), "Safe try opens on it, with Import all").toBeTruthy();
   expect(addon.eval("return ns.Profile().RaidFrames.sortByRole"), "the preset's value is in").toBe(true);
   expect(addon.eval("return ns.Profile().RaidFrames.width"), "a local value the preset leaves out stays").toBe(120);
   expect(addon.eval("return ns.Profile().positions.uf_player.x"), "the layout stays").toBe(7);
@@ -93,17 +93,16 @@ it("a preset is refused in combat, and a bad string fails with a reason", () => 
   const addon = loggedIn(CLICK_LUA);
   setCombat(addon, true);
   addon.slash("preset Tank");
-  addon.eval('__click("Apply")');
   expect(chatHas(addon, /Presets can't be applied in combat: try again after the fight\.$/), "no import in combat, and chat says to try again after the fight").toBeTruthy();
   expect(addon.eval("local n = 0 for k in pairs(VanguardDB.profiles) do if k:find('backup') then n = n + 1 end end return n"), "nothing was imported or backed up").toBe(0);
   setCombat(addon, false);
   addon.eval('Vanguard.RegisterPreset("Broken", "VG1:parts:zzzz:@@@")');
   addon.clearChat();
   addon.slash("preset Broken");
-  addon.eval('__click("Apply")');
   expect(chatHas(addon, /Import failed/), "a string that doesn't decode is reported").toBeTruthy();
-  addon.eval("ns.StartImport('VG1:parts:0000:x', function() end, function() end)");
-  addon.eval("ns.AskPreset(ns.FindPreset('Tank')) __click('Apply')");
+  addon.clearChat();
+  addon.eval("ns.StartImport = function() return false end ns.AskPreset(ns.FindPreset('Tank'))");
+  expect(chatHas(addon, /an import is still running/), "a preset waits for an import under way").toBeTruthy();
   expect(addon.eval("return ns.FindPreset(5)"), "a non-string name finds nothing").toBeNull();
 });
 it("RegisterPreset counts characters, not bytes: an 11-character Chinese name is fine, and a long info is cut between characters", () => {

@@ -100,15 +100,27 @@ local function apply(preset)
   if not ok then ns.Chat(L["Import failed: an import is still running."]) end
 end
 
--- Asks, then applies the preset.
+-- A preset reads at once: nothing to show while it reads.
+local function quiet() end
+
+-- Why a preset's string can't be read.
+local function readFailed(why)
+  ns.Chat(ns.Format(L["Import failed: {reason}."], { reason = why }))
+end
+
+-- Opens Safe try on the preset (Core/SafeTryPanel.lua): what it would change, to try for a few minutes or apply whole
+-- (Import all, which backs the profile up first); refused in combat.
 ---@param preset table
 function ns.AskPreset(preset)
-  ns.Ask(ns.Format(L["Apply preset {name}? Your profile is backed up first."], { name = preset.name }), L["Apply"], function() apply(preset) end, function() end)
+  if ns.InCombat() then return ns.Chat(L["Presets can't be applied in combat: try again after the fight."]) end
+  -- Safe try's Import all: the preset whole, as before.
+  local opts = { progress = quiet, failed = readFailed, importAll = function() apply(preset) end }
+  if not ns.SafeTry.Open(preset.text, preset.name, opts) then ns.Chat(L["Import failed: an import is still running."]) end
 end
 
 -- The Profiles page's rows for the presets: a button each, with its info under it.
 local function presetRows()
-  local rows = { { "header", L["Presets"] }, { "text", L["Settings other people made, applied like an import: a backup of this profile first, your layout and everything a preset leaves out kept."] } }
+  local rows = { { "header", L["Presets"] }, { "text", L["Settings other people made. Each opens Safe try: see what it would change, try it for a few minutes, or apply it whole like an import."] } }
   for _, p in ipairs(presets) do
     rows[#rows + 1] = { "button", ns.Format(L["Apply {name}"], { name = p.name }), function() ns.AskPreset(p) end }
     if p.info ~= "" then rows[#rows + 1] = { "text", p.info } end

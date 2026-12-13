@@ -98,13 +98,14 @@ local function problemText(r, text, width)
   r.label:SetText(text)
 end
 
--- A problem's row { "fix", problem, fix = the fix, tip = its tip }: a list row (W.Row) with the problem at the left and
--- the fix's name in the control column; a click opens the fix.
+-- A problem's row { "fix", problem, fix = the fix, tip = its tip, open = what a click does instead of opening the fix's
+-- row (a Check-up finding, Core/OptionsCheckup.lua) }: a list row (W.Row) with the problem at the left and the fix's
+-- name in the control column; a click opens the fix.
 local function fixRow(parent, row, width)
   local r = W.Row(parent, T.ROW.height, { width = width })
   problemText(r, row[2], width)
   fixName(r, row.fix[4])
-  r:SetScript("OnClick", ns.Guard("open a common problem's fix", function() F.Open(row.fix) end))
+  r:SetScript("OnClick", ns.Guard("open a common problem's fix", function() if row.open then row.open() else F.Open(row.fix) end end))
   return r
 end
 
@@ -119,9 +120,27 @@ local function groupRows(group)
   return rows
 end
 
--- The Common problems card: a line saying what a row does, then each group.
+-- A Check-up finding's row: the problem, the fix's name, and a click that runs the fix.
+local function foundRow(item)
+  return { "fix", item[1], fix = { item[1], nil, nil, item[2] }, open = item[3], tip = item[4] }
+end
+
+-- Check-up's rows (Core/OptionsCheckup.lua): its button, then what the last check found, or that it found nothing.
+local function checkupRows()
+  local found = ns.Checkup.found
+  local rows = { { "button", L["Check my setup"], function() ns.Checkup.Run() end } }
+  if not found then return rows end
+  if #found == 0 then return O.Append(rows, { { "text", L["Nothing found: your setup looks fine."] } }) end
+  rows[#rows + 1] = { "subhead", ns.Format(L["{count} things found"], { count = #found }) }
+  for _, item in ipairs(found) do rows[#rows + 1] = foundRow(item) end
+  return rows
+end
+
+-- The Common problems card: a line saying what a row does, Check-up, then each group.
 function F.Rows()
-  local rows = { { "header", F.TITLE }, { "text", L["Each line is a problem players often have. Click it to open the setting that fixes it."] } }
+  local about = L["Each line is a problem players often have. Click it to open the setting that fixes it. Check my setup looks for the ones you have."]
+  local rows = { { "header", F.TITLE }, { "text", about } }
+  O.Append(rows, checkupRows())
   for _, group in ipairs(F.GROUPS) do O.Append(rows, groupRows(group)) end
   return rows
 end
