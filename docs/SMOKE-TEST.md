@@ -8962,13 +8962,13 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1165 One voice: the notice lane (WoW Forever)
 
-- Do: with Chat watch watching a phrase someone says often (LFM in a city), `/vg unlock` and drag the Notices handle somewhere else, then lock. Type `/vg town`, and while its card is up let your phrase be said. Then start a fight with a target dummy, let the phrase be said twice by two people during it, and end the fight. Under `/vg` → General → Notices set How much Vanguard tells you to Cards, no sound, then to Quiet: only the list, letting the phrase be said after each.
+- Do: with Chat watch watching a phrase someone says often (LFM in a city), `/vg unlock` and drag the Notices handle somewhere else, then lock. Type `/vg town`, and while its card is up let your phrase be said. Then start a fight with a target dummy, let the phrase be said twice by two people during it, and end the fight. Under `/vg` → General → Look → Notices set How much Vanguard tells you to Cards, no sound, then to Quiet: only the list, letting the phrase be said after each.
 - Expect: the Town run card and the chat toast both appear where you dragged the handle, one at a time: the toast waits until the card goes (30 s, or its close button), then shows. Nothing shows during the fight; when it ends the newest toast shows. Cards, no sound shows the toast without the whisper sound; Quiet shows nothing. A toast you had moved before this version stays where you put it.
 - If it fails, paste: a screenshot with the handle in unlock mode, the order things showed in, and `/vg errors`.
 
 ### 33.1166 One voice: this session's list (WoW Forever)
 
-- Do: after 33.1165, click Notices this session under `/vg` → General → Notices (or type `/vg notices`). Click a Show at the end of the Town run line. Then `/reload` and type `/vg notices` again. Then log out and in and type it once more.
+- Do: after 33.1165, click Notices this session under `/vg` → General → Look → Notices (or type `/vg notices`). Click a Show at the end of the Town run line. Then `/reload` and type `/vg notices` again. Then log out and in and type it once more.
 - Expect: chat says "This session: N notice(s)." then one line per notice, oldest first, each with the time, its title and words; the Town run line ends in a Show that opens the Town run card. After the reload the same list (with anything new) is still there; after the login it says "Nothing yet this session."
 - If it fails, paste: the chat lines and `/vg errors`.
 
@@ -8980,7 +8980,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1168 What you play (WoW Forever)
 
-- Do: under `/vg` → General → What you play, set What you play to Healer. Read the lines under it. Then open Click casting's Starter layout... list, `/vg` → Town and gear → Gear upgrades (Weigh stats for on What you play (General)), and the group board's whisper. Set Gear upgrades' Weigh stats for to Tank, come back to What you play, and click Open Gear upgrades. Set What you play back to Automatic.
+- Do: under `/vg` → General → Layout → What you play, set What you play to Healer. Read the lines under it. Then open Click casting's Starter layout... list, `/vg` → Town and gear → Gear upgrades (Weigh stats for on What you play (General)), and the group board's whisper. Set Gear upgrades' Weigh stats for to Tank, come back to What you play, and click Open Gear upgrades. Set What you play back to Automatic.
 - Expect: the lines say setup and key setup start on the Healer layout, Gear upgrades weighs stats for Healer and the group board answers as Healer; the starter layouts list the healer ones first; nothing about your keys or click casts changes by itself. With Weigh stats for on Tank, the card says "Gear upgrades: Set on its own page to Tank." and its button opens that row. Automatic names its guess ("Automatic (Damage)" with no group role).
 - If it fails, paste: a screenshot of the card and `/vg errors`.
 
