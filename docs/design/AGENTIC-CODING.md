@@ -2,7 +2,7 @@
 
 An architecture decision record for how this repo is shaped for the agents that write nearly all of it: how fast and how safely an agent can find the code for a task, change it, and know the change is right. Written 2026-12-08 against `main` at `0d352cb` (0.9.14), from a spike: `node scripts/agent-inventory.mjs` reproduces the size and churn numbers below, and `npm run test:affected` is the spike's prototype. No addon Lua changes here, so there is nothing to check in a game client.
 
-- **Status:** Proposed. Waiting on Cliff's calls in §6. Nothing here merges before 1.0.0 ships (2026-12-11).
+- **Status:** Proposed. Cliff parked the plan on 2026-12-08, so phases A1 to A4 are not started and the calls in §6 are still open. A0 (this record, the inventory script and the `test:affected` prototype) lands by itself, after 1.0.0 shipped on 2026-12-10.
 - **Deciders:** Cliff.
 - **Relation to earlier work:** [engineering-review.md](../research/engineering-review.md) (2026-10-13) gave the repo its edit-time check, its skills and [PATTERNS.md](../PATTERNS.md); they stay. The readability review of 2026-12-04 (a proposal for human readers, its seven findings listed in §8, its eight calls still open) proposed splitting the long files and adding maps; this record adopts both (D2, D6), gives them a threshold an agent sets, and covers what that review did not measure: what a task costs to read, how a change is verified, where two threads collide, and where the rules live.
 
@@ -228,7 +228,7 @@ Each has a recommendation, and each stands on it unless Cliff says otherwise bef
 
 | Phase | What | Touches | Size |
 |---|---|---|---|
-| A0 (this PR, a draft until 1.0.0 ships) | This record, `scripts/agent-inventory.mjs`, the `test:affected` prototype with its map | `scripts/`, `docs/`; no addon Lua | built |
+| A0 (this PR) | This record, `scripts/agent-inventory.mjs`, the `test:affected` prototype with its map | `scripts/`, `docs/`; no addon Lua | built |
 | A1 | D5 whole (the hook, `npm run setup`, the coverage fingerprint, CLAUDE.md's edits and Traps, `scripts/tests/CLAUDE.md`, the two skills), D6's map, D2's report-only count, the release route rebuilding D1's map, the skills naming `test:affected` | `scripts/`, `.githooks/`, `.claude/`, docs; no addon Lua | one PR, small |
 | A2 | D3 and D4: the site's white-space fold first, then the reflow and the checklist split, both by script, in the hour after a release | docs, `scripts/lib/smoke-results.mjs`, the release check, three skills; one site PR | one addon PR, one site PR |
 | A3 | D2: Theme as the pilot, then the other four with their tests; the three long tests | addon Lua (pure moves), tests, the site's and scripts' paths | the readability review's steps 3 and 4, one PR per file family |
