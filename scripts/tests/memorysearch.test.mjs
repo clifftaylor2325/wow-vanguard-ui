@@ -39,6 +39,9 @@ it("a word of a remembered item's name or a turned-in quest's title joins the se
   expect(hits(addon, "Qorvath"), "items by name, then the quest").toEqual([
     "Remembered item: TEST-ONLY Qorvath Ring", "Remembered item: TEST-ONLY Qorvath Shard", "Remembered item: TEST-ONLY Qorvath Tea", "Quest history: TEST-ONLY Qorvath Hunt",
   ]);
+  addon.eval("C_Item.IsItemDataCachedByID = function(id) return id ~= 9302 end");
+  expect(hits(addon, "qorvath"), "an item the client hasn't cached is skipped").not.toContain("Remembered item: TEST-ONLY Qorvath Tea");
+  addon.eval("C_Item.IsItemDataCachedByID = nil");
   expect(hits(addon, "errand"), "a quest by a word of its title").toContain("Quest history: TEST-ONLY Other Errand");
   expect(hits(addon, "qo"), "under three letters: no memory").not.toContain("Remembered item: TEST-ONLY Qorvath Ring");
   expect(Object.values(hits(addon, "changed")).some((h) => /Remembered|Quest history/.test(h)), "the changed search is the settings' own").toBe(false);

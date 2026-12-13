@@ -11,8 +11,9 @@ const SAVED = "VanguardDB.profiles = { Default = { SpellRanks = { trainerMemory 
 // stock item, a sold auction whose mail waits, mail, and a quest ready to turn in.
 const ALL = `
   VanguardDB.trainers = { MAGE = { count = 2, list = {
-    ["TEST-ONLY Blink\\1Rank 1"] = { name = "TEST-ONLY Blink", rank = "Rank 1", level = 20, cost = 1500, trainer = "Archmage Test", zone = "Stormwind City", t = 5 },
-    ["TEST-ONLY Later\\1"] = { name = "TEST-ONLY Later", level = 70, cost = 1 } } } }
+    ["TEST-ONLY Blink\\1Rank 1"] = { name = "TEST-ONLY Blink", rank = "Rank 1", level = 20, cost = 1500, trainer = "Archmage Test", zone = "Stormwind City", t = 5, prof = false },
+    ["TEST-ONLY Later\\1"] = { name = "TEST-ONLY Later", level = 70, cost = 1, prof = false },
+    ["TEST-ONLY Old\\1"] = { name = "TEST-ONLY Old", level = 5, cost = 1 } } } }
   __wfgWorld.items[9001] = { name = "TEST-ONLY Rag", quality = 0, sellPrice = 25 }
   __wfgWorld.bags[0][1] = { itemID = 9001, count = 2 }
   __wfgWorld.inventory[5] = { itemID = 9002, durability = 20, maxDurability = 100 }
@@ -74,6 +75,12 @@ it("with no reason the strip shows no count, /vg town says so on the card, and a
   expect(card(addon).shown, "and brings it back").toBe(true);
 });
 
+it("a gray on the sell list is counted once", () => {
+  const addon = busy();
+  addon.eval("ns.GetModule('Merchant').SellList()[9001] = true");
+  expect(reasons(addon)[1], "two rags at 25c, once").toBe("0s 50c to sell: your grays and sell list");
+});
+
 it("full bags are a reason with the free slots, even with nothing to sell; a sale alone names only its value", () => {
   const addon = loggedIn("", { savedVariables: SAVED });
   addon.eval("for bag = 0, 4 do __wfgWorld.bagSizes[bag] = 0 end __wfgWorld.bagSizes[0] = 3 __wfgWorld.bags[0][1] = { itemID = 159, count = 1 }");
@@ -92,17 +99,17 @@ it("each reason waits on its own module and switch: trainer memory, Keep stocked
   expect(reasons(addon).length, "Errands off: no stock line either").toBe(4);
 });
 
-it("the trainer line counts only what you can learn now and don't know, and names the trainer you saw last", () => {
+it("the trainer line counts only what you can learn now and don't know (not a recipe, nor a service kept before trainers were told apart), and names the trainer you saw last", () => {
   const addon = busy();
   addon.eval(`local list = VanguardDB.trainers.MAGE.list
-    list["TEST-ONLY Ward\\1"] = { name = "TEST-ONLY Ward", level = 10, cost = 500, trainer = "Later Trainer", t = 9 }
+    list["TEST-ONLY Ward\\1"] = { name = "TEST-ONLY Ward", level = 10, cost = 500, trainer = "Later Trainer", t = 9, prof = false }
     list["TEST-ONLY Leather\\1"] = { name = "TEST-ONLY Leather", level = 5, cost = 10, prof = true }`);
   expect(reasons(addon)[0], "two spells, the later visit named (no place kept)").toBe("2 spell(s) waiting at your trainer · 20s 0c | Your trainer: Later Trainer");
   addon.world.learn(300, { name: "TEST-ONLY Ward" });
   addon.world.learn(301, { name: "TEST-ONLY Blink", rank: 1 });
   addon.advance(0.5);
   expect(reasons(addon)[0], "both known now: no trainer line").toBe("0s 50c to sell: your grays and sell list");
-  addon.eval(`VanguardDB.trainers.MAGE.list["TEST-ONLY Nameless\\1"] = { name = "TEST-ONLY Nameless", level = 1 }`);
+  addon.eval(`VanguardDB.trainers.MAGE.list["TEST-ONLY Nameless\\1"] = { name = "TEST-ONLY Nameless", level = 1, prof = false }`);
   expect(reasons(addon)[0], "a service with no trainer or cost kept").toBe("1 spell(s) waiting at your trainer · 0s 0c");
 });
 
@@ -146,10 +153,15 @@ it("the card shows itself at login, in a resting place and on a flight, and neve
   addon.advance(1.5);
   expect(card(addon).shown, "on a flight: the card").toBe(true);
   addon.world.combat(true);
-  expect([card(addon).shown, reasons(addon).length], "a fight puts it away, and nothing is worked out").toEqual([false, 0]);
+  addon.eval("__wfgWorld.newMail = false");
+  addon.fire("UPDATE_PENDING_MAIL");
+  addon.advance(0.5);
+  expect([card(addon).shown, reasons(addon).length], "a fight puts it away, and the count stays as it was until the fight ends").toEqual([false, 7]);
   addon.slash("town");
   expect(card(addon).shown, "not even when asked").toBe(false);
   addon.world.combat(false);
+  addon.advance(0.5);
+  expect(reasons(addon).length, "after it, worked out again: no mail").toBe(6);
 });
 
 it("the card stays away with no reason, except when asked; the module off stops it, and the strip's count goes", () => {

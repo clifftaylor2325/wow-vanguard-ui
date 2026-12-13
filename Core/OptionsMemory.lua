@@ -50,11 +50,12 @@ local function itemHit(id, name)
   return { caption = name, title = L["Remembered item"], memory = say }
 end
 
--- The remembered items whose loaded name holds the (lower-case) text, as hits sorted by name.
+-- The remembered items whose loaded name holds the (lower-case) text, as hits sorted by name. An item the client has
+-- not cached is skipped, so typing never sends a burst of item requests.
 local function itemHits(text)
   local out = {}
   for id in pairs(rememberedItems()) do
-    local name = ns.PlainText((C_Item.GetItemInfo(id)))
+    local name = ns.CallIf(C_Item, "IsItemDataCachedByID", id) ~= false and ns.PlainText((C_Item.GetItemInfo(id)))
     if name and ns.Lower(name):find(text, 1, true) then out[#out + 1] = itemHit(id, name) end
   end
   table.sort(out, function(a, b) return a.caption < b.caption end)

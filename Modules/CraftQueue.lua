@@ -336,10 +336,11 @@ end
 CQ.POINTS = { [0] = 1, [1] = 0.75, [2] = 0.25 }
 
 -- A recipe's skill points per craft, estimated (an orange one's own count of skill-ups), or nil when it can't raise
--- your skill or the client can't say (C_TradeSkillUI.GetRecipeInfo: canSkillUp, relativeDifficulty, numSkillUps).
+-- your skill, is not learned, or the client can't say (C_TradeSkillUI.GetRecipeInfo: canSkillUp, learned,
+-- relativeDifficulty, numSkillUps).
 local function pointsOf(id)
   local info = ns.PlainTable(ns.CallIf(C_TradeSkillUI, "GetRecipeInfo", id))
-  if not (info and ns.IsTrue(info.canSkillUp)) then return nil end
+  if not (info and ns.IsTrue(info.canSkillUp)) or info.learned == false then return nil end
   local colour = ns.PlainNumber(info.relativeDifficulty)
   local points = colour and CQ.POINTS[colour]
   return points and points * (colour == 0 and math.max(1, ns.PlainNumber(info.numSkillUps) or 1) or 1)

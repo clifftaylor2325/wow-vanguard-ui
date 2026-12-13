@@ -1,7 +1,7 @@
 -- Errands, Train what I use: a button under the trainer's window (beside Train all, which keeps the bottom bar)
 -- that sorts what the trainer offers by your own play and trains the part you use:
 --   * You use these: a new rank of a spell whose earlier rank sits on your action bars, in your click casting or in
---     Key setup's layout for your class;
+--     the Key setup layout you applied;
 --   * New to you: a spell you have no rank of yet (it can't be judged by use, so it is trained too);
 --   * Ranks of spells you never placed: left alone, and the tooltip says what stays in your purse.
 -- One click buys the first two groups the way Train all buys everything (Modules/Errands.lua, ER.Train): inside
@@ -40,11 +40,18 @@ local function inClickCasts(out)
   end
 end
 
--- Adds the spells Key setup's layout for your class puts on keys to a set of names.
+-- The Key setup preset this character applied (Modules/KeybindsLearn.lua keeps it), or nil when it applied none.
+local function appliedPreset()
+  local s = VanguardCharDB.keysLearn
+  return type(s) == "table" and type(s.preset) == "table" and s.preset or nil
+end
+
+-- Adds the spells the Key setup layout you applied puts on keys to a set of names (its command rows, such as a
+-- stance's button, have no spell).
 local function inKeyLayout(out)
-  local KL = ns.KeybindsLayouts
-  for _, e in ipairs(KL.Resolve(KL.Preset())) do
-    local name = ns.SpellName(e.spell)
+  local preset = appliedPreset()
+  for _, e in ipairs(preset and ns.KeybindsLayouts.Resolve(preset) or {}) do
+    local name = e.spell and ns.SpellName(e.spell)
     if name then out[name] = true end
   end
 end
@@ -148,6 +155,7 @@ function ER.UpdateUseButton()
   local _, only = ER.UseGroups()
   local plan = ER.TrainPlan(only)
   b.text:SetText(plan.count > 0 and ns.Format(L["Train what I use ({count})"], { count = plan.count }) or L["Train what I use"])
+  b:SetWidth(ER.TRAIN_WIDTH)
   ns.WidenToLabel(b)
   if plan.count > 0 and not ER.training then b:Enable() else b:Disable() end
   b:SetShown(ER.settings.trainUse)

@@ -567,7 +567,8 @@ local function stampSaved(store)
   local prev = store.probe
   local runs = (type(prev) == "table" and tonumber(prev.runs) or 0) + 1
   local fight, fightSession = carriedFight(prev)
-  store.probe = { runs = runs, build = select(2, GetBuildInfo()), time = now(), session = P.session, report = prev and prev.report, fight = fight, fightSession = fightSession }
+  store.probe = { runs = runs, build = select(2, GetBuildInfo()), time = now(), session = P.session, report = prev and prev.report, fight = fight, fightSession = fightSession,
+    party = type(prev) == "table" and prev.party or nil }
   return prev, store.probe
 end
 

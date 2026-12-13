@@ -283,4 +283,6 @@ it("the cheapest next point says none is known when no priced recipe can raise y
   expect(addon.eval("return #ns.GetModule('CraftQueue').Mine().queue"), "nothing queued").toBe(0);
   addon.eval(SKILL_UPS + " __wfgWorld.recipeInfo[102].relativeDifficulty = __wfgWorld.secret(1)");
   expect(addon.eval("local p = ns.GetModule('CraftQueue').NextPoint() return { p.id, p.cost }"), "a hidden colour and an unpriced bag left out: ten linen at a quarter point").toEqual([103, 400]);
+  addon.eval("__wfgWorld.recipeInfo[103].learned = false");
+  expect(addon.eval("return ns.GetModule('CraftQueue').NextPoint() == nil"), "a recipe the client says you haven't learned is left out").toBe(true);
 });

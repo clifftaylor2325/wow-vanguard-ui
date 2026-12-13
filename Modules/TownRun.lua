@@ -80,13 +80,13 @@ local function trainerReason()
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }) }
 end
 
--- Your grays as rows the merchant prices ({ id, count }).
+-- Your grays as rows the merchant prices ({ id, count }), less those on your sell list (counted with it).
 local function junkRows(MC)
-  local rows = {}
+  local rows, listed = {}, MC.SellList()
   for _, at in ipairs(MC.Junk()) do
     local info = ns.PlainTable(C_Container.GetContainerItemInfo(at[1], at[2]))
     local id = info and ns.PlainNumber(info.itemID)
-    if id then rows[#rows + 1] = { id = id, count = ns.PlainNumber(info.stackCount) or 1 } end
+    if id and not listed[id] then rows[#rows + 1] = { id = id, count = ns.PlainNumber(info.stackCount) or 1 } end
   end
   return rows
 end
@@ -274,8 +274,10 @@ end
 
 -- Keeping it current ----------------------------------------------------------------------------
 
--- Works the reasons out again; the strip's count and a card on screen follow.
+-- Works the reasons out again; the strip's count and a card on screen follow. In a fight the last count stays (no
+-- reflow of the strip mid-fight); the fight's end works them out again.
 function TR.Refresh()
+  if ns.InCombat() then return end
   TR.reasons = TR.Reasons()
   ns.GetModule("InfoStrip").Paint("town")
   if TR.card and TR.card:IsShown() then TR.Paint() end

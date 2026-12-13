@@ -505,6 +505,8 @@ it("/vg probe party reads each member's mana, secrecy, range, away and buffs and
   expect(lineOf(text, "C_QuestLog.IsUnitOnQuest(77,party1)"), "on the shared quest").toMatch(/true/);
   expect(chatHas(addon, /Party probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.party\./), "the tally").toBe(true);
   expect(addon.eval("return VanguardDB.probe.party[1]"), "kept").toBe("Vanguard party probe");
+  addon.slash("probe");
+  expect(addon.eval("return VanguardDB.probe.party[1]"), "a later /vg probe keeps it").toBe("Vanguard party probe");
 });
 
 it("/vg probe party: hidden buffs read as hidden, a failing read as error, and no quest or buff call is said plainly", () => {

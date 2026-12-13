@@ -184,7 +184,7 @@ end
 function SR.Record()
   local token = classToken()
   if not settings().trainerMemory or ns.InCombat() or not token or petTrainer() then return end
-  local where, prof = { whereNow() }, trainerIs("Tradeskills") or nil
+  local where, prof = { whereNow() }, trainerIs("Tradeskills")
   if not where[1] then return end
   for i = 1, ns.PlainNumber(ns.Client.Call("GetNumTrainerServices")) or 0 do
     local s = service(i, where)
@@ -242,11 +242,12 @@ local function known(s)
 end
 
 -- The remembered services you can learn at `level` and don't know yet, lowest level first: neither another side's
--- nor a profession trainer's (a recipe is not in the spellbook, so it would read as never learned).
+-- nor a profession trainer's (a recipe is not in the spellbook, so it would read as never learned). Only services
+-- remembered since trainers were told apart (prof false) count: an older one may be a recipe, until the next visit.
 function SR.Waiting(level)
   local c, out, side = SR.Store()[classToken() or ""], {}, factionNow()
   for _, s in pairs(c and c.list or {}) do
-    if s.level <= level and not s.prof and ownSide(s, side) and not known(s) then out[#out + 1] = s end
+    if s.level <= level and s.prof == false and ownSide(s, side) and not known(s) then out[#out + 1] = s end
   end
   table.sort(out, byLevel)
   return out
