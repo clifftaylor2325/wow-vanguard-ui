@@ -515,7 +515,7 @@ it("disenchant values: chance x average quantity x each material's market (else 
   const none = [9104, 9105, 9106, 9107, 9108, 4242].map((id) => tipOf(addon, id).length);
   expect([none, addon.eval("return #ns.errors")], "unpriced crystals, a trade good, white, too low, a hidden quality, unknown: no line").toEqual([[0, 0, 0, 0, 0, 0], 0]);
   addon.eval("ns.AuctionPrices.Record(9101, 5000, __now)");
-  expect(tipOf(addon, 9101), "under the auction price").toEqual(["AH: 50s 0c (today)", "Disenchant: ~4s 87c"]);
+  expect(tipOf(addon, 9101), "under the auction price, then Best use's verdict").toEqual(["AH: 50s 0c (today)", "Disenchant: ~4s 87c", "Best use: auction it (~47s 50c)"]);
 });
 it("disenchant values: the switch is on for enchanters until set, in the Auction house options", () => {
   const addon = loggedIn(AH_ENV + GEAR + CLICK_LUA);
