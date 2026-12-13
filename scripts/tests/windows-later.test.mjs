@@ -134,6 +134,35 @@ it("the talent search's options arrow sits flush beside its box, its height, and
   addon.eval("PlayerSpellsFrame.TalentsFrame:SetSearchBoxDefaultPosition()");
   expect(read(), "the game's own placing again is undone").toEqual([true, "RIGHT", 4, 0, 28]);
 });
+
+// H73-w-1: WoW Forever's gamepad interface hangs the talent search box on its face-button icon, which the XML hangs on
+// the options arrow (Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+// PlayerSpellsFrameMixin:InitializeGamepad; Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml SettingsTopFaceIcon).
+// Hanging the arrow on the box then would close an anchor loop: the arrow keeps the game's place.
+it("H73-w-1 under the gamepad interface the talent search's options arrow keeps the game's place, with no anchor loop", () => {
+  const addon = loggedIn(SPELLS_ENV + `
+    local t = PlayerSpellsFrame.TalentsFrame
+    t.SearchBox:SetHeight(28)
+    t.SettingsTopFaceIcon = CreateFrame("Frame", nil, t)
+    t.SettingsTopFaceIcon:SetPoint("RIGHT", t.SearchOptionsDropdown, "LEFT", 0, 1)
+    function t:SetSearchBoxDefaultPosition()
+      self.SearchBox:SetPoint("BOTTOMRIGHT", self.BackgroundBorder, "TOPRIGHT", -32, 4)
+      self.SearchOptionsDropdown:SetPoint("LEFT", self.SearchBox, "RIGHT", 3, -2)
+    end
+    t:SetSearchBoxDefaultPosition()
+    t.SearchOptionsDropdown:ClearAllPoints()
+    t.SearchOptionsDropdown:SetPoint("BOTTOMRIGHT", t.BackgroundBorder, "TOPRIGHT", -5, 4)
+    t.SearchBox:ClearAllPoints()
+    t.SearchBox:SetPoint("RIGHT", t.SettingsTopFaceIcon, "LEFT", -10, 0)`);
+  addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
+  addon.eval("PlayerSpellsFrame:Show()");
+  // The arrow's anchor count, first point, whether it hangs on the tree's border, and the errors logged.
+  const read = () => addon.eval(`local t = PlayerSpellsFrame.TalentsFrame local d = t.SearchOptionsDropdown
+    local p, rel = d:GetPoint(1) return { d:GetNumPoints(), p, rel == t.BackgroundBorder, #ns.errors }`);
+  expect(read(), "the arrow keeps the game's one anchor, no error").toEqual([1, "BOTTOMRIGHT", true, 0]);
+  addon.eval("PlayerSpellsFrame:Hide() PlayerSpellsFrame:Show()");
+  expect(read(), "and again on the next open").toEqual([1, "BOTTOMRIGHT", true, 0]);
+});
 it("H66-a-R3 the spellbook is centred in the window like the talents, once, out of combat", () => {
   const addon = loggedIn(`${SPELLS_ENV} __wfgStub.inCombat = true`);
   addon.fire("ADDON_LOADED", "Blizzard_PlayerSpells");
@@ -1163,6 +1192,35 @@ it("H66-a-2 the auction house panels: side by side wells keep one even gutter an
   expect(point("AuctionHouseFrame.BrowseResultsFrame.ItemList", "TOPLEFT"), "the browse results are level with the categories").toEqual(["TOPLEFT", 0, 0]);
   expect(addon.eval("return #ns.errors"), "no error").toBe(0);
 });
+it("the Auctions page lines up (Cliff, 0.9.16): its tabs over the summary list, Cancel Auction under the lists' edge, headers to the list's edge", () => {
+  // Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml 56-94 and ItemList.xml 55-64 (Classic's the same).
+  const addon = loggedIn(`${AH_WINDOW}
+    local af = AuctionHouseFrame.AuctionsFrame
+    af.AuctionsTab:SetPoint("TOPLEFT", af, "TOPLEFT", 47, -1)
+    af.CancelAuctionButton:SetPoint("BOTTOMRIGHT", af, "BOTTOMRIGHT", -3, -22)
+    af.SummaryList:SetPoint("TOP", af.AuctionsTab, "BOTTOM", 0, 2) af.SummaryList:SetPoint("BOTTOM", af.CancelAuctionButton, "TOP", 0, 0)
+    af.SummaryList:SetPoint("LEFT", af, "LEFT", -1, 0)
+    af.ItemDisplay:SetPoint("TOP", af.AuctionsTab, "BOTTOM", 0, 2)
+    af.AllAuctionsList:SetPoint("TOP", af.SummaryList, "TOP", 0, -1) af.AllAuctionsList:SetPoint("RIGHT", af, "RIGHT", -5, 0)
+    af.AllAuctionsList.HeaderContainer = CreateFrame("Frame", nil, af.AllAuctionsList)
+    af.AllAuctionsList.HeaderContainer:SetPoint("TOPRIGHT", af.AllAuctionsList, "TOPRIGHT", -26, -1)`);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show()");
+  // Reads one anchor of a part of the Auctions page.
+  const point = (key, name) => addon.eval(`local _, rel, rp, x, y = AuctionHouseFrame.AuctionsFrame.${key}:GetPointByName("${name}") return { rp, x, y }`);
+  expect(point("AuctionsTab", "TOPLEFT"), "the Auctions tab starts at the summary list's left edge").toEqual(["TOPLEFT", -1, -1]);
+  expect([point("SummaryList", "TOP"), point("ItemDisplay", "TOP")], "the list and item header hung from the tab keep their place").toEqual([["BOTTOM", 48, 2], ["BOTTOM", 48, 2]]);
+  expect(point("CancelAuctionButton", "BOTTOMRIGHT"), "Cancel Auction's right edge is the lists' right edge").toEqual(["BOTTOMRIGHT", -5, -22]);
+  expect(point("SummaryList", "BOTTOM"), "the lists end T.SPACE.tight above it").toEqual(["TOP", 0, 4]);
+  expect(point("AllAuctionsList.HeaderContainer", "TOPRIGHT"), "the headers reach the bar's room from the list's edge").toEqual(["TOPRIGHT", -17, -1]);
+  expect(addon.eval("return #ns.errors"), "no error").toBe(0);
+});
+it("the Auctions page laid out otherwise (no anchors to read) is left as it is", () => {
+  const addon = loggedIn(AH_WINDOW);
+  addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
+  addon.eval("AuctionHouseFrame:Show() ns.GetModule('Windows').AlignAuctionsPage(nil)");
+  expect(addon.eval("return { AuctionHouseFrame.AuctionsFrame.AuctionsTab:GetNumPoints(), #ns.errors }")).toEqual([0, 0]);
+});
 it("R3.5 the auction house panels: the money lines take the theme font back after the game sets its own", () => {
   const addon = loggedIn(AH_WINDOW);
   addon.fire("ADDON_LOADED", "Blizzard_AuctionHouseUI");
@@ -1262,7 +1320,7 @@ it("R3.5 the auction house panels: with Vanguard's own page on or off the game's
   off.eval(dress);
   // The window's parts and lists as dressed, the number of tabs and of errors.
   const state = (a) => a.eval("local p = __ahParts(AuctionHouseFrame) return { p.money, p.search, p.categories, p.buttons, p.dialog, __ahLists(AuctionHouseFrame).lists, #AuctionHouseFrame.Tabs, p.errors }");
-  expect(state(on), "the page on: its two tabs built, and the game's panels dressed").toEqual([true, true, true, true, true, 9, 5, 0]);
+  expect(state(on), "the page on: its page row built beside the game's three tabs, and the game's panels dressed").toEqual([true, true, true, true, true, 9, 3, 0]);
   expect(state(off), "the page off: the game's three tabs, the same panels dressed").toEqual([true, true, true, true, true, 9, 3, 0]);
   expect([on.frame("Vanguard_AuctionShopping") !== null, off.frame("Vanguard_AuctionShopping")], "the page exists only while it is on").toEqual([true, null]);
 });

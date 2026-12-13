@@ -1799,6 +1799,14 @@ it("nameplates: the client's tooltip data marks units your quests need, with Van
   addon.eval("__related.nameplate1 = false");
   expect(tipMark(addon, "{ type = __kinds.QuestObjective }"), "the client saying no does not hide a quest line in the tooltip").toBe(true);
 });
+it("nameplates: a player's plate never asks for its tooltip (each ask is a new table, and a city adds player plates all the time)", () => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV + TIPS_ENV);
+  addon.eval("__tips.nameplate2 = { lines = { { type = __kinds.QuestObjective } } } __tipCalls = 0");
+  addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate2");
+  expect(addon.eval("return { __tipCalls, ns.FrameState('vgPlate')[__plates.nameplate2].quest:IsShown() }"), "a player: no ask, no mark").toEqual([0, false]);
+  addon.eval("UnitIsPlayer = function() return { __secret = true } end ns.GetModule('Nameplates').RefreshAll()");
+  expect(addon.eval("return { __tipCalls > 0, ns.FrameState('vgPlate')[__plates.nameplate2].quest:IsShown() }"), "a hidden player answer is not judged: its tooltip is still read").toEqual([true, true]);
+});
 it("nameplates: a hidden or missing tooltip answer means no quest mark, and nothing is compared", () => {
   const addon = loggedIn(UNITS_ENV + PLATE_ENV + CLICK_LUA + TIPS_ENV);
   addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate1");
@@ -1835,7 +1843,7 @@ it("nameplates: quest changes repaint the marks once a frame, from the quest log
   addon.fire("QUEST_LOG_UPDATE");
   expect([shown(), addon.eval("return __tipCalls")], "nothing until the next frame").toEqual([false, 0]);
   addon.eval("__wfgStub.advance(1)");
-  expect([shown(), addon.eval("return __tipCalls")], "then one repaint for the burst: each of the two plates asked once").toEqual([true, 2]);
+  expect([shown(), addon.eval("return __tipCalls")], "then one repaint for the burst: the NPC's plate asked once (the player's never is)").toEqual([true, 1]);
   addon.eval("__tips.nameplate1 = nil");
   addon.fire("UNIT_QUEST_LOG_CHANGED", "player");
   addon.eval("__wfgStub.advance(1)");

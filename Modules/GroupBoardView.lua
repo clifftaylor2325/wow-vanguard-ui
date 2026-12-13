@@ -42,6 +42,8 @@ GB.FILTERS = {
 GB.CELLS = { kind = { 2, 34 }, dungeon = { 40, 148 }, roles = { 192, 102 }, sender = { 298, 80 }, age = { 382, 54 } }
 -- The row's cells drawn in the text colour (the kind and the dungeon have colours of their own).
 GB.PLAIN_CELLS = { "roles", "sender", "age" }
+-- How wide the bar along a fitting post's left edge is (units).
+GB.FIT_BAR = 2
 
 -- Building -------------------------------------------------------------------------------------
 
@@ -85,13 +87,24 @@ local function hookTip(b)
   GB.scope:Gate("row leave " .. tostring(b), GB.HideTip, function(gate) b:HookScript("OnLeave", gate) end)
 end
 
--- A post's row (W.Row: a faint wash under the mouse): kind, dungeon, roles, sender, age.
+-- The accent bar along a row's left edge that marks a post that fits you (Modules/GroupFit.lua).
+local function fitBar(b)
+  local bar = W.Flat(b, "ARTWORK", "accent")
+  bar:SetPoint("TOPLEFT")
+  bar:SetPoint("BOTTOMLEFT")
+  bar:SetWidth(GB.FIT_BAR)
+  return bar
+end
+
+-- A post's row (W.Row: a faint wash under the mouse): kind, dungeon, roles, sender, age, and the bar along its left
+-- edge that marks a post that fits you (Modules/GroupFit.lua).
 local function makeRow(parent)
   local b = W.Row(parent, GB.ROW_H, { width = SPAN })
   local c = GB.CELLS
   b.kind, b.range = cell(b, c.kind[1], c.kind[2], "small"), rangeCell(b)
   b.dungeon, b.dungeonBox = fitCell(b, c.dungeon)
   b.roles, b.sender, b.age = fitCell(b, c.roles, "small"), fitCell(b, c.sender), fitCell(b, c.age, "small")
+  b.fit = fitBar(b)
   b:SetScript("OnClick", ns.Guard("click group board row", function(self) GB.Whisper(self.entry) end))
   hookTip(b)
   return b
@@ -229,6 +242,7 @@ function GB.PaintRow(b, e, now)
   b.roles:SetText(rolesText(e))
   b.sender:SetText((e.sender:match("^[^%-]+")))
   b.age:SetText(GB.Age(e, now))
+  b.fit:SetShown(GB.FitsYou(e, GB.Level()))
   b:Show()
 end
 
@@ -240,6 +254,8 @@ function GB.RowTooltip(b)
   tip:SetText(b.entry.sender)
   local r, g, bl = T.RGB("text")
   tip:AddLine(b.entry.text, r, g, bl, true)
+  local fit = GB.FitLine(b.entry)
+  if fit then tip:AddLine(T.Paint(fit, "accentText"), nil, nil, nil, true) end
   tip:AddLine(T.Paint(L["Click: whisper with a message filled in"], "text2"))
   tip:Show()
 end

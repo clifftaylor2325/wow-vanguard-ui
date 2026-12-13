@@ -6,6 +6,8 @@
 -- Hide after seconds (ns.AutoHide), or at once from its close button. Its
 -- Buy list button turns what's short that you can buy (PR.BuyRows) into the
 -- Auction helper's Restock shopping list (Modules/AuctionRestock.lua).
+-- In a raid or a raid group, the raid list (Modules/InstancePrepRaid.lua) adds a flask or elixir and a food buff on a
+-- ready check, the raid's item and your resistance to its school.
 -- With Dungeon card on (off until switched on), the card also carries the
 -- dungeon's level range, when you last came, your quests for it and the keys you carry
 -- (Modules/DungeonCard.lua), and shows at the door even with nothing short.
@@ -23,7 +25,7 @@ local T, W = ns.Theme, ns.Widgets
 local PR = ns.Module("InstancePrep", {
   defaults = {
     onEnter = true, onReadyCheck = true, lowWarn = true, dungeonCard = false, hideAfter = 20, durability = 50,
-    buffs = false, worldBuffs = false,
+    buffs = false, worldBuffs = false, raidList = true,
     want = { food = 20, bandages = ns.ClientData(ns.CLIENT_DEFAULTS.InstancePrep.want.bandages), potions = 3, ammo = 400, shards = 10 },
   },
   live = true,
@@ -84,6 +86,8 @@ local function count(id)
   if type(get) ~= "function" then return nil end
   return ns.PlainNumber(get(id))
 end
+
+PR.Count = count
 
 -- The consumable row an item counts toward ("food", "bandages", "potions"), or nil.
 -- GetItemInfoInstant answers from the client's own data, so a bag item is
@@ -159,6 +163,8 @@ local function clientName(id)
   if not name then PR.namePending[id] = true end
   return name or nil
 end
+
+PR.ClientName = clientName
 
 -- A class reagent's name in the client's language (once the client has the item's data), else the English one.
 local function reagentName(r)
@@ -402,20 +408,26 @@ local function dungeonLines()
   return cardOn() and ns.DungeonCard.Lines() or {}
 end
 
--- At the door: the supplies that are short and the dungeon card; with nothing
--- to say it stays away. Buff checks belong only to the card you call up.
-function PR.ShowAtDoor()
-  local rows, lines = PR.Rows(), dungeonLines()
-  if #rows == 0 and #lines == 0 then return end
-  present(rows, lines)
+-- The list with the items of more after its own (the same list, grown).
+local function joined(list, more)
+  for _, item in ipairs(more) do list[#list + 1] = item end
+  return list
 end
 
--- Called up (a ready check, /vg prep): supplies, buff checks and the dungeon
+-- At the door: the supplies that are short, the raid list's item (Modules/InstancePrepRaid.lua) and the dungeon card;
+-- with nothing to say it stays away, and the raid list's resistance line alone never brings it. Buff checks belong
+-- only to the card you call up.
+function PR.ShowAtDoor()
+  local rows, lines = joined(PR.Rows(), PR.RaidRows(false)), dungeonLines()
+  if #rows == 0 and #lines == 0 then return end
+  present(rows, joined(lines, PR.RaidLines()))
+end
+
+-- Called up (a ready check, /vg prep): supplies, buff checks, the raid list and the dungeon
 -- card; with nothing short it says "Everything's packed."
 function PR.ShowOnDemand()
-  local rows = PR.Rows()
-  for _, r in ipairs(PR.BuffRows and PR.BuffRows() or {}) do rows[#rows + 1] = r end
-  present(rows, dungeonLines())
+  local rows = joined(PR.Rows(), PR.BuffRows())
+  present(joined(rows, PR.RaidRows(true)), joined(dungeonLines(), PR.RaidLines()))
 end
 
 -- You are out of every door: forget the instance, and have the dungeon card count its hour from now.

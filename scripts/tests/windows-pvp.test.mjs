@@ -123,7 +123,7 @@ it("S8.1 scoreboard and match results: window skin, table panel, the team wash a
   expect(addon.eval(`local e = PVPMatchResults.content.earningsArt
     return { e.background:GetAlpha(), e.OrangeGlow:GetAlpha(), e.OrangeSmoke:GetAlpha(), __panel(PVPMatchResults.content) }`),
   "results: the reward band's backdrop faded, its burst of light kept, the table panelled").toEqual([0, 1, 1, true]);
-  expect(addon.eval(`return { __panel(PVPMatchScoreboard.ScrollBar.Thumb), __panel(PVPMatchResults.scrollBar.Thumb),
+  expect(addon.eval(`return { (ns.FrameState("vgThumb")[PVPMatchScoreboard.ScrollBar.Thumb] ~= nil), (ns.FrameState("vgThumb")[PVPMatchResults.scrollBar.Thumb] ~= nil),
     __panel(PVPMatchResults.requeueButton), __panel(PVPMatchResults.leaveButton) }`), "both scroll bars and the push buttons themed").toEqual([true, true, true, true]);
 });
 
@@ -393,7 +393,7 @@ it("S8.4 honor tab: the rank details pane's divider faded and its scroll bar the
     r.DetailFrame.DescriptionScrollBar = __scrollBar(r.DetailFrame) r.DetailFrame.Title = r.DetailFrame:CreateFontString()
   `);
   addon.eval("PVPRankFrame:Show()");
-  expect(addon.eval("local d = PVPRankFrame.DetailFrame return { d.Divider:GetAlpha(), __panel(d.DescriptionScrollBar.Thumb), __panel(PVPRankFrame) }"),
+  expect(addon.eval("local d = PVPRankFrame.DetailFrame return { d.Divider:GetAlpha(), (ns.FrameState('vgThumb')[d.DescriptionScrollBar.Thumb] ~= nil), __panel(PVPRankFrame) }"),
     "divider faded, scroll bar themed, no panel of its own (the character pane has it)").toEqual([0, true, false]);
   const bare = loggedIn('CreateFrame("Frame", "PVPRankFrame", UIParent)');
   expect(windowErrors(bare)).toBe("none");

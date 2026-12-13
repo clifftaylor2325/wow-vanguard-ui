@@ -12,7 +12,7 @@
 ## Notes-zhCN: 一个插件搞定整个 WoW Forever 界面：框体、动作条、背包、姓名板、聊天、任务和拍卖工具，统一风格。正式服支持为新增功能，尽力而为。输入 /vg。
 ## Notes-zhTW: 一個插件搞定整個 WoW Forever 介面：框架、快捷列、背包、名條、聊天、任務和拍賣工具，統一風格。正式服支援為新增功能，盡力而為。輸入 /vg。
 ## Author: Cliff Hearthvale
-## Version: 0.9.14
+## Version: 1.1.0
 ## SavedVariables: VanguardDB
 ## SavedVariablesPerCharacter: VanguardCharDB
 ## DefaultState: enabled
@@ -96,6 +96,7 @@ Core/OptionsTools.lua
 Core/OptionsTown.lua
 Core/OptionsWindow.lua
 Core/OptionsSearch.lua
+Core/OptionsFixes.lua
 Core/OptionsPreview.lua
 Core/ErrorBadge.lua
 Core/OptionsProfiles.lua
@@ -169,6 +170,10 @@ Modules/ChatWindows.lua
 Modules/ChatBubbles.lua
 Modules/Bags.lua
 Modules/BagSections.lua
+Modules/BagCards.lua
+Modules/BagHaul.lua
+Modules/BagRibbon.lua
+Modules/BagPouches.lua
 Modules/BagCategories.lua
 Modules/BagSearch.lua
 Modules/BagTools.lua
@@ -185,6 +190,7 @@ Modules/ErrandsBoats.lua
 Modules/ErrandsStock.lua
 Modules/InstancePrep.lua
 Modules/InstancePrepBuffs.lua
+Modules/InstancePrepRaid.lua
 Modules/InstancePrepWizard.lua
 Modules/DungeonCard.lua
 Modules/TalentPlanner.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
@@ -224,17 +230,25 @@ Modules/RetailVault.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelo
 Modules/RetailLanding.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelot]
 Modules/AuctionPrices.lua
 Modules/AuctionHelper.lua
+Modules/AuctionWorkbench.lua
 Modules/AuctionTable.lua
+Modules/AuctionBuy.lua
 Modules/AuctionShop.lua
+Modules/AuctionSearch.lua
 Modules/AuctionRestock.lua
 Modules/AuctionCrafting.lua
 Modules/AuctionSell.lua
+Modules/AuctionBench.lua
+Modules/AuctionBags.lua
+Modules/AuctionRun.lua
+Modules/AuctionKeys.lua
 Modules/AuctionOwned.lua
 Modules/AuctionDeals.lua
 Modules/AuctionUpgrades.lua
 Modules/AuctionAlerts.lua
 Modules/AuctionAPI.lua
 Modules/AuctionLedger.lua
+Modules/AuctionBook.lua
 Modules/GameTools.lua
 Modules/CooldownGaps.lua
 Modules/CooldownGlow.lua
@@ -261,6 +275,8 @@ Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua
+Modules/WhatsThis.lua
+Modules/ChangeHistory.lua
 Modules/ClickCast.lua
 Modules/ClickCastGame.lua
 Modules/ClickCastSpells.lua
@@ -269,4 +285,5 @@ Modules/ClickCastOptions.lua
 Modules/ClickCastPresetRows.lua
 Modules/Coexist.lua
 Modules/GroupBoard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/GroupFit.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupBoardView.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]

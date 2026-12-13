@@ -1370,6 +1370,43 @@ local function hookAlertFlash()
   after("FCF_StopAlertFlash", function(frame) setAlerting(frame, false) end)
 end
 
+-- The game's tab colouring, followed (coloured), and its dock layout calls, followed only when they laid the dock out
+-- (afterDockLayout): coloured must be the hook on FCFTab_UpdateColors for afterDockLayout to see a layout.
+local coloured, afterDockLayout
+do
+  -- Whether the game has coloured a tab since its last dock layout call: a layout that runs colours every docked
+  -- tab (FCFDock_UpdateTabs calls FCFTab_UpdateColors for each), and one with nothing to do returns before that. A
+  -- colouring outside a layout (a tab's alert) makes the next call followed once, which is harmless.
+  local dockColoured = false
+
+  -- A tab coloured by the game: noted for the dock layout, and restyled.
+  function coloured(tab, selected)
+    dockColoured = true
+    restyleTab(tab, selected)
+  end
+
+  -- After the game's dock layout call: the edit boxes and the scrolling tabs put right, only when it laid the dock out
+  -- (forced, or it coloured the tabs; every call on a client without the colouring call). After the main window is
+  -- resized the game asks again every frame until its scroll succeeds (FCFDock_OnUpdate), which can last the whole
+  -- session, and those asks lay nothing out: following each one made garbage every frame.
+  function afterDockLayout(dock, forced)
+    local laid = forced or dockColoured or type(FCFTab_UpdateColors) ~= "function"
+    dockColoured = false
+    if not laid then return end
+    CH.PlaceEditBoxes()
+    fitDockTabs(dock)
+  end
+end
+
+-- The dock's scrolling tabs fitted again when its scroll room changes size: its layout may run while a resize is
+-- still settling (its retries are not followed, above), so the room it was fitted to can be stale.
+local function refitOnResize()
+  local dock = _G.GENERAL_CHAT_DOCK
+  local scroll = type(dock) == "table" and dock.scrollFrame
+  if type(scroll) ~= "table" or type(scroll.HookScript) ~= "function" then return end
+  scroll:HookScript("OnSizeChanged", ns.Guard("chat dock size", function() fitDockTabs(dock) end))
+end
+
 -- Follows the game's anchoring of the dock, the edit boxes (its dock layout), a tab, the side
 -- buttons and a window's background (the Combat Log's band), and its colouring of a tab: each is
 -- put right after it.
@@ -1378,9 +1415,9 @@ local function hookLayout()
   after("FCFDock_SetPrimary", CH.PlaceDock)
   after("FCFDock_SelectWindow", carryTiles)
   after("FCFDockOverflowList_Update", fontOverflowRows)
-  after("FCFDock_UpdateTabs", CH.PlaceEditBoxes)
-  after("FCFDock_UpdateTabs", fitDockTabs)
-  after("FCFTab_UpdateColors", restyleTab)
+  after("FCFDock_UpdateTabs", afterDockLayout)
+  after("FCFTab_UpdateColors", coloured)
+  refitOnResize()
   after("FCF_SetTabPosition", placeFloatingTab)
   after("FCF_SetButtonSide", CH.StackButtons)
 end

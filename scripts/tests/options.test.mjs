@@ -1002,7 +1002,7 @@ it("options: Up and Down walk the pages, Tab the rows, Enter presses one; other 
   press(addon, "TAB");
   addon.keys({ shift: false });
   const last = keyRow(addon);
-  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed, so it is skipped").toEqual(["Interface sounds", true, true]);
+  expect([last[0], last[2], addon.eval("return Vanguard_Options.found:IsShown()")], "Shift-Tab goes back, and past the first wraps to the last row that works (the Look tab's last card is Motion and sound): the page's Reset this page is greyed out until something changed but says why, so Tab stops on it (H73-o-1)").toEqual(["Reset this page", true, true]);
   press(addon, "TAB");
   expect(keyRow(addon), "and Tab from the last wraps to the first, scrolled back up").toEqual(["Safer colours", true, true]);
   press(addon, "TAB");
@@ -1293,8 +1293,8 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|77", "modules|Modules|20|85", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
-    "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|17", "map|Map|81|42", "chat|Chat|82|97", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|65", "profiles|Profiles|90|24",
+    "general|General|10|102", "modules|Modules|20|88", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
+    "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|18", "map|Map|81|42", "chat|Chat|82|99", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|69", "profiles|Profiles|90|27",
     "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
     "situations|Situations|58|17", "clickcast|Click casting|46|16",
   ]);
@@ -1420,6 +1420,35 @@ it("options: the Theme variant and Corners choices list every variant in T.VARIA
   const order = addon.eval("return ns.Theme.VARIANT_ORDER");
   expect(cycle("Theme variant", "variant", order.length), "one click per variant goes round every one, back to the default").toEqual([...order.slice(1), order[0]]);
   expect(cycle("Corners", "corners", 2), "corners cycle from rounded (the default, listed first) to square and back").toEqual(["square", "rounded"]);
+});
+
+it("options: a choice whose labels don't fit the control column's equal cells is a dropdown there, so a card's controls share one left edge", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("tools")');
+  expect(addon.eval(`local r, other = ${rowNamed("Meter segment")}, ${rowNamed("Meter shows")}
+    return { r.dropdown ~= nil and r.dropdown:IsShown(), r.segments == nil or not r.segments[1]:IsShown(), r.dropdown:GetLeft() == other.dropdown:GetLeft() }`)).toEqual([true, true, true]);
+});
+
+it("options: a run of buttons over more than one line shares one width, so their edges stack in columns (the soft-reserve buttons)", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("tools")');
+  const boxes = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do if w.line and w.text and w:IsVisible() then out[w.text:GetText()] = { w:GetLeft(), w:GetRight(), w:GetTop() } end end
+    return { out["Add a reserve"], out["Print the reserve list to my chat"], out["Put the list in the party chat box"], out["Put the list in the raid chat box"], out["Clear every reserve"] }`);
+  const [add, print, party, raid, clear] = boxes;
+  expect([add[1] < print[0], party[1] < raid[0], party[2] < add[2], add[2] === print[2]], "two lines of two").toEqual([true, true, true, true]);
+  expect([party[0] - add[0], raid[0] - print[0], raid[1] - print[1], clear[1] - print[1]], "one width, edges stacked").toEqual([0, 0, 0, 0]);
+});
+
+it("options: a line too wide to share its run's width starts a run of its own, so the lines above keep theirs", () => {
+  const addon = loggedIn();
+  addon.eval(`ns.Options.AddRows("tools", function() return { { "header", "TEST-ONLY Run" }, { "button", "TEST-ONLY A", function() end },
+    { "button", "TEST-ONLY B", function() end }, { "button", "TEST-ONLY " .. string.rep("a long label ", 14), function() end } } end)`);
+  addon.eval('ns.Options.Show("tools")');
+  const [a, b, long] = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do if w.line and w.text and w:IsVisible() then out[w.text:GetText():sub(1, 11)] = { w:GetWidth(), w:GetTop() } end end
+    return { out["TEST-ONLY A"], out["TEST-ONLY B"], out["TEST-ONLY a"] }`);
+  expect([a[0] === b[0], a[1] === b[1], long[1] < a[1], long[0] > a[0]], "A and B on one line at their width, the long one under them, wider").toEqual([true, true, true, true]);
 });
 
 it("options: choice segments split the 200 control column into equal cells, ending where a dropdown ends; the chosen one wears the grey fill and a brass label (style guide A1, H2)", () => {
@@ -1590,7 +1619,7 @@ it("options: a card's title (on a page of one card; tabs name the cards of the o
   expect(lookOf(addon, title, "text"), "the title is card title text in the first tier, as written (no capitals)").toEqual([addon.eval("return ns.Theme.RoleSize('cardTitle')"), true]);
 });
 
-it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb wide at the rest alpha, 12 right of the view, the wheel moves it 40 and the thumb and top edge follow; a short page has no thumb", () => {
+it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.track wide at the rest alpha, 12 right of the view, the wheel moves it 40 and the thumb and top edge follow; a short page has no thumb", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("modules")');
   // The visible page view: scroll, child height, view height, thumb shown, width, alpha, offset right of the view, top edge shown.
@@ -1598,7 +1627,7 @@ it("options: a long page scrolls in the shared view: the thumb is T.SCROLL.thumb
     return { math.floor(w:GetVerticalScroll()), w.child:GetHeight() > w:GetHeight(), w.thumb:IsShown(), w.thumb:GetWidth(), w.thumb:GetAlpha(), (w.thumb.__points.TOPRIGHT or {}).x, w.fadeTop:IsShown() } end end`);
   const [scroll, overflows, shown, width, alpha, out, top] = view();
   expect([scroll, overflows, shown, alpha, out, top], "Modules' Unit frames tab is taller than its view: the thumb shows at the rest alpha, 12 right of the view; at the top").toEqual([0, true, true, addon.eval("return ns.Theme.SCROLL.rest"), 12, false]);
-  expect(width, "T.SCROLL.thumb wide").toBe(addon.eval("return ns.Theme.SCROLL.thumb"));
+  expect(width, "as wide as the T.SCROLL track").toBe(addon.eval("return ns.Theme.SCROLL.track"));
   // How far down the view its thumb sits.
   const thumbTop = () => addon.eval("for _, w in ipairs(__wfgStub.frames) do if w.fadeTop and ns.Options.RevealRow(w) then return -w.thumb.__points.TOPRIGHT.y end end");
   addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.fadeTop and ns.Options.RevealRow(w) then __page = w end end`);
@@ -1704,7 +1733,7 @@ it("options: the General page's buttons are T.BUTTON_H tall on one line at the c
   expect([desc[0], isTok(addon, desc[1], "muted")], "a module's line on what it does is a sentence: body size, never the small labels' (H5), muted").toEqual([addon.eval("return ns.Theme.RoleSize('label')"), true]);
 });
 
-it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to accentText; danger a secondary with a bad label), and the control column is 200 wide", () => {
+it("buttons: kinds share one shape (primary accent fill without bevel or sheen, hovering to onAccentHover; danger a secondary with a bad label), and the control column is 200 wide", () => {
   const addon = loggedIn();
   const out = addon.eval(`local W = ns.Widgets
     local plain, primary, danger = W.Button(UIParent, "Go", print), W.Primary(UIParent, "Go", print), W.Danger(UIParent, "Go", print)
@@ -1713,7 +1742,7 @@ it("buttons: kinds share one shape (primary accent fill without bevel or sheen, 
     return { plain.text.__textColor, primary.text.__textColor, danger.text.__textColor, e.fill.token, ns.Theme.HoverParts(plain).fill.token,
       W.COLUMN, W.VALUE_SLOT, r.track:GetWidth(), r.value:GetWidth(), r.label:GetWidth(), primary.Refresh ~= nil }`);
   expect(out.slice(0, 3), "the labels: text, void, bad").toEqual([tok(addon, "text"), tok(addon, "void"), tok(addon, "bad")]);
-  expect(out.slice(3, 5), "a primary hovers to accentText, a secondary (a lifted control) to controlHover").toEqual(["accentText", "controlHover"]);
+  expect(out.slice(3, 5), "a primary hovers to onAccentHover (H73-a2-3: the fill its label reads on), a secondary (a lifted control) to controlHover").toEqual(["onAccentHover", "controlHover"]);
   expect(out.slice(5, 9), "the column, the value slot, the track (column less slot and gap) and the value text").toEqual([200, 60, 132, 60]);
   expect(out[9], "a caption stops a gap short of the column").toBe(400 - 200 - 16 - 8);
 });
@@ -1843,16 +1872,18 @@ it("a dropdown menu opens above its dropdown when the screen's bottom is nearer 
   expect(hang(400), "room for the menu: under it as before").toEqual(["TOPLEFT", true, "BOTTOMLEFT", -2]);
 });
 
-it("a menu of more than 16 rows shows the 4 px thumb at the rest alpha and moves it as the list scrolls; a short one has none", () => {
+it("a menu of more than 16 rows shows the T.SCROLL track and thumb at the rest alpha and moves it as the list scrolls; a short one has none", () => {
   const addon = loggedIn();
   openDropdown(addon, 4);
-  expect(addon.eval("return Vanguard_Menu.thumb:IsShown()"), "four rows: no thumb").toBe(false);
+  expect(addon.eval("return { Vanguard_Menu.thumb:IsShown(), Vanguard_Menu.track:IsShown() }"), "four rows: no thumb, no track").toEqual([false, false]);
   addon.eval("ns.Widgets.CloseMenu()");
   openDropdown(addon, 40);
   // The menu thumb: shown, width, alpha, height and its y offset.
   const thumb = () => addon.eval("local t = Vanguard_Menu.thumb return { t:IsShown(), t:GetWidth(), t:GetAlpha(), t:GetHeight(), select(5, t:GetPoint()) }");
   const top = thumb();
-  expect(top.slice(0, 3), "forty rows: the thumb shows, 4 wide, at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.thumb"), addon.eval("return ns.Theme.SCROLL.rest")]);
+  expect(top.slice(0, 3), "forty rows: the thumb shows, as wide as the track, at the rest alpha").toEqual([true, addon.eval("return ns.Theme.SCROLL.track"), addon.eval("return ns.Theme.SCROLL.rest")]);
+  expect(addon.eval("local t, m = Vanguard_Menu.track, Vanguard_Menu return { t:IsShown(), math.abs(t:GetHeight() - (m:GetHeight() - 2 * ns.Widgets.MENU_ITEM.pad)) < 1e-6, t:GetRight() == m:GetRight() - 2 }"),
+    "and its track down the items' height, 2 in from the menu's right edge").toEqual([true, true, true]);
   addon.eval("Vanguard_Menu.__scripts.OnMouseWheel(Vanguard_Menu, -1)");
   expect(thumb()[4], "scrolled a row, the thumb sits lower").toBeLessThan(top[4]);
 });
@@ -2507,7 +2538,7 @@ it("options tabs: Reset this page is a quiet button sized to its label at the fo
   // what the notice ends against.
   const foot = () => addon.eval(`local o, v = Vanguard_Options for _, c in ipairs({ o:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
     local b, p = v.foot.button, v.foot.__points.RIGHT
-    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b and v.foot or o.reload) }`);
+    return { v.foot:IsShown(), b and b.text.__text or false, b and b:GetWidth() or false, p.rel == o.footer and "footer" or p.rel == o.reload and "reload", o.notice.__points.RIGHT.rel == (b or o.reload) }`);
   const [shown, text, width, at, notice] = foot();
   expect([shown, text, width >= 96 && width < 220, at, notice], "Chat: the button in the footer, at its right edge, 96 or more but under the old 220").toEqual([true, "Reset this page", true, "footer", true]);
   expect(addon.eval('return __click("Reset this page") and Vanguard_Question:IsShown()'), "and the button still asks first").toBe(true);
@@ -3397,6 +3428,33 @@ it("options: a click on a slider's value lets it be typed, Enter taking the near
   expect(tick, "the tick sits where the reset dot puts the value back").toEqual([true, true]);
 });
 
+it("H73-a-2 a slider's typed value reads the client's decimal comma and a leading point, and a unit after the number", () => {
+  const addon = loggedIn();
+  // A slider from 0 to 3 in tenths (the weights wizard's), its value typed as text on a client with that decimal mark.
+  const typedOn = (text, mark, start = 2, format = "nil") => addon.eval(`DECIMAL_SEPERATOR = "${mark}"
+    local v = ${start}
+    local r = ns.Widgets.Slider(UIParent, "TEST-ONLY", { min = 0, max = 3, step = 0.1, format = ${format} }, function() return v end, function(x) v = x end, 300)
+    r.valueHit:GetScript("OnClick")(r.valueHit) r.typed:SetText("${text}") r.typed:GetScript("OnEnterPressed")(r.typed)
+    DECIMAL_SEPERATOR = "." return v`);
+  expect(typedOn("1,5", ","), "1,5 on a comma client is 1.5").toBeCloseTo(1.5);
+  expect(typedOn(".5", "."), ".5 is a half").toBeCloseTo(0.5);
+  expect(typedOn("1,5", "."), "1,5 on a point client is no number: nothing changes").toBe(2);
+  expect(typedOn("150%", ".", 2, 'function(x) return string.format("%d%%", x * 100) end'), "a unit after the number still reads").toBeCloseTo(1.5);
+});
+
+it("H73-a2-2 a slider's default tick stays one screen pixel wide after a UI scale change", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("general")');
+  const row = rowNamed("Text size");
+  // The default tick's width in screen pixels.
+  const widthInPixels = () => addon.eval(`local r = ${row} return r.defaultTick:GetWidth() / ns.Theme.Pixel(r.track)`);
+  expect(widthInPixels(), "one pixel at first").toBeCloseTo(1, 3);
+  addon.eval("UIParent:SetScale(0.6)");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.advance(0.1);
+  expect(widthInPixels(), "still one pixel after the scale changed").toBeCloseTo(1, 3);
+});
+
 it("options: a greyed button says why in its tooltip, to the mouse and the keyboard alike (C2)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general")');
@@ -3407,4 +3465,100 @@ it("options: a greyed button says why in its tooltip, to the mouse and the keybo
   expect(addon.eval(`local b = ${undo} return ns.Options.WhyGreyed(b) == nil and "free" or "greyed"`), "the reason is there while it is greyed").toBe("greyed");
   addon.eval('ns.Options.Show("town")');
   expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.source and w.source.why and type(w.source.why) == "function" then return w.source.why() end end`), "a button whose module is off names the module and the Modules page").toMatch(/^Turn on .+ on the Modules page to use this\.$/);
+});
+
+it("H73-o-2 a greyed choice row's dropdown is faded and deaf, and a greyed slider's value text fades; both free again with the switch", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Settings("UnitFrames").healthText = false ns.Options.Show("unitframes")');
+  const row = rowNamed("Health as");
+  // The row's enabled flag, its dropdown's enabled and mouse flags and alpha, and how many parts RowParts lists.
+  const look = () => addon.eval(`local r = ${row} return { r:IsEnabled(), r.dropdown:IsEnabled(), r.dropdown.__mouse == true, r.dropdown:GetAlpha(), #ns.Options.RowParts(r) }`);
+  expect(look(), "greyed: the dropdown is disabled, mouse off, faded").toEqual([false, false, false, 0.4, 1]);
+  addon.eval('__click("Show health numbers")');
+  expect(look(), "the switch on: free again").toEqual([true, true, true, 1, 1]);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  expect(addon.eval(`local r = ${share} return r.value:GetAlpha()`), "a greyed slider's value text fades").toBe(0.4);
+});
+
+it("H73-p-2 H73-p-R1 H73-o-R1 every greyed button says why: List latest turn-ins (switch off, module off, free), Report the meter, Reset this page", () => {
+  const addon = loggedIn(CLICK_LUA, { savedVariables: "VanguardDB.profiles.Default = { modules = { Meter = false } }" });
+  // The button's enabled flag and the reason the window gives for its grey (nil while it is free).
+  const state = (name) => addon.eval(`local r for _, w in ipairs(__wfgStub.frames) do local fs = w.label or w.text
+    if w.IsEnabled and type(fs) == "table" and fs.__text == "${name}" and ns.Options.RevealRow(w) then r = w end end return { r:IsEnabled(), ns.Options.WhyGreyed(r) or false }`);
+  addon.eval('ns.Settings("QuestHistory").track = false ns.Options.Show("quests")');
+  expect(state("List latest turn-ins"), "switch off: names the switch").toEqual([false, "Turn on Remember who finished each quest to use this."]);
+  addon.eval('ns.Settings("QuestHistory").track = true ns.SetModuleEnabled("QuestHistory", false) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[1], "switch on, module off: names the module").toContain("on the Modules page");
+  addon.eval('ns.SetModuleEnabled("QuestHistory", true) ns.Options.Show("quests") ns.Options.Show("quests")');
+  expect(state("List latest turn-ins")[0], "both on: free").toBe(true);
+  addon.eval('ns.Options.Show("tools")');
+  expect(state("Report the meter's top lines")[1], "Meter module off: names the module").toContain("on the Modules page");
+  expect(state("Reset this page"), "nothing changed: says so").toEqual([false, "Nothing to reset: no setting on this page is changed."]);
+});
+
+it("H73-o-1 a greyed row's reason shows to the mouse (a disabled button gets no OnEnter unless motion scripts are on) and to Tab", () => {
+  // Interface/AddOns/Blizzard_SharedXML/Mainline/UIDropDownMenu.lua: "a disabled button doesn't receive any events";
+  // Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.xml: motionScriptsWhileDisabled="true" is what lets one through.
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("cooldowns")');
+  const share = rowNamed("Glow when this much is left");
+  addon.eval(`__wfgStub.hover(${share})`);
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "pointing at the greyed row says what frees it").toContain("Turn on Glow a buff near its end to change this.");
+  addon.eval("__wfgStub.hover(nil)");
+  const plain = addon.eval('local b = CreateFrame("Button") local ran = false b:SetScript("OnEnter", function() ran = true end) b:Disable() __wfgStub.hover(b) local off = ran b:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(nil) __wfgStub.hover(b) return { off, ran, b:GetMotionScriptsWhileDisabled() }');
+  expect(plain, "the harness: a disabled button's OnEnter runs only once motion scripts are on").toEqual([false, true, true]);
+  const reached = addon.eval(`local f, seen = Vanguard_Options, {}
+    for n = 1, 60 do f.__scripts.OnKeyDown(f, "TAB") if f.focusRow then seen[f.focusRow.caption or "?"] = f.focusRow:IsEnabled() end end
+    return seen`);
+  expect(Object.keys(reached), "Tab reaches a greyed row that has a reason").toContain("Glow when this much is left");
+  expect(reached["Glow when this much is left"], "and it is still greyed").toBe(false);
+});
+
+it("H73-o-1 a greyed switch the mouse reaches (motion scripts on) does not light its knob", () => {
+  const addon = loggedIn();
+  addon.eval(`local on = false
+    __sw = ns.Widgets.Check(UIParent, "A caption", function() return on end, function(v) on = v end, 300)`);
+  // The knob's colour, as a string.
+  const knob = () => addon.eval("return table.concat({ tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[1]), tostring(__sw.knob.__vertexColor and __sw.knob.__vertexColor[2]) }, ',')");
+  const rest = knob();
+  addon.eval("__sw:SetEnabled(false) __sw:SetMotionScriptsWhileDisabled(true) __wfgStub.hover(__sw)");
+  expect([addon.eval("return __sw.hot == true"), knob()], "hot, yet greyed: still the resting knob").toEqual([true, rest]);
+  addon.eval("__wfgStub.hover(nil) __sw:SetEnabled(true) __wfgStub.hover(__sw)");
+  expect(knob(), "enabled and hot: the knob lights").not.toBe(rest);
+});
+
+it("H73-o-3 the Modules page's Show choice comes first in the Tab order, before the module switches", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  const first = addon.eval(`local f = Vanguard_Options f.__scripts.OnKeyDown(f, "TAB") return f.focusRow and f.focusRow.caption`);
+  expect(first, "the first row Tab reaches is the Show choice at the top of the page").toBe("Show");
+});
+
+it("H73-o2-1 the footer notice keeps clear of the Reset this page button after Text size widens it", () => {
+  const addon = fitOptions();
+  addon.eval(CLICK_LUA);
+  addon.slash("");
+  addon.eval('ns.Options.Show("general") ns.Options.NeedReload()');
+  addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.track and w.value and w:IsVisible() and w.source and w.source.english == "Text size" then w.set(1.3) w:Refresh() end end`);
+  // The notice's right edge and the footer button's left edge (the button is the one that grew), and whether the notice shows.
+  const edges = addon.eval(`local b for _, w in ipairs(__wfgStub.frames) do if w.line and w.source and w.source.isReset and w:IsVisible() then b = w end end
+    return { Vanguard_Options.notice:IsShown(), b:GetLeft() - Vanguard_Options.notice:GetRight() }`);
+  expect(edges[0], "the notice shows").toBe(true);
+  expect(edges[1], "it ends a column or more left of the button, which grew").toBeGreaterThanOrEqual(addon.eval("return ns.Theme.SPACE.col") - 0.5);
+});
+
+it("H73-o2-3 a module switch clicked in a fight moves the card's count at once", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  // The Meter module row's switch, as Lua, and the count text of its card.
+  const meter = `(function() for _, w in ipairs(__wfgStub.frames) do
+    if w.source and w.source[1] == "module" and w.source[7] == "Meter" and w:IsVisible() then return w end end end)()`;
+  // The count text of the card holding the Meter switch.
+  const count = () => addon.eval(`return ${meter}.card.header.count:GetText()`);
+  const before = count();
+  addon.fire("PLAYER_REGEN_DISABLED");
+  setCombat(addon, true);
+  addon.eval(`local w = ${meter} w:GetScript("OnClick")(w, "LeftButton")`);
+  expect(count(), "the count follows the switch inside the fight").not.toBe(before);
 });

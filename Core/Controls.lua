@@ -14,8 +14,8 @@ local T, W = ns.Theme, ns.Widgets
 local ROW_HEIGHT = 28
 W.ROW_HEIGHT = ROW_HEIGHT
 -- The control column of a row (a dropdown's width, a slider's track, gap and value together) and the slot a slider's value takes
--- inside it; the column sits 8 in from the row's right edge.
-W.COLUMN, W.VALUE_SLOT, W.COLUMN_INSET = 200, 60, 8
+-- inside it; the column sits 8 in from the row's right edge, and the caption 8 in from its left (W.CAPTION_INSET).
+W.COLUMN, W.VALUE_SLOT, W.COLUMN_INSET, W.CAPTION_INSET = 200, 60, 8, 8
 local COLUMN_INSET = W.COLUMN_INSET
 -- A slider's track: the column less the value slot and a gap.
 local TRACK_WIDTH = W.COLUMN - W.VALUE_SLOT - COLUMN_INSET
@@ -47,7 +47,7 @@ local function row(parent, caption, width)
   r.hover:SetAllPoints()
   T.Tint(r.hover, "hover")
   r.label = T.Text(r:CreateFontString(nil, "OVERLAY"), "label")
-  r.label:SetPoint("LEFT", 8, 0)
+  r.label:SetPoint("LEFT", W.CAPTION_INSET, 0)
   r.label:SetText(caption)
   return r
 end
@@ -105,7 +105,7 @@ local function refreshSwitch(r)
   r.fill:SetShown(on)
   T.Tint(r.fill, "accent")
   T.Glide(r, on and SWITCH_WIDTH - KNOB_SIZE - 2 or 2, function(x) placeKnob(r, x) end)
-  T.Tint(r.knob, (on or r.hot) and "white" or "muted")
+  T.Tint(r.knob, (on or (r.hot and r:IsEnabled())) and "white" or "muted")
 end
 
 -- Keeps r.hot (mouse over) and r.pressed (button down) up to date, redrawing the switch on each change.
@@ -157,7 +157,7 @@ end
 function W.ShrinkCaption(r)
   local room = CreateFrame("Frame", nil, r)
   room:SetSize(r.label:GetWidth(), r:GetHeight())
-  room:SetPoint("LEFT", r, "LEFT", 8, 0)
+  room:SetPoint("LEFT", r, "LEFT", W.CAPTION_INSET, 0)
   T.FitText(r.label, room, 0)
   return r
 end
@@ -272,9 +272,23 @@ local function widthOf(r, s)
   return r.packed and segmentWidth(s, r.packed == "tight") or cellWidth(r)
 end
 
+-- Lays a leading choice's segments (W.LeadChoice) left to right from the row's left edge, packed to their labels,
+-- T.SPACE.tight apart.
+local function leadSegments(r)
+  local x = 0
+  for _, s in ipairs(r.segments) do
+    s:SetWidth(segmentWidth(s, false))
+    s:ClearAllPoints()
+    s:SetPoint("LEFT", x, 0)
+    x = x + s:GetWidth() + T.SPACE.tight
+  end
+end
+
 -- Lays the segments right to left from the control column's right edge, where a dropdown's ends (COLUMN_INSET in),
 -- T.SPACE.tight apart: in equal cells, so every choice row in a card starts and ends on the same two lines, else packed.
+-- A leading choice lays them from its left edge instead.
 local function layoutSegments(r)
+  if r.lead then return leadSegments(r) end
   local x = -COLUMN_INSET
   for i = #r.segments, 1, -1 do
     local s = r.segments[i]
@@ -286,10 +300,12 @@ local function layoutSegments(r)
 end
 
 -- How a row that has segments lays them: true when its labels fit equal cells (the caption then keeps the room left of
--- the column); else packed to their labels ("tight" when the usual air would run under the caption), or false when
--- even packed tight they would.
+-- the column); else, for a choice that keeps to the column (W.ColumnChoice, an options card's), false, so a dropdown
+-- keeps the column's left edge level with the card's other controls; else packed to their labels ("tight" when the
+-- usual air would run under the caption), or false when even packed tight they would.
 local function segmentPlan(r, width)
   if labelsFit(r) then fitCaption(r, width) return true end
+  if r.cellsOnly then return false end
   if not crampedAt(r, false) then r.packed = "usual" return true end
   r.packed = "tight"
   return not crampedAt(r, true)
@@ -393,13 +409,39 @@ function W.WidenDropdown(r)
   return r
 end
 
--- A choice row: segments when they fit, else a dropdown. Clicking the caption steps to the next choice.
-function W.Choice(parent, caption, choices, get, set, width)
-  local r = row(parent, caption, width)
-  r.caption, r.choices, r.get = caption, withoutSpare(choices), get
+-- Makes row r a choice row: its control (addControl), its refresh, and a click on the caption that steps to the next
+-- choice.
+local function buildChoice(r, choices, get, set, width)
+  r.choices, r.get = withoutSpare(choices), get
   addControl(r, choices, get, set, width)
   r.Refresh = r.Refresh or refreshSegments
   r:SetScript("OnClick", ns.Guard("click choice", function(self) stepChoice(self, set) end))
+  r:Refresh()
+  return r
+end
+
+-- A choice row: segments when they fit, else a dropdown. Clicking the caption steps to the next choice.
+function W.Choice(parent, caption, choices, get, set, width)
+  local r = row(parent, caption, width)
+  r.caption = caption
+  return buildChoice(r, choices, get, set, width)
+end
+
+-- A choice row that keeps to the control column (an options card's): segments only in its equal cells, else a
+-- dropdown, never packed segments reaching left of the column, so every control in a card starts on one left edge.
+---@return table r  the row, as W.Choice makes it
+function W.ColumnChoice(parent, caption, choices, get, set, width)
+  local r = row(parent, caption, width)
+  r.caption, r.cellsOnly = caption, true
+  return buildChoice(r, choices, get, set, width)
+end
+
+-- A choice with no caption that leads its line (a toolbar's view switch): its segments start on the row's left edge, on
+-- the text edge of what holds it, rather than ending on a control column. One whose labels don't fit is a dropdown.
+---@return table r  the row from W.Choice
+function W.LeadChoice(parent, choices, get, set, width)
+  local r = W.Choice(parent, "", choices, get, set, width)
+  r.lead = r.segments ~= nil
   r:Refresh()
   return r
 end
@@ -453,11 +495,12 @@ local function fillItem(i, choice, current, pick)
   b:Show()
 end
 
--- Sizes and places the menu's scroll thumb (T.SCROLL): shown only when the list is longer than the menu, as tall as
--- the menu's share of it, down its travel as far as the list is scrolled.
+-- Sizes and places the menu's scroll thumb (T.SCROLL): shown with its track only when the list is longer than the
+-- menu, as tall as the menu's share of it, down its travel as far as the list is scrolled.
 local function placeMenuThumb(shown)
   local total, h = #menu.choices, shown * MENU_ROW
   menu.thumb:SetShown(total > MENU_ROWS)
+  menu.track:SetShown(total > MENU_ROWS)
   if total <= MENU_ROWS then return end
   local size = math.max(MENU_ROW, h * shown / total)
   menu.thumb:SetHeight(size)
@@ -540,17 +583,17 @@ local function wireMenuState()
   end))
 end
 
--- The menu's item list and its scroll thumb (T.SCROLL): a text2 line at the rest alpha, placed by fillMenu, on a
--- frame over the items so a hovered row never covers it.
+-- The menu's item list and its scroll bar (T.SCROLL): the track down the items' height at the menu's right edge and
+-- the thumb in it (placed by fillMenu), on a frame over the items so a hovered row never covers them.
 local function addMenuThumb()
   menu.items = {}
   menu.thumbHost = CreateFrame("Frame", nil, menu)
   menu.thumbHost:SetAllPoints(menu)
   menu.thumbHost:SetFrameLevel(menu:GetFrameLevel() + MENU_ROWS + 2)
-  menu.thumb = T.Tint(menu.thumbHost:CreateTexture(nil, "OVERLAY"), "text2")
-  menu.thumb:SetTexture(T.WHITE)
-  menu.thumb:SetWidth(T.SCROLL.thumb)
-  menu.thumb:SetAlpha(T.SCROLL.rest)
+  menu.track = T.ScrollTrack(menu.thumbHost)
+  menu.track:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -2, -MENU_ITEM.pad)
+  menu.track:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -2, MENU_ITEM.pad)
+  menu.thumb = T.ScrollThumb(menu.thumbHost)
 end
 
 -- A hidden label on the menu that measures each choice as an item would draw it (menuWidth).
@@ -863,9 +906,11 @@ do
     return best
   end
 
-  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number changes nothing.
+  -- Enter in the box: the nearest step to a number typed, then the box closes; text with no number, or the text the
+  -- box opened with, changes nothing (a value off the steps, like the weights wizard's, stays as it is).
   local function applyTyped(box)
-    local r, n = box.slider, tonumber((box:GetText() or ""):match("%-?%d+%.?%d*"))
+    local r, n = box.slider, ns.TypedNumber((box:GetText() or ""):match("%-?%d*[%.,]?%d+"))
+    if box:GetText() == box.opened then n = nil end
     if n and not (r.locked and r.locked()) then r.set(nearestStep(r, n)) r:Refresh() end
     box:ClearFocus()
   end
@@ -874,7 +919,8 @@ do
   local function openBox(hit)
     local r = hit.slider
     if (r.locked and r.locked()) or not r:IsEnabled() then return end
-    r.typed:SetText(tostring(shownNumber(r, r.get()) or ""))
+    r.typed.opened = tostring(shownNumber(r, r.get()) or "")
+    r.typed:SetText(r.typed.opened)
     r.typed:Show()
     r.typed:SetFocus()
     r.typed:HighlightText()
@@ -903,7 +949,8 @@ function W.DefaultTick(r, v)
   local share = math.max(0, math.min(1, (v - r.min) / (r.max - r.min)))
   r.defaultTick = T.Tint(r.track:CreateTexture(nil, "ARTWORK", nil, 7), T.SLIDER.tick)
   r.defaultTick:SetTexture(T.WHITE)
-  r.defaultTick:SetSize(T.Pixel(r.track), SLIDER_HEIGHT + T.SPACE.tight)
+  T.PixelWidth(r.defaultTick, r.track)
+  r.defaultTick:SetHeight(SLIDER_HEIGHT + T.SPACE.tight)
   r.defaultTick:SetPoint("CENTER", r.track, "LEFT", r.track:GetWidth() * share, 0)
 end
 

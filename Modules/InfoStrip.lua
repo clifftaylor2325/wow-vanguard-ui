@@ -582,12 +582,17 @@ local function showButton(key, shown)
   if b then b:SetShown(shown) end
 end
 
--- Sets a block's shown state and text; true when either changed, so the strip's layout may differ.
+-- Sets a block's shown state and text; true when the strip's layout may differ: the block appeared or went, or its
+-- text changed width (the layout reads only those, so a new figure as wide as the old moves nothing).
 local function applyBlock(fs, text)
-  local changed = (text ~= nil) ~= fs:IsShown() or (text ~= nil and text ~= fs.last)
-  fs:SetShown(text ~= nil)
-  if text and text ~= fs.last then fs:SetText(text) fs.last = text end
-  return changed
+  local shown = text ~= nil
+  local flipped = shown ~= fs:IsShown()
+  fs:SetShown(shown)
+  if not shown or text == fs.last then return flipped end
+  local width = fs:GetStringWidth()
+  fs:SetText(text)
+  fs.last = text
+  return flipped or fs:GetStringWidth() ~= width
 end
 
 -- Whether a block is on: the clock as it was at login (its switch is a reload switch), every other block as set now.
@@ -904,14 +909,25 @@ local function addButtons(frame)
   for _, key in ipairs(sortedKeys(IS.TIPS)) do IS.hits[key] = addHit(frame, key) end
 end
 
--- The strip's timer while it shows: the clock and date every second, fps and latency every third, the rates
+-- Repaints the clock, and the date only as the clock's text moves on (a new minute) and on the check after (the
+-- date comes from another clock, which may turn over a moment later): the date's calendar read makes a new table
+-- each time, and it can only change as the time does.
+function IS.PaintTime()
+  local fs = IS.fonts and IS.fonts.clock
+  local before = fs and fs.last
+  IS.Paint("clock")
+  local moved = not (fs and fs.last == before and fs:IsShown())
+  if moved or IS.timeMoved then IS.Paint("date") end
+  IS.timeMoved = moved
+end
+
+-- The strip's timer while it shows: the clock every second (the date as it changes), fps and latency every third, the rates
 -- every fifth.
 local function ticker(frame)
   local ticks = 0
   ns.Every("info strip", 1, function()
     ticks = ticks + 1
-    IS.Paint("clock")
-    IS.Paint("date")
+    IS.PaintTime()
     if ticks % 3 == 0 then IS.Paint("system") end
     if ticks % 5 == 0 then IS.PaintRates() end
   end, frame)

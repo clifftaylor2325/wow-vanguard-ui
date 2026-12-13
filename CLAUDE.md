@@ -27,9 +27,22 @@ npm run preview       # preview/*.png (needs Playwright)
 npm run link:wow -- --wow "<Forever folder>"   # link the clone into the game for /reload testing
 ```
 
+How long they take on a 4-core, 15 GB cloud box (measured 2026-12-08), so you can plan around them: `npm run test:quick` about 30 s, `npm run quality` under 10 s, the pre-push hook about 1 minute, `npm run coverage` about 20 minutes (every test). A run that waits for a test slot takes longer.
+
 Before you say a change is done: `npm run quality` and `npm run coverage` must both pass (coverage runs every test, so `npm run verify` on top of it only runs the suite twice). Every new line of addon Lua needs a test that executes it.
 
 **Tests run locally, not on pull requests** (Cliff, 2026-11-10). No PR runs a test in CI: `verify.yml` ("Quick checks") runs only spelling, the code-quality scan, the TOC check, luacheck, Lua 5.1 syntax, the release zip and the baselines against the base (`scripts/check-baselines.mjs`). Before an agent merges a PR, it brings `main` into the branch and runs the whole suite there, `npm run quality` and `npm run coverage` (every test, 100% floor), and the PR body says they passed and on which commit. A PR whose local suite is red does not merge. **For now CI runs no tests by itself** (Cliff, 2026-11-10): the suite took 45 to 60 minutes as one job, so the weekly run is off and `release.yml` runs the raid bench and the checks without the tests, until Cliff says to turn them back on (sharded CI and the Lua 5.1 engine have merged; whether to switch the weekly run back on is his call). The tests still run on the agent's machine before a merge, and from the Actions tab on demand (*full suite* → *Run workflow*, every test with the coverage floor). Before a release, run that hand-started suite on `main` or `scripts/release-local.mjs`, or say in the release thread that it was not run.
+
+## Risk and approval
+
+Cliff, 2026-12-09. Approval follows how bad it would be if the change were wrong, so Cliff's time goes where the harness can't see.
+
+- **Low risk** (look, layout, text, docs, tests): the agent merges once the local run above and one `/code-review` of the finished diff are clean.
+- **High risk** (code that can run in combat, protected or secure paths, taint, secret values, saved-variable migrations, release and CI workflows, attribution): Cliff approves with a card before it merges. These fail in the game, where nobody here can see them, or can't be undone. When the tier is unclear, say the risk in one line and ask.
+- **Ask again only when the intent or scope grows.** Follow-up commits that stay within an approved review's comments land without another ask.
+- **A change that is hard to classify is a design signal.** Shrink and isolate the risky path (login and startup, combat code) so most changes don't touch it, rather than adding review.
+- **Broken `main` comes first.** Fix `main`, then bring the open branches up to date; branches don't each fix it on their own.
+- **Safety is judged by outcomes**, not by review comments: reverts, fix-forwards (a later PR fixing what an earlier one shipped), Cliff's in-game bug reports and P1/P2 regressions. Each release reports them (the `release` skill); they say where the reviewer, the hunts or the tiers need tuning.
 
 ## Hard rules (the checks and tests enforce these)
 
@@ -37,6 +50,7 @@ Before you say a change is done: `npm run quality` and `npm run coverage` must b
 - **Top-level locals:** a Lua file's main chunk holds at most 200 active locals, and past that the whole addon fails to load. The scanner fails a Core/ or Modules/ file above 170. Group the locals of one feature in a `do ... end` block (predeclare the few the rest of the file uses) or keep them on a table.
 - **Player text:** goes through the string table, `L["English text"]`, with `ns.Format` for values (`docs/PATTERNS.md`). The `unwrapped-text` count in `scripts/code-quality-baseline.json` only goes down. `Locales/` is written by `scripts/i18n.mjs import`, never by hand.
 - **Text fits:** `scripts/tests/textfit.test.mjs` fails on text cut short, running out of its frame or drawn over other text or a control, with every string a third longer as a translation might be. Leave the room or fit the label (`T.FitText`); `scripts/tests/textfit-baseline.json` lists the old overflows and only shrinks.
+- **Things line up:** `scripts/tests/alignment.test.mjs` fails on two things that were meant to share an edge or a centre and miss by a pixel or a few. Put them on one edge or one `T.SPACE` step; `scripts/tests/alignment-baseline.json` lists the misses that are on purpose and only shrinks.
 - **Colours and font sizes:** only in `Core/Theme.lua`. Elsewhere use `T.RGB`, `T.Color`, `T.Text` or theme tokens.
 - **WoW globals:** every new global the addon reads goes in `read_globals` in `.luacheckrc`. Addon globals go in `globals`.
 - **Widget methods:** add a method to `scripts/lib/wow-widget-api.lua` only after confirming it exists in the 12.1 client (Blizzard's wow-ui-source or the API docs). Unlisted methods are nil in tests on purpose.
@@ -95,14 +109,14 @@ Precedence: where this section and any other rule in this file disagree, the oth
 - Tick the task's checkbox in the work plan in the same commit, when there is one.
 - Check tasks marked `[DECIDE]` with the user before going ahead. For everything else, take the smallest reasonable choice and note it in the commit body.
 - Open one PR per phase. List the tasks, tests added, anything skipped, and a "needs in-game check" list.
-- Plans in `docs/handoff/` refer to the old repo name `wow-forever-ui`. Line numbers in them have drifted. Grep for the identifier they quote rather than trusting the line.
+- Line numbers in the plans in `docs/handoff/` have drifted. Grep for the identifier they quote rather than trusting the line.
 
 ## Usage and cost
 
 Claude usage and CI minutes are both limited. Pick the cheapest model and effort that can do the task well, and run work in parallel only when the pieces are independent.
 
-- **Model by task.** Haiku for mechanical work: closing issues with a link, ticking plans, renumbering smoke-test steps, bringing `main` into a branch, release-note drafts from merged PR titles, a status summary. Sonnet for everything that changes code: bug fixes, feature phases, harness tests, site generators, docs that need judgement. Opus or above only for a root cause nobody has reproduced, a change to the harness rules (`scripts/lib/wow-taint.lua`, the secret helpers), a secure or protected code path, or a decision that spans modules.
-- **Effort by task.** Low for the Haiku work and for checklists. Medium is the default for code. High only for the Opus cases above. Don't raise effort to make up for a vague brief; sharpen the brief.
+- **Model by task** (Cliff, 2026-12-08). Haiku for mechanical work: closing issues with a link, ticking plans, renumbering smoke-test steps, bringing `main` into a branch, release-note drafts from merged PR titles, a status summary. Opus for everything that changes code: bug fixes, feature phases, harness tests, site generators, docs that need judgement. Fable only for a root cause nobody has reproduced, a change to the harness rules (`scripts/lib/wow-taint.lua`, the secret helpers), a secure or protected code path, or a decision that spans modules.
+- **Effort by task.** Low for the Haiku work and for checklists. Medium is the default for code. High for the Fable cases above. Effort is the dial for how hard a thread works: if work on a clear brief comes back shallow, raise effort one step before adding instructions to the brief. If the brief was vague, sharpen it instead.
 - **Briefs stay lean.** A thread's brief names the issue or phase, the branch, the files it may touch, and the default picked where the ask forks. It does not restate the README, this file or the plan; the thread reads those itself. One thread per independent branch. A task that waits on another PR waits; it does not get a thread yet.
 - **Local runs.** Tests go through `npm test`, `npm run test:quick`, `npm run test:slot -- <vitest args>` or `npm run coverage`, never `npx vitest` directly: they wait for a machine-wide slot, so two runs never overlap and exhaust the machine's memory. `npm run test:quick` while iterating. `npm run quality` and `npm run coverage` once, before the PR merges (on the branch with `main` brought in), not after every edit.
 - **CI minutes.** Open PRs as drafts and mark them ready once, when they are done; CI skips drafts. No label makes a PR run the tests in CI (the `full-tests` label is retired); a change that is risky gets a hand-started full suite from the Actions tab (*full suite* → *Run workflow*) on its branch, only when the local run can't settle it. Don't push to re-run a green check.
@@ -117,7 +131,7 @@ Claude usage and CI minutes are both limited. Pick the cheapest model and effort
   - Changing: `polish-module` (look or code of an existing module, a game window's skin), `fix-bug` (a behaviour bug), `fix-visual-issue` (a look bug).
   - Testing and shipping: `add-harness-scenario` (a test), `ready-pr` (before any PR), `release` (a version), `triage-game-report` (what Cliff pastes from the game), `sweep-prs` (the weekly PR and CI sweep).
 - **Patterns.** `docs/PATTERNS.md` shows the canonical shape of a module, a guarded callback, frame state, a secret-safe read, combat-deferred work, events and timers, a migration and a scenario. Copy from there, not from the nearest file.
-- **Before a PR is marked ready**, run the built-in `code-review` skill on the diff once (the `ready-pr` skill says how). It catches what the harness cannot.
+- **Before a PR is marked ready**, run the built-in `code-review` skill on the diff once (the `ready-pr` skill says how). It catches what the harness cannot. Fewer, useful findings beat many: real bugs before nits and pre-existing problems, a repeated pattern named once, and a later round reads only the new commits without reopening what was settled.
 - **Annotations.** The `ns.*` helpers in `Core/` carry `---@param` and `---@return` lines; keep them when you change a signature, and add them to a new helper.
 
 ## Commit and PR attribution

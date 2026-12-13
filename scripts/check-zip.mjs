@@ -39,7 +39,7 @@ export function expectedEntries(ref = "HEAD") {
   const loaded = tocPaths(gitLines("show", `${ref}:${toc}`).join("\n"));
   const media = gitLines("ls-tree", "-r", "--name-only", ref, "Media");
   const libLicenses = gitLines("ls-tree", "-r", "--name-only", ref, "Libs").filter((f) => !f.endsWith(".lua"));
-  return [toc, ...loaded, ...media, ...libLicenses, "LICENSE"].map((f) => `${addon}/${f}`);
+  return [toc, "Bindings.xml", ...loaded, ...media, ...libLicenses, "LICENSE"].map((f) => `${addon}/${f}`);
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {

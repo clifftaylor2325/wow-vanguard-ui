@@ -10,6 +10,10 @@
     ],
     "scripts/tests/auction.test.mjs": [],
     "scripts/tests/auctionapi.test.mjs": [],
+    "scripts/tests/auctionbags.test.mjs": [],
+    "scripts/tests/auctionbench.test.mjs": [],
+    "scripts/tests/auctionbook.test.mjs": [],
+    "scripts/tests/auctionbuy.test.mjs": [],
     "scripts/tests/auctioncrafting.test.mjs": [],
     "scripts/tests/auctionledger.test.mjs": [],
     "scripts/tests/auctionowned.test.mjs": [],
@@ -22,6 +26,8 @@
       "the Restock list holds what Instance prep and Keep stocked are short of, with how many",
       "the prep card's Buy list waits for the Auction helper, and an ammo row is no item to buy"
     ],
+    "scripts/tests/auctionrun.test.mjs": [],
+    "scripts/tests/auctionsearch.test.mjs": [],
     "scripts/tests/auctionsell.test.mjs": [],
     "scripts/tests/auctionshop.test.mjs": [],
     "scripts/tests/auctionupgrades.test.mjs": [],
@@ -45,6 +51,7 @@
       "your buffs: the enchant switch, and clients without enchant info",
       "your buffs: the game's external defensives and deadly debuff frames go with its buff frames"
     ],
+    "scripts/tests/baghaul.test.mjs": [],
     "scripts/tests/bagsections.test.mjs": [],
     "scripts/tests/bars.test.mjs": [
       "A3-2 bars: Auto Shot flashes while it repeats, and a hidden answer flashes nothing",
@@ -130,6 +137,7 @@
       "H26-1-2 your cast bar keeps riding the action bars switched off this session, still on screen until the reload",
       "your cast bar sits above the action bars and moves up when they grow, so they never hide it"
     ],
+    "scripts/tests/changehistory.test.mjs": [],
     "scripts/tests/characterextras.test.mjs": [],
     "scripts/tests/chat-bubbles.test.mjs": [],
     "scripts/tests/chat.test.mjs": [
@@ -216,7 +224,8 @@
       "H46-3-2: with the raid frames showing the party (no party column built), Tabs does not lift the column by the party column's rise",
       "raid tools: calls, target icons and world markers for the leader and assistants",
       "H47-7-3: every raid tools button says what a click does, and the two clear buttons differ",
-      "raid tools: in a raid the bar is sized by the three buttons showing, not the hidden Raid label (deDE 'Schlachtzug')"
+      "raid tools: in a raid the bar is sized by the three buttons showing, not the hidden Raid label (deDE 'Schlachtzug')",
+      "raid tools: the text row and the icon rows start and end on the same two lines, in a party and in a raid"
     ],
     "scripts/tests/fallbacks.test.mjs": [],
     "scripts/tests/feedback.test.mjs": [],
@@ -229,6 +238,7 @@
     ],
     "scripts/tests/graphics.test.mjs": [],
     "scripts/tests/groupboard.test.mjs": [],
+    "scripts/tests/groupfit.test.mjs": [],
     "scripts/tests/groupthreat.test.mjs": [],
     "scripts/tests/guideprobe.test.mjs": [],
     "scripts/tests/healing.test.mjs": [],
@@ -503,6 +513,7 @@
       "options window",
       "text that fits: chat size, tooltip fonts, the status line, name width"
     ],
+    "scripts/tests/optionsfixes.test.mjs": [],
     "scripts/tests/optionsreadable.test.mjs": [
       "options: the Modules page is grouped like the nav, and a filter shows the ones on or off"
     ],
@@ -528,6 +539,12 @@
       "prep buffs: off until switched on",
       "prep buffs: on a German client the checks find the German names",
       "prep buffs: world buffs only when asked for, an off hand only when it holds a weapon",
+      "prep raid list: Blackwing Lair's door card names the Onyxia Scale Cloak you don't carry",
+      "prep raid list: Retail knows no raid and no flask, so a raid group's list is the food buff alone",
+      "prep raid list: a raid group's ready check outside lists the buffs but no raid's item or resistance",
+      "prep raid list: buffs the client hides and a resistance it won't give make no row and no line",
+      "prep raid list: inside Molten Core the card on demand lists a flask or elixir and a food buff, and your fire resistance",
+      "prep raid list: with the buff checks on, theirs stand, the flask check counting an elixir; switched off, none of it",
       "prep: /vg prep reads its words in any case (H48-8-2)",
       "prep: /vg prep want sets the wanted amounts; the options page has the section",
       "prep: Keep-stocked items under their count, and worn gear, are on the card",
@@ -557,6 +574,7 @@
     "scripts/tests/questminimap.test.mjs": [],
     "scripts/tests/quests.test.mjs": [],
     "scripts/tests/raid.test.mjs": [
+      "a big raid's grid stands over the Standards layout's tall player banner and its name plate, on every common canvas, and a layout change moves it",
       "raid tools: a burst of roster events in combat queues one update of the bar, not one per event"
     ],
     "scripts/tests/raidroster.test.mjs": [],
@@ -701,6 +719,14 @@
     ],
     "scripts/tests/waypoints.test.mjs": [],
     "scripts/tests/whatsnew.test.mjs": [],
+    "scripts/tests/whatsthis.test.mjs": [
+      "what's this: a click opens the options at the part's first setting, marked, and ends pointing",
+      "what's this: a frame the client hides from addons, or whose size it holds, is never pointed at",
+      "what's this: a right-click unlocks the frames to move it; a click on nothing just ends",
+      "what's this: an action bar under the pointer is outlined, named and said to be drawn by Action bars",
+      "what's this: an open game window wins over the frame under it, and a click opens Game windows",
+      "what's this: the card sits right of the pointer, and left of it near the screen's right edge"
+    ],
     "scripts/tests/windows-all.test.mjs": [],
     "scripts/tests/windows-later.test.mjs": [],
     "scripts/tests/windows-map.test.mjs": [],

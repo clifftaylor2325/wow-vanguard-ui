@@ -593,7 +593,19 @@ function O.MoveFramesRow()
   return { "button", L["Move frames"], function() ns.UnlockFromOptions(O.current) end }
 end
 
--- General, part three: moving frames, then the graphics check, each under its label.
+-- General, part three's What's this? (Modules/WhatsThis.lua): what it does and its button, greyed while it is off.
+local function whatsThisRows()
+  local words = L["Point at anything on screen to see what it is and open its settings (its key is under Vanguard in Key Bindings; /vg what)."]
+  return {
+    { "subhead", L["What's this?"] },
+    { "text", words },
+    { "button", L["What's this?"], function() ns.GetModule("WhatsThis").Start() end,
+      function() return ns.ModuleLive("WhatsThis") end, why = O.NeedsModule("WhatsThis") },
+    { "subhead", L["Graphics"] },
+  }
+end
+
+-- General, part three: moving frames, What's this?, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
     { "subhead", L["Moving frames"] },
@@ -603,8 +615,7 @@ local function layoutRows()
     check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
-    { "subhead", L["Graphics"] },
-  }), ns.Graphics.Rows())
+  }), append(whatsThisRows(), ns.Graphics.Rows()))
 end
 
 -- General, part four: one frame's scale, opacity and size.
@@ -679,7 +690,7 @@ O.MODULE_INFO = {
   AfkScreen = { L["AFK screen"], L["While you're away, the screen dims to a card with your character, zone, time away and XP."] },
   MenuStrip = { L["Menu and quest tracker"], L["The game's bag and menu buttons on framed slots in one corner bar, and the quest tracker under the info strip."] },
   Chat = { L["Chat"], L["Themed chat windows and tabs."] },
-  Bags = { L["Bags"], L["One combined bag, in sections by kind of item, with a Sort button."] },
+  Bags = { L["Bags"], L["One combined bag of cards by kind of item, your fresh loot on top, a meter of free slots and a Sort button."] },
   Merchant = { L["Merchant helpers"], L["Repair, sell gray items and your sell list, and buy in stacks."] },
   ChatExtras = { L["Chat extras"], L["Clickable web links in chat, and a Copy button for the recent chat."] },
   ChatWatch = { L["Chat watch"], L["A sound and a toast when a phrase you watch for is said in chat; click to whisper."] },
@@ -817,6 +828,9 @@ local function moduleRow(name)
   return { "module", info[1], function() return ns.ModuleEnabled(name) end,
     function(v) ns.SetModuleEnabled(name, v) end, nil, info[2], name, reload = not def.live, tip = def.reload }
 end
+
+-- A module's switch on its own area page too (the auction house card's first row): the same row as on the Modules page.
+O.ModuleRow = moduleRow
 
 -- The Modules page's groups, in the nav's order: a title and the modules under it (a module in none is under "More").
 O.MODULE_GROUPS = {
@@ -1021,7 +1035,7 @@ end
 
 -- Profiles: the settings-loss notice when there is one, export/import, reset, spec profiles, and every profile.
 local function profileRows()
-  local rows = append(ns.SettingsGuard.Rows(), currentProfileRows())
+  local rows = append(append(ns.SettingsGuard.Rows(), currentProfileRows()), O.ChangeRows and O.ChangeRows() or {})
   return append(append(rows, specRows()), profileListRows())
 end
 

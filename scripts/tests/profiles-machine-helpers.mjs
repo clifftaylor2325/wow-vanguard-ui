@@ -93,8 +93,14 @@ function __profiles()
   for name, t in pairs(VanguardDB.profiles) do out[name] = __dump(t) end
   return out
 end
+-- The saved files as text, without the change history (Modules/ChangeHistory.lua), which lists on its own clock
+-- what an earlier step changed.
 function __saved()
-  return "VanguardDB = " .. __dump(VanguardDB) .. "\\nVanguardCharDB = " .. __dump(VanguardCharDB) .. "\\n"
+  local changes = VanguardDB.changes
+  VanguardDB.changes = nil
+  local text = "VanguardDB = " .. __dump(VanguardDB) .. "\\nVanguardCharDB = " .. __dump(VanguardCharDB) .. "\\n"
+  VanguardDB.changes = changes
+  return text
 end
 function __asked()
   return Vanguard_Question and Vanguard_Question:IsShown() and Vanguard_Question.title:GetText() or false

@@ -185,14 +185,6 @@ end
 
 -- Updating ---------------------------------------------------------------------------------
 
--- The accent as an { r, g, b } for a tile's edge: it reads the current accent
--- whenever the edge is painted (an accent change included), so painting the
--- target's edge makes no table.
-local ACCENT = setmetatable({}, {
-  -- ACCENT[i]: the i-th of the accent's r, g, b.
-  __index = function(_, i) return (select(i, T.Accent())) end,
-})
-
 -- Shows a role mark texture with the mark, or hides it.
 local function showRoleTexture(t, mark)
   t:SetShown(mark ~= nil)
@@ -214,11 +206,17 @@ local function updateRole(b, unit)
   RF.PaintRole(b, RF.RoleMark(unit))
 end
 
--- Paints the status line: down ("Dead" / "Ghost" / "Offline") when given, else the deficit text.
+-- How far under the tile's middle the Dead / Offline word sits at least, in units (downZone lowers it on a short tile).
+RF.DOWN_DROP = 4
+
+-- Paints the status: down ("Dead" / "Ghost" / "Offline") said whole in the middle of the tile (b.downText), else the
+-- deficit text on the status line. Each text is emptied, never hidden, so the centre marks (Modules/RaidStatus.lua)
+-- keep the say over what shows.
 function RF.PaintStatus(b, down, deficit)
   b.down = down ~= nil
-  b.status:SetText(down or deficit)
-  T.Color(b.status, unitFrames().DownToken(down))
+  b.status:SetText(down and "" or deficit)
+  b.downText:SetText(down or "")
+  T.Color(b.downText, unitFrames().DownToken(down))
 end
 
 -- Dead / Offline, else the missing health, on the status line.
@@ -279,7 +277,7 @@ local function tileUnit(b)
   return nil
 end
 
--- The 1 px line in a class color (r, g, bl) along the tile's top, in the
+-- The class pill in a class color (r, g, bl) down the health bar's left, in the
 -- softened look only (softened, close class colors such as shaman and mage
 -- blues read alike).
 function RF.PaintTopLine(b, r, g, bl)
@@ -288,7 +286,7 @@ function RF.PaintTopLine(b, r, g, bl)
   if on then b.topLine:SetVertexColor(r, g, bl) end
 end
 
--- The top line in the unit's class color. Its class doesn't change with
+-- The class pill in the unit's class color. Its class doesn't change with
 -- health, so it is painted on a full update only.
 local function paintTopLine(b, unit)
   RF.PaintTopLine(b, unitFrames().HealthColor(unit))
@@ -299,7 +297,7 @@ function RF.Emptied(b)
   for _, hook in ipairs(RF.emptyHooks) do hook(b) end
 end
 
--- Everything on one tile: name, role, health, power, edge, top line and every
+-- Everything on one tile: name, role, health, power, edge, class pill and every
 -- module's part (RF.updateHooks). For a roster change, a new tile, or a setting.
 function RF.Update(b)
   local unit = tileUnit(b)
@@ -326,13 +324,13 @@ end
 -- The role marks on one tile (roles were assigned).
 RF.UpdateRole = updateRole
 
--- The tile's own edge: accent on your target, the theme's otherwise. It is
--- painted only when that changes (b.isTarget remembers it).
+-- Your target's ring: an accent outline one pixel out past the tile's black edge, following its shaped corners, so it
+-- never reads as the dispel edge inside the tile. Shown or hidden only when that changes (b.isTarget remembers it).
 function RF.PaintEdge(b, unit)
   local on = isTarget(unit)
   if on == b.isTarget then return end
   b.isTarget = on
-  T.SetBorder(b, on and ACCENT or nil)
+  for _, ring in ipairs(T.CueRing(b, "target", "accent")) do ring:SetShown(on) end
 end
 
 -- One tile of a walk over the tiles: fn(b, ...) under pcall, so a tile that fails leaves the later ones refreshed.
@@ -426,10 +424,12 @@ local function strip(w, h)
   return icon, per, h - 1 - RF.POWER - 1 - icon
 end
 
--- The widest the status gets when it sits at the right of the name row (about "Dead" or "-760" at 10 px on
--- screen; "-1440" and "Offline" end in "..." on the smallest tiles), and the most of a narrow tile it takes,
+-- The widest the status gets when it sits at the right of the name row (a four-digit "-1440" at 10 px on screen;
+-- Dead and Offline are said in the middle of the tile instead, RF.PaintStatus), and the most of a narrow tile it takes,
 -- so the name keeps the rest: 31 units after the role mark on a 25 or 40 player tile, enough for a 7 letter name.
-RF.STATUS_W, RF.STATUS_SHARE = 32, 0.4
+RF.STATUS_W, RF.STATUS_SHARE = 36, 0.4
+-- The gaps on the name row when the status sits at its right: name to status, and status to the missing-buff mark.
+RF.ROW_GAP = 2
 -- The room the name keeps after the role mark and its gap (4 + 10 + 3 units in): about seven letters. The
 -- status at the name row's right gives way to it, so on the narrowest tiles it is cut sooner.
 RF.NAME_MIN, RF.NAME_START = 31, 17
@@ -444,11 +444,20 @@ local function textZones(z, w, top, size)
     z.name, z.status = { 4, 4, w - 20, nameH }, { 4, 4 + nameH, w - 8, size + 2, "CENTER" }
   else
     size = math.min(size, top - 6)
-    local left = w - 20 - RF.NAME_START - RF.NAME_MIN
-    local room = math.max(0, math.min(RF.STATUS_W, math.floor(w * RF.STATUS_SHARE), left))
-    z.name, z.status = { 4, 4, w - 24 - room, nameH }, { w - 16 - room, 4, room, size + 2, "RIGHT" }
+    local right = w - 3 - CORNER - RF.ROW_GAP
+    local room = math.max(0, math.min(RF.STATUS_W, math.floor(w * RF.STATUS_SHARE), right - RF.ROW_GAP - RF.NAME_START - RF.NAME_MIN))
+    z.name, z.status = { 4, 4, right - RF.ROW_GAP - room - 4, nameH }, { right - room, 4, room, size + 2, "RIGHT" }
   end
   z.statusSize = size
+end
+
+-- The Dead / Offline word's zone: { how far under the tile's middle its centre sits, its size }. It sits RF.DOWN_DROP
+-- under the middle unless that puts its top over the name row (a short tile, larger text), when it is lowered to the
+-- name row's bottom, and it never grows taller than the room from there to the power bar.
+local function downZone(z, h)
+  local nameBottom, powerTop = z.name[2] + z.name[4], h - 1 - RF.POWER
+  local size = math.max(1, math.min(z.statusSize, powerTop - nameBottom))
+  return { math.max(RF.DOWN_DROP, nameBottom + size / 2 - h / 2), size }
 end
 
 -- Every zone of a w x h tile, drawn at scale (1 when not given): the status
@@ -459,6 +468,7 @@ function RF.Zones(w, h, scale)
   local z = { width = w, height = h, icon = icon, per = per, missing = { w - 3 - CORNER, 3, CORNER, CORNER }, power = { 1, h - 1 - RF.POWER, w - 2, RF.POWER } }
   z.debuffs, z.hots = { 2, top, rowW, icon }, { w - 2 - rowW, top, rowW, icon }
   textZones(z, w, top, RF.StatusSize(h, scale or 1))
+  z.down = downZone(z, h)
   return z
 end
 
@@ -500,15 +510,22 @@ local function addTopRow(b, z)
   b.name:SetWordWrap(false)
 end
 
--- The class-colored line along the health bar's top (sized by placeTexts,
--- painted by paintTopLine), under the aggro strip (Modules/RaidHealing.lua),
--- which covers it while the player has aggro.
+-- The class pill: a class-coloured strip down the health bar's left edge (sized by placeTexts, painted by
+-- paintTopLine; under the role mark, which starts past it), so close class colours still tell apart.
 local function addTopLine(b)
   b.topLine = T.Snap(b.health:CreateTexture(nil, "OVERLAY", nil, -1), "border")
   b.topLine:SetTexture(T.WHITE)
   b.topLine:SetPoint("TOPLEFT", b.health, "TOPLEFT")
-  b.topLine:SetPoint("TOPRIGHT", b.health, "TOPRIGHT")
+  b.topLine:SetPoint("BOTTOMLEFT", b.health, "BOTTOMLEFT")
   b.topLine:Hide()
+end
+
+-- The class pill's width in units, never under two screen pixels (`px`, one at the grid's scale now).
+RF.PILL = 2
+
+-- The class pill's width for a pixel `px`: RF.PILL units, at least two pixels.
+function RF.PillWidth(px)
+  return math.max(RF.PILL, 2 * px)
 end
 
 -- Pins the health bar one screen pixel (`px`, at the grid's scale now) in from the tile's edge.
@@ -517,9 +534,17 @@ local function placeInset(b, px)
   b.health:SetPoint("BOTTOMRIGHT", -px, px)
 end
 
+-- Puts the Dead / Offline word at its zone: the middle of the tile, z.down[1] under it, z.down[2] tall.
+function RF.PlaceDown(b, z)
+  b.downText:ClearAllPoints()
+  b.downText:SetPoint("CENTER", b, "CENTER", 0, -z.down[1])
+  T.TextSize(b.downText, z.down[2])
+  b.downText:SetWidth(z.width - 8)
+end
+
 -- Lays a tile's texts out in its zones: where the name stops, the status
--- line's spot, width, justification and size, and the top line one screen
--- pixel tall at the grid's scale. Again whenever that scale changes.
+-- line's spot, width, justification and size, the Dead / Offline word's size, and the class pill's width at the grid's
+-- scale (RF.PillWidth). Again whenever that scale changes.
 local function placeTexts(b, z)
   b.name:SetPoint("TOPRIGHT", b, "TOPLEFT", z.name[1] + z.name[3], -z.name[2])
   b.status:ClearAllPoints()
@@ -527,7 +552,8 @@ local function placeTexts(b, z)
   b.status:SetWidth(z.status[3])
   b.status:SetJustifyH(z.status[5])
   T.TextSize(b.status, z.statusSize)
-  b.topLine:SetHeight(T.Pixel(b))
+  RF.PlaceDown(b, z)
+  b.topLine:SetWidth(RF.PillWidth(T.Pixel(b)))
 end
 -- Lays one tile out for its zones `z` and one screen pixel `px` at its scale now: the health inset, the role mark and
 -- the texts. Shared with the preview tiles (Modules/RaidPreview.lua), whose scale changes with the size previewed.
@@ -542,6 +568,8 @@ end
 local function addTexts(b, z)
   addTopRow(b, z)
   b.status = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
+  b.downText = ns.SingleLine(T.Text(b.texts:CreateFontString(nil, "OVERLAY"), "barSmall", "text2"))
+  b.downText:SetJustifyH("CENTER")
   addTopLine(b)
   placeTexts(b, z)
 end
@@ -693,8 +721,20 @@ end
 -- The panel and every part of a tile (bars, texts, marks, overlay): on a button
 -- the header made, and on the preview's tiles (Modules/RaidPreview.lua).
 function RF.Dress(b)
-  T.HudPanel(b, { size = "square" })
+  T.HudPanel(b, { size = "square", role = "raid" })
   addParts(b)
+  RF.ShapeBars(b)
+end
+
+-- Cuts a tile's own bar textures to the corners its HUD look shapes (Core/HudLook.lua role "raid": Shield's two cut
+-- left corners, Rimmed's round ones): the health fill, the class pill and the hover wash at the tile's top corners
+-- set, the power fill at its bottom one (the sets name the same two corners under Shield). The side sets the dispel
+-- edges take (Modules/RaidAuras.lua) are made here too, so the tile is the same with that module off.
+function RF.ShapeBars(b)
+  T.ShieldMask(b, { b.health:GetStatusBarTexture(), b.topLine }, "TOP")
+  T.ShieldMask(b, { b.hover }, "TOP")
+  T.ShieldMask(b, { b.power:GetStatusBarTexture() }, "BOTTOM")
+  T.ShieldSets(b, b.health, { "LEFT", "RIGHT" })
 end
 
 -- Insecure setup for a button the header created (called from RF.INIT).
@@ -743,11 +783,24 @@ local function bigGridHeight()
   return (rows * (s.height + s.spacing) - s.spacing) * RF.Scale(MAX_UNITS) * RF.LookScale(MAX_UNITS)
 end
 
+-- The lowest a big raid's grid stands under the Standards HUD layout, whose player banner reaches higher than the
+-- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 160 tall),
+-- its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18) and a 5 unit gap.
+RF.STANDARDS_FLOOR = 386
+
 -- The big-raid spot's y on a canvas `height` high: RF.SPOT_BIG's, or lower on a canvas where a 40 player grid from
 -- there would reach the Main tanks column (never below RF.BIG_FLOOR_Y).
-local function bigSpotY(height)
+local function tanksClearY(height)
   if type(height) ~= "number" or height <= 0 then return RF.SPOT_BIG[4] end
   return math.min(RF.SPOT_BIG[4], math.max(RF.BIG_FLOOR_Y, math.floor(height - RF.TANKS_FOOT - bigGridHeight())))
+end
+
+-- The big-raid spot's y (tanksClearY), raised over the player banner under the Standards layout: a grid on your own
+-- frame is worse than one that meets the Main tanks column on a short canvas.
+local function bigSpotY(height)
+  local y = tanksClearY(height)
+  if ns.HudLayout() == "standards" and ns.LayoutHolds() then return math.max(y, RF.STANDARDS_FLOOR) end
+  return y
 end
 
 -- The big-raid spot on a canvas `width` wide and `height` high: RF.SPOT_BIG moved right on a narrow canvas and

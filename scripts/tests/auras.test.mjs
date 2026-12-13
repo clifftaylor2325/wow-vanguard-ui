@@ -31,7 +31,7 @@ const indicators = (addon) => addon.eval(`local b = Vanguard_RaidUnitButton1
   local d, h = b.debuffRow.frame, b.hotRow.frame
   local first = d.__groups[1].buttons[1]
   local out = { dispel = { filter = d.__groups[1].filter, max = d.__groups[1].opts.maxFrameCount, shown = first.__shown, icon = first.__icon.__texture,
-      regs = #first.__dispel, wash = first.__dispel[7].texture.__vertexColor, washAlpha = first.__dispel[7].texture:GetAlpha(), washShown = first.__dispel[7].texture.__shown, edge = first.__dispel[8].texture.__vertexColor },
+      regs = #first.__dispel, edge = first.__dispel[7].texture.__vertexColor, edgeAlpha = first.__dispel[7].texture:GetAlpha(), edgeShown = first.__dispel[7].texture.__shown },
     others = { filter = d.__groups[2].filter, max = d.__groups[2].opts.maxFrameCount, icon = d.__groups[2].buttons[1].__shown and d.__groups[2].buttons[1].__icon.__texture },
     hots = { filter = h.__groups[1].filter, max = h.__groups[1].opts.maxFrameCount, icon = h.__groups[1].buttons[1].__icon.__texture,
       count = h.__groups[1].buttons[1].__count:GetText(), sort = h.__groups[1].opts.sortMethod, pandemic = #h.__groups[1].buttons[1].__pandemic, timer = h.__groups[1].buttons[1].__durationText },
@@ -68,8 +68,8 @@ it("raid indicators", () => {
   const i = indicators(addon);
   expect(i.dispel.filter === "HARMFUL|RAID" && i.dispel.max === 1 && i.dispel.icon === "TEST-ONLY-CURSE", "the first debuff shown is one you can dispel").toBeTruthy();
   expect(i.others.filter === "HARMFUL|!RAID" && i.others.max === 2 && i.others.icon === "TEST-ONLY-BOSS", "then up to two others (a boss debuff shows too)").toBeTruthy();
-  expect(i.dispel.regs === 11 && i.dispel.washShown && isTok(addon, i.dispel.wash, "magic") && i.dispel.wash[3] === 1 && i.dispel.washAlpha === 0.35 && isTok(addon, i.dispel.edge, "magic"),
-    "the client washes the tile and colors its edge by the debuff's type (after the icon's edge and badge)").toBeTruthy();
+  expect(i.dispel.regs === 10 && i.dispel.edgeShown && isTok(addon, i.dispel.edge, "magic"),
+    "the client colors the tile's four edges by the debuff's type (after the icon's edge and badge), with no wash over the bar").toBeTruthy();
   expect(i.hots.filter === "HELPFUL|PLAYER|RAID" && i.hots.max === 3 && i.hots.icon === "TEST-ONLY-HOT-A" && i.hots.count === "2", "your HoTs, with stacks").toBeTruthy();
   expect(i.hots.sort, "soonest to end first, so a HoT comes before a long buff you cast").toBe(addon.eval("return AuraContainerSortMethod.ExpirationOnly"));
   expect(i.hots.pandemic === 1 && i.hots.timer == null, "HoTs light in their refresh window; no timer numbers on raid icons").toBeTruthy();
@@ -93,14 +93,15 @@ it("raid indicators", () => {
   const hover = addon.eval(`return ${b1}.hover:IsShown()`);
   addon.eval(`${b1}:GetScript("OnLeave")(${b1})`);
   expect(hover === true && addon.eval(`return ${b1}.hover:IsShown()`) === false, "a faint wash while the mouse is over a tile").toBeTruthy();
-  // Tile 1's own edge color.
-  const edgeOf = () => addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.__parent == ${b1} and w.__layer == "BORDER" then return w.__vertexColor end end`);
+  // Tile 1's target ring (T.CueRing "target"): shown, and the colour of its first line.
+  const ringOf = () => addon.eval(`local h = ns.Theme.CueRing(${b1}, "target")[1]
+    for _, w in ipairs(__wfgStub.frames) do if w.__parent == h and w.__kind == "Texture" then return { h:IsShown(), w.__vertexColor } end end`);
   addon.eval("UnitIsUnit = function(a, b) return a == 'raid2' and b == 'target' end");
   addon.fire("PLAYER_TARGET_CHANGED");
-  expect(isTok(addon, edgeOf(), "accent"), "your target's tile gets an accent edge").toBeTruthy();
+  expect(ringOf()[0] && isTok(addon, ringOf()[1], "accent"), "your target's tile gets an accent ring outside its edge").toBeTruthy();
   addon.eval("UnitIsUnit = function() return false end");
   addon.fire("PLAYER_TARGET_CHANGED");
-  expect(!isTok(addon, edgeOf(), "accent"), "and loses it when you target someone else").toBeTruthy();
+  expect(ringOf()[0], "and loses it when you target someone else").toBe(false);
   expect(isTok(addon, addon.eval("return Vanguard_RaidUnitButton3.health.__barColor"), "darkBar"), "the offline get a dark bar").toBeTruthy();
 });
 
@@ -199,7 +200,7 @@ it("a client that won't drive the dispel highlight never shows it uncolored", ()
   const out = addon.eval(`local first = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]
     local shown = 0 for _, w in ipairs(__wfgStub.frames) do if w.__parent == first and w.__kind == "Texture" and w.__texture and w.__texture:find("Fade") and w.__shown then shown = shown + 1 end end
     return { regs = #first.__dispel, icon = first.__shown, washes = shown }`);
-  expect(out.icon === true && out.regs === 0 && out.washes === 0, "the debuff icon still shows; the unregistered wash stays hidden").toBeTruthy();
+  expect(out.icon === true && out.regs === 0 && out.washes === 0, "the debuff icon still shows; nothing unregistered is left showing").toBeTruthy();
 });
 
 it("raid auras listen for UNIT_AURA only on the fallback, where they paint the highlight themselves", () => {
@@ -268,11 +269,11 @@ it("raid indicators on the fallback", () => {
   addon.eval('__spawn(1, "raid1")');
   // Button 1's fallback highlight and icons.
   const state = () => addon.eval(`local b = Vanguard_RaidUnitButton1 local g = b.debuffRow.groups
-    return { shown = b.dispel:IsShown(), wash = b.dispel.wash.__vertexColor, washAlpha = b.dispel.wash:GetAlpha(), edge = b.dispel.edges[1].__vertexColor,
+    return { shown = b.dispel:IsShown(), wash = b.dispel.wash, edge = b.dispel.edges[1].__vertexColor,
       first = g[1].icons[1].icon.__texture, other = g[2].icons[1]:IsShown() and g[2].icons[1].icon.__texture, dup = g[2].icons[2]:IsShown(),
       hot = b.hotRow.groups[1].icons[1].icon.__texture, hotCd = b.hotRow.groups[1].icons[1].cooldown.__cooldown, hidden = b.hotRow.groups[1].icons[2].cooldown.__cooldown }`);
   let s1 = state();
-  expect(s1.shown && isTok(addon, s1.wash, "magic") && s1.wash[3] === 1 && s1.washAlpha === 0.35 && isTok(addon, s1.edge, "magic"), "a debuff you can dispel washes the tile in its type's color").toBeTruthy();
+  expect(s1.shown && s1.wash == null && isTok(addon, s1.edge, "magic"), "a debuff you can dispel edges the tile in its type's color, with no wash over the bar").toBeTruthy();
   expect(s1.first === "TEST-ONLY-CURSE" && s1.other === "TEST-ONLY-BOSS" && s1.dup === false, "the dispellable one first, the others after, none twice").toBeTruthy();
   expect(s1.hot === "TEST-ONLY-HOT-A" && s1.hotCd[0] === 1018 && s1.hidden == null, "HoTs with a sweep from plain times, none from hidden ones").toBeTruthy();
   addon.eval('Vanguard_RaidUnitButton1:SetAttribute("unit", nil)');
@@ -933,7 +934,7 @@ it("a raid tile whose second container is refused keeps one dispel highlight", (
   const b = addon.eval(`local b = Vanguard_RaidUnitButton1
     return { debuffs = b.debuffRow.frame.__kind, hots = b.hotRow.groups ~= nil, highlight = b.dispel ~= nil, available = ns.AuraEngine.Available(),
       registered = #b.debuffRow.frame.__groups[1].buttons[1].__dispel }`);
-  expect(b, "the debuff row stays on the engine with the client's highlight, and the tile adds no second one").toEqual({ debuffs: "AuraContainer", hots: true, highlight: false, available: false, registered: 11 });
+  expect(b, "the debuff row stays on the engine with the client's highlight, and the tile adds no second one").toEqual({ debuffs: "AuraContainer", hots: true, highlight: false, available: false, registered: 10 });
   expect(errorsWith(addon, REFUSED_WHERE), "the HoT row was refused once").toEqual([1, 1]);
   addon.eval('__spawn(2, "raid1")');
   expect(addon.eval("return Vanguard_RaidUnitButton2.dispel ~= nil"), "tiles built after the retirement use the fallback highlight").toBe(true);
@@ -1016,11 +1017,11 @@ it("dispel badges (#235): a debuff icon carries its type's letter on a dark back
   expect(addon.eval("local b = __g.buttons[1].__dispel[5].texture return { b:GetWidth(), b.__points.TOPLEFT ~= nil }"), "0.45 of the icon (8 at the least), in its top-left corner").toEqual([Math.max(8, addon.eval("return __spec.groups[1].size") * 0.45), true]);
 });
 
-it("H36-1-1: a raid tile's engine wash stays faint when the client drops color-map alpha", () => {
+it("H36-1-1: a raid tile's engine edge keeps its full color when the client drops color-map alpha", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + AURA_ENV + ENGINE_ENV + " __wfgStub.dispelColorRGB = true");
   addon.eval('__spawn(1, "raid1")');
   const i = indicators(addon);
-  expect([i.dispel.washShown, isTok(addon, i.dispel.wash, "magic"), i.dispel.wash[3], i.dispel.washAlpha], "the type's color at vertex alpha 1, the 0.35 on the texture").toEqual([true, true, 1, 0.35]);
+  expect([i.dispel.edgeShown, isTok(addon, i.dispel.edge, "magic"), i.dispel.edgeAlpha], "the type's color, the texture opaque").toEqual([true, true, 1]);
 });
 
 it("H36-1-1: the engine's badge never leans on color alpha, so a client that drops it still shows one letter per debuff", () => {
@@ -1287,8 +1288,8 @@ it("H44-5-6 raid auras: with Debuff icons at none and the highlight on, the disp
   const addon = loggedIn(UNITS_ENV + RAID_ENV + AURA_ENV + ENGINE_ENV, { savedVariables: sv });
   addon.eval('__spawn(1, "raid1")');
   const row = addon.eval(`local f = Vanguard_RaidUnitButton1.debuffRow.frame local g = f.__groups[1] local b = g.buttons[1]
-    return { groups = #f.__groups, filter = g.filter, max = g.opts.maxFrameCount, shown = b.__shown, icon = b.__icon.__texture, wash = b.__dispel[7].texture.__shown }`);
-  expect(row, "one icon, the debuff you can dispel, carrying the wash").toEqual({ groups: 1, filter: "HARMFUL|RAID", max: 1, shown: true, icon: "TEST-ONLY-CURSE", wash: true });
+    return { groups = #f.__groups, filter = g.filter, max = g.opts.maxFrameCount, shown = b.__shown, icon = b.__icon.__texture, edge = b.__dispel[7].texture.__shown }`);
+  expect(row, "one icon, the debuff you can dispel, carrying the tile's edge").toEqual({ groups: 1, filter: "HARMFUL|RAID", max: 1, shown: true, icon: "TEST-ONLY-CURSE", edge: true });
   const tip = addon.eval(`for _, p in ipairs(ns.Options.PAGES) do if p.key == "raid" then for _, r in ipairs(p.rows()) do
     if r[2] == ns.L["Highlight debuffs you can dispel (reload)"] then return r.tip end end end end`);
   expect(tip, "the switch's tip").toMatch(/^With Debuff icons at none, a debuff you can dispel still shows its icon/);

@@ -89,6 +89,17 @@ function roundMask(size, w, flipX, flipY) {
   });
 }
 
+// A rounded square as one mask (an icon tab's icon, Modules/WindowsTabs.lua): white inside a square of `size` texels whose
+// corners are quarter circles `r` texels round, clear past them. One image rounds all four corners, since a texture takes
+// at most three masks; it stretches with the icon, so `r` is a share of the side, not a size in pixels.
+function roundSquare(size, r) {
+  return fill(image(size, size), (x, y) => {
+    const cx = Math.min(Math.max(x + 0.5, r), size - r);
+    const cy = Math.min(Math.max(y + 0.5, r), size - r);
+    return [1, 1, 1, clamp01(r - Math.hypot(x + 0.5 - cx, y + 0.5 - cy) + 0.5)];
+  });
+}
+
 // A window meter's round end, as a mask (T.Meter): the left or right half of a disc stretched over the whole canvas,
 // so drawn half the bar's height wide and the bar's height tall it is a semicircle; its flat side is white to the
 // canvas's edge, so the mask, clamped to white past its edges, leaves the rest of the fill whole.
@@ -280,6 +291,9 @@ export const TEXTURES = {
   CornerRoundMaskTR: () => roundMask(32, 8, true, false),
   CornerRoundMaskBL: () => roundMask(32, 8, false, true),
   CornerRoundMaskBR: () => roundMask(32, 8, true, true),
+  // An icon tab's icon rounded inside the tab's arcs: 14 of 128 texels round. The arc snaps to the even bakes while this
+  // radius is a share of the icon, so no share is exact at every scale; 14 stays within a fifth of a pixel of the line's inner edge.
+  IconRoundMask: () => roundSquare(128, 14),
   // A window meter's round ends (T.Meter): masks on its fill, the left end and the right.
   MeterCapLeft: () => meterCap(32, false),
   MeterCapRight: () => meterCap(32, true),

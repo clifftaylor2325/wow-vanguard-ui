@@ -396,8 +396,8 @@ const CHECK = String.raw`
         local roleShown = b.role:IsShown() and b.role.__texture or nil
         if roleShown ~= mark then bad(b, "role mark", roleShown, mark) end
         local down = downWord(u)
-        if down and raw(b.status.__text) ~= ns.L[down] then bad(b, "down word", raw(b.status.__text), down) end
-        if not down and (raw(b.status.__text) == ns.L.Dead or raw(b.status.__text) == ns.L.Offline or raw(b.status.__text) == ns.L.Ghost) then bad(b, "down word", raw(b.status.__text), "none") end
+        if down and raw(b.downText.__text) ~= ns.L[down] then bad(b, "down word", raw(b.downText.__text), down) end
+        if not down and raw(b.downText.__text) ~= "" then bad(b, "down word", raw(b.downText.__text), "none") end
         if (RF.byUnit[unit] == b) ~= true then bad(b, "byUnit", tostring(RF.byUnit[unit] and RF.byUnit[unit]:GetName()), "this tile") end
         local you = u == W.units.player
         if (RF.byUnit.player == b) ~= you then bad(b, "filed as you", RF.byUnit.player == b, you) end

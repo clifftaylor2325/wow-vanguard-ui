@@ -124,6 +124,22 @@ local function collect(wanted)
   return out, more
 end
 
+-- The options row on the page with that key whose English caption is `caption` (as the window shows it, after a
+-- rename), and its place among the page's rows; nil when this client has no such page or row.
+---@param key string a page key ("general", "town")
+---@param caption string the row's English caption
+---@return table|nil row
+---@return number|nil index
+function O.FindRow(key, caption)
+  for _, page in ipairs(O.PAGES) do
+    if page.key == key then
+      for i, row in ipairs(O.RowsOf(page)) do
+        if (row.english or ns.English(row[2])) == caption then return row, i end
+      end
+    end
+  end
+end
+
 -- Whether the search lists row i of a page's rows for this (lower-case) text (the nav keeps its page lit).
 function O.RowMatches(rows, i, text)
   return isSetting(rows[i]) and matches(rows[i], wordsOf(text), noteUnder(rows, i))
@@ -141,6 +157,20 @@ function O.FindSettings(text)
   if O.WantsChanged(text) then return collect(function(row) return O.RowChanged(row) end) end
   local words = wordsOf(text)
   return collect(function(row, note) return matches(row, words, note) end)
+end
+
+-- Whether a row sets one of a module's own settings (its getter is tagged with the module, Core/Options.lua O.Tag).
+local function setsModule(row, name)
+  local get = O.GetterOf(row)
+  return get ~= nil and O.SettingOf(get) == name
+end
+
+-- A module's first setting, page by page in the nav's order, as a search hit (O.OpenHit opens it), or nil when no
+-- page has one (What's this?, Modules/WhatsThis.lua, opens the module's switch instead).
+---@param name string
+---@return table|nil
+function O.ModuleHit(name)
+  return (collect(function(row) return setsModule(row, name) end))[1]
 end
 
 -- Hit lines ------------------------------------------------------------------------------------

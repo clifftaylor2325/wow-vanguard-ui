@@ -64,9 +64,9 @@ end
 GW.EMPTY_MARGIN = 16
 
 -- A list's note for when it holds nothing: made once, the shared empty state (W.EmptyNote, style guide C3) at the
--- list's top-left, GW.EMPTY_MARGIN in, wrapped to its width.
-function GW.EmptyNote(list)
-  vgEmptyNote[list] = vgEmptyNote[list] or ns.Widgets.EmptyNote(list, GW.EMPTY_MARGIN, GW.EMPTY_MARGIN)
+-- list's top-left, GW.EMPTY_MARGIN in (and down, or `top` down when given), wrapped to its width.
+function GW.EmptyNote(list, top)
+  vgEmptyNote[list] = vgEmptyNote[list] or ns.Widgets.EmptyNote(list, GW.EMPTY_MARGIN, top or GW.EMPTY_MARGIN)
   return vgEmptyNote[list]
 end
 

@@ -83,13 +83,19 @@ local function trackRow()
   end, default)
 end
 
+-- Why the list button is greyed, read as QuestHistory.On reads it: the saved switch first, else the module.
+local function historyWhy()
+  local track = setting("QuestHistory", "track")
+  if not track() then return ns.Format(L["Turn on {name} to use this."], { name = L["Remember who finished each quest"] }) end
+  return O.NeedsModule("QuestHistory")()
+end
+
 -- Quest history: which character finished each quest.
 local function questHistoryRows()
   return {
     { "header", L["Quest history"] },
     trackRow(),
-    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn,
-      why = ns.Format(L["Turn on {name} to use this."], { name = L["Remember who finished each quest"] }) },
+    { "button", L["List latest turn-ins"], function() ns.GetModule("QuestHistory").Command("") end, historyOn, why = historyWhy },
   }
 end
 

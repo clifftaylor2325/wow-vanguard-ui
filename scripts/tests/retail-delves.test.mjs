@@ -128,7 +128,7 @@ it("retail delves: the companion window and the delve door's picker keep their p
     return { __themed(f.CompanionSlots.CompanionCombatRoleSlot.Label), __themed(f.CompanionSlots.CompanionCombatRoleSlot.Value), __panel(f.CompanionConfigShowAbilitiesButton) }`);
   expect(companion, "a slot's label in the theme, its value the game's; the abilities button themed").toEqual([true, false, true]);
   const picker = addon.eval(`local f = DelvesDifficultyPickerFrame
-    return { __panel(f.Dropdown), __panel(f.EnterDelveButton), __panel(f.DelveRewardsContainerFrame.ScrollBar.Thumb) }`);
+    return { __panel(f.Dropdown), __panel(f.EnterDelveButton), (ns.FrameState("vgThumb")[f.DelveRewardsContainerFrame.ScrollBar.Thumb] ~= nil) }`);
   expect(picker, "the tier dropdown, the Enter button and the rewards' scroll bar in the theme").toEqual([true, true, true]);
   expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
 });

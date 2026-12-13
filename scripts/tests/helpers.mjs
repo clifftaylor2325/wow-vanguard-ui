@@ -361,7 +361,7 @@ export const RAID_ENV = `
 // One raid button's state.
 export const raidButton = (addon, i) => addon.eval(`local b = Vanguard_RaidUnitButton${i}
   return { hp = b.health.__value, max = b.health.__max, color = b.health.__barColor, name = b.name:GetText(), role = b.role:IsShown() and b.role.__texture,
-    roleW = b.role.__width, nameAfter = b.name.__points.TOPLEFT.rel == b.role, status = b.status:GetText() }`);
+    roleW = b.role.__width, nameAfter = b.name.__points.TOPLEFT.rel == b.role, status = b.status:GetText(), down = b.downText:GetText() }`);
 
 // TEST-ONLY spell names by id, as an English client gives them: the buffs, flasks, food and drink Vanguard
 // lists by id (Instance prep, the status chip, Raid healing).
@@ -968,4 +968,132 @@ export const PANEL_OPENERS = `
   ToggleCalendar = function() __panel("CalendarFrame") end
   QuestMapFrame_OpenToQuestDetails = function(id) __opened = id __panel("WorldMapFrame") end
   ToggleClickBindingFrame = function() __panel("ClickBindingFrame") end
+`;
+
+// TEST-ONLY bags: the backpack (8 slots) holds a Hearthstone, 5 waters, 12
+// linen, a sword, a gray item, a quest letter and an item the client hasn't
+// loaded yet (90999); bag 1 (4 slots) is empty. Tooltips get the item post-call.
+export const ITEMS_ENV = `
+  __wfgWorld.bagSizes = { [0] = 8, 4, 0, 0, 0 }
+  local items = __wfgWorld.items
+  items[90001] = { name = "TEST-ONLY Sword", quality = 2, classID = 2, subClassID = 7, sellPrice = 40 }
+  items[90002] = { name = "TEST-ONLY Gray", quality = 0, classID = 15, sellPrice = 3 }
+  items[90003] = { name = "TEST-ONLY Letter", quality = 1, classID = 12, quest = true }
+  __wfgWorld.bags[0] = { { itemID = 6948 }, { itemID = 159, count = 5 }, { itemID = 2589, count = 12 },
+    { itemID = 90001 }, { itemID = 90002 }, { itemID = 90003 }, { itemID = 90999 } }
+  __post = {}
+  TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) __post[kind] = fn end }
+`;
+
+// The combined bag's cards showing, by title: the left column first, each column top to bottom.
+export const cardTitles = (addon) => Object.values(addon.eval(`local BG, list = ns.GetModule("Bags"), {}
+  for key, card in pairs(BG.cards) do
+    if card:IsShown() then list[#list + 1] = { card:GetLeft(), -card:GetTop(), BG.headers[key].text:GetText() } end
+  end
+  table.sort(list, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
+  local out = {} for i, e in ipairs(list) do out[i] = e[3] end return out`));
+// The title of the card a slot shows on, or null for a slot that is hidden (a folded card, free space's other slots).
+export const cardOfSlot = (addon, slot) => addon.eval(`local b, BG = __slots.${slot}, ns.GetModule("Bags")
+  if not b:IsShown() then return nil end
+  local x, y = (b:GetLeft() + b:GetRight()) / 2, (b:GetTop() + b:GetBottom()) / 2
+  for key, card in pairs(BG.cards) do
+    if card:IsShown() and x > card:GetLeft() and x < card:GetRight() and y < card:GetTop() and y > card:GetBottom() then return BG.headers[key].text:GetText() end
+  end
+  return "no card"`);
+// Clicks a card's title band (folds or unfolds it).
+export const clickTitle = (addon, key) => addon.eval(`local h = ns.GetModule("Bags").headers["${key}"] h:GetScript("OnClick")(h)`);
+
+// TEST-ONLY game combined bag, as Blizzard_UIPanels_Game Mainline/ContainerFrame.lua
+// (which Forever loads) builds it: one item button per bag slot (bags 4 to 0,
+// slots last to first); GetColumns() columns (10, or __cols) of 37 px slots 5 px
+// apart, 15 px of padding in its width and 75 px (title and search row) in its
+// height; the money line 8 px inside the sides and bottom (on the currency
+// tracker __token when that shows); the grid laid out from the bottom right on
+// the money line; the search row (the search box at 62 px, 330 wide, the game's
+// sort button at the top right); UpdateItems filling the slots (quality border,
+// stack count); and a slot's tooltip filled as the client does on hover.
+// __openBag() opens it as ContainerFrame_GenerateFrame does, and the game then
+// places it (UpdateContainerFrameAnchors): 10 px from the screen's right, 85 px
+// up, scaled down (to 0.75 at the least) until it fits under the screen's top.
+export const BAG_FRAME = `
+  -- The game's search boxes hold 15 letters (letters="15" in ContainerFrame.xml and BankFrame.xml): SetText keeps
+  -- no more than the box's limit, as the client does.
+  function __letters(box)
+    local setText = box.SetText
+    box:SetMaxLetters(15)
+    box.SetText = function(self, text) setText(self, text:sub(1, self:GetMaxLetters())) end
+  end
+  local f = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+  f:Hide() f:SetSize(430, 200) f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -100, 100)
+  f.MoneyFrame = CreateFrame("Frame", nil, f) f.MoneyFrame:SetHeight(20)
+  f.MoneyFrame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 8) f.MoneyFrame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
+  BagItemSearchBox = CreateFrame("EditBox", "BagItemSearchBox", UIParent) BagItemSearchBox:SetSize(96, 18) __letters(BagItemSearchBox)
+  BagItemAutoSortButton = CreateFrame("Button", "BagItemAutoSortButton", UIParent) BagItemAutoSortButton:SetSize(28, 26)
+  -- A slot's tooltip, as the client fills it on hover.
+  local function enter(self)
+    local info = C_Container.GetContainerItemInfo(self:GetBagID(), self:GetID())
+    GameTooltip:SetOwner(self, "ANCHOR_NONE") GameTooltip.__itemLink = info and info.hyperlink
+    __post[Enum.TooltipDataType.Item](GameTooltip)
+  end
+  f.Items, __slots = {}, {}
+  for bag = 4, 0, -1 do
+    local size = __wfgWorld.bagSizes[bag]
+    for i = 1, size do
+      local b = CreateFrame("Button", nil, f) b:SetSize(37, 37) b:SetID(size - i + 1)
+      b.GetBagID = function() return bag end
+      b.IconBorder, b.icon = b:CreateTexture(nil, "OVERLAY"), b:CreateTexture(nil, "ARTWORK")
+      b.ItemContextOverlay = b:CreateTexture(nil, "OVERLAY")
+      b:SetScript("OnEnter", enter)
+      f.Items[#f.Items + 1], __slots["b" .. bag .. "s" .. b:GetID()] = b, b
+    end
+  end
+  -- The game's enumerator, columns, padding, size and grid.
+  function f:EnumerateValidItems() return ipairs(self.Items) end
+  local function columns() return __cols or 10 end
+  function f:GetColumns() return columns() end
+  function f:GetPaddingWidth() return 15 end
+  function f:GetPaddingHeight() return 75 end
+  function f:CalculateWidth() local c = columns() return c * 37 + (c - 1) * 5 + self:GetPaddingWidth() end
+  function f:CalculateHeight()
+    local rows, token = math.ceil(#self.Items / columns()), __token and __token:IsShown() and __token:GetHeight() or 0
+    return rows * 37 + (rows - 1) * 5 + self:GetPaddingHeight() + token + self.MoneyFrame:GetHeight() + 12
+  end
+  function f:UpdateFrameSize() self:SetSize(self:CalculateWidth(), self:CalculateHeight()) end
+  function f:UpdateItemLayout()
+    local c = columns()
+    for i, b in ipairs(self.Items) do
+      b:ClearAllPoints() b:SetPoint("BOTTOMRIGHT", self.MoneyFrame, "TOPRIGHT", -((i - 1) % c) * 42, 4 + math.floor((i - 1) / c) * 42)
+    end
+  end
+  -- The money line, 8 px in, on the currency tracker when it shows.
+  function f:UpdateCurrencyFrames()
+    local m, t = self.MoneyFrame, __token and __token:IsShown() and __token
+    if t then t:ClearAllPoints() t:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 8, 8) t:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -8, 8) end
+    m:ClearAllPoints()
+    if t then m:SetPoint("BOTTOMRIGHT", t, "TOPRIGHT", 0, 3) m:SetPoint("BOTTOMLEFT", t, "TOPLEFT", 0, 3) return end
+    m:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 8, 8) m:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -8, 8)
+  end
+  -- The search row (UpdateSearchBox, from Update).
+  function f:UpdateSearchBox()
+    BagItemSearchBox:SetParent(self) BagItemSearchBox:ClearAllPoints() BagItemSearchBox:SetPoint("TOPLEFT", self, "TOPLEFT", 62, -37) BagItemSearchBox:SetWidth(330) BagItemSearchBox:Show()
+    BagItemAutoSortButton:SetParent(self) BagItemAutoSortButton:SetPoint("TOPRIGHT", self, "TOPRIGHT", -9, -34) BagItemAutoSortButton:Show()
+  end
+  function f:Update() self:UpdateSearchBox() end
+  -- The game filling its slots: each slot's quality border and stack count.
+  function f:UpdateItems()
+    for _, b in ipairs(self.Items) do
+      local info = C_Container.GetContainerItemInfo(b:GetBagID(), b:GetID())
+      b.count = info and info.stackCount
+      if info and info.quality then local r, g, bl = C_Item.GetItemQualityColor(info.quality) b.IconBorder:SetVertexColor(r, g, bl) else b.IconBorder:SetShown(false) end
+    end
+  end
+  -- The game placing its bag windows (UpdateContainerFrameAnchors, GetContainerScale).
+  function __anchorBags()
+    local s, free = 1, UIParent:GetHeight() - 85
+    while s > 0.75 and free / s < f:GetHeight() do s = s - 0.01 end
+    s = math.max(s, 0.75) f:SetScale(s) f:ClearAllPoints() f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10 / s, 85 / s)
+  end
+  f:SetScript("OnShow", function(self) self:UpdateFrameSize() self:UpdateItemLayout() __anchorBags() self:UpdateCurrencyFrames() end)
+  -- Opening the bag (ContainerFrame_GenerateFrame): shown, its money line, size and grid set again, its search row, placed, then filled.
+  function __openBag() f:Show() f:UpdateCurrencyFrames() f:UpdateFrameSize() f:UpdateItemLayout() f:Update() __anchorBags() f:UpdateItems() end
 `;

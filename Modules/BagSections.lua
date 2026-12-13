@@ -1,14 +1,11 @@
--- Bag sections (part of the Bags module): the combined bag's own item buttons
--- laid out in sections: quest items, equipment,
--- consumables, trade goods, the rest, junk and the empty slots, each under a
--- section header (W.SectionHeader: small muted capitals), packed side by side where they fit, with the window's
--- padding (Bags.PAD) around them and the money line. The buttons stay
--- the game's, so using, dragging, search dimming, quality borders and item
--- tooltips work as before; only where they sit changes. Neither the bag window
--- nor its item buttons are protected (ContainerFrame.xml and ItemButtonTemplate.xml
--- in wow-ui-source, forever and live: no protected or secure template), so the
--- sections are laid out in combat too: opened in a fight, the bag shows its sections
--- rather than the game's grid. A switch under Bars and bags gives back the plain grid.
+-- Bag sections (part of the Bags module): the combined bag's own item buttons sorted into sections: what you gained
+-- since you last looked (Modules/BagHaul.lua), your own groups (Modules/BagCategories.lua), quest items, equipment,
+-- consumables, trade goods, the rest, junk and the free slots. Modules/BagCards.lua lays them out as cards in two
+-- columns. The buttons stay the game's, so using, dragging, search dimming, quality borders and item tooltips work as
+-- before; only where they sit changes. Neither the bag window nor its item buttons are protected (ContainerFrame.xml
+-- and ItemButtonTemplate.xml in wow-ui-source, forever and live: no protected or secure template), so the sections are
+-- laid out in combat too: opened in a fight, the bag shows its cards rather than the game's grid. A switch under Bars
+-- and bags gives back the plain grid.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -16,25 +13,14 @@ local L = ns.L
 -- Per-frame state kept off the game's frames (Core/Events.lua, ns.FrameState).
 local vgSections = ns.FrameState("vgSections")
 
-local T, W = ns.Theme, ns.Widgets
+local T = ns.Theme
 local BG = ns.GetModule("Bags")
-
--- The space between the game's slots (ITEM_SPACING_X and _Y in
--- Blizzard_UIPanels_Game Mainline/ContainerFrame.lua, which Forever loads). The
--- grid's columns and width are the window's own (GetColumns, CalculateWidth).
-local GAP = 5
--- Between sections side by side (the theme's gutter between columns, T.SPACE.col); above a header, under
--- the section before it (the same, more than the header's own band holds under its text, so a header reads
--- with its own slots); and a section's narrowest width in columns (a longer header widens it, see blockSize).
-local SIDE_GAP, SHELF_GAP, MIN_COLS = T.SPACE.col, T.SPACE.col, 2
--- The game's grid sits this far above the money line (its GetInitialItemAnchor).
-local ABOVE_MONEY = 4
 
 -- The sections, in the order they're shown.
 BG.SECTIONS = {
-  { key = "quest", label = L["Quest items"] }, { key = "equipment", label = L["Equipment"] },
+  { key = "fresh", label = L["Fresh loot"] }, { key = "quest", label = L["Quest items"] }, { key = "equipment", label = L["Equipment"] },
   { key = "consumables", label = L["Consumables"] }, { key = "trade", label = L["Trade goods"] },
-  { key = "other", label = L["Other"] }, { key = "junk", label = L["Junk"] }, { key = "empty", label = L["Empty"] },
+  { key = "other", label = L["Other"] }, { key = "junk", label = L["Junk"] }, { key = "empty", label = L["Free space"] },
 }
 
 -- Item classes (Enum.ItemClass: Consumable 0, Weapon 2, Armor 4, Reagent 5,
@@ -47,8 +33,6 @@ local CLASS_SECTION = {
 -- Items the client hasn't sent the info of yet (itemID -> true): they sit
 -- under Other and move when it arrives.
 BG.pending = {}
--- Section headers by section key: W.SectionHeader bands on the bag window, made as needed.
-BG.headers = {}
 -- The special bags' empty-slot sections seen so far: their key ("empty:herb bag") -> header label.
 BG.special = {}
 
@@ -76,23 +60,24 @@ local function builtIn(info, bag, slot)
   return "other"
 end
 
--- The section of an empty slot: Empty in a bag that takes anything; in a bag that takes one kind of thing
--- (a herb bag, a quiver) that bag's own, "Empty: herb bag", since the game won't put anything else there and
--- says your bags are full while those slots show.
+-- The section of an empty slot: Free space in a bag that takes anything; in a bag that takes one kind of thing (a herb
+-- bag, a quiver) that bag's own, "Free: herb bag", since the game won't put anything else there and says your bags
+-- are full while those slots show.
 local function emptySection(bag)
   local _, family = C_Container.GetContainerNumFreeSlots(bag)
   local kind = ns.BagKind(ns.PlainNumber(family) or 0)
   if not kind then return "empty" end
   local key = "empty:" .. kind
-  BG.special[key] = ns.Format(L["Empty: {kind}"], { kind = kind })
+  BG.special[key] = ns.Format(L["Free: {kind}"], { kind = kind })
   return key
 end
 
--- The section of what a slot holds: empty, one of your categories, or a built-in section.
+-- The section of what a slot holds: free space, fresh loot (BG.IsFresh), one of your categories, or a built-in section.
 function BG.Classify(button)
   local bag, slot = button:GetBagID(), button:GetID()
   local info = C_Container.GetContainerItemInfo(bag, slot)
   if not info then return emptySection(bag) end
+  if BG.IsFresh(bag, slot) then return "fresh" end
   return BG.CategoryOf and BG.CategoryOf(info.itemID) or builtIn(info, bag, slot)
 end
 
@@ -111,11 +96,12 @@ local function readingOrder(a, b)
   return a:GetID() < b:GetID()
 end
 
--- The window's item buttons in reading order.
+-- The window's item buttons in reading order, the fresh loot among them noted (BG.NoteFresh).
 local function buttonsOf(frame)
   local list = {}
   for _, button in frame:EnumerateValidItems() do list[#list + 1] = button end
   table.sort(list, readingOrder)
+  BG.NoteFresh(list)
   return list
 end
 
@@ -154,163 +140,28 @@ function BG.Group(buttons)
   return ordered(bySection), table.concat(keys, ",")
 end
 
--- The game's grid in this window: its columns, its width (the window's own
--- width less the game's padding), the slot size that fills that width, and
--- how far below the window's top it starts (under the title and search row).
-local function gridOf(frame)
-  local cols, w = frame:GetColumns(), frame:CalculateWidth() - frame:GetPaddingWidth()
-  return { cols = cols, w = w, slot = (w - (cols - 1) * GAP) / cols, top = frame:GetPaddingHeight() }
+-- Whether the window shows cards now (BG.Place has laid them out over the game's grid).
+function BG.Sectioned(frame)
+  return vgSections[frame] ~= nil
 end
 
--- A section's width and height in pixels: its columns (at least MIN_COLS, and enough for its header's text in
--- full, a translated header often running wider than two slots) by its rows, plus the header.
-local function blockSize(s, g)
-  local n, headerWidth = #s.buttons, T.FullWidth(BG.headers[s.key].text) + 2 * T.SPACE.tight
-  local fitting = math.ceil((headerWidth + GAP) / (g.slot + GAP))
-  local cols, rows = math.max(MIN_COLS, math.min(fitting, g.cols), math.min(n, g.cols)), math.ceil(n / g.cols)
-  return cols * g.slot + (cols - 1) * GAP, g.head + rows * g.slot + (rows - 1) * GAP
+-- Shows every slot of the window again (a folded card or free space hid some; the game shows them only as it opens).
+local function showAllSlots(frame)
+  for _, button in frame:EnumerateValidItems() do button:Show() end
 end
 
--- Gives each section its spot (x, y from the top left of the slot area):
--- side by side while they fit the grid's width, then on a new row. Returns the height used.
-local function shelve(list, g)
-  local x, y, rowH = 0, 0, 0
-  for _, s in ipairs(list) do
-    local w, h = blockSize(s, g)
-    if x > 0 and x + w > g.w then x, y, rowH = 0, y + rowH + SHELF_GAP, 0 end
-    s.x, s.y, s.w = x, y, w
-    x, rowH = x + w + SIDE_GAP, math.max(rowH, h)
-  end
-  return y + rowH
-end
-
--- Puts a widget at x, y from the slot area's top left: the padding inside the
--- window's left edge, under the game's title and search row.
-local function put(widget, frame, g, x, y)
-  widget:ClearAllPoints()
-  widget:SetPoint("TOPLEFT", frame, "TOPLEFT", BG.PAD + x, -(g.top + y))
-end
-
--- A section's slots, row by row under its header.
-local function placeSlots(frame, s, g)
-  for i, button in ipairs(s.buttons) do
-    local col, row = (i - 1) % g.cols, math.floor((i - 1) / g.cols)
-    put(button, frame, g, s.x + col * (g.slot + GAP), s.y + g.head + row * (g.slot + GAP))
-  end
-end
-
--- A section's header (made once per section) with its label: small muted capitals, as every section header
--- is. It takes no clicks, so the bag window keeps them as it did with plain text there.
-local function headerOf(frame, s)
-  local header = BG.headers[s.key]
-  if not header then
-    header = W.SectionHeader(frame, s.label, s.key == "junk" and { count = "" } or nil)
-    header:EnableMouse(false)
-    BG.headers[s.key] = header
-  end
-  header:SetText(s.label)
-  return header
-end
-
--- A header line's height: the tallest header band, which holds the space under its text.
-local function headHeight(frame, list)
-  local h = 0
-  for _, s in ipairs(list) do h = math.max(h, headerOf(frame, s):GetHeight()) end
-  return math.ceil(h)
-end
-
--- A section's header over its slots, as wide as its section.
-local function placeHeader(frame, s, g)
-  local header = BG.headers[s.key]
-  header:SetWidth(s.w)
-  put(header, frame, g, s.x, s.y)
-  header:Show()
-end
-
--- Hides every section header (the plain grid, or sections empty now).
-function BG.HideHeaders()
-  for _, header in pairs(BG.headers) do header:Hide() end
-end
-
--- The bag's bottom row: the currency tracker when the game shows one under
--- the money line (the money line sits on it), else the money line (also while the client hides its anchoring).
-local function bottomRow(frame)
-  local _, rel = ns.PlainPoint(frame.MoneyFrame, 1)
-  if rel and rel ~= frame then return rel end
-  return frame.MoneyFrame
-end
-
--- While the sections show, the money line (with the currency tracker under it)
--- sits the padding inside the window's sides and bottom, as the slots do.
-function BG.PadMoney(frame)
-  if not vgSections[frame] then return end
-  local row = bottomRow(frame)
-  row:ClearAllPoints()
-  row:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", BG.PAD, BG.PAD)
-  row:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -BG.PAD, BG.PAD)
-end
-
--- The height of the bag's bottom rows: the money line, and when the currency
--- tracker shows under it, the tracker and the game's space between them (none while the client hides it).
-local function bottomHeight(frame)
-  local money, row = frame.MoneyFrame, bottomRow(frame)
-  if row == money then return money:GetHeight() end
-  local _, _, _, _, y = ns.PlainPoint(money, 1)
-  return money:GetHeight() + (y or 0) + row:GetHeight()
-end
-
--- The window's size for the sections: the grid's width with the padding each side; the title and search row,
--- the sections, the game's space above the money line, the bottom rows and the padding under them.
-local function sectionSize(frame, g, height)
-  return g.w + 2 * BG.PAD, g.top + height + ABOVE_MONEY + bottomHeight(frame) + BG.PAD
-end
-
--- The window fitted to the sections (sectionSize). Then the search row fitted.
-local function fitWindow(frame, g, height)
-  BG.PadMoney(frame)
-  frame:SetSize(sectionSize(frame, g, height))
-  BG.FitSearch(frame)
-end
-
--- The sections' grid in this window and the height they use (the sections' spots are set on the list).
-local function measure(frame, list)
-  local g = gridOf(frame)
-  g.head = headHeight(frame, list)
-  return g, shelve(list, g)
-end
-
--- The game's smallest bag scale (CONTAINER_SCALE in Blizzard_UIPanels_Game ContainerFrame.lua, a local there).
-BG.GAME_MIN_SCALE = 0.75
-
--- Whether the sectioned bag fits the screen as the game places it: at the game's smallest scale, under the
--- screen's top less the game's bag offset (CONTAINER_OFFSET_Y). Taller than that and part of it is off screen.
-function BG.FitsScreen(frame, list)
-  local g, height = measure(frame, list)
-  local _, total = sectionSize(frame, g, height)
-  local room = UIParent:GetHeight() - (_G.CONTAINER_OFFSET_Y or 85)
-  return total * BG.GAME_MIN_SCALE <= room
-end
-
--- Lays the sections out: slots and headers placed, and the window fitted to them.
-function BG.Place(frame, list)
-  local g, height = measure(frame, list)
-  BG.HideHeaders()
-  for _, s in ipairs(list) do
-    placeSlots(frame, s, g)
-    placeHeader(frame, s, g)
-  end
-  fitWindow(frame, g, height)
-end
-
--- The game's plain grid back (sections switched off): its own money line, size and layout.
+-- The game's plain grid back (sections switched off): every slot shown, its own money line, size and layout.
 function BG.PlainBag(frame)
   BG.HideHeaders()
+  BG.HideMeter()
   if not vgSections[frame] then return end
   vgSections[frame] = nil
+  showAllSlots(frame)
   frame:UpdateCurrencyFrames()
   frame:UpdateFrameSize()
   frame:UpdateItemLayout()
   BG.FitSearch(frame)
+  BG.GivePouchesBack()
 end
 
 -- What the gray items in these slots sell for to a merchant, in copper (an item the client hasn't loaded adds
@@ -326,14 +177,23 @@ local function junkValue(buttons)
   return total
 end
 
--- The Junk header's count: what the bags' grays sell for ("· 12s 40c"), or nothing when they sell for nothing.
+-- The Junk card's count: its items and what the bags' grays sell for ("3 · 12s 40c"), the items alone when they sell
+-- for nothing or the value would run past the title band.
 local function paintJunkValue(list)
-  local header, copper = BG.headers.junk, 0
+  local header, copper, count = BG.headers.junk, 0, 0
   if not header then return end
-  for _, s in ipairs(list) do copper = copper + junkValue(s.buttons) end
-  header.count:SetText(copper > 0 and "· " .. ns.GetModule("InfoStrip").ShortMoney(copper) or "")
+  for _, s in ipairs(list) do
+    copper = copper + junkValue(s.buttons)
+    if s.key == "junk" then count = #s.buttons end
+  end
+  header.count:SetText(copper > 0 and count .. " · " .. ns.GetModule("InfoStrip").ShortMoney(copper) or tostring(count))
   local room = header:GetWidth() - header.text:GetStringWidth() - T.SPACE.tight
-  if header.count:GetStringWidth() > room then header.count:SetText("") end
+  if header.count:GetStringWidth() > room then header.count:SetText(tostring(count)) end
+end
+
+-- Whether the bag is set to show its cards: the sections switch on and the game's gamepad interface off.
+function BG.WantsCards()
+  return ns.Settings("Bags", BG.defaults).sections and not BG.GamepadUI()
 end
 
 -- Sections in the open bag window (when switched on); a layout already showing the same sections is left
@@ -342,7 +202,7 @@ end
 -- bags are laid out by the game), read at every layout, as with the switch off. So it does when the
 -- sections would not fit the screen (BG.FitsScreen).
 function BG.LayOutSections(frame)
-  if not ns.Settings("Bags", BG.defaults).sections or BG.GamepadUI() then return BG.PlainBag(frame) end
+  if not BG.WantsCards() then return BG.PlainBag(frame) end
   if not frame:IsShown() then return end
   local list, sig = BG.Group(buttonsOf(frame))
   if not BG.FitsScreen(frame, list) then return BG.PlainBag(frame) end

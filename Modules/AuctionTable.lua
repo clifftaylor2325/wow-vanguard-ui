@@ -8,7 +8,10 @@
 -- name on the left and a cell per column on the right (the name takes the
 -- rest of the width), scrolled by the mouse wheel and, when the owner asks,
 -- taken by the keyboard while the mouse is over them (Up and Down mark a
--- row, Enter opens it; every other key stays the game's).
+-- row, Enter opens it; every other key stays the game's). A table with more
+-- rows than it shows has a scroll bar (a thumb at its right edge that a drag
+-- moves), and its owner may give it a footer line (a row count, what a sort
+-- covers) and an item tooltip on a row's hover.
 --
 -- Standing rules here: the table shows what it is given and asks nothing of
 -- the house; its owner paints each row and answers its clicks, sorts and
@@ -21,7 +24,12 @@ local AH = ns.GetModule("AuctionHelper")
 
 -- The header line's height, the most columns a table has beside the name, and the room between two
 -- columns (the theme's gutter between columns, T.SPACE.col).
-AH.TABLE_HEAD, AH.TABLE_CELLS, AH.TABLE_GAP = 16, 4, T.SPACE.col
+AH.TABLE_HEAD, AH.TABLE_CELLS, AH.TABLE_GAP = 16, 5, T.SPACE.col
+-- The room kept at the table's right edge for its scroll bar, and the height of the footer line a table with a footer has
+-- under its rows. The track sits on the edge; the room is the thumb's capsule (the track less its inner gutter), so the
+-- columns, a row's Buy and Filters buttons and what lines up with them keep their places, the track's faint inner rim
+-- passing under a row's button.
+AH.TABLE_BAR, AH.TABLE_FOOT = T.SCROLL.track - T.SCROLL.gutter, 16
 -- The sort arrow's size, and the room a heading keeps beside its text: the inset at the column's side, the
 -- arrow and the gap before it.
 AH.TABLE_ARROW = 10
@@ -45,10 +53,10 @@ local function widthsOf(t, columns)
   return widths
 end
 
--- Where the columns sit: each one's right edge from the table's right (the last at the edge, each
--- before it further in, AH.TABLE_GAP apart), and where the name column ends.
+-- Where the columns sit: each one's right edge from the table's right (the last AH.TABLE_BAR in, for the scroll
+-- bar, each before it further in, AH.TABLE_GAP apart), and where the name column ends.
 local function place(widths)
-  local xs, x = {}, 0
+  local xs, x = {}, AH.TABLE_BAR
   for i = #widths, 1, -1 do xs[i], x = x, x + widths[i] + AH.TABLE_GAP end
   return xs, x
 end
@@ -150,17 +158,29 @@ local function focusKeys(t, on)
   t:EnableKeyboard(on and not ns.InCombat())
 end
 
--- The mouse over a row: the keyboard (when the table takes it), then the owner's onEnter.
+-- A row's item tooltip, when the owner gives a link for the row's item (opts.link): the game's own item tooltip,
+-- which Vanguard's tooltip lines (prices) are added to.
+local function showItem(t, r)
+  local link = t.link and r.item and t.link(r.item)
+  if not link then return end
+  GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
+  GameTooltip:SetHyperlink(link)
+  GameTooltip:Show()
+end
+
+-- The mouse over a row: the keyboard (when the table takes it), the item tooltip, then the owner's onEnter.
 local function enterRow(r)
   local t = r:GetParent()
   if t.keys then focusKeys(t, true) end
+  showItem(t, r)
   if t.onEnter then t.onEnter(r) end
 end
 
--- The mouse off a row: the keyboard stays while it is still over the table; then the owner's onLeave.
+-- The mouse off a row: the keyboard stays while it is still over the table; the item tooltip goes; then the owner's onLeave.
 local function leaveRow(r)
   local t = r:GetParent()
   if t.keys then focusKeys(t, t:IsMouseOver()) end
+  if t.link then GameTooltip:Hide() end
   if t.onLeave then t.onLeave(r) end
 end
 
@@ -206,9 +226,29 @@ end
 
 -- Painting -------------------------------------------------------------------------------------
 
+-- The scroll bar: a thumb as tall as the rows' share of the items, down the track as far as the table is scrolled;
+-- it, its track and its grip show only while there are more items than rows.
+local function paintBar(t)
+  local total, n = #t.items, #t.rows
+  t.thumb:SetShown(total > n)
+  t.track:SetShown(total > n)
+  t.grip:SetShown(total > n)
+  if total <= n then return end
+  local track = n * AH.ROW_H
+  local size = math.max(AH.ROW_H, track * n / total)
+  t.thumb:SetHeight(size)
+  t.thumb:ClearAllPoints()
+  t.thumb:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -(AH.TABLE_HEAD + t.offset / (total - n) * (track - size)))
+end
+
+-- The footer line, when the table has one (opts.footer gives its text from the table).
+local function paintFoot(t)
+  if t.footer then t.foot:SetText(t.footer(t) or "") end
+end
+
 -- The rows from the scroll offset: each one's item (the owner's paintRow fills it), the keyboard's
 -- mark (the row's selected look) on the marked one when the table takes the keyboard; the rows past
--- the last item hidden.
+-- the last item hidden; then the scroll bar and the footer.
 local function paint(t)
   for i, r in ipairs(t.rows) do
     local index = t.offset + i
@@ -218,6 +258,8 @@ local function paint(t)
     if item then t.paintRow(r, item, index) end
     r:SetSelected(t.keys == true and item ~= nil and index == t.mark)
   end
+  paintBar(t)
+  paintFoot(t)
 end
 
 -- The items shown, from the scroll offset (the one given, else the table's, kept within them), painted.
@@ -236,6 +278,60 @@ end
 local function scroll(t, delta)
   setItems(t, t.items, t.offset - delta)
   if t.onNear then t.onNear() end
+end
+
+-- The scroll bar's drag ----------------------------------------------------------------------------
+
+-- The cursor's height in the table's units.
+local function cursorY(t)
+  local _, y = GetCursorPosition()
+  return y / t:GetEffectiveScale()
+end
+
+-- While the thumb is dragged: the table scrolls as far as the cursor moved, scaled from the thumb's travel to the
+-- items' (the owner's onNear may then ask for more).
+local function onDrag(t)
+  local drag, n = t.drag, #t.rows
+  local travel = n * AH.ROW_H - t.thumb:GetHeight()
+  if not drag or travel <= 0 then return end
+  setItems(t, t.items, drag.offset + math.floor((drag.y - cursorY(t)) / travel * (#t.items - n) + 0.5))
+  if t.onNear then t.onNear() end
+end
+
+-- A drag with the left button: from where the cursor and the rows are now, the thumb lit.
+local function startDrag(t, button)
+  if button ~= "LeftButton" then return end
+  t.drag = { y = cursorY(t), offset = t.offset }
+  t.thumb:SetAlpha(T.SCROLL.lit)
+  t.grip:SetScript("OnUpdate", function() onDrag(t) end)
+end
+
+-- The drag ends (the button let go, or the grip hidden under it).
+local function stopDrag(t)
+  t.drag = nil
+  t.thumb:SetAlpha(T.SCROLL.rest)
+  t.grip:SetScript("OnUpdate", nil)
+end
+
+-- The grip's mouse: a press starts a drag, letting go or the grip hiding ends it.
+local function wireGrip(t)
+  t.grip:EnableMouse(true)
+  t.grip:SetScript("OnMouseDown", ns.Guard("press table scroll bar", function(_, button) startDrag(t, button) end))
+  t.grip:SetScript("OnMouseUp", ns.Guard("release table scroll bar", function() stopDrag(t) end))
+  t.grip:SetScript("OnHide", ns.Guard("hide table scroll bar", function() stopDrag(t) end))
+end
+
+-- The scroll bar (T.SCROLL): the track down the rows at the table's right edge, the thumb in it and, over the rows'
+-- right edge, the grip that a drag on it moves the table by.
+local function scrollBar(t, n)
+  t.grip = CreateFrame("Frame", nil, t)
+  t.grip:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -AH.TABLE_HEAD)
+  t.grip:SetSize(AH.TABLE_BAR, n * AH.ROW_H)
+  wireGrip(t)
+  t.track = T.ScrollTrack(t)
+  t.track:SetPoint("TOPRIGHT", t.grip, "TOPRIGHT")
+  t.track:SetPoint("BOTTOMRIGHT", t.grip, "BOTTOMRIGHT")
+  t.thumb = T.ScrollThumb(t)
 end
 
 -- The status line, shown while there is something to say (over the rows' place): a status ("searching...",
@@ -312,6 +408,19 @@ local function statusLine(t)
   t.status:SetJustifyH("LEFT")
 end
 
+-- The footer line under n rows, on one line in small text2, cut to the table's width (a long translation shrinks,
+-- then ends in "..."). Placed after T.FitText, which centres a string on its box's middle: placed before, the line
+-- sat across the middle rows (Cliff's Ledger, 0.9.16).
+local function footLine(t, n)
+  local y = -(AH.TABLE_HEAD + n * AH.ROW_H + 2)
+  t.foot = T.Text(t:CreateFontString(nil, "OVERLAY"), "small", "text2")
+  T.FitText(ns.SingleLine(t.foot), t, T.SPACE.tight)
+  t.foot:ClearAllPoints()
+  t.foot:SetPoint("TOPLEFT", T.SPACE.tight, y)
+  t.foot:SetPoint("TOPRIGHT", -(AH.TABLE_BAR + T.SPACE.tight), y)
+  t.foot:SetJustifyH("LEFT")
+end
+
 -- The table's parts: the headings, the sort arrow, the status line and n rows.
 local function parts(t, n)
   t.heads, t.rows, t.items, t.offset, t.mark = {}, {}, {}, 0, 1
@@ -321,17 +430,20 @@ local function parts(t, n)
   t.arrow = W.IconTexture(t, "Down", AH.TABLE_ARROW, "accent")
   statusLine(t)
   for i = 1, n do t.rows[i] = row(t, i) end
+  scrollBar(t, n)
+  if t.footer then footLine(t, n) end
 end
 
 -- A table of n rows for the columns (setColumns), on a parent; opts: paintRow(r, item, i) fills a
 -- row, onClick(r, button) takes a click, onEnter(r) and onLeave(r) the mouse, onSort(key) a heading
 -- click, onNear a scroll near the end, keys (true) the keyboard with onOpen(i) for Enter, flag a
--- color for a square before each icon. It sets its height; its owner anchors it.
+-- color for a square before each icon, link(item) an item link for the item tooltip on a row's hover, footer(t)
+-- the text of a line under the rows. It sets its height; its owner anchors it.
 function AH.Table(parent, columns, n, opts)
   local t = CreateFrame("Frame", nil, parent)
   for k, v in pairs(opts) do t[k] = v end
   for k, v in pairs(METHODS) do t[k] = v end
-  t:SetHeight(AH.TABLE_HEAD + n * AH.ROW_H)
+  t:SetHeight(AH.TABLE_HEAD + n * AH.ROW_H + (t.footer and AH.TABLE_FOOT or 0))
   t:EnableMouse(true)
   t:EnableMouseWheel(true)
   t:SetScript("OnMouseWheel", scroll)

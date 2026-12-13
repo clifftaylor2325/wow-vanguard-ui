@@ -9,6 +9,7 @@
     "SLASH_VANGUARD1",
     "SLASH_VANGUARD2",
     "SLASH_VANGUARDWAY1",
+    "BINDING_HEADER_VANGUARD",
     "GetMinimapShape",
     "Vanguard_OnAddonCompartmentClick",
     "Vanguard_OnAddonCompartmentEnter",

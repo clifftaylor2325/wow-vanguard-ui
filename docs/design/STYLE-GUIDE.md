@@ -106,7 +106,7 @@ In the options window, on top of these:
 | Window meter | A 6-tall capsule on a faint track; fill `accent`, or a state colour with its glyph or word when it means a state. HUD bars keep the Bar texture setting. |
 | List row | The nav's grammar: 24 to 28 tall, `hover` wash, the selected pill and rail; rows have no fill of their own. |
 | Tooltip | `panel` at 0.94, black edge, a card's radius, 8 x 10 padding, a title then a `muted` body. |
-| Badge, scroll thumb | The 14 accent capsule with a `void` count; the 4-wide `text2` thumb. |
+| Badge, scroll bar | The 14 accent capsule with a `void` count; the scroll bar's 8-wide `meterTrack` capsule track with a `softEdge` outline, and the 4-wide `text2` capsule thumb inside it (2 of track round it). |
 | Section label, divider | `section` role, capitals, 8 above its content; a divider is one `divider` line, only between groups inside a card. |
 
 ## Numbers the rules use

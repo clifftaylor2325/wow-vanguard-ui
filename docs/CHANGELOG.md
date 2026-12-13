@@ -4,6 +4,142 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.1.0
+
+<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149 -->
+
+Help where you need it: a tab of common problems that points to their fixes, a way to ask what any part of the screen is, a list of your recent setting changes with Undo, a raid ready list, and a group board that puts the groups that fit you first.
+
+### Options (1.1.0)
+
+- General has a Common problems tab: fifteen everyday problems, each with the setting that fixes it. A click opens the right page with that setting marked, and `/vg fix` opens the tab. Setup's last step points to it.
+- **What's this?** (under General → Layout, `/vg what`, or a key you bind) lets you point at any part of the screen to see what it is and which Vanguard part draws it; a click opens its settings, a right-click unlocks the frames, and Escape or a fight ends it.
+- Profiles has a Recent changes card that lists the settings you changed, newest first, each with Undo, and Back to here returns the profile to an earlier point. `/vg changes` lists them too.
+
+### Instance prep (1.1.0)
+
+- In a raid the Instance prep card also lists a missing flask or elixir and a missing food buff, shows your fire resistance in Molten Core and Onyxia's Lair, and names a missing Onyxia Scale Cloak at Blackwing Lair. **Raid list in a raid** switches it off.
+
+### Group board (1.1.0)
+
+- On WoW Forever the posts that fit your level and role go to the top, the dungeons you hold quests for first, with an accent bar and a tooltip that says why (**Posts that fit you first**). **Chime when a post fits you** *(off)* plays a sound and shows a toast for each new post that fits.
+
+## 1.0.1
+
+<!-- SMOKE steps 33.1153 to 33.1158 -->
+
+A fix for the herb pouch on WoW Forever, the known bug 1.0.0 shipped with.
+
+### Bags (1.0.1)
+
+- With the combined bag in sections, the herb pouch's card is there whether you open the bag with the backpack key, the backpack button or the all-bags key, and closing the bag closes the pouch too, so no empty pouch window is left behind.
+- A click on the herb pouch on the bag bar, or its key, opens and closes the whole bag with the pouch's card in it. In a fight the button stays the game's, and the bag catches up when the fight ends.
+- The plain grid, a window for each bag, the gamepad interface, Retail and the keyring work as before.
+
+## 1.0.0
+
+<!-- SMOKE steps 33.1146, steps 33.1150 to 33.1152 -->
+
+Vanguard 1.0, made from the 0.9 test builds of this week: the bag kit, the raid frames' new look, the auction house workbench, options as cards and one-click setup, then a stabilization pass. This release adds rounder scroll bars and cuts the memory Vanguard churns through in a busy city. It shipped before every step of the in-game core path was played on it (Cliff's call, 2026-12-10); what has been checked in the game is in [smoke-results.json](smoke-results.json), and the herb pouch card's known bug is fixed in 1.0.1.
+
+### Look (1.0.0)
+
+- Every scroll bar has a slim recessed track with round ends and a soft edge, the thumb a rounded bar inside it, and the guild window's member list and chat bars now sit inside their lists.
+
+### Performance (1.0.0)
+
+- In a busy city Vanguard makes far less garbage for the game to collect: the chat dock no longer lays out its edit box and tabs again on every frame after a resize, player nameplates skip the quest-mark lookup no player needs, and the cooldown glow, boat timer and info strip ask the game less often.
+- `/vg mem` names the Vanguard handlers that made the most garbage over its minute, so a report says where the churn comes from.
+
+## 0.9.18
+
+<!-- SMOKE steps 33.1133 to 33.1136, steps 33.1140 to 33.1145 -->
+
+The last test build before 1.0.0: controls across the options and auction windows line up, the auction tabs match the game's, and fixes from a stabilization pass for buying, posting and spells waiting for a target. None of it has been checked in the game yet.
+
+### Look (0.9.18)
+
+- Options cards, click casting's hover keys, the auction Sell card, the Ledger and the raid tools bar line up: controls share one edge, and a new check keeps near misses from coming back.
+- The auction house's Search, Posting and Ledger tabs match the game's Buy, Sell and Auctions tabs (same small caption, never narrower), and only one tab is lit at a time.
+
+### Fixes (0.9.18)
+
+- Buying a commodity at the auction house: going to one of the game's own auction tabs now gives up the price you were about to confirm, Confirm refuses a price that has run out, and a dropped search can no longer make chat say nothing was bought when it was.
+- A Posting run no longer counts a late listing from a run you stopped.
+- Over a Vanguard auction page, the game's Buy tab now takes a click straight away (before, it needed a click on another tab first).
+- With a spell waiting for its target (Disenchant, an enchant, a stone, a poison), mail presets, Sell, the junk sale and sending a bag group to the bank no longer use your bag items, so the spell can't land on the wrong item.
+- After a reload in a fight, the game's own swing bars no longer show beside Vanguard's swing timer.
+- The Click Casting window's list headers no longer light up like rows.
+- Replace on the stat weights import question after switching Gear upgrades off no longer raises a Lua error.
+- The info strip does less work when a figure on it changes, such as the frame rate in a fight.
+
+## 0.9.17
+
+<!-- SMOKE steps 33.1129 to 33.1132 -->
+
+A test build before 1.0.0: the herb pouch and keyring become cards in the combined bag, a big raid's grid stands clear of the Standards banner, and the auction house's page tabs, Ledger totals, options card and the game's Auctions page are tidied. None of it has been checked in the game yet.
+
+### Bags (0.9.17)
+
+- On WoW Forever, the bag in the fifth bag slot (a herb pouch) and the keyring are cards in the combined bag, under Consumables, with their slots six a row like any card. Click a title to fold one. No separate window covers the cards any more; with **Combined bag in sections** off they are the game's own windows again.
+
+### Raid frames (0.9.17)
+
+- With the Standards HUD layout, a 25 or 40 player raid's grid stands above your player banner instead of on top of it, and Dead and Offline are centred in their tile.
+
+### Auction house (0.9.17)
+
+- Search, Posting and Ledger are boxed tabs as tall as the game's own, and the open one joins the window. The Ledger's totals line sits under its last row.
+- The Auction house card under Town and gear starts with the auction helper's own switch, then **Search, Posting and Ledger pages**.
+- The game's Auctions page lines up: the Auctions and Bids tabs sit over their list, Cancel Auction is level with the lists, and the column headers reach the list's edge.
+
+## 0.9.16
+
+<!-- SMOKE steps 33.1105 to 33.1128 -->
+
+The second test build before 1.0.0: the auction house gets Vanguard's own Search, Posting and Ledger pages, a Posting run that offers your bags item by item, buying in two presses, and fixes to how posts and prices are counted. None of it has been checked in the game yet.
+
+### Auction house (0.9.16)
+
+- The auction house has three Vanguard pages, Search, Posting and Ledger, in their own row beside the game's tabs. The game's tabs stay where they were.
+- Search finds items by name, level and category, pages to the end of a busy category, and shows item level and suffix columns.
+- Posting puts a whole commodity lot up in one press, and identical items up as one multisell with progress and Stop. A receipt line shows the house cut against the vendor price.
+- Posting run: one press goes through what your bags can sell and offers each item with its price. You press Post, Skip or Not for sale for each one, and you can bind Post and Skip to keys.
+- The Ledger page shows sales, purchases and deposits.
+- Buy with buyout in two presses (Buy, then Confirm) from Search and Deals. Buy next on Keep stocked buys the next item on the list.
+
+### Fixes (0.9.16)
+
+- A post counts only when the game says it was listed. A refused post keeps its stack on the card and shows the game's reason.
+- A full price store never drops prices of items on your lists, on Keep stocked or in your bags. **Clear prices** is a button under Town > Auction house > Scans and lists.
+
+## 0.9.15
+
+<!-- SMOKE steps 33.1086, steps 33.1091 to 33.1104 -->
+
+The test build before 1.0.0: raid frames in the HUD look, the combined bag as cards you watch fill, rounded spellbook tabs, a fix for the talent search with the gamepad interface, and small fixes from a bug hunt. None of it has been checked in the game yet.
+
+### Raid frames (0.9.15)
+
+- Raid tiles take the HUD look: Shield cuts their two left corners so the grid points one way, Rimmed rounds them, and Hairline and Tabs keep them square. A class-coloured strip runs down each health bar's left edge.
+- Missing health has room for four digits at 40 players, and Dead, Ghost and Offline show as a whole word in the middle of the tile.
+- A debuff you can dispel shows its type-coloured edge and letter without a wash over the bar, and your target wears an accent ring just outside its tile.
+
+### Bags (0.9.15)
+
+- The combined bag is a set of cards in two columns (fresh loot, your groups, quest items, equipment, consumables, trade goods, other, junk and free space). Click a card's title to fold it; a search opens every card.
+- New loot stays on the Fresh loot card until you press Put away or close the bag, so nothing jumps from under the mouse. Junk shows its count and value, and Free space holds one real empty slot to drop an item on.
+- A meter on the money line shows how many slots are free, turning warning and then danger as the bag fills; its tooltip gives this session's haul. **Gained ribbon beside the bag** (Bars and bags) lists a burst of new loot beside the open bag.
+
+### Spellbook (0.9.15)
+
+- The spellbook's school tabs are rounded squares with their icons cut to match, a small gap above the page.
+
+### Fixes (0.9.15)
+
+- On WoW Forever with the gamepad interface on, the talents page's search box and its options arrow stay in place, with no error each time the window opens.
+- A greyed option says why it is greyed. On raid tiles the dispel edge rounds under Rimmed, Shield's cut no longer clips the first debuff icon on 25- and 40-player grids, and Offline or Dead no longer overlaps the name on short tiles. Spellbook school icons stay inside their rounded tab at 1440p and 4K.
+
 ## 0.9.14
 
 <!-- SMOKE steps 33.1073 to 33.1085 -->

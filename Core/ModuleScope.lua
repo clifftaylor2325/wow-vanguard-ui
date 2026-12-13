@@ -129,7 +129,9 @@ end
 ---@return table mover
 function Scope:Mover(f, key, label, default)
   self.movers[#self.movers + 1] = key
-  return ns.Mover(self:Frame(f), key, label, default)
+  local m = ns.Mover(self:Frame(f), key, label, default)
+  m.owner = self.name
+  return m
 end
 
 -- Gives an adopted frame to the scope for this run: with its mover when it was adopted with a key.

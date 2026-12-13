@@ -183,9 +183,18 @@ function NP.QuestTooltip(unit)
   return false
 end
 
+-- True when the unit is another player (a hidden answer counts as no): no quest of yours needs one.
+local function isPlayer(unit)
+  local player = type(UnitIsPlayer) == "function" and UnitIsPlayer(unit)
+  return not ns.IsSecret(player) and player == true
+end
+
 -- True when one of your active quests needs the unit: the client's own answer when it says so plainly,
--- else a quest title or objective line in the unit's tooltip (a hidden answer counts as no).
+-- else a quest title or objective line in the unit's tooltip (a hidden answer counts as no). A player is
+-- never one, and their tooltip is not read: the client builds a fresh table for each read, and a busy
+-- city adds player plates all the time.
 function NP.QuestUnit(unit)
+  if isPlayer(unit) then return false end
   local fn = C_QuestLog and C_QuestLog.UnitIsRelatedToActiveQuest
   local related = type(fn) == "function" and fn(unit)
   if not ns.IsSecret(related) and related == true then return true end
@@ -201,9 +210,8 @@ end
 -- The unit whose buffs a plate shows: its own when it is a player, else nil
 -- (a hidden answer counts as not a player).
 function NP.BuffUnit(unit)
-  local player = unit and type(UnitIsPlayer) == "function" and UnitIsPlayer(unit)
-  if ns.IsSecret(player) or player ~= true then return nil end
-  return unit
+  if unit and isPlayer(unit) then return unit end
+  return nil
 end
 
 -- Building ---------------------------------------------------------------------------------

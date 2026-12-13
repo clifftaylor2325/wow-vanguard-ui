@@ -12,10 +12,13 @@ local HELP_INTRO = L["A from-scratch UI suite. /vg opens the options window; /vg
 -- /vg help: each command as it is typed (never translated) and what it does.
 local HELP = {
   { "setup", L["first-run setup again: layout, screen, look, then move things"] },
+  { "fix", L["common problems (everything too big, chat full of gold sellers...) and the setting that fixes each"] },
   { "whatsnew", L["what's new in this version of Vanguard; click a line to open its setting"] },
   { "unlock | lock", L["drag handles on every Vanguard frame; click one, then arrow keys nudge (Shift: 10 px)"] },
   { "reset <frame|all>", L["put a frame (or every frame) back at its default spot"] },
   { "frames", L["list the movable frames"] },
+  { "what", L["point at anything on screen to see what it is and open its settings (Escape ends)"] },
+  { "changes [undo [n]]", L["the settings you changed in this profile, newest first; undo puts back the newest (or line n)"] },
   { "grid [size|on|off]", L["the unlock-mode grid; snap on|off   snapping while dragging"] },
   { "texelsnap [on|off]", L["still borders, fills and lines snap to the pixel grid (a test; off by default)"] },
   { "slug [on|off]", L["world text (nameplates, floating numbers) drawn with the SLUG font flag, at once (a test; off by default)"] },
@@ -808,13 +811,24 @@ local function resumeCommand()
   chat(L["Paused parts run again."])
 end
 
+-- /vg errors with nothing caught: chat says so and, when the bug log keeps entries from earlier sessions (this
+-- session's list starts empty after every /reload and login), opens the log so what the player saw is still there.
+local function nothingCaught()
+  chat(L["No errors caught this session."])
+  local store = ns.BugLog.Store()
+  local kept = store and #store.entries or 0
+  if kept == 0 then return end
+  chat(ns.Format(L["The bug log keeps {count} from earlier sessions, opened in the copy window."], { count = kept }))
+  ns.BugLog.Show()
+end
+
 -- /vg errors [clear|resume]: the errors Vanguard caught this session, newest last, in the copy window with the
 -- version, client and aura backend a bug report needs; clear empties the list, resume runs paused parts again.
 local function errorsCommand(rest)
   local word = rest:lower()
   if word == "clear" then ns.ClearErrors() return chat(L["Cleared."]) end
   if word == "resume" then return resumeCommand() end
-  if #ns.errors + #ns.paused + #ns.blocked + #ns.notes == 0 then return chat(L["No errors caught this session."]) end
+  if #ns.errors + #ns.paused + #ns.blocked + #ns.notes == 0 then return nothingCaught() end
   chat(ns.Format(L["{count} error(s), opened in the copy window."], { count = #ns.errors }))
   ns.ShowErrors(L["Vanguard errors: Ctrl+C to copy"], errorsText())
 end
@@ -939,6 +953,8 @@ local COMMANDS = {
   config = function() ns.Options.Toggle() end,
   -- /vg setup: the first-run wizard again (after combat, if in it)
   setup = function() ns.Setup.Open() end,
+  -- /vg fix: the Common problems tab of the General page
+  fix = function() ns.Options.Fixes.Show() end,
   -- /vg whatsnew: the release notes for this version again
   whatsnew = function() ns.WhatsNew.Open() end,
   unlock = unlockCommand,
@@ -946,6 +962,10 @@ local COMMANDS = {
   lock = lockCommand,
   reset = resetCommand,
   frames = framesCommand,
+  -- /vg what: point at anything on screen to see what it is (Modules/WhatsThis.lua)
+  what = function() ns.GetModule("WhatsThis").Toggle() end,
+  -- /vg changes [undo [n]]: the change history (Modules/ChangeHistory.lua)
+  changes = function(rest) ns.GetModule("ChangeHistory").Command(rest or "") end,
   accent = accentCommand,
   grid = gridCommand,
   snap = snapCommand,

@@ -10,6 +10,82 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.1.0", groups = {
+    { module = "Other", label = "Options", items = {
+      { text = "General has a Common problems tab that points each everyday problem to the setting that fixes it (/vg fix)." },
+      { text = "What's this? names any part of the screen you point at, and a click opens its settings.", page = "general", row = "What's this?" },
+      { text = "Profiles lists your recent setting changes, each with Undo (/vg changes)." },
+    } },
+    { module = "InstancePrep", label = "Instance prep", items = {
+      { text = "In a raid the prep card lists a missing flask, elixir or food buff and your fire resistance.", page = "town", row = "Raid list in a raid" },
+    } },
+    { module = "GroupBoard", label = "Group board", items = {
+      { text = "On WoW Forever the posts that fit your level and role come first, with a bar and a tooltip saying why.", page = "chat",
+        row = "Posts that fit you first" },
+      { text = "It can chime for a new post that fits you.", page = "chat", row = "Chime when a post fits you", off = true },
+    } },
+  } },
+  { version = "1.0.1", groups = {
+    { module = "Bags", label = "Bags", items = {
+      { text = "On WoW Forever the herb pouch's card is in the bag however you open it, and closes with the bag." },
+      { text = "A click on the herb pouch on the bag bar opens and closes the whole bag." },
+    } },
+  } },
+  { version = "1.0.0", groups = {
+    { module = "Other", label = "Look", items = {
+      { text = "Scroll bars are slim rounded tracks, and the guild window's list and chat bars sit inside their lists." },
+    } },
+    { module = "Other", label = "Performance", items = {
+      { text = "A busy city makes far less garbage: the chat dock, player plates and a few timers do less work." },
+      { text = "/vg mem names the handlers that made the most garbage over its minute." },
+    } },
+  } },
+  { version = "0.9.18", groups = {
+    { module = "Other", label = "Look", items = {
+      { text = "Options cards, click casting's hover keys, the auction cards and the raid tools bar line up on one edge." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "A spell waiting for its target no longer lands on a bag item that Sell, the junk sale or mail presets move." },
+      { text = "Commodity buying gives up a price you left or that ran out, and a stopped Posting run counts no late listing." },
+    } },
+  } },
+  { version = "0.9.17", groups = {
+    { module = "Bags", label = "Bags", items = {
+      { text = "On WoW Forever the herb pouch and keyring are cards in the combined bag, folded by their title." },
+    } },
+    { module = "RaidFrames", label = "Raid frames", items = {
+      { text = "With the Standards HUD, a 25 or 40 player raid's grid stands above your player banner." },
+    } },
+    { module = "AuctionHelper", label = "Auction house", items = {
+      { text = "Search, Posting and Ledger are boxed tabs like the game's, and the Ledger's totals sit under its rows." },
+    } },
+  } },
+  { version = "0.9.16", groups = {
+    { module = "AuctionHelper", label = "Auction house", items = {
+      { text = "The auction house has Search, Posting and Ledger pages in a row beside the game's tabs.", page = "town",
+        row = "Search, Posting and Ledger pages" },
+      { text = "A Posting run offers what your bags can sell, one item at a time: Post, Skip or Not for sale." },
+      { text = "Buy with buyout in two presses, Buy then Confirm, from Search and Deals." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "A post counts only once the game lists it, and a full price store keeps the prices of items you use." },
+    } },
+  } },
+  { version = "0.9.15", groups = {
+    { module = "RaidFrames", label = "Raid frames", items = {
+      { text = "Raid tiles take the HUD look, with a class strip down each bar and Dead or Offline as a whole word.", page = "general", row = "HUD look" },
+    } },
+    { module = "Bags", label = "Bags", items = {
+      { text = "The combined bag is cards you fold by their title; new loot waits on Fresh loot until you put it away." },
+      { text = "A meter shows the free slots, and a ribbon beside the bag lists new loot.", page = "bars", row = "Gained ribbon beside the bag" },
+    } },
+    { module = "Other", label = "Spellbook", items = {
+      { text = "The spellbook's school tabs are rounded squares with their icons cut to match." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "With the gamepad interface, the talents page's search box stays in place, with no error." },
+    } },
+  } },
   { version = "0.9.14", groups = {
     { module = "Other", label = "Setup", items = {
       { text = "Setup's Use recommended for my role sets your role's layout, screen preset and switches in one click.", page = "general", row = "Run setup" },

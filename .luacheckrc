@@ -28,6 +28,8 @@ globals = {
   -- The game's chat tab alphas, set to 1 while Keep chat tabs visible is on (Modules/Chat.lua)
   "CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_ALERTING_MOUSEOVER_ALPHA",
   "CHAT_FRAME_TAB_ALERTING_NOMOUSE_ALPHA", "CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA",
+  -- The Key Bindings window's header for Vanguard's entries (Modules/AuctionKeys.lua, Bindings.xml)
+  "BINDING_HEADER_VANGUARD",
   SlashCmdList = { other_fields = true },
 }
 
@@ -47,7 +49,7 @@ read_globals = {
   "RegisterAttributeDriver", "RegisterStateDriver", "UnregisterStateDriver", "UnitGroupRolesAssigned", "UnitIsUnit", "RegisterUnitWatch", "SetOverrideBindingClick", "STANDARD_TEXT_FONT", "UIParent", "UnitClass",
   "GetInventoryItemID", "GetPetActionInfo", "GetPetActionCooldown", "UnitExists", "UnitHealth", "UnitHealthMax", "UnitIsConnected", "UnitIsVisible",
   "UnitIsDeadOrGhost", "UnitIsPlayer", "UnitPlayerControlled", "UnitName", "UnitPower", "UnitPowerMax",
-  "UnitPowerType", "UnitReaction", "issecretvalue", "GetTotemInfo", "GetTotemDuration", "C_EventUtils", "C_LootHistory", "RANDOM_ROLL_RESULT", "C_Item", "GetInventoryItemTexture", "GameTooltip", "C_Container", "C_MerchantFrame", "CanMerchantRepair", "GetRepairAllCost", "RepairAllItems", "GetMoney", "UIErrorsFrame", "GetGameMessageInfo", "C_SwingTimer", "GetPetHappiness", "C_PetInfo", "C_Trainer", "GetKeyRingSize", "C_PvP", "HideUIPanel", "C_Texture", "UnitFactionGroup", "C_CooldownViewer", "C_DamageMeter", "AcceptQuest", "QuestFlagsPVP", "CONFIRM_ACCEPT_PVP_QUEST", "AcknowledgeAutoAcceptQuest", "C_GossipInfo", "CloseQuest", "CompleteQuest", "DeclineQuest", "GetActiveLevel", "GetQuestItemInfoLootType", "GetQuestLogChoiceInfoLootType", "C_QuestOffer", "GetActiveQuestID", "GetAvailableQuestInfo", "GetActiveTitle", "GetAvailableLevel", "GetAvailableTitle", "GetGreetingText", "GetNumActiveQuests", "GetNumAvailableQuests", "GetNumQuestChoices", "GetNumQuestItems", "GetNumQuestCurrencies", "IsQuestItemHidden", "GetNumQuestRewards", "GetObjectiveText", "GetProgressText", "GetQuestDifficultyColor", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestReward", "GetQuestMoneyToGet", "GetQuestText", "GetSuggestedGroupSize", "GetRewardMoney", "GetRewardText", "GetRewardXP", "GetTitleText", "IsQuestCompletable", "QuestGetAutoAccept", "QuestIsFromAreaTrigger", "QuestIsFromAdventureMap", "SelectActiveQuest", "SelectAvailableQuest", "SetPortraitTexture", "GetQuestID", "C_QuestInfoSystem", "C_QuestLog", "C_TooltipInfo", "GetQuestLogSpecialItemInfo", "QuestMapFrame_OpenToQuestDetails", "QuestLogQuests_Update", "QuestScrollFrame", "GetNumQuestLogChoices", "GetQuestLogChoiceInfo", "GetQuestLogItemLink", "GetNumQuestLogRewards", "GetQuestLogRewardInfo", "GetQuestLogRewardMoney", "GetQuestLogRewardXP", "GetQuestLogQuestText", "QuestLogPushQuest", "StaticPopup_Show", "StaticPopup_ReparentDialogs", "IsInGroup", "ChatFrame_AddMessageEventFilter", "C_SummonInfo", "HideSummonConfirmationDialogs", "AcceptResurrect", "GetCorpseRecoveryDelay", "CancelDuel", "GetNumLootItems", "GetLootSlotInfo", "LootSlot", "StaticPopup_Hide", "StaticPopupSpecial_Hide", "QuestSessionManager", "StaticPopupSpecial_Show", "PlayerCanTeleport", "EventRegistry", "GetInventoryItemDurability", "GetPartyAssignment", "PixelUtil", "MenuStyle1Mixin", "C_PartyInfo", "GetNumGroupMembers",
+  "UnitPowerType", "UnitReaction", "issecretvalue", "GetTotemInfo", "GetTotemDuration", "C_EventUtils", "C_LootHistory", "RANDOM_ROLL_RESULT", "C_Item", "GetInventoryItemTexture", "GameTooltip", "C_Container", "C_NewItems", "SpellCanTargetItem", "SpellIsTargeting", "C_MerchantFrame", "CanMerchantRepair", "GetRepairAllCost", "RepairAllItems", "GetMoney", "UIErrorsFrame", "GetGameMessageInfo", "C_SwingTimer", "GetPetHappiness", "C_PetInfo", "C_Trainer", "GetKeyRingSize", "C_PvP", "HideUIPanel", "C_Texture", "UnitFactionGroup", "C_CooldownViewer", "C_DamageMeter", "AcceptQuest", "QuestFlagsPVP", "CONFIRM_ACCEPT_PVP_QUEST", "AcknowledgeAutoAcceptQuest", "C_GossipInfo", "CloseQuest", "CompleteQuest", "DeclineQuest", "GetActiveLevel", "GetQuestItemInfoLootType", "GetQuestLogChoiceInfoLootType", "C_QuestOffer", "GetActiveQuestID", "GetAvailableQuestInfo", "GetActiveTitle", "GetAvailableLevel", "GetAvailableTitle", "GetGreetingText", "GetNumActiveQuests", "GetNumAvailableQuests", "GetNumQuestChoices", "GetNumQuestItems", "GetNumQuestCurrencies", "IsQuestItemHidden", "GetNumQuestRewards", "GetObjectiveText", "GetProgressText", "GetQuestDifficultyColor", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestReward", "GetQuestMoneyToGet", "GetQuestText", "GetSuggestedGroupSize", "GetRewardMoney", "GetRewardText", "GetRewardXP", "GetTitleText", "IsQuestCompletable", "QuestGetAutoAccept", "QuestIsFromAreaTrigger", "QuestIsFromAdventureMap", "SelectActiveQuest", "SelectAvailableQuest", "SetPortraitTexture", "GetQuestID", "C_QuestInfoSystem", "C_QuestLog", "C_TooltipInfo", "GetQuestLogSpecialItemInfo", "QuestMapFrame_OpenToQuestDetails", "QuestLogQuests_Update", "QuestScrollFrame", "GetNumQuestLogChoices", "GetQuestLogChoiceInfo", "GetQuestLogItemLink", "GetNumQuestLogRewards", "GetQuestLogRewardInfo", "GetQuestLogRewardMoney", "GetQuestLogRewardXP", "GetQuestLogQuestText", "QuestLogPushQuest", "StaticPopup_Show", "StaticPopup_ReparentDialogs", "IsInGroup", "ChatFrame_AddMessageEventFilter", "C_SummonInfo", "HideSummonConfirmationDialogs", "AcceptResurrect", "GetCorpseRecoveryDelay", "CancelDuel", "GetNumLootItems", "GetLootSlotInfo", "LootSlot", "StaticPopup_Hide", "StaticPopupSpecial_Hide", "QuestSessionManager", "StaticPopupSpecial_Show", "PlayerCanTeleport", "EventRegistry", "GetInventoryItemDurability", "GetPartyAssignment", "PixelUtil", "MenuStyle1Mixin", "C_PartyInfo", "GetNumGroupMembers",
   -- Core/Theme.lua: a game push button's label (the trainer's Train) in the theme's text tiers, through font objects of its own.
   "CreateFont",
   -- Retail class resources, charged combo points and empowered casts (Modules/RetailClassBars.lua, ComboPoints.lua, CastBars.lua).
@@ -82,6 +84,8 @@ read_globals = {
   "C_Calendar",
   -- Info strip: a click on durability opens the character window, on free space or gold the bags.
   "ToggleCharacter", "ToggleAllBags",
+  -- Bag pouches: the game's own bag calls: ToggleBag is hooked, the rest open and close the fifth bag slot's window with the combined bag.
+  "ToggleBag", "OpenBag", "CloseBag", "IsBagOpen", "OpenBackpack", "CloseBackpack",
   -- Info strip: a click on the time opens the game's clock window, or turns off its ringing alarm (Blizzard_TimeManager).
   "ToggleTimeManager", "TimeManager_IsAlarmFiring", "TimeManager_TurnOffAlarm",
   -- Info strip: the time in the game's clock format, realm and local (Blizzard_FrameXMLUtil/GameTimeUtil.lua).
@@ -125,13 +129,13 @@ read_globals = {
   -- F4 Chat watch: the game's whisper call, and its older name.
   "ChatFrameUtil", "GetChannelList", "ChatFrame_SendTell",
   -- F5 Situations: whether you're in a raid, and resting.
-  "IsInRaid", "IsResting", "UnitIsGroupLeader", "UnitIsGroupAssistant", "UnitCanAttack", "UnitIsTapDenied", "UnitIsGhost", "UnitIsFeignDeath", "UnitAffectingCombat", "UnitDetailedThreatSituation",
+  "IsInRaid", "UnitResistance", "IsResting", "UnitIsGroupLeader", "UnitIsGroupAssistant", "UnitCanAttack", "UnitIsTapDenied", "UnitIsGhost", "UnitIsFeignDeath", "UnitAffectingCombat", "UnitDetailedThreatSituation",
   -- #208 Quest guidance: the client's quest lines (quest-start spots on a map).
   "C_QuestLine",
   -- F6 Auction helper: the auction house API and the game's auction house window.
-  "C_AuctionHouse", "AuctionHouseFrame",
-  -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes.
-  "PanelTemplates_SetNumTabs", "PanelTemplates_TabResize", "AuctionHouseFrameDisplayMode",
+  "C_AuctionHouse", "AuctionHouseFrame", "AuctionCategories",
+  -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes; the tab it has picked.
+  "AuctionHouseFrameDisplayMode", "PanelTemplates_GetSelectedTab",
   -- F6 Auction helper, sell card: the item on the cursor.
   "C_Cursor",
   -- C1 Auction prices: the realm you're on, so each realm and faction keeps its own prices.
@@ -153,7 +157,7 @@ read_globals = {
   -- E5 Auction ledger: the inbox's auction mail (Blizzard_MailFrame/MailFrame.lua), and the game's
   -- "Auction expired" subject line.
   "TakeInboxMoney", "ReturnInboxItem", "TakeInboxItem", "MailFrame", "SendMailFrame", "SendMailNameEditBox",
-  "GetInboxNumItems", "GetInboxHeaderInfo", "GetServerTime", "GetInboxInvoiceInfo", "InboxItemCanDelete", "AUCTION_EXPIRED_MAIL_SUBJECT",
+  "GetInboxNumItems", "GetInboxHeaderInfo", "GetServerTime", "GetInboxInvoiceInfo", "InboxItemCanDelete", "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT",
   -- Mail tools, Take all: which attachment slots a mail still holds, and whether the server is still
   -- answering the last take (Blizzard_MailFrame/MailFrame.lua, MailInfoDocumentation.lua).
   "HasInboxItem", "C_Mail", "HasSendMailItem",

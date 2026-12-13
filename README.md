@@ -47,6 +47,7 @@ Every client call is checked before use, and values the client hides from addons
 
 - The translations are machine drafts, so some lines read oddly. Report one with `/vg feedback`. A few chat lines (the probe and diagnostic output, the longest `/vg` help texts) are still English in every language.
 - Retail support is new: report what looks wrong there with `/vg feedback`.
+- 1.0.0 shipped before every step of the in-game core path was played on it; what has been seen in the game is recorded in [docs/smoke-results.json](docs/smoke-results.json).
 
 ## Coming from ForeverUI
 

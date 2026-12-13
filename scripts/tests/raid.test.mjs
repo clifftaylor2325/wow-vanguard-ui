@@ -1,7 +1,7 @@
 // raid: Vanguard's real Lua in the TEST-ONLY headless client (scripts/lib/lua-harness.mjs).
 
 import { expect, it } from "vitest";
-import { CLICK_LUA, ENGINE_ENV, expectErrors, HEALING_ENV, RAID_ENV, RISE, UNITS_ENV, borderOf, chatHas, isTok, loggedIn, overlaps, raidButton, setCombat } from "./helpers.mjs";
+import { CLICK_LUA, ENGINE_ENV, expectErrors, HEALING_ENV, RAID_ENV, RISE, UNITS_ENV, chatHas, isTok, loggedIn, overlaps, raidButton, setCombat } from "./helpers.mjs";
 
 it("a unit event reaches only the tile showing that unit", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
@@ -57,10 +57,10 @@ it("raid frames", () => {
   expect(tank.status === "-700", "the second row shows missing health").toBeTruthy();
   expect(addon.eval("return Vanguard_RaidUnitButton1.name.__font[3]") === "OUTLINE", "names over the bar are outlined").toBeTruthy();
   expect(addon.eval("return Vanguard_RaidUnitButton1.power:IsShown()") === true, "a thin power bar along the bottom").toBeTruthy();
-  expect(raidButton(addon, 3).status === "Offline", "offline players say so").toBeTruthy();
+  expect([raidButton(addon, 3).down, raidButton(addon, 3).status], "offline players say so, whole in the middle of the tile, with no number").toEqual(["Offline", ""]);
   addon.eval("__units.raid3.dead = true");
   addon.fire("UNIT_HEALTH", "raid3");
-  expect(raidButton(addon, 3).status, "H28-1-3: dead and then gone: Offline, as the game's raid frames say").toBe("Offline");
+  expect(raidButton(addon, 3).down, "H28-1-3: dead and then gone: Offline, as the game's raid frames say").toBe("Offline");
   expect(raidButton(addon, 2).status === "-100", "you, too, with your missing health").toBeTruthy();
   addon.eval("__units.raid1.hp = 900");
   addon.fire("UNIT_HEALTH", "raid1");
@@ -416,13 +416,13 @@ it("raid frames: a dark style chosen before 'look' carries over", () => {
   expect(s.look === "dark" && s.style == null, "style = dark becomes look = dark, and the old key goes").toBeTruthy();
 });
 
-// The tank's tile: its top line (shown, color, height in screen pixels) and its
+// The tank's tile: its class pill (shown, color, width in screen pixels) and its
 // status text (font size in tile units, size on screen, justification, text).
 const TILE_LOOK = `local b = Vanguard_RaidUnitButton1 local t, fs = b.topLine, b.status local _, size = fs:GetFont()
-  return { line = t:IsShown(), color = t.__vertexColor or false, px = t:GetHeight() / ns.Theme.Pixel(b), size = size,
+  return { line = t:IsShown(), color = t.__vertexColor or false, px = t:GetWidth() / ns.Theme.Pixel(b), size = size,
     onScreen = size * b:GetEffectiveScale() / UIParent:GetEffectiveScale(), justify = fs.__justifyH, text = fs:GetText() }`;
 
-it("raid tiles: a class-colored top line in the softened look, and missing health that stays readable on a 40-player grid", () => {
+it("raid tiles: a class-colored pill in the softened look, and missing health that stays readable on a 40-player grid", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + "__members = 5 GetNumGroupMembers = function() return __members end");
   addon.eval('__spawn(1, "raid1") __spawn(3, "raid3")');
   // The tank's tile now (TILE_LOOK).
@@ -430,15 +430,16 @@ it("raid tiles: a class-colored top line in the softened look, and missing healt
   // A number to three places, for sizes worked out in fractions of a pixel.
   const r3 = (n) => Math.round(n * 1000) / 1000;
   let t = tile();
-  expect([t.line, t.color, r3(t.px)], "the softened look: a 1 px line in the tank's own (unsoftened) class color").toEqual([true, [0.78, 0.61, 0.43, 1], 1]);
-  expect(addon.frame("Vanguard_RaidUnitButton1.topLine").rect.top, "along the top of the health bar").toBe(addon.frame("Vanguard_RaidUnitButton1.health").rect.top);
+  expect([t.line, t.color, t.px >= 2], "the softened look: a pill of at least 2 px in the tank's own (unsoftened) class color").toEqual([true, [0.78, 0.61, 0.43, 1], true]);
+  const pill = addon.frame("Vanguard_RaidUnitButton1.topLine").rect, bar = addon.frame("Vanguard_RaidUnitButton1.health").rect;
+  expect([pill.left, pill.top, pill.height], "down the health bar's left edge, its whole height").toEqual([bar.left, bar.top, bar.height]);
   expect(addon.eval("local t = Vanguard_RaidUnitButton1.topLine return { t:GetParent() == Vanguard_RaidUnitButton1.health, t.__layer, t.__sublevel }"),
-    "on the health bar, one sublevel under the aggro strip, which covers it while the player has aggro").toEqual([true, "OVERLAY", -1]);
+    "on the health bar, one sublevel under the aggro strip").toEqual([true, "OVERLAY", -1]);
   expect([t.size, t.justify, t.text], "a 10-player grid: the missing health at its usual size, under the name").toEqual([10, "CENTER", "-700"]);
-  // The grid fitted to n players: the status size in tile units and on screen, its justification, the line's pixels.
-  const fit = (n) => { addon.eval(`__members = ${n}`); addon.fire("GROUP_ROSTER_UPDATE"); addon.update(0); t = tile(); return [r3(t.size), r3(t.onScreen), t.justify, r3(t.px)]; };
-  expect(fit(25), "25 players (drawn at 80%): 10 px on screen, the floor (#258), beside the name, the line still 1 px").toEqual([12.5, 10, "RIGHT", 1]);
-  expect(fit(40), "40 players (drawn at 72%): still 10 px on screen").toEqual([13.889, 10, "RIGHT", 1]);
+  // The grid fitted to n players: the status size in tile units and on screen, its justification, whether the pill is 2 px or more.
+  const fit = (n) => { addon.eval(`__members = ${n}`); addon.fire("GROUP_ROSTER_UPDATE"); addon.update(0); t = tile(); return [r3(t.size), r3(t.onScreen), t.justify, t.px >= 2]; };
+  expect(fit(25), "25 players (drawn at 80%): 10 px on screen, the floor (#258), beside the name, the pill still 2 px or more").toEqual([12.5, 10, "RIGHT", true]);
+  expect(fit(40), "40 players (drawn at 72%): still 10 px on screen").toEqual([13.889, 10, "RIGHT", true]);
   expect(t.text, "with the missing health in it").toBe("-700");
   setCombat(addon, true);
   addon.eval("ns.Theme.Settings().textScale = 1.2 ns.Theme.Refresh() __units.raid1.hp = { __secret = true }");
@@ -552,16 +553,20 @@ const MARK_CALLS = `
 const COUNTED = ["UnitHealth", "UnitHealthMax", "UnitName", "UnitGroupRolesAssigned", "UnitPower", "UnitPowerMax", "GetRaidTargetIndex",
   "GetReadyCheckStatus", "UnitHasIncomingResurrection", "UnitIsGroupLeader", "UnitInRange", "UnitThreatSituation", "UnitGetDetailedHealPrediction"];
 
-// TEST-ONLY counters: each named global, the theme's SetBorder and the by-name aura lookup add to __counts[name] when called.
+// A tile's target ring (T.CueRing "target"): whether it shows, and the colour of its first line.
+const targetRing = (addon, lua) => addon.eval(`local h = ns.Theme.CueRing(${lua}, "target")[1]
+  for _, w in ipairs(__wfgStub.frames) do if w.__parent == h and w.__kind == "Texture" then return { shown = h:IsShown(), color = w.__vertexColor } end end`);
+
+// TEST-ONLY counters: each named global, the theme's CueRing (the target ring) and the by-name aura lookup add to __counts[name] when called.
 const COUNT_LUA = `__counts = {}
   local function count(t, key, name) local f = t[key] t[key] = function(...) __counts[name] = (__counts[name] or 0) + 1 return f(...) end end
   for _, name in ipairs({ "${COUNTED.join('", "')}" }) do count(_G, name, name) end
-  count(ns.Theme, "SetBorder", "SetBorder") count(C_UnitAuras, "GetAuraDataBySpellName", "auras")`;
+  count(ns.Theme, "CueRing", "CueRing") count(C_UnitAuras, "GetAuraDataBySpellName", "auras")`;
 
 // The calls counted since the last look (then forgets them), every counted name present (0 when not called).
 const counted = (addon) => {
   const c = addon.eval("local c = __counts __counts = {} return c");
-  return Object.fromEntries([...COUNTED, "SetBorder", "auras"].map((name) => [name, (c && c[name]) || 0]));
+  return Object.fromEntries([...COUNTED, "CueRing", "auras"].map((name) => [name, (c && c[name]) || 0]));
 };
 
 // The same counts with every call zeroed: what "nothing else was asked" looks like.
@@ -588,12 +593,14 @@ it("raid tiles: each event refreshes only its own part of the tile", () => {
   expect({ ...roles, UnitGroupRolesAssigned: 0 }, "only").toEqual(none(roles));
   addon.eval("__units.target = __units.raid1");
   addon.fire("PLAYER_TARGET_CHANGED");
-  expect([counted(addon).SetBorder, isTok(addon, borderOf(addon, "Vanguard_RaidUnitButton1"), "accent")], "a new target: only the tile whose edge changes is repainted, in the accent").toEqual([1, true]);
+  const rings1 = counted(addon).CueRing;
+  const ring1 = targetRing(addon, "Vanguard_RaidUnitButton1");
+  expect([rings1, ring1.shown, isTok(addon, ring1.color, "accent")], "a new target: only the tile whose ring changes is touched, its ring shown in the accent").toEqual([1, true, true]);
   addon.eval("ns.Theme.Settings().accent = { 0.1, 0.2, 0.3, 1 } ns.Theme.Refresh()");
-  expect(borderOf(addon, "Vanguard_RaidUnitButton1"), "the target's edge follows an accent change").toEqual([0.1, 0.2, 0.3, 1]);
+  expect(targetRing(addon, "Vanguard_RaidUnitButton1").color, "the target's ring follows an accent change").toEqual([0.1, 0.2, 0.3, 1]);
   addon.eval("__units.raid1.hp = 0 __units.raid1.dead = true");
   addon.fire("UNIT_HEALTH", "raid1");
-  expect([raidButton(addon, 1).status, counted(addon).GetRaidTargetIndex, addon.eval("return Vanguard_RaidUnitButton1.debuffRow.frame:IsShown()")],
+  expect([raidButton(addon, 1).down, counted(addon).GetRaidTargetIndex, addon.eval("return Vanguard_RaidUnitButton1.debuffRow.frame:IsShown()")],
     "a death refreshes the whole tile: Dead, the marks read again, the aura rows hidden").toEqual(["Dead", 1, false]);
 });
 
@@ -620,7 +627,9 @@ it("raid bursts: a roster burst is one refresh of every tile; a new target repai
   expect([addon.eval("return __scales"), addon.eval("return Vanguard_Raid:GetScale()")], "in combat the grid's fit waits once, not once per event, and fits the raid after").toEqual([1, 0.72]);
   addon.eval("__updates = 0 __units.target = __units.raid3");
   addon.fire("PLAYER_TARGET_CHANGED");
-  expect([addon.eval("return __updates"), counted(addon).SetBorder, isTok(addon, borderOf(addon, "Vanguard_RaidUnitButton3"), "accent")], "a new target: no tile refresh, one edge repainted").toEqual([0, 1, true]);
+  const [updates3, rings3] = [addon.eval("return __updates"), counted(addon).CueRing];
+  const ring3 = targetRing(addon, "Vanguard_RaidUnitButton3");
+  expect([updates3, rings3, ring3.shown, isTok(addon, ring3.color, "accent")], "a new target: no tile refresh, one ring shown").toEqual([0, 1, true, true]);
 });
 
 it("the hidden default raid frames are silenced", () => {
@@ -649,9 +658,9 @@ const SECURE_WATCH = `__secureSets = 0
     local set = f.SetAttribute f.SetAttribute = function(...) __secureSets = __secureSets + 1 return set(...) end
   end`;
 
-// Preview tile i: shown, name, status, role texture, bar color, power shown and color, top line.
+// Preview tile i: shown, name, status (its down word when down), number, role texture, bar color, power shown and color, top line.
 const previewTile = (addon, i) => addon.eval(`local b = Vanguard_RaidPreviewTile${i}
-  return { shown = b:IsVisible(), name = b.name:GetText(), status = b.status:GetText(), role = b.role:IsShown() and b.role.__texture or false,
+  return { shown = b:IsVisible(), name = b.name:GetText(), status = b.down and b.downText:GetText() or b.status:GetText(), number = b.status:GetText(), role = b.role:IsShown() and b.role.__texture or false,
     bar = b.health.__barColor, value = b.health.__value, power = b.power:IsShown(), powerColor = b.power.__barColor, line = b.topLine:IsShown() }`);
 
 // How many preview tiles are visible.
@@ -667,6 +676,7 @@ it("raid preview: sample players in the raid tiles, laid out by the raid frame s
   expect([tank.name, /Icons\\RoleTank$/.test(tank.role), tank.value, tank.status, tank.line], "the tank: name, shield, health, missing health, top line").toEqual(["Aldren", true, 2560, addon.eval("return '-' .. AbbreviateNumbers(1440)"), true]);
   expect(Math.abs(tank.bar[0] - addon.eval("return (ns.GetModule('RaidFrames').Soften(0.78, 0.61, 0.43))")) < 1e-6 && isTok(addon, tank.powerColor, "rage"), "softened class color as on a real tile; rage for a warrior").toBe(true);
   expect([previewTile(addon, 4).status, isTok(addon, previewTile(addon, 4).bar, "darkBar"), previewTile(addon, 5).status, previewTile(addon, 3).role], "one dead, one offline (dark bars); no mark for damage").toEqual(["Dead", true, "Offline", false]);
+  expect([previewTile(addon, 4).number, previewTile(addon, 5).number], "and no number beside the word").toEqual(["", ""]);
   // Preview tile i's rect on screen.
   const r = (i) => addon.frame(`Vanguard_RaidPreviewTile${i}`).rect;
   const holder = addon.frame("Vanguard_RaidHolder").rect;
@@ -839,15 +849,15 @@ it("raid frames: the narrow-canvas spot is one table per canvas, so the mover de
   expect(addon.eval("return { ns.MoverPoint('raid') }"), "a canvas with no size keeps the wide default").toEqual(["BOTTOMLEFT", "BOTTOM", -500, 344]);
 });
 
-it("raid frames: on a big grid the tile's status takes 32 units on one line and the name keeps the rest", () => {
+it("raid frames: on a big grid the tile's status takes up to 36 units on one line and the name keeps the rest", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
   // The name's width, the status's left edge, width and justification in a w x h tile drawn at grid scale.
   const zones = (w, h, grid) => addon.eval(`local z = ns.GetModule("RaidFrames").Zones(${w}, ${h}, ${grid}) return { z.name[3], z.status[1], z.status[3], z.status[5] }`);
-  expect(zones(100, 48, 0.8), "25 players: status 32 wide at the tile's right, the name before it").toEqual([44, 52, 32, "RIGHT"]);
-  expect(zones(100, 48, 0.72), "40 players: the same").toEqual([44, 52, 32, "RIGHT"]);
+  expect(zones(100, 48, 0.8), "25 players: status 35 wide at the tile's right, 2 after the name and 2 before the missing-buff mark").toEqual([44, 50, 35, "RIGHT"]);
+  expect(zones(100, 48, 0.72), "40 players: the same").toEqual([44, 50, 35, "RIGHT"]);
   expect(zones(100, 48, 0.72)[0], "the 44 unit name zone leaves 31 after the role mark and its gap: Aldren, Brielle and Jorund (30.4 units at most in the game's font) fit").toBeGreaterThanOrEqual(44);
-  expect(zones(72, 36, 0.72), "H47-7-1: a 72 wide tile gives the status only what is left after the name's 31 units (4 of 72)").toEqual([44, 52, 4, "RIGHT"]);
-  for (const [w, room] of [[72, 4], [80, 12], [90, 22], [100, 32], [120, 32]]) {
+  expect(zones(72, 36, 0.72), "H47-7-1: a 72 wide tile gives the status only what is left after the name's 31 units (7 of 72)").toEqual([44, 50, 7, "RIGHT"]);
+  for (const [w, room] of [[72, 7], [80, 15], [90, 25], [100, 35], [120, 36]]) {
     const z = zones(w, 36, 0.8);
     expect(z[0] + 4 - 17, `H47-7-101: the name keeps 31 units after the role mark at ${w} wide`).toBeGreaterThanOrEqual(31);
     expect(z[2], `and the status gets ${room} at ${w} wide`).toBe(room);
@@ -1020,4 +1030,162 @@ it("H48-7-55: a burst of roster events fits the grid once, before the tiles refr
   expect(addon.eval("return __order"), "in a fight the tiles refresh, the fit waits").toEqual(["tiles"]);
   setCombat(addon, false);
   expect([addon.eval("local n = 0 for _, step in ipairs(__order) do if step == 'fit' then n = n + 1 end end return n"), addon.eval("return Vanguard_Raid:GetScale()")], "and it is made once when the fight ends").toEqual([1, 0.72]);
+});
+
+// A raid tile's shape under the HUD look now (TEST-ONLY reads): each corner's size in pixels and look, and the masks on
+// its health fill, its power fill and its dispel edge by corner.
+const TILE_SHAPE = `local b, T = Vanguard_RaidUnitButton1, ns.Theme
+  local px, corners = T.Pixel(b), {}
+  for _, p in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do corners[#corners + 1] = math.floor(T.CornerAt(b, p) / px + 0.5) .. " " .. tostring(T.CornerLook(b, p)) end
+  local function masks(t) local out = {} for i, m in ipairs(t.__masks or {}) do out[i] = next(m.__points) .. " " .. tostring(m.__texture):match("[^\\\\]+$") end table.sort(out) return out end
+  local edge = b.debuffRow.frame.__groups[1].buttons[1].__dispel[7].texture
+  return { corners = corners, health = masks(b.health:GetStatusBarTexture()), power = masks(b.power:GetStatusBarTexture()), pill = #(b.topLine.__masks or {}), edge = masks(edge) }`;
+
+it("raid tiles take the HUD look: Shield cuts the two left corners so the grid points one way, Rimmed rounds, the rest stay square; the bars and the dispel edge are cut to match", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  // The tile's shape (TILE_SHAPE) once the HUD look is `name`.
+  const look = (name) => { addon.eval(`ns.Theme.Settings().hudLook = "${name}" ns.Theme.Refresh()`); return addon.eval(TILE_SHAPE); };
+  const shield = look("shield");
+  expect(shield.corners, "Shield: the left corners cut, the right ones square").toEqual(["8 cut", "0 nil", "8 cut", "0 nil"]);
+  const cuts = ["BOTTOMLEFT CornerCutMaskBL", "TOPLEFT CornerCutMask"];
+  expect([shield.health, shield.power, shield.pill, shield.edge], "the health fill, the pill, the power fill and the client's dispel edge masked at both cuts (the edge shares the health fill's masks)")
+    .toEqual([cuts, cuts, 2, cuts]);
+  expect(addon.eval("return Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1].__dispel[7].texture.__masks[1] == Vanguard_RaidUnitButton1.health:GetStatusBarTexture().__masks[1]"), "never on the client's aura button: the health fill's own masks").toBe(true);
+  expect(look("rimmed").corners, "Rimmed: four rounds").toEqual(["4 rounded", "4 rounded", "4 rounded", "4 rounded"]);
+  for (const name of ["hairline", "tabs", "plain"]) expect(look(name).corners, `${name}: square`).toEqual(["0 nil", "0 nil", "0 nil", "0 nil"]);
+  expect(addon.eval("return #ns.errors"), "nothing caught").toBe(0);
+});
+
+// The masks (point and image) on each of the engine's four dispel edges, top, bottom, left, right (TEST-ONLY).
+const EDGE_MASKS = `local b = Vanguard_RaidUnitButton1
+  local function masks(t) local out = {} for i, m in ipairs(t.__masks or {}) do out[i] = next(m.__points) .. " " .. tostring(m.__texture):match("[^\\\\]+$") end table.sort(out) return out end
+  local d = b.debuffRow.frame.__groups[1].buttons[1].__dispel
+  return { masks(d[#d - 3].texture), masks(d[#d - 2].texture), masks(d[#d - 1].texture), masks(d[#d].texture) }`;
+
+it("H74-r-1 raid tiles: every dispel edge is cut at the corners it runs into, the bottom and side edges too (Rimmed rounds, Shield cuts the left)", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  addon.eval('ns.Theme.Settings().hudLook = "rimmed" ns.Theme.Refresh()');
+  const art = { TOPLEFT: "", TOPRIGHT: "TR", BOTTOMLEFT: "BL", BOTTOMRIGHT: "BR" };
+  // The two Rimmed round masks (point and image) the edge between corners `a` and `b` wears, sorted.
+  const round = (a, b) => [a, b].map((p) => `${p} CornerRoundMask${art[p]}`).sort();
+  expect(addon.eval(EDGE_MASKS), "Rimmed: top, bottom, left and right edges each masked at the two corners they run into").toEqual([
+    round("TOPLEFT", "TOPRIGHT"), round("BOTTOMLEFT", "BOTTOMRIGHT"), round("TOPLEFT", "BOTTOMLEFT"), round("TOPRIGHT", "BOTTOMRIGHT")]);
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh()');
+  const shield = addon.eval(EDGE_MASKS);
+  const left = ["BOTTOMLEFT CornerCutMaskBL", "TOPLEFT CornerCutMask"];
+  expect([shield[0], shield[1], shield[2]], "Shield: the top, bottom and left edges cut at the left corners").toEqual([left, left, left]);
+  expect(shield[3].every((m) => !m.includes("CornerCut")), "the right edge is cut nowhere").toBe(true);
+  expect(shield.every((e) => e.length === 2), "two masks on each, never more").toBe(true);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("H74-r-3 raid tiles: rows made again forget their retired dispel edges, so the health fill's masks cover no more textures than at login", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1")');
+  // How many textures wear the health fill's first mask (every widget the stub made, retired rows' edges included).
+  const wearing = () => addon.eval(`local m = Vanguard_RaidUnitButton1.health:GetStatusBarTexture().__masks[1] local n = 0
+    for _, w in ipairs(__wfgStub.frames) do if w.__masks and w.__masks[1] == m then n = n + 1 end end return n`);
+  const atLogin = wearing();
+  expect(atLogin, "the fill, the pill and the edges").toBeGreaterThan(1);
+  for (let i = 0; i < 4; i++) {
+    addon.eval('local s = ns.GetModule("RaidAuras").settings s.debuffs = (s.debuffs == 2) and 3 or 2 ns.RestartModule("RaidAuras")');
+    addon.update(0.5);
+  }
+  expect(wearing(), "after four rebuilds of the rows").toBe(atLogin);
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("H74-r-2 raid tiles: Shield's cut is no deeper than the room the first debuff icon and role mark leave, in whole pixels", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + "__wfgStub.setScreen(1920, 1080) __members = 0 GetNumGroupMembers = function() return __members end");
+  addon.eval('ns.Theme.Settings().hudLook = "shield" ns.Theme.Refresh() __spawn(1, "raid1")');
+  // The room under the first debuff icon's bottom-left corner, from the zones: its x, and 1 + power bar + 1 up.
+  const room = addon.eval('local RF = ns.GetModule("RaidFrames") local z = RF.Zones(100, 48, 1) return z.debuffs[1] + 1 + RF.POWER + 1');
+  expect(room, "the 7 units the cap names").toBe(7);
+  for (const pixelScale of [false, true]) {
+    addon.eval(`ns.Theme.SetPixelScale(${pixelScale})`);
+    for (const n of [5, 25, 40]) {
+      addon.eval(`__members = ${n}`);
+      addon.fire("GROUP_ROSTER_UPDATE");
+      addon.update(0.5);
+      addon.eval("ns.Theme.Refresh()");
+      const [cut, px] = addon.eval('local b, T = Vanguard_RaidUnitButton1, ns.Theme return { T.CornerAt(b, "BOTTOMLEFT"), T.Pixel(b) }');
+      const label = `${n} players, pixel scale ${pixelScale}`;
+      expect(cut, label).toBeLessThanOrEqual(room + 1e-6);
+      expect(cut, `${label}: whole pixels`).toBeCloseTo(Math.round(cut / px) * px, 6);
+      expect(cut, `${label}: not flattened`).toBeGreaterThan(0);
+    }
+  }
+  expect(addon.eval("return #ns.errors")).toBe(0);
+});
+
+it("raid tiles: a dispel edge the client holds back keeps its masks through a look change, and takes the new shape once let go", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + ENGINE_ENV);
+  addon.eval('__spawn(1, "raid1") __b = Vanguard_RaidUnitButton1.debuffRow.frame.__groups[1].buttons[1]');
+  addon.eval('__wfgWorld.aurasSecret = true __wfgWorld.holdAccess(__b) ns.Theme.Settings().hudLook = "plain" ns.Theme.Refresh()');
+  expect([addon.eval("return #(__b.__dispel[7].texture.__masks or {})"), addon.eval("return #ns.errors")], "held: the edge is left as it was, nothing caught").toEqual([2, 0]);
+  expect(addon.eval("return #(Vanguard_RaidUnitButton1.health:GetStatusBarTexture().__masks or {})"), "the tile's own bars go square at once").toBe(0);
+  addon.eval("__wfgWorld.releaseAccess(__b) __wfgWorld.aurasSecret = false");
+  addon.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0);
+  addon.update(0.016);
+  expect(addon.eval("return #(__b.__dispel[7].texture.__masks or {})"), "let go: the edge goes square too").toBe(0);
+});
+
+it("H74-r-R1 raid tiles: on a short tile with larger text the Dead / Offline word sits under the name row and over the power bar, never on the name", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  // Where the word's top and bottom fall, from the tile's top, in units, and the name row's bottom and the power bar's top.
+  const span = (h, scale) => addon.eval(`ns.Theme.Settings().textScale = ${scale} ns.Theme.Refresh()
+    local RF = ns.GetModule("RaidFrames") local z = RF.Zones(120, ${h}, 1)
+    return { ${h} / 2 + z.down[1] - z.down[2] / 2, ${h} / 2 + z.down[1] + z.down[2] / 2, z.name[2] + z.name[4], ${h} - 1 - RF.POWER }`);
+  for (const [h, scale] of [[36, 1.15], [36, 1.3], [38, 1.3], [40, 1.3], [48, 1.3], [36, 1]]) {
+    const [top, bottom, nameBottom, powerTop] = span(h, scale);
+    expect(top, `height ${h}, text ${scale}: not over the name row`).toBeGreaterThanOrEqual(nameBottom - 1e-6);
+    expect(bottom, `height ${h}, text ${scale}: not onto the power bar`).toBeLessThanOrEqual(powerTop + 1e-6);
+  }
+  expect(span(48, 1.3).length, "the default tile keeps its place").toBe(4);
+  addon.eval("ns.Theme.Settings().textScale = 1 ns.Theme.Refresh()");
+  expect(addon.eval("local p = Vanguard_RaidUnitButton3.downText.__points.CENTER return p.y"), "the word is placed from its zone (4 under on the default tile)").toBe(-4);
+});
+
+it("raid tiles: Dead and Offline are said whole in the middle of the tile, and a centre mark (ready check, summon, rez) takes the middle while it shows", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  // Tile 3's down word: its text, shown, the number's text, anchored on the tile, and how far under the middle.
+  const down = () => addon.eval("local b = Vanguard_RaidUnitButton3 local p = b.downText.__points.CENTER return { b.downText:GetText(), b.downText:IsShown(), b.status:GetText(), p.rel == b, p.y }");
+  expect(down(), "offline: the word in the middle, 4 under it, no number").toEqual(["Offline", true, "", true, -4]);
+  addon.eval('GetReadyCheckStatus = function() return "waiting" end');
+  addon.fire("READY_CHECK", "raid1", 30);
+  expect(addon.eval("return Vanguard_RaidUnitButton3.downText:IsShown()"), "a ready check's mark takes the middle").toBe(false);
+});
+
+// A frame's rect in UIParent units (TEST-ONLY reads): { l, r, b, t }.
+const rectOf = (addon, lua) => addon.eval(`local f = ${lua} local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  return { l = f:GetLeft() * s, r = f:GetRight() * s, b = f:GetBottom() * s, t = f:GetTop() * s }`);
+
+it("a big raid's grid stands over the Standards layout's tall player banner and its name plate, on every common canvas, and a layout change moves it", () => {
+  for (const [w, h] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
+    const addon = loggedIn(`__wfgStub.setScreen(${w}, ${h})` + UNITS_ENV + RAID_ENV);
+    addon.eval("ns.SetHudLayout('standards')");
+    const plate = rectOf(addon, "ns.MoverFrame('uf_player')");
+    // The banner with its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18).
+    plate.t += 25;
+    for (const n of [25, 40]) {
+      addon.slash(`preview ${n}`);
+      expect(addon.eval(`return Vanguard_RaidPreviewTile${n} ~= nil and Vanguard_RaidPreviewTile${n}:IsVisible()`), `${w}x${h}: ${n} sample tiles`).toBe(true);
+      const hits = [];
+      for (let i = 1; i <= n; i++) if (overlaps(rectOf(addon, `Vanguard_RaidPreviewTile${i}`), plate)) hits.push(i);
+      expect(hits, `${w}x${h}, ${n} players: no tile on the banner`).toEqual([]);
+    }
+    addon.slash("preview off");
+    addon.eval("ns.SetHudLayout('centered')");
+    expect(addon.eval("return ns.GetModule('RaidFrames').SpotFor(25)[4]"), `${w}x${h}: Centered keeps the usual spot`).toBeLessThanOrEqual(344);
+  }
+});
+
+it("raid tiles: the Dead / Offline word is centred in the tile", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval('__spawn(3, "raid3")');
+  expect(addon.eval("return Vanguard_RaidUnitButton3.downText.__justifyH"), "centred, not left").toBe("CENTER");
 });

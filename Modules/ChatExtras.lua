@@ -340,13 +340,29 @@ function CX.Rewrite(text)
   return CX.LinkMotd(text)
 end
 
+-- The line rewriteAdded is swapping in, while the game's TransformMessages walks the window's lines: { from, to }.
+-- One table and the two functions below serve every line, so busy Trade chat makes no closures per line.
+CX.swap = {}
+
+-- Whether a window line is the one being rewritten. Hidden text is never compared.
+function CX.IsSwapped(message)
+  return not ns.IsSecret(message) and message == CX.swap.from
+end
+
+-- The rewritten line in place of the one found; its colour and the rest are kept.
+function CX.Swapped(_, ...)
+  return CX.swap.to, ...
+end
+
 -- The line a window just added, rewritten (CX.Rewrite): the game's own TransformMessages swaps it in
 -- (no addon code runs inside the game's chat handler). Hidden text is never read.
 local function rewriteAdded(frame, text)
   if not (CX.settings.shortChannels or CX.settings.links) or ns.IsSecret(text) or type(text) ~= "string" then return end
   local shown = CX.Rewrite(text)
   if shown == text then return end
-  frame:TransformMessages(function(message) return not ns.IsSecret(message) and message == text end, function(_, ...) return shown, ... end)
+  CX.swap.from, CX.swap.to = text, shown
+  frame:TransformMessages(CX.IsSwapped, CX.Swapped)
+  CX.swap.from, CX.swap.to = nil, nil
 end
 
 -- How many lines a wheel tick moves in all, and how many of them the game's own handler moves

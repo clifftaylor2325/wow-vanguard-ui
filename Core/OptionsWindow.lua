@@ -117,6 +117,7 @@ local function moduleSetter(row)
     local parent = ns.ModuleMissingParent(row[7])
     if parent then return O.JumpToModule(parent) end
     row[4](v)
+    O.MarkChanged(O.current)
   end
 end
 
@@ -163,12 +164,29 @@ local function labelNeed(b)
   return math.ceil(T.FullWidth(b.text)) + 2 * BUTTON.air
 end
 
--- The width a line of buttons shares (style guide W2): its widest label's need, at least BUTTON.min. W2 keeps a button
--- inside the control column, but the text-fit rule wins: a label that needs more takes it, up to the card's inside.
+-- The width a line of buttons shares (style guide W2), with the lines it runs on from (line.run, when a run of buttons
+-- takes more than one line, so their edges stack in columns): the widest label's need, at least BUTTON.min. W2 keeps a
+-- button inside the control column, but the text-fit rule wins: a label that needs more takes it, up to the card's
+-- inside.
 local function lineWidth(line)
   local width = BUTTON.min
-  for _, b in ipairs(line) do width = math.max(width, labelNeed(b)) end
+  for _, l in ipairs(line.run or { line }) do
+    for _, b in ipairs(l) do width = math.max(width, labelNeed(b)) end
+  end
   return math.min(width, INNER)
+end
+
+-- A run of button lines: lines of buttons one under another, sharing one width (kept on a table: this file is at the
+-- top-level locals limit).
+O.ButtonRun = {}
+
+-- Whether every line of a run of buttons still fits inside the card at the run's shared width.
+function O.ButtonRun.Fits(run)
+  local width = lineWidth(run[1])
+  for _, l in ipairs(run) do
+    if #l * width + (#l - 1) * T.SPACE.gap > INNER then return false end
+  end
+  return true
 end
 
 -- Lays a line of buttons (O.PlaceButton) on its card at its y, at the shared width, each label fitted to its button
@@ -226,7 +244,7 @@ local BUILDERS = {
   text = textRow,
   check = function(c, r, w) return W.Check(c, r[2], r[3], r[4], w) end,
   button = buttonRow,
-  cycle = function(c, r, w) return W.Choice(c, r[2], r[3], r[4], r[5], w) end,
+  cycle = function(c, r, w) return W.ColumnChoice(c, r[2], r[3], r[4], r[5], w) end,
   slider = function(c, r, w) return W.Slider(c, r[2], r[3], r[4], r[5], w) end,
   module = moduleRow,
 }
@@ -299,8 +317,9 @@ local function defaultText(w, kind, initial)
 end
 
 -- The reset arrow's side, and its button's size: the arrow sits in the card's margin, left of the row's caption (units,
--- on the spacing scale: style guide A7).
-O.RESET = { icon = 10, width = 12, height = 16, x = -4 }
+-- on the spacing scale: style guide A7). The arrow is 8 so it stands clear of the card's edge and of the caption,
+-- centred in the 12 units between them (at 10 it touched the card's edge: Cliff's Town and gear, 0.9.16).
+O.RESET = { icon = 8, width = 12, height = 16, x = -4 }
 
 -- The reset arrow itself, centered on its button, in the accent.
 local function resetMark(d)
@@ -444,6 +463,7 @@ end
 local function addTip(w, row)
   if not (row.tip or w.ownSwitch or row.why or (row.under and w.label)) then return end
   w.tipRow = row
+  if w.SetMotionScriptsWhileDisabled then w:SetMotionScriptsWhileDisabled(true) end
   w:HookScript("OnEnter", ns.Guard("show row tip", function() showRowTip(w, row) end))
   w:HookScript("OnLeave", ns.Guard("hide row tip", hideNote))
 end
@@ -549,7 +569,8 @@ end
 -- The parts of a row that take the mouse (a slider's track, a dropdown, segments, Show when chips) and those that
 -- only show its value; both fade while it is greyed.
 function O.RowParts(w)
-  local parts = { w.track, w.dropdown, w.value }
+  local parts = {}
+  for _, key in ipairs({ "track", "dropdown", "value" }) do parts[#parts + 1] = w[key] end
   for _, s in ipairs(w.segments or w.chips or {}) do parts[#parts + 1] = s end
   return parts
 end
@@ -663,19 +684,37 @@ local function placeHeight(w, kind)
   return h
 end
 
+-- Lays every line of a run of buttons at the run's shared width.
+function O.ButtonRun.Layout(run)
+  for _, l in ipairs(run) do O.LayoutLine(l) end
+end
+
+-- Starts a line of buttons at y with b on it, carrying on the run of the line before (follows, when not a danger line)
+-- while every line of it still fits at the shared width, else starting a run of its own.
+function O.ButtonRun.Start(card, b, y, follows)
+  local line = { card = card, y = y, danger = b.danger, b }
+  line.run = follows and follows.run or {}
+  line.run[#line.run + 1] = line
+  if not O.ButtonRun.Fits(line.run) then
+    line.run[#line.run] = nil
+    line.run = { line }
+  end
+  card.line, b.line = line, line
+  O.ButtonRun.Layout(line.run)
+end
+
 -- Puts a button on the line of buttons its card is filling (it then sits on that line's y; the line keeps its width
--- shared) while the line still holds them all inside the card, else starts a line at y. A danger button starts a line
--- of its own, which nothing joins. Returns the y below.
+-- shared) while the run still fits inside the card, else starts a line at y. A danger button starts a line of its own,
+-- which nothing joins. Returns the y below.
 function O.PlaceButton(card, b, y)
   local line = card.line
-  if line and not (b.danger or line.danger) then
+  local joins = line and not (b.danger or line.danger)
+  if joins then
     line[#line + 1] = b
-    if #line * lineWidth(line) + (#line - 1) * T.SPACE.gap <= INNER then b.line, b.pageY = line, line.y O.LayoutLine(line) return y end
+    if O.ButtonRun.Fits(line.run) then b.line, b.pageY = line, line.y O.ButtonRun.Layout(line.run) return y end
     line[#line] = nil
   end
-  card.line = { card = card, y = y, danger = b.danger, b }
-  b.line = card.line
-  O.LayoutLine(card.line)
+  O.ButtonRun.Start(card, b, y, joins and line or nil)
   return y + placeHeight(b, "button")
 end
 
@@ -1026,7 +1065,7 @@ local function resetPageRow(page, rows)
   local ask = ns.Format(L["Put the settings on the {page} page back to their defaults?"], { page = page.title })
   return { "button", L["Reset this page"], function()
     O.AskForProfile(ask, L["Reset"], function() resetRows(rows) end)
-  end, function() return anyChanged(rows) end, isReset = true }
+  end, function() return anyChanged(rows) end, isReset = true, why = L["Nothing to reset: no setting on this page is changed."] }
 end
 
 -- Whether a row is a hint: a note ({ "text", words, "note" }) under a setting (or under a hint folded into one), which
@@ -1074,6 +1113,10 @@ end
 
 -- A page's rows for the search (Core/OptionsSearch.lua), and whether one differs from its default.
 O.RowsOf, O.RowChanged, O.ChangedDot = rowsOf, rowChanged, changedDot
+-- The function that reads a row's setting, or nil (Core/OptionsSearch.lua finds a module's settings by it).
+O.GetterOf = getterOf
+-- The function that writes a row's setting, or nil (Modules/ChangeHistory.lua undoes a change through it).
+O.SetterOf = setterOf
 
 -- Pages --------------------------------------------------------------------------------------
 
@@ -1134,9 +1177,9 @@ end
 -- folds' changed dots marked.
 local function placePage(view, page, specs)
   addPageBar(view, page)
+  addBarRow(view.bar, specs.bar)
   local sheets = O.Sheets(page.key, specs)
   for i, spec in ipairs(sheets) do view.sheets[i] = O.BuildSheet(view, spec) view.sheets[i].index = i end
-  addBarRow(view.bar, specs.bar)
   addReset(view, specs.reset)
   addTabStrip(view)
   markTabs(view)
@@ -1293,7 +1336,7 @@ function O.PlaceFoot(view)
     foot:ClearAllPoints()
     foot:SetPoint("RIGHT", reloading and f.reload or f.footer, reloading and "LEFT" or "RIGHT", reloading and -T.SPACE.gap or -VIEW_RIGHT, 0)
   end
-  f.noticeEdge = foot and foot.button and foot or f.reload
+  f.noticeEdge = foot and foot.button or f.reload
   f.notice:ClearAllPoints()
   f.notice:SetPoint("RIGHT", f.noticeEdge, "LEFT", -T.SPACE.col, 0)
 end
@@ -1468,12 +1511,13 @@ local function stepPage(dir)
 end
 
 -- The current page's rows that do something when pressed (switches, choices, sliders, buttons), top to bottom.
--- A greyed-out button does nothing, so the keyboard skips it.
+-- A greyed-out button does nothing (useKey refuses it), but one with a reason still takes the keyboard, so its tooltip
+-- says what frees it (style guide C2); one with no reason is skipped.
 local function pressableRows()
   local view, out = pages[O.current], {}
   for _, w in ipairs(widgets) do
     local button = w.GetObjectType and w:GetObjectType() == "Button"
-    if view and button and w.card.child == view.child and w:IsVisible() and w:IsEnabled() then out[#out + 1] = w end
+    if view and button and w.card.child == view.child and w:IsVisible() and (w:IsEnabled() or O.WhyGreyed(w)) then out[#out + 1] = w end
   end
   return out
 end

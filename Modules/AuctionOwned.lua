@@ -31,7 +31,7 @@ local AH = ns.GetModule("AuctionHelper")
 -- and the room for a row's Cancel or Relist button (OWNED_BUTTON_W wide, wider for a longer translation).
 AH.OWNED_ROWS = 4
 AH.OWNED_BUTTON_W = 60
-AH.OWNED_COLUMNS = { { key = "price", title = L["Your price"], width = 120, side = "RIGHT", role = "number", color = "gold" },
+AH.OWNED_COLUMNS = { { key = "price", title = L["Your price"], width = 96, side = "RIGHT", role = "number", color = "gold" },
   { key = "action", title = "", width = 64, side = "RIGHT", role = "small", color = "text" }, name = L["Item"] }
 -- A row's status by Enum.AuctionStatus (Active 0, Sold 1; AuctionHouseDocumentation.lua); an
 -- expired auction has no status of its own: AUCTION_HOUSE_AUCTIONS_EXPIRED says so.
@@ -255,6 +255,15 @@ function AH.CloseCancelQuestion()
   ns.CancelAsk(cancelDeclined)
 end
 
+-- The auction house closed: the round of checks, the undercut marks and the cancel question are forgotten.
+function AH.ForgetChecks()
+  AH.checkedItems = nil
+  AH.ForgetUndercuts()
+  AH.CloseCancelQuestion()
+end
+
+AH.OnClose(AH.ForgetChecks)
+
 -- Whether a cancel is still what the question said: the house open, the auction cancellable, the same cost.
 local function stillAsked(id, cost)
   return AH.open and C_AuctionHouse.CanCancelAuction(id) and ns.PlainNumber(C_AuctionHouse.GetCancelCost(id)) == cost
@@ -400,6 +409,40 @@ local function paintActions(r, a, home)
   T.Color(r.relist.text, home and "text" or "disabled")
 end
 
+-- A UTF-8 character: one lead byte and its continuation bytes.
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+
+-- Ends a name in "…" after as many whole characters as the room holds at the string's size.
+local function clipName(fs, name, room)
+  local count = select(2, name:gsub(UTF8_CHAR, ""))
+  while count > 1 and fs:GetUnboundedStringWidth() > room do
+    count = count - 1
+    fs:SetText(name:match("^" .. UTF8_CHAR:rep(count)) .. "…")
+  end
+end
+
+-- Shrinks a text to its width at most down to T.FIT_FLOOR; returns that width, or nil when it has none.
+local function shrinkToRoom(fs)
+  local room, full = ns.PlainNumber(fs:GetWidth()), T.FullWidth(fs)
+  if not room or room <= 0 then return end
+  fs:SetTextScale(full > room and math.max(T.FIT_FLOOR, room / full) or 1)
+  return room
+end
+
+-- Shrinks a row's item name to the room the narrow card leaves it (T.Refit's rule), then ends it in "…" when even
+-- the smallest size is too long: the game's name is not ours to wrap, and the card has no room to spare.
+local function fitName(fs, name)
+  local room = shrinkToRoom(fs)
+  if room then clipName(fs, name, room) end
+end
+
+-- The price column's text, shrunk to the column when a long translation's status line is wider than it.
+local function paintPrice(fs, color, text)
+  T.Color(fs, color):SetText(text)
+  fs:SetWidth(AH.OWNED_COLUMNS[1].width - 4)
+  shrinkToRoom(fs)
+end
+
 -- An auction's row: the item, what the price column says by status, the flag and the button.
 local function paintOwnedRow(r, a)
   local name, icon = itemLook(a.key)
@@ -408,7 +451,8 @@ local function paintOwnedRow(r, a)
   r.id = a.id
   r.icon:SetTexture(icon)
   r.name:SetText(name)
-  T.Color(r.cells.price, color):SetText(text)
+  fitName(r.name, name)
+  paintPrice(r.cells.price, color, text)
   paintActions(r, a, home)
 end
 
@@ -487,26 +531,27 @@ local function fitActionColumn(t)
   if need > 0 then action.width = action.width + need t:SetColumns(AH.OWNED_COLUMNS) end
 end
 
--- The count sits on the table's heading line, after "Item", in the name column's room (up to where the price column
--- starts), fitted to it on one line (a long translation shrinks, then ends in "..."): it never shares the card's
--- heading line with the buttons, so how many are undercut stays readable in a long language.
-local function countLine(c, t)
-  local room = CreateFrame("Frame", nil, t)
-  room:SetHeight(T.RoleSize("small"))
-  room:SetPoint("TOPLEFT", t.nameHead, "TOPRIGHT", T.SPACE.gap, 0)
-  room:SetPoint("TOPRIGHT", t, "TOPRIGHT", -(t.nameEnd + T.SPACE.tight), -2)
+-- The count sits in the card's foot row, after Cancel next undercut and up to the card's right edge, fitted to that room on one
+-- line (a long translation shrinks, then ends in "..."): the card is narrow beside the bag view, so the count no longer
+-- shares the table's heading line, and it never shares the heading with the buttons either. The room is the button's
+-- height (the button sits on the card's foot), so the count centres on the button's label.
+local function countLine(c)
+  local room = CreateFrame("Frame", nil, c)
+  room:SetPoint("TOPLEFT", c.cancelNext, "TOPRIGHT", T.SPACE.gap, 0)
+  room:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
   c.count:ClearAllPoints()
   T.FitText(ns.SingleLine(c.count), room, 0)
 end
 
--- The card's toolbar: Check undercuts at the right and Cancel next undercut (what it cancels next and the cost on
--- hover) before it, each as wide as its label needs (the count is on the table's heading line, countLine).
+-- The card's toolbar: Check undercuts at the right of the heading, and Cancel next undercut (what it cancels next and the cost
+-- on hover) in a row of its own at the card's foot, under the table (the card is narrow beside the bag view), each as wide as its
+-- label needs (the count is on the table's heading line, countLine).
 local function toolbar(c)
   c.check = ns.WidenToLabel(W.Button(c, L["Check undercuts"], function() AH.CheckUndercuts() end, 120))
   c.check:SetHeight(T.CONTROL_H)
   c.check:SetPoint("TOPRIGHT", 0, 2)
   c.cancelNext = ns.WidenToLabel(costButton(c, L["Cancel next undercut"], function() AH.CancelNext() end, 140, nextTip))
-  c.cancelNext:SetPoint("RIGHT", c.check, "LEFT", -T.SPACE.tight, 0)
+  c.cancelNext:SetPoint("BOTTOMLEFT", 0, 0)
 end
 
 -- The Your auctions card on a column, from y (h tall): the toolbar, and the rows as a table
@@ -519,5 +564,5 @@ function AH.BuildOwned(column, y, h)
   AH.TableUnder(c.table, c)
   for _, r in ipairs(c.table.rows) do ownedButtons(r) end
   fitActionColumn(c.table)
-  countLine(c, c.table)
+  countLine(c)
 end
