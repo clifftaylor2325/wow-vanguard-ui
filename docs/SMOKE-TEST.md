@@ -8974,7 +8974,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1167 Lines that open (WoW Forever)
 
-- Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line with "(/vg something)" in it, and click those words. Click one during a fight. Then type `/vg whatsnew`.
+- Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line that names a command in brackets, and click the command. Click one during a fight. Then type `/vg whatsnew`.
 - Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits for the end of the fight." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
 - If it fails, paste: a screenshot of the chat lines, what the click did, and `/vg errors`.
 
