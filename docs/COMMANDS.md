@@ -43,7 +43,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | --- | --- |
 | `/vg profile [name]` | Switch (the name matches in any case; a name that matches no profile asks before making an empty one), or `new`, `copy`, `delete` (both ask first, as the Profiles page does), `reset` |
 | `/vg preset [name]` | Healer, Damage, Tank and any an addon offers |
-| `/vg export`, `/vg import` | Profile strings, whole or in parts |
+| `/vg export`, `/vg import` | Profile strings, whole or in parts; import also takes a click-casting, talent plan or weights string and sends it to that feature |
 | `/vg spec [profile\|off]` | Use a profile in this specialization (on WoW Forever, in this talent group) |
 
 ## Combat and groups

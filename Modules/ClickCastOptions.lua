@@ -1077,6 +1077,7 @@ local function importText(text)
   local question = ns.Format(L["Replace your {old} click-casting bindings with the {new} from this string?"], { old = had, new = keyCount(list) })
   ns.Ask(question, L["Replace"], CC.ForThisList(function() doImport(text) end), nil, "danger")
 end
+CC.ImportText = importText
 
 -- The keys bindings are kept under on this client: the talent groups where the lists are kept per group, else the
 -- specializations (none where the client has none).

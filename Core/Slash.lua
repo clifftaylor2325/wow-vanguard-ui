@@ -597,8 +597,10 @@ local function importWhole(text)
   watchJob(ns.StartImport(text, importProgress, imported))
 end
 
--- Reads the pasted string and opens Safe try on it (Core/SafeTryPanel.lua): nothing changes until Try or Import all.
+-- Sends a feature's string to that feature (Core/PasteAnything.lua); anything else is read and opens Safe try on it
+-- (Core/SafeTryPanel.lua): nothing changes until Try or Import all.
 local function startImport(text)
+  if ns.PasteAnything.Route(text) then return end
   -- Safe try's Import all: the whole string, as before.
   local opts = { progress = importProgress, failed = readFailed, importAll = function() importWhole(text) end }
   watchJob(ns.SafeTry.Open(text, L["a pasted string"], opts))

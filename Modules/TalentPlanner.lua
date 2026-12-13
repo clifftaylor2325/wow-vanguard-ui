@@ -999,15 +999,19 @@ local function askReplace(ranks, hash)
   ns.Ask(question, L["Replace"], function() TP.ApplyImport(ranks, hash, group) end, nil, "danger")
 end
 
--- /vg talents import, and the options button: a box to paste a plan into; a plan that holds points is replaced only on a Yes.
+-- Imports a pasted plan (the import box's answer, and Paste anything's): a plan that holds points is replaced only on
+-- a Yes; one that can't be read says why, the box still open.
+function TP.ImportText(text)
+  local ranks, hash = TP.ReadImport(text)
+  if not ranks then return ns.Chat(ns.Format(L["Import failed: {reason}."], { reason = hash })) end
+  ns.HideText()
+  if countRanks(TP.Plan().ranks) == 0 then return TP.ApplyImport(ranks, hash) end
+  askReplace(ranks, hash)
+end
+
+-- /vg talents import, and the options button: a box to paste a plan into.
 function TP.ImportDialog()
-  ns.AskText(L["Paste a talent plan, then Import"], function(text)
-    local ranks, hash = TP.ReadImport(text)
-    if not ranks then return ns.Chat(ns.Format(L["Import failed: {reason}."], { reason = hash })) end
-    ns.HideText()
-    if countRanks(TP.Plan().ranks) == 0 then return TP.ApplyImport(ranks, hash) end
-    askReplace(ranks, hash)
-  end)
+  ns.AskText(L["Paste a talent plan, then Import"], TP.ImportText)
 end
 
 -- Empties the plan of a spec group (the current one when none is named; the answer Yes to TP.AskClear).

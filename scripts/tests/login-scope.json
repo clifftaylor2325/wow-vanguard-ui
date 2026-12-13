@@ -520,6 +520,7 @@
     "scripts/tests/optionsreadable.test.mjs": [
       "options: the Modules page is grouped like the nav, and a filter shows the ones on or off"
     ],
+    "scripts/tests/pasteanything.test.mjs": [],
     "scripts/tests/platebuffs.test.mjs": [],
     "scripts/tests/platepaint.test.mjs": [],
     "scripts/tests/plates.test.mjs": [

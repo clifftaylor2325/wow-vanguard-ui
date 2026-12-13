@@ -8945,8 +8945,14 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1167 Postcard and Clean UI shot (WoW Forever and Retail)
 
 - Do: General → Layout → **Take a postcard**. Then **Clean UI shot** with chat full of lines and the info strip's gold block on. Bind both keys under Vanguard in Key Bindings and press them. Last, press the postcard key and pull a mob in the same second.
-- Expect: the screen flashes clean for a moment with a slim gold caption at the bottom (name, level, class, zone, date) and the game's "Screen captured" line; the picture in the Screenshots folder shows the world and the caption only (nameplates may show). The clean UI shot shows your UI with chat, your gold and your unit frame names blank. The UI comes back at once each time, and at once when the fight starts; no "Interface action failed" line.
+- Expect: the screen flashes clean for a moment with a slim gold caption at the bottom (name, level, class, zone, date) and the game's "Screen captured" line; the picture in the Screenshots folder shows the world and the caption only (nameplates may show). The clean UI shot shows your UI with chat, your gold and the names on your unit frames and raid tiles blank. The UI comes back at once each time, and at once when the fight starts; no "Interface action failed" line.
 - If it fails, paste: the two pictures (blur your name if you like), the step id and `/vg errors`.
+
+### 33.1168 Paste anything (WoW Forever and Retail)
+
+- Do: copy a string from click casting's Export, then paste it into `/vg import`. Do the same with `/vg talents export` (Forever) and `/vg weights export`. Then switch Gear upgrades off on the Modules page and paste the weights string again.
+- Expect: each string opens its own feature's import (the same question its own Import button asks when it would replace what you have), not Safe try; with Gear upgrades off, chat says "That is a Gear upgrades string: switch Gear upgrades on (Modules page) to import it." A profile string still opens Safe try.
+- If it fails, paste: the step id, which string, what opened and `/vg errors`.
 
 ## 34. Retail
 

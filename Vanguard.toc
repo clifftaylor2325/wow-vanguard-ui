@@ -106,6 +106,7 @@ Core/Integration.lua
 Core/ProfileExport.lua
 Core/SafeTry.lua
 Core/SafeTryPanel.lua
+Core/PasteAnything.lua
 Core/SettingsGuard.lua
 Core/Banner.lua
 Core/Setup.lua
