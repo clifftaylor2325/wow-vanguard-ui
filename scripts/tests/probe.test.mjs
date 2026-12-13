@@ -221,7 +221,7 @@ it("/vg probe fight: an unarmed fight records nothing", () => {
 it("/vg probe: anything else prints the usage", () => {
   const addon = loggedIn();
   addon.slash("probe now");
-  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\]/), "the usage line").toBe(true);
+  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\|\|party\]/), "the usage line").toBe(true);
 });
 
 // TEST-ONLY quest reads and a log with two quests, one selected.
@@ -489,4 +489,35 @@ it("H67-d-1 /vg probe asks the navigation waypoint with the map alone, also when
   addon.slash("probe");
   expect(lineOf(reportText(addon), "C_Navigation.GetNextWaypointForMap("), "asked, with the map only").toMatch(/GetNextWaypointForMap\(\d+\)/);
   expect(addon.eval("return __navArgs"), "one argument").toBe(1);
+});
+
+it("/vg probe party reads each member's mana, secrecy, range, away and buffs and the quest share, and keeps the report", () => {
+  const addon = loggedIn();
+  addon.world.setUnit("party1", { name: "TEST-ONLY Healer", power: 400, maxpower: 1000, ptypeName: "MANA", afk: true });
+  addon.world.addAura("party1", { name: "TEST-ONLY Drink", duration: 18 });
+  addon.world.addAura("party1", { name: "TEST-ONLY Curse", isHarmful: true });
+  addon.world.addQuest({ questID: 77, title: "TEST-ONLY Shared", pushable: true, onUnits: { party1: true } });
+  addon.slash("probe party");
+  const text = reportText(addon);
+  expect(text.split("\n")[0], "the copy box holds the party report").toBe("Vanguard party probe");
+  expect(lineOf(text, "party1 buffs"), "the drink, not the curse, then none past the last").toMatch(/party1 buffs: TEST-ONLY Drink, none, none/);
+  expect(lineOf(text, "UnitPower(party1"), "the mana is read").toMatch(/present, number/);
+  expect(lineOf(text, "C_QuestLog.IsUnitOnQuest(77,party1)"), "on the shared quest").toMatch(/true/);
+  expect(chatHas(addon, /Party probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.party\./), "the tally").toBe(true);
+  expect(addon.eval("return VanguardDB.probe.party[1]"), "kept").toBe("Vanguard party probe");
+});
+
+it("/vg probe party: hidden buffs read as hidden, a failing read as error, and no quest or buff call is said plainly", () => {
+  const addon = loggedIn();
+  addon.eval(`local i = 0 C_UnitAuras.GetBuffDataByIndex = function(unit, n)
+    if n == 1 then return __wfgWorld.secret({}) end
+    if n == 2 then return { name = __wfgWorld.secret("x") } end
+    if n == 3 then error("TEST-ONLY aura") end end`);
+  addon.slash("probe party");
+  const text = reportText(addon);
+  expect(lineOf(text, "party1 buffs"), "hidden, hidden, error, none").toMatch(/party1 buffs: hidden, hidden, error, none/);
+  expect(lineOf(text, "quest share"), "no quest in the log").toBe("  quest share: no quest in your log");
+  addon.eval("C_UnitAuras.GetBuffDataByIndex = nil");
+  addon.slash("probe party");
+  expect(lineOf(reportText(addon), "party1 buffs"), "the call is missing").toBe("  party1 buffs: C_UnitAuras.GetBuffDataByIndex missing");
 });
