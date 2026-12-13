@@ -148,6 +148,9 @@
     "scripts/tests/chathistory.test.mjs": [],
     "scripts/tests/chatwatch.test.mjs": [],
     "scripts/tests/chatwindows.test.mjs": [],
+    "scripts/tests/checkup.test.mjs": [
+      "check-up: bar buttons that hold something but have no key are counted, and the fix only opens key setup's page"
+    ],
     "scripts/tests/chrome.test.mjs": [],
     "scripts/tests/clickcast-groups.test.mjs": [],
     "scripts/tests/clickcast-notice.test.mjs": [],
@@ -524,6 +527,7 @@
       "tag marks: a green check on a mob you tagged, a grey X and a grey plate bar on another player's, none on an untouched one",
       "the Nameplates and Unit frames pages switch the tag marks and the grey bar"
     ],
+    "scripts/tests/postcard.test.mjs": [],
     "scripts/tests/prep.test.mjs": [
       "H50-N1 prep: an item that loads before the card exists is no error, and one the client still has no name for keeps the row's stand-in",
       "H50-R1 prep: a Keep-stocked item the client has not loaded takes its name on the open card when it arrives",
@@ -587,6 +591,7 @@
       "/vg report names the modules turned off and the skinned addons, with any that are off or failed"
     ],
     "scripts/tests/rolls.test.mjs": [],
+    "scripts/tests/safetry.test.mjs": [],
     "scripts/tests/setup.test.mjs": [
       "setup again: Keep and Keep change nothing; Run setup in the options; Start over owes setup after the reload",
       "the setup wizard sits above the unlock handles on the last step, so their labels never draw over it"
