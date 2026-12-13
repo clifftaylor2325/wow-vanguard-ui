@@ -22,7 +22,7 @@ const FOREVER_MODULES = [
   "TalentPlanner", "AutoAccept", "Quiet", "QuestDialog", "QuestAuto", "QuestTracker", "QuestLog", "QuestHistory",
   "QuestGuide", "QuestArrow", "QuestMinimap", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
   "CooldownGlow", "CooldownKeys", "FightHistory", "Meter", "Rolls", "CraftQueue", "MailTools", "OfficerLoot",
-  "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "SpellRanks",
+  "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "SpellRanks", "TownRun", "BestUse",
   "Nameplates", "Situations", "WhatsThis", "ChangeHistory", "ClickCast", "Coexist", "GroupBoard",
 ];
 
