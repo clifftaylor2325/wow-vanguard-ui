@@ -125,7 +125,7 @@ end
 -- Takes a postcard: "world" (the UI hidden) or "ui" (chat, gold and names blanked), with the caption; the options
 -- window closes first. Refused in a fight, while another is being taken, and while the module is off.
 function PC.Take(mode)
-  if not ns.ModuleLive("Postcard") then return ns.Chat(L["Postcard is off (Modules page)."]) end
+  if not ns.ModuleLive("Postcard") then return ns.Chat(L["Postcard is off (/vg > Modules)."]) end
   if ns.InCombat() then return ns.Chat(L["Postcards wait until the fight is over."]) end
   if PC.busy then return end
   O.Hide()

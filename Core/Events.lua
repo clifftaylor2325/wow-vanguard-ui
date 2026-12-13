@@ -10,11 +10,12 @@ local function chatPrefix()
   return T and T.Paint("Vanguard:", "accentText") .. " " or "Vanguard: "
 end
 
--- Prints one line to the default chat frame, prefixed with the addon name.
+-- Prints one line to the default chat frame, prefixed with the addon name; its "/vg ..." words become links that run
+-- the command or open the page (Core/Links.lua, loaded later).
 ---@param msg string
 function ns.Chat(msg)
   if DEFAULT_CHAT_FRAME then
-    DEFAULT_CHAT_FRAME:AddMessage(chatPrefix() .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage(chatPrefix() .. (ns.Links and ns.Links.Lines(msg) or msg))
   end
 end
 

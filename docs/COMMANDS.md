@@ -79,6 +79,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | `/vg junk`, `/vg sell` | Your sell list; sell every stack of one item at a merchant |
 | `/vg ranks`, `/vg trainers` | Spell ranks, what trainers teach |
 | `/vg town` | Town run: the card with your reasons to go to town (the count on the info strip opens it too) |
+| `/vg notices` | what Vanguard told you this session, each with its Show link (the list keeps through a /reload) |
 | `/vg copy` | The recent chat of the shown tab as plain text, at its newest line |
 | `/vg talents [plan\|spend\|order\|clear\|export\|import]` | The talent planner on the game's talents window |
 
@@ -167,6 +168,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg ranks [swap]                bar buttons holding an older spell rank; swap puts the newest rank there (out of combat)
 /vg trainers [next|clear]       what the trainers you've visited teach: how many services, the next levels and where, or forget them
 /vg town                        Town run: the card with your reasons to go to town (spells waiting at your trainer, bags, repairs, Keep stocked, auctions ended, mail, quests ready), whatever the count
+/vg notices                     what Vanguard told you this session (cards and alerts), each with its Show link; the list keeps through a /reload and starts afresh at login
 /vg vendors [clear]             how many merchants Vanguard remembers (for tooltips and the stock list); clear (any case) forgets them
 /vg prep [want <kind> <n>|setup|buffs]   the Instance prep card now; want sets how many food, bandages, potions, ammo or shards to carry; setup opens the wanted-amounts window; buffs lists your buffs and the buff check each counts for
 /vg watch [add|remove <phrase>|list|clear]   Chat watch's phrases: add one, remove one, list them, or clear them all

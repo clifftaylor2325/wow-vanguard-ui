@@ -13,9 +13,9 @@ local O = ns.Options
 -- of its own named by its title.
 O.TAB_GROUPS = {
   general = {
-    { L["Look"], { "Look", "Motion and sound" } },
+    { L["Look"], { "Look", "Motion and sound", "Notices" } },
     { L["HUD"], { "HUD", "Bars", "Calm HUD", "HUD layout" } },
-    { L["Layout"], { "Layout" } },
+    { L["Layout"], { "Layout", "What you play" } },
     { L["Common problems"], { "Common problems" } },
   },
   unitframes = {

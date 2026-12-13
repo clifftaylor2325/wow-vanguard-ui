@@ -39,7 +39,7 @@ it("paste anything: a feature that is off, or that this client lacks, says so; a
   const addon = ready();
   addon.eval("local live = ns.ModuleLive ns.ModuleLive = function(name) return name ~= 'Upgrades' and live(name) end");
   paste(addon, addon.eval("return ns.Serialize.Encode('weights', { kind = 'TEST-ONLY', weights = {} })"));
-  expect(chatHas(addon, /That is a Gear upgrades string: switch Gear upgrades on \(Modules page\) to import it\./), "off").toBeTruthy();
+  expect(chatHas(addon, /That is a Gear upgrades string: switch Gear upgrades on \(\/vg > Modules\) to import it\./), "off").toBeTruthy();
   addon.eval("ns.PasteAnything.SCOPES.testonly = 'TEST-ONLY missing'");
   paste(addon, "VG1:testonly:abcd:xyz");
   expect(chatHas(addon, /That string is for a part of Vanguard this client doesn't have\./), "missing").toBeTruthy();

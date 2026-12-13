@@ -9,8 +9,9 @@
 --   * mail waiting (the game says only that some waits, so that line has no count);
 --   * quests in your log that are ready to turn in.
 -- The count shows on the info strip under the minimap ("Town 5"), and a card lists the reasons with their figures
--- when you log in, enter a city or an inn, and take a flight, and when you click the count. One switch; no new
--- saved data. Nothing is read in combat that could be hidden, and a value the client hides is left out.
+-- when you log in, enter a city or an inn, and take a flight, and when you click the count. The card is a notice: it
+-- shows in the notice lane's spot, one notice at a time (Core/Notices.lua). One switch; no new saved data. Nothing
+-- is read in combat that could be hidden, and a value the client hides is left out.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -25,9 +26,8 @@ TR.MOST, TR.WORN, TR.FULL, TR.MAIL_DAYS = 7, 50, 4, 30
 -- Items the Keep stocked line names before "and N more".
 TR.NAMES = 2
 -- The card: its width, a line's height, its inset and where the lines start (under the title); seconds it stays
--- on screen; seconds after control is lost that a flight is looked for; its spot.
+-- on screen; seconds after control is lost that a flight is looked for.
 TR.WIDTH, TR.ROW, TR.PAD, TR.TOP, TR.STAY, TR.TAXI_WAIT = 280, 18, T.SPACE.gap, 40, 30, 1
-TR.SPOT = { "TOP", "TOP", 0, -140 }
 -- The auction outcomes that send the item back by mail.
 TR.CAME_BACK = { expired = true, cancelled = true }
 
@@ -237,7 +237,8 @@ function TR.Paint()
   card:SetHeight(y + TR.PAD)
 end
 
--- The card: a floating panel you can move (/vg unlock), hidden until called up, made once a session.
+-- The card: a floating panel in the notice lane's spot (/vg unlock moves the lane), hidden until called up, made once
+-- a session.
 local function buildCard()
   local f = CreateFrame("Frame", "Vanguard_TownRun", UIParent)
   T.Panel(f, { shadow = true })
@@ -250,14 +251,24 @@ local function buildCard()
   return f
 end
 
--- Shows the card for a while (the reasons worked out again first); with none, only when asked for (`always`). Not
--- in a fight, and not while the module is off.
-function TR.Show(always)
+-- The lane's turn for the card: painted from the reasons as they are now and shown for a while; nothing once the
+-- module stopped meanwhile.
+local function showCard()
+  if not TR.scope:Running() then return false end
   TR.Refresh()
-  if not (TR.card and TR.scope:Running()) or ns.InCombat() or (TR.Count() == 0 and not always) then return end
   TR.Paint()
   T.FadeIn(TR.card)
   ns.AutoHide(TR.card, TR.STAY)
+  return true
+end
+
+-- Puts the card in the notice lane (the reasons worked out again first); with none, only when asked for (`always`,
+-- which shows it at once). Not in a fight, and not while the module is off.
+function TR.Show(always)
+  TR.Refresh()
+  if not (TR.card and TR.scope:Running()) or ns.InCombat() or (TR.Count() == 0 and not always) then return end
+  ns.Notices.Post({ key = "townrun", frame = TR.card, asked = always == true, title = L["Town run"], link = "run:town",
+    text = ns.Format(L["{count} reason(s)"], { count = TR.Count() }), show = showCard })
 end
 
 -- The info strip's click on the count: the card, or away with it.
@@ -316,12 +327,11 @@ end
 TR.EVENTS = { "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "UPDATE_PENDING_MAIL", "MAIL_INBOX_UPDATE",
   "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "SPELLS_CHANGED", "TRAINER_CLOSED", "PLAYER_REGEN_ENABLED" }
 
--- Module entry point (Core/Modules.lua): the card with its mover and the listeners go through the scope; the
--- strip's count goes when it stops (Disable).
+-- Module entry point (Core/Modules.lua): the card (made once; the notice lane places it) and the listeners go through
+-- the scope; the strip's count goes when it stops (Disable).
 function TR.Enable(settings, scope)
   TR.settings = settings
-  TR.card = TR.card or buildCard()
-  scope:Mover(TR.card, "townrun", L["Town run"], TR.SPOT)
+  TR.card = scope:Frame(TR.card or buildCard())
   for _, event in ipairs(TR.EVENTS) do scope:On(event, changed) end
   scope:On("PLAYER_ENTERING_WORLD", onEnteringWorld)
   scope:On("PLAYER_UPDATE_RESTING", onResting)

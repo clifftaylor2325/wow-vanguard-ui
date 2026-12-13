@@ -166,14 +166,15 @@ local function showAlerted(key)
 end
 
 -- The alerts waiting ring once, by item ID: the alert sound and Chat watch's toast; a click on it
--- shows the first one's item in the game's own list while the house is open.
+-- shows the first one's item in the game's own list while the house is open. A newer ring replaces one still
+-- waiting for its turn in the notice lane.
 function AH.RingAlerts()
   local list = AH.ringing
   AH.ringing = {}
   table.sort(list, function(a, b) return a.id < b.id end)
   local key = C_AuctionHouse.MakeItemKey(list[1].id)
   local title, line, price = toastText(list)
-  ns.GetModule("ChatWatch").Notify(title, line, price, function() showAlerted(key) end)
+  ns.GetModule("ChatWatch").Notify(title, line, price, function() showAlerted(key) end, "price alerts")
 end
 
 -- Every price the store records is checked against the alerts (only while the house is open).

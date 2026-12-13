@@ -63,6 +63,7 @@ it("safe try: when the time is up the old values come back by themselves, after 
   setCombat(addon, false);
   expect(addon.eval("return { ns.Profile().RaidFrames.sortByRole, VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "after it, the old value, the try over, the bar gone").toEqual([false, true, false]);
   expect(addon.eval("return Vanguard_Reload.title:GetText()"), "it says so").toMatch(/Safe try is over: put back \d+ settings\./);
+  expect(addon.eval("local list = VanguardCharDB.notices.list local n = list[#list] return { n.title, n.text, n.link }"), "and it is on this session's notice list, linked to Profiles").toEqual(["Safe try", expect.stringMatching(/^Safe try is over: put back \d+ settings\.$/), "page:profiles"]);
 });
 
 it("safe try: Keep ends the try with the new values, Put back ends it with the old ones", () => {

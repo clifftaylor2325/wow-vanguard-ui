@@ -32,7 +32,7 @@ end
 local function sayClosed(name)
   local info = ns.Options.MODULE_INFO[name]
   if not ns.GetModule(name) or not info then return ns.Chat(L["That string is for a part of Vanguard this client doesn't have."]) end
-  ns.Chat(ns.Format(L["That is a {part} string: switch {part} on (Modules page) to import it."], { part = info[1] }))
+  ns.Chat(ns.Format(L["That is a {part} string: switch {part} on (/vg > Modules) to import it."], { part = info[1] }))
 end
 
 -- Sends a pasted string to its feature's import: true when it went (or was refused in chat, the box still open), false

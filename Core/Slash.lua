@@ -55,6 +55,7 @@ local HELP = {
   { "lfg [probe]", L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] },
   { "plates [enemies on|off]", L["how many nameplates Vanguard drew and the game's enemy plate setting; enemies on|off sets it (out of combat)"] },
   { "town", L["Town run: the card with your reasons to go to town (the count on the info strip opens it too)"] },
+  { "notices", L["what Vanguard told you this session, each with its Show link (the list keeps through a /reload)"] },
   { "stock [<item> <n>]", L["items to keep in your bags; a merchant tops them up (0 removes, clear empties)"] },
   { "junk [<item> | remove <item> | clear]", L["your sell list: items a merchant offers to buy from you with your grays (off until switched on under Town and gear, Merchants)"] },
   { "bag [add <name> <item>|remove <item>|delete <name>|top <name>|deposit <name>]", L["your own bag categories: a name and its items, shown under their own header above the built-in sections (first in the list wins)"] },
@@ -1032,6 +1033,7 @@ local COMMANDS = {
   trainers = function(rest) ns.GetModule("SpellRanks").TrainersCommand(rest) end,
   -- Town run's card, whatever the count.
   town = function() ns.GetModule("TownRun").Command() end,
+  notices = function() ns.Notices.Report() end,
   inventory = function(rest) ns.GetModule("Inventory").Command(rest) end,
   gear = function() ns.GetModule("CharacterExtras").Command() end,
   alts = function(rest) ns.GetModule("Inventory").AltsCommand(rest) end,
@@ -1077,6 +1079,13 @@ local function handleSlash(msg)
   local handler = wordHere(word) and COMMANDS[word] or function() chat(L["Unknown command. /vg help"]) end
   ns.Try("slash " .. word, handler, rest)
   ns.Options.RefreshShown()
+end
+
+-- Whether a word is a /vg command on this client (a chat line's "/vg town" becomes a link only then, Core/Links.lua).
+---@param word string
+---@return boolean
+function ns.IsSlashWord(word)
+  return COMMANDS[word] ~= nil and wordHere(word)
 end
 
 SLASH_VANGUARD1 = "/vg"

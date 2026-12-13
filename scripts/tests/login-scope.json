@@ -512,6 +512,7 @@
       "the spell panel opens on the meter's side away from the screen's middle, else on the other side above the action bars"
     ],
     "scripts/tests/motion.test.mjs": [],
+    "scripts/tests/notices.test.mjs": [],
     "scripts/tests/officerloot.test.mjs": [],
     "scripts/tests/options.test.mjs": [
       "H45-40-2: a caption click on a value past the slider's end steps it to the end, never wraps to the minimum",

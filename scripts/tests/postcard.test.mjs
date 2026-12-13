@@ -52,7 +52,7 @@ it("postcard: off on the Modules page, its command says so; going off mid-shot b
   expect(addon.eval("return UIParent:IsShown()"), "back").toBe(true);
   addon.update(0.02);
   addon.slash("postcard");
-  expect(chatHas(addon, /Postcard is off \(Modules page\)\./)).toBeTruthy();
+  expect(chatHas(addon, /Postcard is off \(\/vg > Modules\)\./)).toBeTruthy();
 });
 
 it("postcard: the keys click the two buttons, and the caption leaves out what the client won't give", () => {

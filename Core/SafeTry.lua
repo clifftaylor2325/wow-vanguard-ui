@@ -242,13 +242,21 @@ function ST.Try(lines, source)
   return true
 end
 
+-- Puts how a try ended on the session's notice list (ns.Notices, /vg notices), linked to the Profiles page, so an end
+-- that came while you were away (the time up after a fight) can still be read there.
+local function noted(text)
+  ns.Notices.Note({ key = "safetry", title = L["Safe try"], text = text, link = "page:profiles" })
+end
+
 -- Ends the try with nothing put back: what it tried stays.
 function ST.Keep()
   local try = ST.Current()
   if not try then return end
   VanguardDB.safeTry = nil
   ST.Refresh()
-  ns.Chat(ns.Format(L["Kept the {count} settings you tried."], { count = #try.lines }))
+  local words = ns.Format(L["Kept the {count} settings you tried."], { count = #try.lines })
+  noted(words)
+  ns.Chat(words)
 end
 
 -- Writes back every value the try kept into its profile, telling the listeners before and after as an import does
@@ -270,8 +278,9 @@ function ST.PutBack(ended)
     VanguardDB.safeTry = nil
     writeBack(try)
     ST.Refresh()
-    local words = ended and L["Safe try is over: put back {count} settings."] or L["Put back {count} settings."]
-    ns.OfferReload(ns.Format(words, { count = #try.lines }))
+    local words = ns.Format(ended and L["Safe try is over: put back {count} settings."] or L["Put back {count} settings."], { count = #try.lines })
+    noted(words)
+    ns.OfferReload(words)
   end, "safe try put back")
 end
 

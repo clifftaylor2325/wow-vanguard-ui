@@ -8933,7 +8933,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1160 Town run: the count, the card and when it shows (WoW Forever)
 
 - Do: on a character with something to do in town (grays in the bags, an item on Keep stocked you are short of, a finished quest, mail waiting, or spells waiting at a trainer you visited with Remember what trainers teach on), look at the info strip under the minimap. Point at "Town N", click it, click it again. Type `/vg town`. Then `/reload`, then log out and in, then walk into a city or an inn, then take a flight. Start a fight with the card up.
-- Expect: "Town N" in gold at the right of the gold row; its tooltip lists the reasons; a click shows the Town run card (each reason with its figure, the trainer or the items short under it in grey), the second click hides it. `/vg town` shows it even with nothing to do ("Nothing calls you to town right now."). The card shows by itself after the login, on entering the city or inn and a moment after the flight starts (not after the reload), and goes after 30 seconds or when the fight starts. `/vg unlock` moves it.
+- Expect: "Town N" in gold at the right of the gold row; its tooltip lists the reasons; a click shows the Town run card (each reason with its figure, the trainer or the items short under it in grey), the second click hides it. `/vg town` shows it even with nothing to do ("Nothing calls you to town right now."). The card shows by itself after the login, on entering the city or inn and a moment after the flight starts (not after the reload), and goes after 30 seconds or when the fight starts. It shows in the notice lane's spot: the Notices handle in `/vg unlock` moves it.
 - If it fails, paste: a screenshot of the strip and the card, the reasons you expected, and `/vg errors`.
 
 ### 33.1161 Best use on tooltips and loot rolls (WoW Forever)
@@ -8960,25 +8960,49 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a copy box headed "Vanguard party probe" with lines for each party member (power, its secrecy, range, away, dead, connected and buffs, the drink among them) and the quest share lines, and a chat line with the tally. This step only gathers what the client answers for the next phase; any answer passes.
 - If it fails, paste: the chat line and `/vg errors`.
 
-### 33.1165 Check my setup finds what is wrong and opens each fix (WoW Forever and Retail)
+### 33.1165 One voice: the notice lane (WoW Forever)
+
+- Do: with Chat watch watching a phrase someone says often (LFM in a city), `/vg unlock` and drag the Notices handle somewhere else, then lock. Type `/vg town`, and while its card is up let your phrase be said. Then start a fight with a target dummy, let the phrase be said twice by two people during it, and end the fight. Under `/vg` → General → Look → Notices set How much Vanguard tells you to Cards, no sound, then to Quiet: only the list, letting the phrase be said after each.
+- Expect: the Town run card and the chat toast both appear where you dragged the handle, one at a time: the toast waits until the card goes (30 s, or its close button), then shows. Nothing shows during the fight; when it ends the newest toast shows. Cards, no sound shows the toast without the whisper sound; Quiet shows nothing. A toast you had moved before this version stays where you put it.
+- If it fails, paste: a screenshot with the handle in unlock mode, the order things showed in, and `/vg errors`.
+
+### 33.1166 One voice: this session's list (WoW Forever)
+
+- Do: after 33.1165, click Notices this session under `/vg` → General → Look → Notices (or type `/vg notices`). Click a Show at the end of the Town run line. Then `/reload` and type `/vg notices` again. Then log out and in and type it once more.
+- Expect: chat says "This session: N notice(s)." then one line per notice, oldest first, each with the time, its title and words; the Town run line ends in a Show that opens the Town run card. After the reload the same list (with anything new) is still there; after the login it says "Nothing yet this session."
+- If it fails, paste: the chat lines and `/vg errors`.
+
+### 33.1167 Lines that open (WoW Forever)
+
+- Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line that names a command in brackets, and click the command. Click one during a fight. Then type `/vg whatsnew`.
+- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits for the end of the fight." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
+- If it fails, paste: a screenshot of the chat lines, what the click did, and `/vg errors`.
+
+### 33.1168 What you play (WoW Forever)
+
+- Do: under `/vg` → General → Layout → What you play, set What you play to Healer. Read the lines under it. Then open Click casting's Starter layout... list, `/vg` → Town and gear → Gear upgrades (Weigh stats for on What you play (General)), and the group board's whisper. Set Gear upgrades' Weigh stats for to Tank, come back to What you play, and click Open Gear upgrades. Set What you play back to Automatic.
+- Expect: the lines say setup and key setup start on the Healer layout, Gear upgrades weighs stats for Healer and the group board answers as Healer; the starter layouts list the healer ones first; nothing about your keys or click casts changes by itself. With Weigh stats for on Tank, the card says "Gear upgrades: Set on its own page to Tank." and its button opens that row. Automatic names its guess ("Automatic (Damage)" with no group role).
+- If it fails, paste: a screenshot of the card and `/vg errors`.
+
+### 33.1169 Check my setup finds what is wrong and opens each fix (WoW Forever and Retail)
 
 - Do: `/vg unlock`, drag the target frame half over the player frame, drag the minimap half off the right edge of the screen, then `/vg lock`. Put a spell on a bar button that has no key. `/vg fix`, press **Check my setup**. Click each line it lists. Put the frames back, press it again.
 - Expect: the tab lists "Player and Target overlap" (or the frames' names as `/vg frames` gives them), "Minimap is partly off screen" and "1 bar buttons have no key", under a label with how many, each with its fix at the right. Move frames unlocks the frames; Key setup opens Action bars at key setup's buttons and binds nothing. With the frames back, it lists only what is still true. No line names a bar strip and the bar on it, or a cast bar and its frame, as overlapping.
 - If it fails, paste: a screenshot of the tab, the lines it listed, the step id and `/vg errors`.
 
-### 33.1166 Safe try on a preset and on a pasted string, through a reload (WoW Forever and Retail)
+### 33.1170 Safe try on a preset and on a pasted string, through a reload (WoW Forever and Retail)
 
 - Do: Profiles page → **Apply Healer** (or `/vg preset healer`). Read the list, switch one line off, press **Try for 10 min**, then reload. Wait for the bar at the top to reach 0:00 (or set the clock: stay 10 minutes). Then do it again with **Keep**, and once with **Put back**. Last, `/vg export pick` a part, `/vg import` it on another profile and press **Import all**.
 - Expect: the panel lists only what would change, in plain words; Try changes only the lines left on, the bar counts down after the reload, and at 0:00 the old values come back with a reload offer ("Safe try is over: put back N settings."). Keep leaves them; Put back returns them. Import all imports as before, with the backup line in chat. A fight at 0:00 holds the put-back until it ends.
 - If it fails, paste: a screenshot of the panel and of the bar, the lines that changed or didn't, the step id and `/vg errors`.
 
-### 33.1167 Postcard and Clean UI shot (WoW Forever and Retail)
+### 33.1171 Postcard and Clean UI shot (WoW Forever and Retail)
 
 - Do: General → Layout → **Take a postcard**. Then **Clean UI shot** with chat full of lines and the info strip's gold block on. Bind both keys under Vanguard in Key Bindings and press them. Last, press the postcard key and pull a mob in the same second.
 - Expect: the screen flashes clean for a moment with a slim gold caption at the bottom (name, level, class, zone, date) and the game's "Screen captured" line; the picture in the Screenshots folder shows the world and the caption only (nameplates may show). The clean UI shot shows your UI with chat, your gold and the names on your unit frames and raid tiles blank. The UI comes back at once each time, and at once when the fight starts; no "Interface action failed" line.
 - If it fails, paste: the two pictures (blur your name if you like), the step id and `/vg errors`.
 
-### 33.1168 Paste anything (WoW Forever and Retail)
+### 33.1172 Paste anything (WoW Forever and Retail)
 
 - Do: copy a string from click casting's Export, then paste it into `/vg import`. Do the same with `/vg talents export` (Forever) and `/vg weights export`. Then switch Gear upgrades off on the Modules page and paste the weights string again.
 - Expect: each string opens its own feature's import (the same question its own Import button asks when it would replace what you have), not Safe try; with Gear upgrades off, chat says "That is a Gear upgrades string: switch Gear upgrades on (Modules page) to import it." A profile string still opens Safe try.
