@@ -96,6 +96,7 @@ Core/OptionsTools.lua
 Core/OptionsTown.lua
 Core/OptionsWindow.lua
 Core/OptionsSearch.lua
+Core/OptionsMemory.lua
 Core/OptionsFixes.lua
 Core/OptionsPreview.lua
 Core/ErrorBadge.lua
@@ -160,6 +161,7 @@ Modules/SpecialBars.lua
 Modules/Minimap.lua
 Modules/Waypoints.lua
 Modules/Probe.lua
+Modules/ProbeParty.lua
 Modules/MinimapButtons.lua
 Modules/Chat.lua
 Modules/ChatExtras.lua
@@ -188,6 +190,7 @@ Modules/MerchantBulk.lua
 Modules/Errands.lua
 Modules/ErrandsBoats.lua
 Modules/ErrandsStock.lua
+Modules/ErrandsTrainUse.lua
 Modules/InstancePrep.lua
 Modules/InstancePrepBuffs.lua
 Modules/InstancePrepRaid.lua
@@ -272,6 +275,8 @@ Modules/UpgradeStrings.lua
 Modules/UpgradeWizard.lua
 Modules/VendorMemory.lua
 Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/TownRun.lua
+Modules/BestUse.lua
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua

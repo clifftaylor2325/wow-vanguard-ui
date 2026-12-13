@@ -8930,6 +8930,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the first time chat says `No errors caught this session.` and `The bug log keeps N from earlier sessions, opened in the copy window.`, and the copy window opens on the bug log, its newest entry last. After the clear, only `No errors caught this session.` shows and no window opens.
 - If it fails, paste: the chat lines, a screenshot and the step id.
 
+### 33.1160 Town run: the count, the card and when it shows (WoW Forever)
+
+- Do: on a character with something to do in town (grays in the bags, an item on Keep stocked you are short of, a finished quest, mail waiting, or spells waiting at a trainer you visited with Remember what trainers teach on), look at the info strip under the minimap. Point at "Town N", click it, click it again. Type `/vg town`. Then `/reload`, then log out and in, then walk into a city or an inn, then take a flight. Start a fight with the card up.
+- Expect: "Town N" in gold at the right of the gold row; its tooltip lists the reasons; a click shows the Town run card (each reason with its figure, the trainer or the items short under it in grey), the second click hides it. `/vg town` shows it even with nothing to do ("Nothing calls you to town right now."). The card shows by itself after the login, on entering the city or inn and a moment after the flight starts (not after the reload), and goes after 30 seconds or when the fight starts. `/vg unlock` moves it.
+- If it fails, paste: a screenshot of the strip and the card, the reasons you expected, and `/vg errors`.
+
+### 33.1161 Best use on tooltips and loot rolls (WoW Forever)
+
+- Do: with some auction prices scanned, point at a gray or white item in your bags that sells at auction, at a soulbound item, at an item on your Keep stocked list you are short of, at a gear upgrade, and at a quest's reward cards. In a group, wait for a loot roll.
+- Expect: one "Best use: ..." line on each tooltip: "auction it (~...)" or "sell it to a merchant (...)" for the plain items (the larger value; a stack counts whole), no auction choice for the soulbound one, "keep it: your stock list wants N more" in white for the stock item, "wear it (+N% over ...)" in green for the upgrade. A roll prints "Best use for [item]: ..." in chat. Nothing on the item you wear.
+- If it fails, paste: screenshots of the tooltips, the item names and `/vg errors`.
+
+### 33.1162 Train what I use at a class trainer (WoW Forever)
+
+- Do: with a few spells on your bars and some new ranks waiting, open your class trainer. Look under its window at the right, point at Train what I use, then click it. Turn its switch off and on under `/vg` → Town and gear → Errands with the trainer open.
+- Expect: a "Train what I use (N)" button under the window's bottom right edge, clear of Train all and the window's own buttons; its tooltip lists You use these, New to you and Ranks of spells you never placed (with what stays in your purse) and what one click buys. The click learns only the first two groups and chat says what it cost; the never-placed ranks stay on the list. The switch hides and shows the button at once.
+- If it fails, paste: a screenshot of the trainer window with the button and its tooltip, the chat line and `/vg errors`.
+
+### 33.1163 Memory search and the cheapest next point (WoW Forever)
+
+- Do: in `/vg`, type three letters or more of an item an alt carries (or a merchant you visited sells) in the search box, then of a quest you turned in; click each hit. Then open a profession you level with a few reagent prices scanned, and point at the crafting panel's Cheapest next point line; click it with the craft queue on.
+- Expect: "Remembered item" and "Quest history" hits under the settings; a click says in chat who carries the item and who sells it, or who finished the quest. The panel shows "Cheapest next point ~N" (or "none known"); its tooltip names the recipe and says it is an estimate; the click puts one craft of it in the craft queue.
+- If it fails, paste: screenshots of the search list and the panel, the chat lines and `/vg errors`.
+
+### 33.1164 `/vg probe party` in a dungeon group (WoW Forever)
+
+- Do: in a dungeon group, between pulls and with a member drinking, type `/vg probe party`; press Ctrl+C in the copy box and paste the text to Claude.
+- Expect: a copy box headed "Vanguard party probe" with lines for each party member (power, its secrecy, range, away, dead, connected and buffs, the drink among them) and the quest share lines, and a chat line with the tally. This step only gathers what the client answers for the next phase; any answer passes.
+- If it fails, paste: the chat line and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

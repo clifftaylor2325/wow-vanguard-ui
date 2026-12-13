@@ -104,6 +104,8 @@ C_Secrets = {
     needUnits("ShouldUnitThreatValuesBeSecret", unit, mobUnit)
     return world.threatSecret
   end,
+  -- Whether a unit's power values are hidden (SecretsDocumentation.lua, forever branch): the unit's powerSecret field.
+  ShouldUnitPowerBeSecret = function(unit) return uf(unit, "powerSecret") == true end,
 }
 
 -- Client ---------------------------------------------------------------------------------
@@ -1028,6 +1030,8 @@ function UnitIsConnected(unit) local u = resolveUnit(unit) return u ~= nil and u
 -- Away: SecretInChatMessagingLockdown on both clients (Blizzard_APIDocumentationGenerated/UnitDocumentation.lua).
 function UnitIsAFK(unit) return unitFlag(unit, "afk") end
 function UnitOnTaxi(unit) return uf(unit, "taxi") == true end
+-- Resting in a city or an inn (UnitDocumentation.lua's IsResting): world.resting.
+function IsResting() return world.resting == true end
 function UnitIsTapDenied(unit) return uf(unit, "tapDenied") == true end
 function UnitAffectingCombat(unit) return uf(unit, "inCombat") == true end
 function UnitClassification(unit) return uf(unit, "classification") or "normal" end
@@ -1448,6 +1452,8 @@ world.durationObject = durationObject
 C_UnitAuras = {
   -- The i-th aura of a unit through a filter.
   GetAuraDataByIndex = function(unit, i, filter) return filtered(unit, filter)[i] end,
+  -- The i-th helpful aura of a unit (UnitAuraDocumentation.lua's GetBuffDataByIndex).
+  GetBuffDataByIndex = function(unit, i, filter) return filtered(unit, filter or "HELPFUL")[i] end,
   -- The first aura by name through a filter.
   GetAuraDataBySpellName = function(unit, name, filter)
     for _, aura in ipairs(filtered(unit, filter)) do if aura.name == name then return aura end end
@@ -2006,6 +2012,8 @@ C_QuestLog = {
   SetSelectedQuest = function(id) world.selectedQuest = id end,
   GetSelectedQuest = function() return world.selectedQuest end,
   IsPushableQuest = function(id) local _, q = questIndex(id) return q ~= nil and q.pushable == true end,
+  -- QuestLogDocumentation.lua: whether a party member is on a quest in your log (the quest's onUnits = { party1 = true }).
+  IsUnitOnQuest = function(id, unit) local _, q = questIndex(id) return q ~= nil and (q.onUnits or {})[unit] == true end,
   SetAbandonQuest = function() world.abandoning = world.selectedQuest end,
   GetAbandonQuest = function() return world.abandoning end,
   -- QuestLogDocumentation.lua: the item IDs the game destroys with the quest being abandoned (a quest's abandonItems).
@@ -2554,6 +2562,8 @@ local function itemThere(loc, usage)
 end
 -- C_Item's location calls: whether an item is there, its ID, stack size and icon.
 function C_Item.DoesItemExist(loc) return itemAtLocation(loc) ~= nil end
+-- Whether the item at a location is bound to you (ItemDocumentation.lua's IsBound): the bag entry's bound field.
+function C_Item.IsBound(loc) return itemThere(loc, "local isBound = C_Item.IsBound(itemLocation)").bound == true end
 function C_Item.GetItemID(loc) return itemThere(loc, "local itemID = C_Item.GetItemID(itemLocation)").itemID end
 function C_Item.GetStackCount(loc) return itemThere(loc, "local stackCount = C_Item.GetStackCount(itemLocation)").count or 1 end
 function C_Item.GetItemIcon(loc) return (world.items[itemThere(loc, "local icon = C_Item.GetItemIcon(itemLocation)").itemID] or {}).icon end
@@ -3129,6 +3139,14 @@ world.mail = {}
 
 -- How many mails are in the inbox, and how many there are in all (on the server too).
 function GetInboxNumItems() return #world.mail, world.mailOnServer or #world.mail end
+-- Whether unread mail waits (the minimap's mail icon, MinimapMailFrame's HasNewMail): world.newMail.
+function HasNewMail() return world.newMail == true end
+
+-- Group loot rolls (Blizzard_GroupLootFrame's GroupLootFrame_OnShow calls GetLootRollItemLink(rollID)):
+-- world.lootRolls[rollID] = { link }; a test fires START_LOOT_ROLL with the rollID.
+world.lootRolls = {}
+-- The item link of a loot roll (nil for one the world doesn't have).
+function GetLootRollItemLink(rollID) return (world.lootRolls[rollID] or {}).link end
 -- Whether mail i is deleted when it runs out (MailFrame.lua: "Time until deleted"), rather than returned.
 function InboxItemCanDelete(i) return (world.mail[i] or {}).deletes == true end
 -- A mail's header: packageIcon, stationeryIcon, sender, subject, money, CODAmount, daysLeft, itemCount,
@@ -3281,6 +3299,11 @@ world.recipes = {}
 
 -- A recipe's schematic (nil for one the world doesn't have).
 function C_TradeSkillUI.GetRecipeSchematic(recipeID) return world.recipes[recipeID] end
+-- world.recipeInfo[recipeID] = a TradeSkillRecipeInfo (TradeSkillUITypesDocumentation.lua): { recipeID, name,
+-- canSkillUp, relativeDifficulty (Enum.TradeskillRelativeDifficulty), numSkillUps }, as GetRecipeInfo gives it.
+world.recipeInfo = {}
+-- A recipe's info (nil for one the world doesn't have).
+function C_TradeSkillUI.GetRecipeInfo(recipeID) return world.recipeInfo[recipeID] end
 -- world.cooldowns[recipeID] = seconds left; world.openedRecipe = the last recipe OpenRecipe was given.
 world.cooldowns = {}
 -- Every recipe ID the world has, in order (the open profession's list).

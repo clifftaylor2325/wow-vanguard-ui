@@ -7,6 +7,7 @@
 --   leveling: XP per hour · time to level
 --   gold per hour this session · what your auction sales came to (Modules/AuctionLedger.lua, off until you turn it on)
 --   your damage per second in the last fight · your place in it in a group (each off until you turn it on)
+--   beside the gold: how many reasons there are to go to town (Modules/TownRun.lua; a click shows them)
 -- Each block reads the client when its event fires (fps, latency and the
 -- clock once a second on one shared timer), shows only where the client
 -- can answer, and sets its text only when it changed. Values the client
@@ -22,7 +23,7 @@ local V = ns.Visibility
 local IS = ns.Module("InfoStrip", {
   defaults = {
     durability = true, bags = true, system = true, gold = true, ammo = true, clock = true, shards = true,
-    xprate = true, leveltime = true, goldrate = true, dps = false, rank = false, ahgold = false, date = true,
+    xprate = true, leveltime = true, goldrate = true, dps = false, rank = false, ahgold = false, date = true, town = true,
   },
 })
 
@@ -35,7 +36,9 @@ IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
 -- Where each block sits: row, and its side of the row (two columns, so no two blocks run together).
 IS.BLOCKS = {
   durability = { 1, "LEFT" }, bags = { 1, "RIGHT" },
-  gold = { 2, "LEFT" },
+  -- The town run's count shares the gold's row on WoW Forever; on Retail, where the Great Vault line takes that spot
+  -- (Modules/RetailVault.lua), it takes ammo's, which Retail never shows.
+  gold = { 2, "LEFT" }, town = { ns.IsForever() and 2 or 3, "RIGHT" },
   system = { 3, "LEFT" }, ammo = { 3, "RIGHT" },
   -- Soul shards share ammo's place: no class carries both.
   shards = { 3, "RIGHT" },
@@ -472,6 +475,12 @@ function IS.TEXT.ahgold()
   if copper > 0 then return ns.Format(L["AH +{money}"], { money = IS.ShortMoney(copper) }), "gold" end
 end
 
+-- How many reasons there are to go to town ("Town 5"; Modules/TownRun.lua), in gold; nothing with none.
+function IS.TEXT.town()
+  local count = ns.GetModule("TownRun").Count()
+  if count > 0 then return ns.Format(L["Town {count}"], { count = count }), "gold" end
+end
+
 -- Showing -----------------------------------------------------------------------------------
 
 -- How much larger the strip's text is drawn than at 100 % Text size; never under 1, so smaller text
@@ -834,20 +843,32 @@ local function fightTip(tt)
   if ns.InCombat() then tt:AddLine(L["Updates when this fight ends"], r, g, b) end
 end
 
+-- The town run's tooltip: each reason to go to town.
+local function townTip(tt)
+  for _, r in ipairs(ns.GetModule("TownRun").reasons or {}) do tt:AddLine(r.text, T.RGB("text2")) end
+end
+
 -- Each block's tooltip: its title, and the function that adds its lines.
 IS.TIPS = {
   durability = { L["Durability"], durabilityTip }, bags = { L["Bag space"], bagsTip }, gold = { L["Gold"], goldTip },
   system = { L["Frame rate and latency"], systemTip },
   xprate = { L["This session"], ratesTip }, leveltime = { L["This session"], ratesTip }, goldrate = { L["This session"], ratesTip },
   dps = { L["Last fight"], fightTip }, rank = { L["Last fight"], fightTip },
+  town = { L["Town run"], townTip },
 }
 
+-- Shows or hides the town run's card (Modules/TownRun.lua).
+local function townCard()
+  ns.GetModule("TownRun").Toggle()
+end
+
 -- What a left-click on a block opens, out of a fight: the window's name (for the in-a-fight line), the
--- game's function and its argument, and the tooltip's hint.
+-- game's function and its argument, and the tooltip's hint; or `own`, a Vanguard card it opens, in a fight too.
 IS.CLICKS = {
   durability = { L["The character window"], "ToggleCharacter", "PaperDollFrame", hint = L["Click: the character window"] },
   bags = { L["The bag window"], "ToggleAllBags", hint = L["Click: the bag window"] },
   gold = { L["The bag window"], "ToggleAllBags", hint = L["Click: the bag window"] },
+  town = { L["The town run card"], hint = L["Click: the town run card"], own = townCard },
 }
 -- The blocks a right-click starts counting again from now (the session's rates).
 IS.RESTARTS = { xprate = true, leveltime = true, goldrate = true }
@@ -855,7 +876,8 @@ IS.RESTARTS = { xprate = true, leveltime = true, goldrate = true }
 -- The muted hint lines at a tooltip's end: what a click opens (not in a fight), and the restart.
 local function clickHints(tt, key)
   local click, r, g, b = IS.CLICKS[key], T.RGB("text2")
-  local hint = click and (ns.InCombat() and ns.Format(L["{hint} (not in a fight)"], { hint = click.hint }) or click.hint)
+  local waits = click and ns.InCombat() and not click.own
+  local hint = click and (waits and ns.Format(L["{hint} (not in a fight)"], { hint = click.hint }) or click.hint)
   if hint then tt:AddLine(hint, r, g, b) end
   if IS.RESTARTS[key] then tt:AddLine(L["Right-click: start counting again"], r, g, b) end
 end
@@ -871,11 +893,14 @@ function IS.ShowTip(hit)
 end
 
 -- A click on a block: a right-click on a rate starts the session again; a left-click opens the block's
--- window, except in a fight (chat says it waits; the game refuses Vanguard there).
+-- window, except in a fight (chat says it waits; the game refuses Vanguard there), or Vanguard's own card (`own`, a
+-- plain frame, fine in a fight).
 function IS.Click(hit, button)
   if button == "RightButton" and IS.RESTARTS[hit.key] then return IS.RestartSession() end
   local click = IS.CLICKS[hit.key]
-  if button ~= "LeftButton" or not click or ns.WindowWaitsForCombat(click[1]) then return end
+  if button ~= "LeftButton" or not click then return end
+  if click.own then return click.own() end
+  if ns.WindowWaitsForCombat(click[1]) then return end
   ask(click[2], click[3])
 end
 

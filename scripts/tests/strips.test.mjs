@@ -119,6 +119,8 @@ it("the info strip under the minimap", () => {
 });
 it("the info strip lays its blocks out again only when a block's text width or shown state changed, not on every tick", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + CLICK_LUA);
+  // Town run counts its reasons a moment after login (one block may appear then): the quiet seconds start after it.
+  addon.advance(0.5);
   addon.eval(`__moves = 0 for _, fs in pairs(ns.GetModule("InfoStrip").fonts) do
     local clear = fs.ClearAllPoints fs.ClearAllPoints = function(self) __moves = __moves + 1 return clear(self) end end`);
   addon.eval("__wfgStub.advance(10)");

@@ -29,9 +29,10 @@ local function stripSetting(key)
   return liveMethod("InfoStrip", key, "UpdateAll")
 end
 
--- The info strip's auction sales (the sales ledger, Modules/AuctionLedger.lua): off until switched on.
+-- The info strip's auction sales (the sales ledger, Modules/AuctionLedger.lua, off until switched on) and the town
+-- run's count (Modules/TownRun.lua), beside the gold.
 local function ledgerRows()
-  return { check(L["Your auction sales this session"], stripSetting("ahgold")) }
+  return { check(L["Your auction sales this session"], stripSetting("ahgold")), check(L["Reasons to go to town"], stripSetting("town")) }
 end
 
 -- One info strip switch for a class supply (ammo, soul shards), only where the client draws it. The strip

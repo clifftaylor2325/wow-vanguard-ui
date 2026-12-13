@@ -310,3 +310,11 @@ it("hunt bars: a slot whose kind the client hides is skipped, never compared", (
   addon.slash("ranks");
   expect(chatHas(addon, /Every spell on your bars is at your newest rank\./), "the hidden slot is left out").toBe(true);
 });
+
+it("a profession trainer's services are kept marked as recipes, which Town run's waiting spells leave out", () => {
+  const addon = mage();
+  addon.eval(TRAINER + "Enum.TrainerType = { General = 0, Tradeskills = 2, Pet = 3 } C_Trainer = { GetTrainerType = function() return 2 end }");
+  visit(addon);
+  expect(addon.eval("local out = {} for _, s in pairs(VanguardDB.trainers.MAGE.list) do out[#out + 1] = s.prof == true end return out"), "both marked").toEqual([true, true]);
+  expect(addon.eval("return #ns.GetModule('SpellRanks').Waiting(60)"), "none waiting").toBe(0);
+});

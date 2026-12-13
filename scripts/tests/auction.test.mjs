@@ -165,7 +165,7 @@ it("the tooltip line says what an item went for, and when", () => {
   addon.eval("ns.AuctionPrices.House().prices[2589].min = 1250");
   expect(addon.eval('return __showItem("item:2589")[1][1]'), "silver and copper").toBe("AH: 12s 50c (3 days ago)");
   addon.eval("ns.Settings('AuctionHelper').tooltip = false");
-  expect(addon.eval('return #__showItem("item:2589")'), "the switch turns it off").toBe(0);
+  expect(addon.eval('local l = __showItem("item:2589") return { #l, l[1][1] }'), "the switch turns it off (Best use's verdict is its own)").toEqual([1, "Best use: auction it (~11s 87c)"]);
 });
 it("pruning and caps: old prices go at login, and past the cap the oldest items go", () => {
   const day = 86400;
@@ -201,9 +201,9 @@ it("a scan keeps each day's low, units up and market value (the cheapest 15 % of
   expect(dayOf(addon), "15 cheapest units: 5 at 100, 3 at 120, 7 at 200 average 150").toEqual([100, 100, 150]);
   expect(addon.eval('return __showItem("item:2589")[1][1]'), "the low and the market").toBe("AH: 1s 0c · market 1s 50c (today)");
   addon.eval("GameTooltip.__owner = { count = 20 }");
-  expect(addon.eval('local l = __showItem("item:2589") return { #l, l[2][1] }'), "over a stack of 20, what it comes to").toEqual([2, "AH x20: 20s 0c · market 30s 0c"]);
+  expect(addon.eval('local l = __showItem("item:2589") return { #l, l[2][1] }'), "over a stack of 20, what it comes to").toEqual([3, "AH x20: 20s 0c · market 30s 0c"]);
   addon.eval("GameTooltip.__owner = { count = __wfgWorld.secret(20) }");
-  expect(addon.eval('return #__showItem("item:2589")'), "a hidden stack size: no stack line").toBe(1);
+  expect(addon.eval('return #__showItem("item:2589")'), "a hidden stack size: no stack line (the price and Best use's verdict)").toBe(2);
   addon.eval("__now = __now + 900");
   scan(addon, "{ { itemID = 2589, count = 4, buyoutPrice = 480 } }");
   expect([dayOf(addon), addon.eval("return ns.AuctionPrices.House().prices[2589].min")], "later the same day: the day's low stays, units and market are the latest").toEqual([[100, 4, 120], 120]);

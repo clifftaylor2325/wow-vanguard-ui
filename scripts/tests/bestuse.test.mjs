@@ -1,0 +1,117 @@
+// bestuse: Best use (Modules/BestUse.lua), one verdict per item on its tooltip and for a loot roll, in the TEST-ONLY
+// headless client. Gear upgrades and disenchant values have their own tests; here they are stood in for.
+
+import { expect, it } from "vitest";
+import { chatHas, loggedIn } from "./helpers.mjs";
+
+// TEST-ONLY items: 9201 a cloth that sells for 1s and is worth 10s at auction; 9202 a ring that binds when picked up;
+// 9203 gear worn in slot 11. __link(id) is the client's link for an item.
+const ITEMS = `
+  __wfgWorld.items[9201] = { name = "TEST-ONLY Cloth", sellPrice = 100 }
+  __wfgWorld.items[9202] = { name = "TEST-ONLY Ring", sellPrice = 300, bind = 1 }
+  __wfgWorld.items[9203] = { name = "TEST-ONLY Worn", sellPrice = 50 }
+  function __link(id) return (select(2, C_Item.GetItemInfo(id))) end
+  __wfgWorld.worn[11] = __link(9203)
+  ns.AuctionPrices.House().prices[9201] = { min = 1000 }
+  ns.AuctionPrices.House().prices[9202] = { min = 5000 }
+  local UP = ns.GetModule("Upgrades")
+  UP.IsUpgrade = function(link) return __upgrade ~= nil end
+  UP.Compare = function(link) if __upgrade then return __upgrade[1], __upgrade[2], __upgrade[3] end end
+`;
+
+// A logged-in character with the TEST-ONLY items.
+function player() {
+  const addon = loggedIn();
+  addon.eval(ITEMS);
+  addon.advance(0.5);
+  return addon;
+}
+
+// The verdict and its colour for a Lua expression's link, as [verdict, color] (false for none).
+const verdict = (addon, link, more = "") => addon.eval(`local v, c = ns.GetModule("BestUse").Verdict(${link}${more}) return { v or false, v and c or false }`);
+
+it("an item worth more at auction than at a merchant gets 'auction it', less the house's cut, for the whole stack", () => {
+  const addon = player();
+  expect(verdict(addon, "__link(9201)"), "10s less 5 %").toEqual(["auction it (~9s 50c)", "text2"]);
+  expect(verdict(addon, "__link(9201)", ", 3"), "three of them").toEqual(["auction it (~28s 50c)", "text2"]);
+  addon.eval("ns.AuctionPrices.House().prices[9201] = { min = 50 }");
+  expect(verdict(addon, "__link(9201)"), "worth less at auction: sell it").toEqual(["sell it to a merchant (1s 0c)", "text2"]);
+  expect(verdict(addon, "__link(9201)", ", 1, true"), "a bound copy has one choice only: no verdict").toEqual([false, false]);
+  expect(verdict(addon, "__link(9202)"), "an item that binds when picked up can't be auctioned: no choice").toEqual([false, false]);
+});
+
+it("a disenchant value joins the choices while those show for you", () => {
+  const addon = player();
+  addon.eval("ns.Settings('AuctionHelper').disenchant = true ns.AuctionPrices.Disenchant = function() return 20000 end");
+  expect(verdict(addon, "__link(9201)"), "2g beats 9s 50c").toEqual(["disenchant it (~2g 0s 0c)", "text2"]);
+  expect(verdict(addon, "__link(9202)"), "a soulbound ring: disenchant or sell").toEqual(["disenchant it (~2g 0s 0c)", "text2"]);
+});
+
+it("keep it, when the stock list or the craft queue wants more, comes before anything else", () => {
+  const addon = player();
+  addon.eval("VanguardCharDB.stockList = { [9201] = 5 } __wfgWorld.bags[0][1] = { itemID = 9201, count = 1 }");
+  expect(verdict(addon, "__link(9201)"), "four more wanted").toEqual(["keep it: your stock list wants 4 more", "text"]);
+  addon.eval(`ns.Settings("Errands").stock = false
+    local CQ = ns.GetModule("CraftQueue") CQ.Active = function() return true end
+    CQ.Short = function() return { { id = 1, short = 9 }, { id = 9201, short = 3 } } end`);
+  expect(verdict(addon, "__link(9201)"), "the queue's shortfall").toEqual(["keep it: your craft queue needs 3 more", "text"]);
+  addon.eval("ns.GetModule('CraftQueue').Short = function() return { { id = 1, short = 9 } } end VanguardCharDB.stockList = { [9201] = 1 } ns.Settings('Errands').stock = true");
+  expect(verdict(addon, "__link(9201)"), "neither wants it (one carried, one asked): the value verdict").toEqual(["auction it (~9s 50c)", "text2"]);
+});
+
+it("wear it, when Gear upgrades says it beats what you wear, with how much and over what", () => {
+  const addon = player();
+  addon.eval('__upgrade = { 12.4, false, "|Hitem:1|h[TEST-ONLY Old Bracers]|h" }');
+  expect(verdict(addon, "__link(9201)"), "the change and the worn item").toEqual(["wear it (+12% over TEST-ONLY Old Bracers)", "good"]);
+  addon.eval("__upgrade = { nil, true }");
+  expect(verdict(addon, "__link(9201)"), "an empty slot").toEqual(["wear it (fills an empty slot)", "good"]);
+  addon.eval("__upgrade = { 5, false, 'no link' }");
+  expect(verdict(addon, "__link(9201)"), "a worn item it can't name").toEqual(["wear it (fills an empty slot)", "good"]);
+});
+
+it("no verdict for what you wear, an item the client hasn't loaded, or no link", () => {
+  const addon = player();
+  expect([verdict(addon, "__link(9203)"), verdict(addon, '"|Hitem:9999|h[TEST-ONLY Unknown]|h"'), verdict(addon, "nil"), verdict(addon, '"Hearthstone"')], "none").toEqual([
+    [false, false], [false, false], [false, false], [false, false],
+  ]);
+});
+
+// A tooltip whose owner is bag 0's slot 1 (holding `count`), as a bag button is.
+const TIP = `__tip = { lines = {} }
+  function __tip:AddLine(text) self.lines[#self.lines + 1] = text end
+  function __tip:GetOwner() return __owner end
+  __owner = { count = 2, GetBagID = function() return 0 end, GetID = function() return 1 end }`;
+
+it("the tooltip line reads the stack and whether the bag's copy is bound", () => {
+  const addon = player();
+  addon.eval(TIP);
+  addon.eval("__wfgWorld.bags[0][1] = { itemID = 9201, count = 2 }");
+  // The tooltip's Best use line for the cloth, or false.
+  const line = () => addon.eval("__tip.lines = {} ns.GetModule('BestUse').AddLine(__tip, __link(9201)) return __tip.lines[1] or false");
+  expect(line(), "two at auction").toBe("Best use: auction it (~19s 0c)");
+  addon.eval("__wfgWorld.bags[0][1].bound = true");
+  expect(line(), "a bound copy: no choice, no line").toBe(false);
+  addon.eval("__owner = { count = 1 }");
+  expect(line(), "an owner that is no bag slot").toBe("Best use: auction it (~9s 50c)");
+  addon.eval("__tip.GetOwner = nil");
+  expect(line(), "a tooltip with no owner").toBe("Best use: auction it (~9s 50c)");
+});
+
+it("a loot roll says the rolled item's verdict in chat, once the client gives its link", () => {
+  const addon = player();
+  addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) }");
+  addon.fire("START_LOOT_ROLL", 4, 60000);
+  expect(chatHas(addon, /Best use for .*TEST-ONLY Cloth.*: auction it \(~9s 50c\)$/), "the roll's line").toBe(true);
+  const before = addon.chat().length;
+  addon.fire("START_LOOT_ROLL", 5, 60000);
+  addon.fire("START_LOOT_ROLL", { __secret: true }, 60000);
+  expect([addon.chat().length, addon.eval("return #ns.errors")], "no link: no line, no error").toEqual([before, 0]);
+});
+
+it("with Best use off, no tooltip line and no roll line", () => {
+  const addon = loggedIn("", { savedVariables: "VanguardDB.profiles = { Default = { modules = { BestUse = false } } }" });
+  addon.eval(ITEMS);
+  addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) }");
+  addon.fire("START_LOOT_ROLL", 4, 60000);
+  expect(chatHas(addon, /Best use/), "nothing said").toBe(false);
+});

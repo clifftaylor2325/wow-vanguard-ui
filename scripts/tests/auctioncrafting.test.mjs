@@ -55,11 +55,11 @@ it("beside the profession window, a recipe's reagents, what they cost, what it s
   addon.world.openProfession(100);
   expect(panel(addon), "the thread has no price yet: the cost is at least, and no profit").toEqual([true, "TEST-ONLY Linen Bag",
     [["Linen Cloth", "x 3", "30c"], ["TEST-ONLY Coarse Thread", "x 1", "no price"]],
-    [["Reagents", "at least 30c"], ["Sells for", "5s 0c"], ["Profit", "needs every price"]]]);
+    [["Reagents", "at least 30c"], ["Sells for", "5s 0c"], ["Profit", "needs every price"], ["Cheapest next point", "none known"]]]);
   expect([lineIs(addon, 1, "muted"), lineIs(addon, 2, "gold"), lineIs(addon, 3, "muted")], "what's missing in muted").toEqual([true, true, true]);
   addon.eval("__price(2320, 20)");
   addon.update(0);
-  expect(panel(addon)[3], "a new price repaints it").toEqual([["Reagents", "50c"], ["Sells for", "5s 0c"], ["Profit", "4s 50c"]]);
+  expect(panel(addon)[3], "a new price repaints it").toEqual([["Reagents", "50c"], ["Sells for", "5s 0c"], ["Profit", "4s 50c"], ["Cheapest next point", "none known"]]);
   expect(lineIs(addon, 3, "good"), "a profit in green").toBe(true);
   const [p, w] = [addon.frame("Vanguard_CraftingPanel").rect, addon.frame("ProfessionsFrame").rect];
   // H66-f-6: the window's panel reaches 12 past it (GW.Skin), so the panel's top is level with that panel's top.
@@ -83,7 +83,7 @@ it("the panel is a card: its heading is the card title in its corner, its paddin
   expect([t.text, t.font.size, isTok(addon, t.textColor, "text")], "the recipe's name in the heading role and the text colour").toEqual(["TEST-ONLY Linen Bag", heading, true]);
   const at = addon.eval(`local f = Vanguard_CraftingPanel local t = f.title
     return { t:GetLeft() - f:GetLeft(), f:GetTop() - t:GetTop(), t:GetWidth(), f.add:GetHeight(), f.crafts:GetHeight(), f:GetRight() - f.add:GetRight(), f.add:GetBottom() - f:GetBottom(),
-      f.crafts:GetLeft() - f.craftsLabel:GetRight(), f.add:GetLeft() - f.crafts:GetRight(), f.lines[3].label:GetBottom() - f.add:GetTop(), f.rows[1]:GetHeight(), ${CR}.PAD }`);
+      f.crafts:GetLeft() - f.craftsLabel:GetRight(), f.add:GetLeft() - f.crafts:GetRight(), f.lines[4].label:GetBottom() - f.add:GetTop(), f.rows[1]:GetHeight(), ${CR}.PAD }`);
   expect(at.slice(0, 7), "the title at the corner (T.SPACE.gap in, one line the panel's width less the padding), the button and the box on the control scale (H66-f-7: both T.CONTROL_H), the button a gap from the corner").toEqual([gap, gap, 280 - 2 * gap, controlH, controlH, gap, gap]);
   expect(at.slice(7, 9), "the label T.SPACE.tight left of the box, the box a gap left of the button").toEqual([tight, gap]);
   expect([at[9] >= gap, at[10], at[11]], "the totals end a gap above the button; reagent rows as tall as the shop's; the padding the gap").toEqual([true, addon.eval("return ns.GetModule('AuctionHelper').ROW_H"), gap]);
@@ -92,10 +92,10 @@ it("another recipe repaints it: an enchant sells nothing, a recipe that makes se
   const addon = crafter("", {});
   addon.world.openProfession(101);
   expect(panel(addon).slice(2), "an enchant: its dust unpriced, nothing to sell").toEqual([[["TEST-ONLY Strange Dust", "x 2", "no price"]],
-    [["Reagents", "at least 0c"], ["Sells for", "nothing to sell"], ["Profit", "needs every price"]]]);
+    [["Reagents", "at least 0c"], ["Sells for", "nothing to sell"], ["Profit", "needs every price"], ["Cheapest next point", "none known"]]]);
   addon.eval("__price(1251, 4)");
   addon.world.selectRecipe(102);
-  expect(panel(addon)[3], "1 to 3 made: 2 at 4c, less 10c of linen").toEqual([["Reagents", "10c"], ["Sells for", "8c"], ["Profit", "-2c"]]);
+  expect(panel(addon)[3], "1 to 3 made: 2 at 4c, less 10c of linen").toEqual([["Reagents", "10c"], ["Sells for", "8c"], ["Profit", "-2c"], ["Cheapest next point", "none known"]]);
   expect(lineIs(addon, 3, "bad"), "a loss in red").toBe(true);
   addon.world.selectRecipe(999);
   expect(addon.frame("Vanguard_CraftingPanel").visible, "a recipe the client has no schematic for: hidden").toBe(false);
@@ -247,4 +247,42 @@ it("H57-65 the crafting cost panel takes the mouse, so a click on a gap does not
   const addon = crafter();
   addon.world.openProfession(100);
   expect(addon.eval("return Vanguard_CraftingPanel:IsMouseClickEnabled()")).toBe(true);
+});
+
+// TEST-ONLY recipe info as C_TradeSkillUI.GetRecipeInfo gives it: the bag orange (2 skill-ups), the bandage yellow, the
+// enchant grey, and the ten-reagent recipe green.
+const SKILL_UPS = `__wfgWorld.recipeInfo = {
+  [100] = { recipeID = 100, canSkillUp = true, relativeDifficulty = 0, numSkillUps = 2 },
+  [101] = { recipeID = 101, canSkillUp = false, relativeDifficulty = 3 },
+  [102] = { recipeID = 102, canSkillUp = true, relativeDifficulty = 1 },
+  [103] = { recipeID = 103, canSkillUp = true, relativeDifficulty = 2 },
+}`;
+
+// The cheapest next point's line hover: its tooltip lines.
+const nextTip = (addon) => addon.eval(`local hit = Vanguard_CraftingPanel.lines[4].hit hit.__scripts.OnEnter(hit)
+  local out = {} for i, l in ipairs(GameTooltip.__lines or {}) do out[i] = l.text end hit.__scripts.OnLeave(hit) return out`);
+
+it("the cheapest next point: the known recipe that raises your skill for least a point, from its colour, and a click queues it", () => {
+  const addon = crafter(SKILL_UPS, { savedVariables: "VanguardDB.profiles = { Default = { CraftQueue = { on = true } } }" });
+  addon.eval("__price(2320, 20) __price(2592, 1) __price(10940, 1)");
+  addon.world.openProfession(100);
+  expect(addon.eval("local p = ns.GetModule('CraftQueue').NextPoint() return { p.id, p.name, p.cost }"), "the bandage: 10c a craft, 0.75 a point").toEqual([102, "TEST-ONLY Bandage", 13]);
+  expect(panel(addon)[3][3], "the line").toEqual(["Cheapest next point", "~13c"]);
+  expect(nextTip(addon).slice(-3), "the recipe, the estimate, the click").toEqual(["TEST-ONLY Bandage: ~13c a point", "An estimate: the game gives only the recipe's colour.", "Click: queue it"]);
+  addon.eval("Vanguard_CraftingPanel.lines[4].hit.__scripts.OnClick()");
+  expect(addon.eval("local q = ns.GetModule('CraftQueue').Mine().queue return { q[1].id, q[1].n }"), "one bandage queued").toEqual([102, 1]);
+  addon.eval("__wfgWorld.recipeInfo[102] = nil __wfgWorld.recipeInfo[100].numSkillUps = __wfgWorld.secret(2)");
+  expect(addon.eval("local p = ns.GetModule('CraftQueue').NextPoint() return { p.id, p.cost }"), "the bag at one point a craft (its count hidden): 50c, beating ten linen at a quarter point").toEqual([100, 50]);
+});
+
+it("the cheapest next point says none is known when no priced recipe can raise your skill, and a click then does nothing", () => {
+  const addon = crafter();
+  addon.world.openProfession(100);
+  expect(nextTip(addon).slice(-1), "why, and no click").toEqual(["No recipe you know can raise your skill at your prices."]);
+  addon.eval("Vanguard_CraftingPanel.lines[4].hit.__scripts.OnClick()");
+  expect(addon.eval("return #ns.GetModule('CraftQueue').Mine().queue"), "nothing queued").toBe(0);
+  addon.eval(SKILL_UPS + " __wfgWorld.recipeInfo[102].relativeDifficulty = __wfgWorld.secret(1)");
+  expect(addon.eval("local p = ns.GetModule('CraftQueue').NextPoint() return { p.id, p.cost }"), "a hidden colour and an unpriced bag left out: ten linen at a quarter point").toEqual([103, 400]);
+  addon.eval("__wfgWorld.recipeInfo[103].learned = false");
+  expect(addon.eval("return ns.GetModule('CraftQueue').NextPoint() == nil"), "a recipe the client says you haven't learned is left out").toBe(true);
 });
