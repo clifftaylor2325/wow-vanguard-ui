@@ -6,7 +6,7 @@
 
 import path from "node:path";
 import { afterAll, afterEach, expect } from "vitest";
-import { dumpHits } from "../lib/lua-coverage.mjs";
+import { dumpHits, forgetHits } from "../lib/lua-coverage.mjs";
 import { dumpProfile, resetProfile } from "../lib/lua-profile.mjs";
 import { check, takeExpected } from "../lib/error-guard.mjs";
 
@@ -20,6 +20,8 @@ afterAll(() => {
   const dir = process.env.LUA_COVERAGE_HITS;
   const name = `${path.basename(expect.getState().testPath ?? "hits")}-${process.pid}.json`;
   if (dir) dumpHits(path.join(dir, name));
+  // The worker keeps the record between test files; without this, a later file's dump would repeat every earlier one's lines.
+  if (dir) forgetHits();
   // npm run profile -- <area> passes an absolute folder; a bare "1" (the login mode) is not one.
   const profileDir = process.env.LUA_PROFILE;
   if (profileDir && path.isAbsolute(profileDir)) dumpProfile(path.join(profileDir, name));
