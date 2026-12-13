@@ -409,6 +409,53 @@ function AL.Summary(records)
   return n, units > 0 and math.floor(copper / units) or nil
 end
 
+-- Two tables of one item's facts (one found by ID, one by name, before a record named both) as one: the counts summed,
+-- the first's last and paid kept where it has them.
+local function mergeFacts(f, g)
+  if not g or g == f then return f end
+  f.sold, f.expired = f.sold + g.sold, f.expired + g.expired
+  f.last, f.paid = f.last or g.last, f.paid or g.paid
+  return f
+end
+
+-- The facts the ledger holds of one item, found by the record's ID and by its name (a mail names only the item): one
+-- table for both, made the first time either is seen, and joined when a record names both.
+local function factOf(facts, r)
+  local byId, byName = r.id and facts.byId[r.id], r.name and facts.byName[r.name]
+  local f = byId and mergeFacts(byId, byName) or byName or { sold = 0, expired = 0 }
+  if r.id then facts.byId[r.id] = f end
+  if r.name then facts.byName[r.name] = f end
+  return f
+end
+
+-- A record, newest first, added to its item's facts: a sale or an expiry counted (the newest of them kept as last), and
+-- the price each of the newest purchase.
+local function noteFact(facts, r)
+  local f = factOf(facts, r)
+  if r.kind == "sold" or r.kind == "expired" then f[r.kind], f.last = f[r.kind] + 1, f.last or r.kind end
+  if r.kind == "bought" and not f.paid and r.qty > 0 then f.paid = math.floor(r.amount / r.qty) end
+end
+
+-- The facts last worked out, and the ledger they came from (its records, their count and the newest), so the bag
+-- list, read on every bag change in a run, walks the ledger again only once it has changed.
+local factsFor = {}
+
+-- One pass over the ledger for the bag list: each item's facts { sold, expired, last (the kind of the newest sale or
+-- expiry), paid (what the newest purchase cost each) }, by ID and by name (read with AL.FactsFor).
+function AL.Facts()
+  local records, c = AL.Book().records, factsFor
+  if c.records == records and c.n == #records and c.newest == records[#records] then return c.facts end
+  local facts = { byId = {}, byName = {} }
+  for i = #records, 1, -1 do noteFact(facts, records[i]) end
+  factsFor = { records = records, n = #records, newest = records[#records], facts = facts }
+  return facts
+end
+
+-- An item's facts from AL.Facts, by its ID, else by its name; nil when the ledger has none.
+function AL.FactsFor(facts, id)
+  return facts.byId[id] or facts.byName[nameOf(id) or false]
+end
+
 -- What your sales seen since a moment (the login without one) came to, in copper (0 before the ledger
 -- starts). Only a sale the auction house told of counts: one first read from the mail is stamped when
 -- the inbox was read, which may be days after it sold.

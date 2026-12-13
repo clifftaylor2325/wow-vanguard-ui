@@ -1,5 +1,5 @@
 -- Auction workbench, the Posting run (design 5.1; Modules/AuctionBags.lua reads the bags and shows the queue, Modules/AuctionSell.lua
--- is the card and the post): one press of "Posting run" queues what the bag view shows and offers each item in turn on the
+-- is the card and the post): one press of "Posting run" queues the ticked rows of the bag list and offers each item in turn on the
 -- Sell card, with its suggested price and quantity; Post, Skip and Stop sit in the card's places and a smaller "Not for sale"
 -- moves on and never offers that item again. The game wants one press for every post, so the run never posts by itself: each
 -- Post press is the one press the game requires, and the offer on screen is always the thing it posts.
@@ -28,6 +28,9 @@ local AH = ns.GetModule("AuctionHelper")
 AH.RUN_DWELL = 0.5
 -- The run's counters by what became of an offer.
 AH.RUN_COUNTER = { listed = "listed", skipped = "skipped", notforsale = "notSale" }
+-- What an entry takes from a fresh read of its item (AH.RunRefresh): where it is, which kind, how many, its price and
+-- what the ledger says of it.
+AH.RUN_FIELDS = { "key", "loc", "status", "commodity", "have", "offer", "price", "unit", "kind", "base", "at", "total", "fact", "back" }
 
 -- Text -------------------------------------------------------------------------------------------
 
@@ -71,10 +74,11 @@ function AH.CanStartRun()
   return AH.open == true and AH.run == nil and AH.sell == nil and AH.statusWait == nil
 end
 
--- The Posting run button: queues what the bags offer and offers the first. With nothing to offer, the card says so.
+-- The Posting run button (the bag list's foot): queues the ticked rows of what the bags offer and offers the first. With
+-- nothing to offer, the card says so.
 function AH.StartRun()
   if not AH.CanStartRun() then return end
-  local queue = AH.BagQueue()
+  local queue = AH.TickedQueue()
   AH.runLine = #queue == 0 and L["Nothing in your bags to offer."] or nil
   if #queue == 0 then return AH.RunPaint() end
   AH.run = { queue = queue, total = #queue, listed = 0, skipped = 0, notSale = 0, holdUntil = 0 }
@@ -103,7 +107,7 @@ end
 
 -- The entry takes what a fresh read of its item says: where it is, which kind, how many and what they are worth.
 function AH.RunRefresh(entry, now)
-  for _, field in ipairs({ "key", "loc", "status", "commodity", "have", "offer", "price", "total" }) do entry[field] = now[field] end
+  for _, field in ipairs(AH.RUN_FIELDS) do entry[field] = now[field] end
 end
 
 -- Puts the entry's item on the card: its price check goes first in line (AH.TakeItem), and Post comes on after the dwell.
@@ -265,7 +269,7 @@ function AH.RunBagsChanged()
   local run = AH.run
   if not run then return AH.PaintBags() end
   followOffer(run)
-  if AH.run then AH.RunMerge(AH.run, AH.BagQueue()) end
+  if AH.run then AH.RunMerge(AH.run, AH.TickedQueue()) end
   AH.RunPaint()
 end
 
@@ -318,14 +322,14 @@ local function paintMoves(c)
   end
 end
 
--- The run's part of the card: its line (progress, or the end line kept after), the price source line, the Posting run
--- button (while no run) and Skip and Not for sale (while one).
+-- The run's part of the card: its line (progress, or the end line kept after), the price source line, Skip and Not for
+-- sale (while a run is on), and the bag list's Posting run button (on while a run can start with a row ticked, as the bag
+-- list last counted them).
 function AH.PaintRun(c, s)
-  local run = AH.run
+  local run, bags = AH.run, AH.bagsCard
   c.runLine:SetText(run and (run.note or AH.RunProgress(run)) or AH.runLine or "")
   c.source:SetText(AH.SourceText(s))
-  c.runButton:SetShown(run == nil)
-  AH.SetEnabled(c.runButton, AH.CanStartRun())
+  if bags then AH.SetEnabled(bags.run, AH.CanStartRun() and bags.ticked == true) end
   paintMoves(c)
   focusPrice(c, s)
 end
@@ -347,11 +351,10 @@ local function bottomButton(c, text, onClick)
   return ns.WidenToLabel(b)
 end
 
--- The run's controls on the Sell card c: where the price comes from and the run's line above its buttons, the Posting run
--- button, and Not for sale in its place while a run is on (Skip is on the posting line, AuctionSell.lua).
+-- The run's controls on the Sell card c: where the price comes from and the run's line above its buttons, and Not for
+-- sale at the bottom left while a run is on (Skip is on the posting line, AuctionSell.lua; Posting run is on the bag list).
 function AH.BuildRunControls(c)
   c.source, c.runLine = bottomLine(c, 40), bottomLine(c, 24)
-  c.runButton = bottomButton(c, L["Posting run"], function() AH.StartRun() end)
   c.notButton = bottomButton(c, L["Not for sale"], function() AH.RunNotForSale() end)
   c.notButton:Hide()
   AH.BuildKeys()

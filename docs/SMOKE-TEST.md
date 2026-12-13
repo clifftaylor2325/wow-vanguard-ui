@@ -9008,6 +9008,42 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each string opens its own feature's import (the same question its own Import button asks when it would replace what you have), not Safe try; with Gear upgrades off, chat says "That is a Gear upgrades string: switch Gear upgrades on (Modules page) to import it." A profile string still opens Safe try.
 - If it fails, paste: the step id, which string, what opened and `/vg errors`.
 
+### 33.1173 Price the bag and Refresh prices (WoW Forever)
+
+- Do: with 10 or more sellable things in your bags (a commodity stack, a piece of green gear, something you sold before), open the auction house → **Posting**. Read the Bags list. Hover three rows. Press **Refresh prices** and wait for it to finish. Take the tick off two rows.
+- Expect: a row per item with a tick, the name in its quality's colour with its count, a ledger note where there is one ("sold 2 of 3", "came back unsold", "under your cost" in red), the price each and the total, and under the rows "N ticked · about X after the cut". The tooltip shows the item and where its price comes from. Refresh counts "Refreshing 1 of 2..." on its button, then chat says "Prices refreshed: N of M items have a price now." and the rows show "Cheapest, ... ago". Unticked rows leave the count and the total. Report how many items it asked about, how long it took, and whether every row got a price.
+- If it fails, paste: a screenshot of the card, the chat lines, the step id and `/vg errors`.
+
+### 33.1174 Posting run walks only the ticked rows (WoW Forever)
+
+- Do: on the Bags list leave four rows ticked, press **Posting run** at the list's foot, Post the first, Skip the second, press **Not for sale** on the third and Post the fourth.
+- Expect: only the four ticked items are offered, in the list's order. Each row's tick shows next, listed, skipped or not for sale, the row on offer is lit, and the ticks don't change while the run is on. The run ends with "Run done: 2 listed, 1 skipped, 1 not for sale". Every Post was one press; nothing posted by itself.
+- If it fails, paste: a screenshot of the card mid-run, the chat lines, the step id and `/vg errors`.
+
+### 33.1175 The Posting page's switch of three views (WoW Forever)
+
+- Do: on **Posting**, click **Up now**, then **Your auctions**, then **Bags**. Drop an item on the Sell card while Up now shows. `/reload` and open Posting again.
+- Expect: the three views share one place at the right of the Sell card, one at a time, and nothing overlaps or is cut. Up now lists the dropped item's listings. After the reload the page opens on Bags again (the choice is kept only until a reload).
+- If it fails, paste: a screenshot of each view, the step id and `/vg errors`.
+
+### 33.1176 Skip the bait on the suggested price (WoW Forever)
+
+- Do: find a commodity where the cheapest listing is a tiny stack far under the rest (one or two units against hundreds). Drop that item on the Sell card.
+- Expect: the price is undercut from the first price with real quantity behind it, not from the bait, and the source line says "Cheapest real lot, N bait units skipped". Up now still lists the bait at the top and a click on it takes its price. An item with no bait shows "Cheapest now" as before.
+- If it fails, paste: a screenshot of the card and of Up now, the step id and `/vg errors`.
+
+### 33.1177 Ahead of you on Your auctions (WoW Forever)
+
+- Do: with two or more of your auctions up and someone else under at least one, open **Your auctions** and press **Check undercuts**. Hover the undercut row's Cancel.
+- Expect: the undercut row's Ahead column says "N ahead" in red; the others are blank. The Cancel tooltip says "Ahead of you: N units in M listings, the cheapest X under yours" next to what cancelling costs. Names show in their quality's colour.
+- If it fails, paste: a screenshot of the card and the tooltip, the step id and `/vg errors`.
+
+### 33.1178 Seven-day strip, Ledger counts and names (WoW Forever)
+
+- Do: drop an item you have scanned or searched on three or more days on the Sell card and hover the small bars at the card's foot. Open **Ledger**. Search for a piece of gear with a long suffix ("of the Bear"). Look at the scan line the day after a scan.
+- Expect: one bar per day with a low, today's in the accent, the tooltip listing each day's low or "not seen". Ledger headers read "Name · sold X of Y · deposits Z". Search rows keep the suffix whole and cut the front of the name if they must ("Celestial Si… of the Bear"), in the quality's colour. The scan line says "Scanned 1 day ago", not "1 days".
+- If it fails, paste: a screenshot of each, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

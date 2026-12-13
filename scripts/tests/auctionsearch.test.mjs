@@ -9,6 +9,9 @@ import { createAddon } from "../lib/lua-harness.mjs";
 import { SETUP_DONE } from "./helpers.mjs";
 
 const HELPER = "ns.GetModule('AuctionHelper')";
+// The cloak's name as its row shows it: the name column is too narrow for "TEST-ONLY Cloak of the Bear", so the item's own
+// name is cut and its suffix, the part that tells one cloak from another, is kept whole.
+const CLOAK_ROW = "TE… of the Bear";
 const FINDER = `${HELPER}.shopCard.finder`;
 const TABLE = `${FINDER}.table`;
 const LISTS = `${HELPER}.shopCard.body.table`;
@@ -213,7 +216,7 @@ it("a search with no answer gives up after two seconds: nothing found, and a req
 it("a row's price or count the client hides is left out of the rows", () => {
   const addon = atHouse(`{ { itemKey = C_AuctionHouse.MakeItemKey(10940), totalQuantity = 3, containsOwnerItem = false }, HOUSE[2] }`);
   search(addon, "");
-  expect([row(addon, 1)[1], row(addon, 2)[0], foot(addon)], "only the readable row").toEqual(["TEST-ONLY Cloak of the Bear", false, "1 found"]);
+  expect([row(addon, 1)[1], row(addon, 2)[0], foot(addon)], "only the readable row").toEqual([CLOAK_ROW, false, "1 found"]);
 });
 
 it("gear: the full suffixed name, the required level, the item level; an item the client lacks reads item <id>", () => {
@@ -221,7 +224,7 @@ it("gear: the full suffixed name, the required level, the item level; an item th
   search(addon, "");
   addon.eval("ns.AuctionPrices.House().prices = {}");
   addon.eval(`${HELPER}.PaintShop()`);
-  expect(row(addon, 1), "the cloak: its suffix in the name, level 28, item level 31").toEqual([true, "TEST-ONLY Cloak of the Bear", "28", "31", "9g 0s 0c", "2", ""]);
+  expect(row(addon, 1), "the cloak: its suffix in the name, level 28, item level 31").toEqual([true, CLOAK_ROW, "28", "31", "9g 0s 0c", "2", ""]);
   expect(row(addon, 2).slice(1, 5), "a sword: its level and item level").toEqual(["TEST-ONLY Sword", "40", "45", "4g 0s 0c"]);
   expect(row(addon, 3).slice(1, 4), "an item the game gave no level: blank").toEqual(["TEST-ONLY Shield", "", "12"]);
   expect(row(addon, 4).slice(1, 5), "an item the client has not loaded: its number, no levels but the key's").toEqual(["item 20003", "", "5", "5c"]);
@@ -244,12 +247,12 @@ it("a heading click sorts the rows loaded, and the footer says the sort covers t
   // The first four row names.
   const names = () => [1, 2, 3, 4].map((i) => row(addon, i)[1]);
   addon.eval(`${TABLE}.heads[2]:GetScript("OnClick")(${TABLE}.heads[2])`);
-  expect([names(), foot(addon)], "by item level (head 2): lowest first (the dust has none), and what it covers").toEqual([["Strange Dust", "TEST-ONLY Shield", "TEST-ONLY Cloak of the Bear", "TEST-ONLY Sword"], "Sorted by Item level: the 4 rows loaded, not the whole house"]);
+  expect([names(), foot(addon)], "by item level (head 2): lowest first (the dust has none), and what it covers").toEqual([["Strange Dust", "TEST-ONLY Shield", CLOAK_ROW, "TEST-ONLY Sword"], "Sorted by Item level: the 4 rows loaded, not the whole house"]);
   expect(addon.eval(`return { ${TABLE}.sort, ${TABLE}.reverse }`), "the table marks it").toEqual(["ilvl", false]);
   addon.eval(`${TABLE}.heads[2]:GetScript("OnClick")(${TABLE}.heads[2])`);
   expect(names()[0], "again: highest first").toBe("TEST-ONLY Sword");
   addon.eval(`${TABLE}.heads[1]:GetScript("OnClick")(${TABLE}.heads[1])`);
-  expect(names(), "by required level (head 1): none (0) first, then 28, 40").toEqual(["Strange Dust", "TEST-ONLY Shield", "TEST-ONLY Cloak of the Bear", "TEST-ONLY Sword"]);
+  expect(names(), "by required level (head 1): none (0) first, then 28, 40").toEqual(["Strange Dust", "TEST-ONLY Shield", CLOAK_ROW, "TEST-ONLY Sword"]);
   addon.eval(`${TABLE}.heads[3]:GetScript("OnClick")(${TABLE}.heads[3])`);
   expect([names()[0], foot(addon)], "by price: the cheapest first").toEqual(["TEST-ONLY Shield", "Sorted by Price: the 4 rows loaded, not the whole house"]);
   addon.eval(`${TABLE}.heads[4]:GetScript("OnClick")(${TABLE}.heads[4])`);
@@ -300,7 +303,7 @@ it("a click on a row opens the item's listings (the right button does nothing); 
   expect(sent(addon).at(-1), "left: the listings of the row's key are searched").toBe("SendSearchQuery:10940");
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
   addon.click(`${HELPER}.shopCard.view.back`);
-  expect([row(addon, 2)[1], addon.eval(`return ${HELPER}.shopCard.view:IsShown()`)], "back: the rows are as they were").toEqual(["TEST-ONLY Cloak of the Bear", false]);
+  expect([row(addon, 2)[1], addon.eval(`return ${HELPER}.shopCard.view:IsShown()`)], "back: the rows are as they were").toEqual([CLOAK_ROW, false]);
 });
 
 it("a new search forgets the old rows; closing the house forgets the search; the search is picked by its entry", () => {

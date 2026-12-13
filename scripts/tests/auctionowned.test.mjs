@@ -273,7 +273,7 @@ it("Cancel next undercut cancels one undercut auction per click, then says none 
   addon.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
   expect(nextState(addon), "the dust at 1s 50c and at 1s 30c (1s 20c is up), not the one at 1s 10c").toEqual(["2 undercut", true]);
   addon.hover(CANCEL_NEXT);
-  expect(tipLines(addon), "which auction goes next, and what that costs").toEqual(["Cancel Strange Dust", "Costs 1s 0c"]);
+  expect(tipLines(addon), "which auction goes next, what is ahead of it (numbers only), and what that costs").toEqual(["Cancel Strange Dust", "Ahead of you: 7 units in one listing, 30c under yours", "Costs 1s 0c"]);
   addon.hover(null);
   pressCancel(addon, CANCEL_NEXT);
   expect([restrictedLog(addon), nextState(addon)], "the first, from the click; one left").toEqual([[["CancelAuction", true, 501, "nil", "nil", "nil", "nil"]], ["1 undercut", true]]);

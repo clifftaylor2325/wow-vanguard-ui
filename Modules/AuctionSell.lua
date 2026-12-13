@@ -49,6 +49,9 @@ AH.STATUS_WAIT, AH.STATUS_TRIES = 0.5, 20
 -- The house's cut of a sale, in percent, at a faction house (the neutral houses take more [second-hand], and no key says
 -- which house is open yet: design D9), and the sale's price rounded up to a whole copper, so what you receive is never overstated.
 AH.HOUSE_CUT = 5
+-- Skip the bait (AH.PastBait): the share of the units read, and the fewest units, a price level of a commodity needs to
+-- set the price to beat.
+AH.BAIT_SHARE, AH.BAIT_MIN = 0.05, 5
 -- The undercut rules as the sell card's segments; the coin letters are the client's, as the prices beside them (AP.Money).
 AH.UNDERCUT_CHOICES = {
   { "copper", ns.Format(L["{copper}c"], { copper = 1 }) }, { "silver", ns.Format(L["{silver}s"], { silver = 1 }) },
@@ -256,6 +259,48 @@ function AH.Cheapest(commodity, key, suffix)
   return best
 end
 
+-- Others' units in a result: for a commodity its quantity less yours at that price (an item result is one seller's).
+local function othersUnits(r, commodity)
+  local qty = ns.PlainNumber(r.quantity) or 0
+  return commodity and qty - (ns.PlainNumber(r.numOwnerItems) or 0) or qty
+end
+
+-- What is cheaper than one of your auctions at unit (others' listings of its random-suffix variant): how many lots and
+-- units, and how far under it the cheapest asks; nil when nothing is (Ahead of you on Your auctions: numbers, no advice).
+function AH.Ahead(commodity, key, suffix, unit)
+  local lots, units, low = 0, 0, unit
+  for _, r in ipairs(results(commodity, key)) do
+    local each = not mayBeOwn(r, commodity) and ofSuffix(r, suffix) and resultUnit(r, commodity)
+    if each and each < unit then lots, units, low = lots + 1, units + othersUnits(r, commodity), math.min(low, each) end
+  end
+  if lots > 0 then return { lots = lots, units = units, by = unit - low } end
+end
+
+-- The units of others' listings, cheapest first (the listings read for the card; one of yours alone left out).
+local function othersOf(rows)
+  local out, units = {}, 0
+  for _, l in ipairs(rows) do
+    if not l.own then out[#out + 1], units = l, units + l.qty end
+  end
+  return out, units
+end
+
+-- Skip the bait: the price to beat for a commodity is the first price level of others' listings that holds real quantity
+-- (at least AH.BAIT_SHARE of the units read, and AH.BAIT_MIN), so one tiny cheap lot does not set your price; the levels
+-- under it are skipped only while they hold fewer units than that together (a cheap end with real quantity in it is the
+-- price). Returns that price and the units skipped (0 for none); an item's listings, or no listing, keep the cheapest.
+function AH.PastBait(rows, cheapest, commodity)
+  if not (commodity and cheapest) then return cheapest, 0 end
+  local others, units = othersOf(rows)
+  local need, skipped = math.max(AH.BAIT_MIN, math.ceil(units * AH.BAIT_SHARE)), 0
+  for _, l in ipairs(others) do
+    if l.qty >= need then return l.unit, skipped end
+    skipped = skipped + l.qty
+    if skipped >= need then return cheapest, 0 end
+  end
+  return cheapest, 0
+end
+
 -- A listing's seconds left as the card reads them: one of your own rounds its minutes up (119 s is 2 min, as
 -- before), another's down as the shop's view does.
 local function secondsLeft(r, secs)
@@ -291,10 +336,13 @@ local function hasFull(s)
   return api.HasFullItemSearchResults(s.search) ~= false
 end
 
--- The sale's listings and cheapest price, from its item's search results.
+-- The sale's listings, its cheapest price and the price to beat past any bait (AH.PastBait; s.bait the units skipped, nil
+-- for none), from its item's search results.
 function AH.ReadSale(s, commodity, cheapest)
   s.cheapest, s.searched = cheapest, true
   s.rows, s.full = AH.Listings(commodity, s.search), hasFull(s)
+  local beat, skipped = AH.PastBait(s.rows, cheapest, commodity)
+  s.beat, s.bait = beat, skipped > 0 and skipped or nil
 end
 
 -- Near the end of the listings, with more on the house: the next page is queued (a "more" search,

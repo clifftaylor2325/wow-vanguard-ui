@@ -64,6 +64,8 @@ AH.SCAN_GAP, AH.SCAN_ROWS = 900, 400
 AH.SCAN_WAIT, AH.SCAN_STALE = 90, 86400
 AH.WIDTH, AH.PAD, AH.INSET, AH.SCAN_H = 300, T.SPACE.gap, T.SPACE.gap, 80
 AH.PANE_W, AH.TOOLBAR_H = 240, 24
+-- The Posting page's view switch (Bags, Up now, Your auctions): its row's height above the view's card, the pad under it.
+AH.VIEW_ROW = T.CONTROL_H + AH.PAD
 -- The host's insets on the window: from its sides (T.SPACE.tight), under its title and above its money
 -- line (30 each: the room the game's own window leaves for them).
 AH.PAGE_X, AH.PAGE_TOP, AH.PAGE_BOTTOM = T.SPACE.tight, 30, 30
@@ -176,8 +178,9 @@ function AH.Send(s)
   if s.sell then return api.SendSellSearchQuery(s.sell, AH.SORTS, true) end
   if page then return AH.RequestMore(s.commodity, page) end
   if s.owned then return api.QueryOwnedAuctions(AH.SORTS) end
-  if s.browse or s.entry or s.open then AH.lastBrowse = s.browse or s end
+  if s.browse or s.entry or s.open or s.refresh then AH.lastBrowse = s.browse or s end
   if s.open then return api.SearchForItemKeys({ s.open }, AH.SORTS) end
+  if s.refresh then return api.SearchForItemKeys(s.refresh, AH.SORTS) end
   AH.SendShop(s)
 end
 
@@ -207,7 +210,7 @@ end
 -- with other items.
 local function nextPlace()
   for i, s in ipairs(AH.queue) do
-    if not (AH.heldForGame and (s.entry or s.browse or s.moreBrowse)) then return i end
+    if not (AH.heldForGame and (s.entry or s.browse or s.moreBrowse or s.refresh)) then return i end
   end
 end
 
@@ -257,6 +260,7 @@ function AH.Done()
   AH.pending = nil
   AH.SellCheckEnded(s)
   AH.SearchEnded(s)
+  AH.RefreshEnded(s)
   if s.run and s.run == AH.progress then s.run.done = s.run.done + 1 end
   AH.PaintShop()
   AH.Next()
@@ -271,22 +275,22 @@ local function fitRows(h)
   return math.max(1, math.floor(h / AH.ROW_H))
 end
 
--- The Up now card's height on the Posting page: half the column, less the padding between the cards.
-function AH.UpHeight(cardH)
-  return math.floor((cardH - AH.PAD) / 2)
+-- The height of a card in the Posting page's views (Bags, Up now, Your auctions): the column less the view switch's row.
+function AH.ViewHeight(cardH)
+  return cardH - AH.VIEW_ROW
 end
 
 -- How many rows each card gets, from a card's height and the Lists pane's: set before the cards
 -- are built, so the lists grow to the room their page has.
 local function countRows(cardH, paneH)
-  local upH = AH.UpHeight(cardH)
+  local viewH = AH.ViewHeight(cardH)
   AH.SHOP_ROWS = AH.TableRows(AH.Inner(cardH) - AH.TOOLBAR_H - AH.BUY_H)
   AH.SEARCH_ROWS = math.max(1, AH.SHOP_ROWS - 2)
   AH.VIEW_ROWS = AH.SHOP_ROWS
   AH.PANE_ROWS = fitRows(AH.Inner(paneH) + AH.PANE_ROWS_Y - AH.ACTIONS_H)
-  AH.LIST_ROWS = AH.TableRows(AH.Inner(upH) - AH.TOOLBAR_H)
-  AH.OWNED_ROWS = AH.TableRows(AH.Inner(cardH - upH - AH.PAD) - AH.TOOLBAR_H - AH.ROW_H)
-  AH.BAG_GRID_ROWS = math.max(1, math.floor((AH.Inner(cardH) - AH.TOOLBAR_H - T.CONTROL_H - T.SPACE.tight) / (AH.BAG_CELL + AH.BAG_GAP)))
+  AH.LIST_ROWS = AH.TableRows(AH.Inner(viewH) - AH.TOOLBAR_H)
+  AH.OWNED_ROWS = AH.TableRows(AH.Inner(viewH) - AH.TOOLBAR_H - AH.ROW_H)
+  AH.BAG_ROWS = AH.TableRows(AH.Inner(viewH) - AH.TOOLBAR_H - AH.TABLE_FOOT - T.CONTROL_H - T.SPACE.tight)
 end
 
 -- A column of a page, at its left or right edge (side), width wide and as tall as the page.
@@ -452,13 +456,15 @@ function AH.NextScanIn()
   return math.max(0, math.min(AH.SCAN_GAP, last + AH.SCAN_GAP - AP.Now()))
 end
 
--- How long ago a time was, in words: "2 min ago", "3 h ago", "2 days ago".
+-- How long ago a time was, in words: "2 min ago", "3 h ago", "1 day ago", "2 days ago".
 local function ago(t)
   local seconds = math.max(0, AP.Now() - t)
   if seconds < 3600 then return ns.Format(L["{count} min ago"], { count = math.floor(seconds / 60) }) end
   if seconds < 86400 then return ns.Format(L["{count} h ago"], { count = math.floor(seconds / 3600) }) end
-  return ns.Format(L["{count} days ago"], { count = math.floor(seconds / 86400) })
+  local days = math.floor(seconds / 86400)
+  return days == 1 and L["1 day ago"] or ns.Format(L["{count} days ago"], { count = days })
 end
+AH.SinceText = ago
 
 -- The line under the button: "scanning 400 of 12000", "no scan yet", or "Scanned 2 min ago · 8,412 items",
 -- the last in the warning colour once the prices are over a day old.

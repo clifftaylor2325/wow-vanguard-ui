@@ -366,13 +366,19 @@ end
 
 -- The rows ------------------------------------------------------------------------------------------
 
--- An item key's name and icon: the item's name as its link writes it (with its suffix, when the key has one and the
--- client has the link's name), else the key's name; "item 123" until the client has the item.
+-- The part of a suffixed name after the item's own name (" of the Owl"), when the one starts with the other; nil otherwise.
+local function tailOf(suffixed, base)
+  if type(suffixed) ~= "string" or type(base) ~= "string" or #suffixed <= #base then return nil end
+  if suffixed:sub(1, #base) == base then return suffixed:sub(#base + 1) end
+end
+
+-- An item key's name, icon, quality and the name's suffix part: the item's name as its link writes it (with its suffix,
+-- when the key has one and the client has the link's name), else the key's name; "item 123" until the client has the item.
 function AH.KeyLook(key)
   local info = C_AuctionHouse.GetItemKeyInfo(key)
   if not info then return ns.Format(L["item {id}"], { id = key.itemID }), AH.UNKNOWN_ICON end
   local suffixed = (ns.PlainNumber(key.itemSuffix) or 0) ~= 0 and C_Item.GetItemInfo(AH.KeyLink(key))
-  return suffixed or info.itemName, info.iconFileID
+  return suffixed or info.itemName, info.iconFileID, info.quality, tailOf(suffixed, info.itemName)
 end
 
 -- A level as text: blank for none.
@@ -387,11 +393,13 @@ local function storedText(itemID)
   return ns.Format(L["{price} ({when})"], { price = AP.Money(price), when = ageText(seen) })
 end
 
--- A result row: the item, its levels, lowest price and quantity, and its stored price.
+-- A result row: the item (in its quality's colour, its suffix kept when the name is cut), its levels, lowest price and
+-- quantity, and its stored price.
 local function paintResult(r, row)
-  local name, icon = AH.KeyLook(row.key)
+  local name, icon, quality, tail = AH.KeyLook(row.key)
   r.icon:SetTexture(icon)
-  r.name:SetText(name)
+  AH.FitName(r.name, name, tail)
+  AH.PaintName(r.name, quality)
   r.cells.level:SetText(levelText(rowLevel(row)))
   r.cells.ilvl:SetText(levelText(row.ilvl))
   r.cells.price:SetText(AP.Money(row.price))

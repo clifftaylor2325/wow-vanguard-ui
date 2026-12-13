@@ -78,7 +78,7 @@ const sellSearches = (addon) => addon.eval("local n = 0 for _, q in ipairs(__wfg
 // The card: [item on it, Post on, progress line, guide line, price source line].
 const card = (addon) => addon.eval(`local c, s = ${CARD}, ${HELPER}.sell return { s and s.id or 0, c.post:IsEnabled(), c.runLine:GetText(), c.guide:GetText(), c.source:GetText() }`);
 // The bag view's cells: [name, "x count" or what the run made of it].
-const rows = (addon) => addon.eval(`local out = {} for i, c in ipairs(${BAGS_CARD}.grid.cells) do if c:IsShown() then local e = c.item out[#out + 1] = { ${HELPER}.ItemName(e.id), e.state == "queued" and ("x " .. e.offer) or e.state } end end return out`);
+const rows = (addon) => addon.eval(`local out = {} for i, c in ipairs(${BAGS_CARD}.table.rows) do if c:IsShown() then local e = c.item out[#out + 1] = { ${HELPER}.ItemName(e.id), e.state == "queued" and ("x " .. e.offer) or e.state } end end return out`);
 // The house answers the sell search of the item on the card (once the queue has sent it), and the dwell has passed.
 function answer(addon) {
   addon.advance(1.1);
@@ -90,15 +90,15 @@ function post(addon) {
   addon.click(`${CARD}.post`);
   addon.advance(0.1);
 }
-// One click on the Sell card's Posting run button.
-const start = (addon) => addon.click(`${CARD}.runButton`);
+// One click on the bag list's Posting run button.
+const start = (addon) => addon.click(`${BAGS_CARD}.run`);
 
 it("a run of mixed items end to end: each offered in turn with its price, one Post press each, Skip, Not for sale, an item not loaded yet, and the end line", () => {
   const addon = atBench();
-  expect(addon.eval(`return { ${CARD}.runButton:IsShown(), ${CARD}.runButton:IsEnabled(), ${CARD}.skip:IsShown() }`), "before a run: Posting run on the card, no Skip").toEqual([true, true, false]);
+  expect(addon.eval(`return { ${BAGS_CARD}.run:IsShown(), ${BAGS_CARD}.run:IsEnabled(), ${CARD}.skip:IsShown() }`), "before a run: Posting run on the bag list, no Skip").toEqual([true, true, false]);
   start(addon);
   expect(card(addon).slice(0, 3), "the blades first (the largest stored total), all three, Post off for the dwell").toEqual([9999, false, "Item 1 of 6 · 0 listed · 0 skipped"]);
-  expect(addon.eval(`return { ${HELPER}.sell.qty, ${HELPER}.sell.entry.state, ${CARD}.skip:IsShown(), ${CARD}.notButton:IsShown(), ${CARD}.runButton:IsShown() }`), "the offer is the card's sale; Skip and Not for sale show").toEqual([3, "next", true, true, false]);
+  expect(addon.eval(`return { ${HELPER}.sell.qty, ${HELPER}.sell.entry.state, ${CARD}.skip:IsShown(), ${CARD}.notButton:IsShown(), ${BAGS_CARD}.run:IsEnabled() }`), "the offer is the card's sale; Skip and Not for sale show; Posting run is off").toEqual([3, "next", true, true, false]);
   expect(rows(addon).map((r) => r[0]), "the bag view is the run's queue, in order").toEqual(["TEST-ONLY Blade", "Linen Cloth", "TEST-ONLY Gem", "TEST-ONLY Potion", "TEST-ONLY Trinket", "TEST-ONLY Slow Item"]);
   answer(addon);
   expect(card(addon).slice(1), "the cheapest now less the silver rule, and the source says so").toEqual([true, "Item 1 of 6 · 0 listed · 0 skipped", "Click Post to list 3 auctions, one item each.", "Cheapest now"]);
@@ -132,7 +132,7 @@ it("a run of mixed items end to end: each offered in turn with its price, one Po
   expect(posts(addon), "four posts, each from a click, the first of each kind with the game's own quantity and price").toEqual([
     ["PostItem", true, "0:2", 3, 4900], ["PostCommodity", true, "0:1", 45, 100], ["PostCommodity", true, "2:1", 5, 50], ["PostItem", true, "2:4", 1, 500]]);
   expect(sellSearches(addon), "one sell search for each of the six offers, none ahead").toBe(6);
-  expect(addon.eval(`return { ${CARD}.runButton:IsShown(), ${CARD}.runButton:IsEnabled(), ${CARD}.skip:IsShown() }`), "the card is ready for another run").toEqual([true, true, false]);
+  expect(addon.eval(`return { ${BAGS_CARD}.run:IsShown(), ${BAGS_CARD}.run:IsEnabled(), ${CARD}.skip:IsShown() }`), "the card is ready for another run").toEqual([true, true, false]);
   expect(errors(addon)).toEqual([]);
 });
 
@@ -144,8 +144,8 @@ it("the Not for sale list holds what the run was told, and a Remove brings the i
   addon.click(`${CARD}.stop`);
   addon.click(`${BAGS_CARD}.toggle`);
   expect(rows(addon).map((r) => r[0]), "listed by item ID: the blade and the ore from before").toEqual(["TEST-ONLY Hidden Ore", "TEST-ONLY Blade"]);
-  addon.click(`${BAGS_CARD}.grid.cells[1]`);
-  addon.click(`${BAGS_CARD}.grid.cells[1]`);
+  addon.click(`${BAGS_CARD}.table.rows[1]`);
+  addon.click(`${BAGS_CARD}.table.rows[1]`);
   addon.click(`${BAGS_CARD}.toggle`);
   expect(rows(addon).map((r) => r[0]), "both are offered again").toContain("TEST-ONLY Blade");
 });
@@ -297,14 +297,14 @@ it("a price or quantity typed on the card is what Post sends, and the run waits"
 it("a click on an item in the bag view brings it to the card ahead of its turn, the offer it replaces goes back, and the run goes on from there", () => {
   const addon = atBench();
   start(addon);
-  addon.click(`${BAGS_CARD}.grid.cells[3]`);
+  addon.click(`${BAGS_CARD}.table.rows[3]`);
   addon.advance(2.2);
   expect(card(addon).slice(0, 3), "the gem is on the card").toEqual([8888, false, "Item 1 of 6 · 0 listed · 0 skipped"]);
   expect(rows(addon).slice(0, 4).map((r) => r[1]), "the blades wait again, the gem is next").toEqual(["x 3", "x 45", "next", "x 5"]);
   answer(addon);
   post(addon);
   expect(card(addon).slice(0, 3), "the gem is listed; the run goes on with the first one waiting: the blades").toEqual([9999, false, "Item 2 of 6 · 1 listed · 0 skipped"]);
-  addon.click(`${BAGS_CARD}.grid.cells[3]`);
+  addon.click(`${BAGS_CARD}.table.rows[3]`);
   expect(card(addon)[0], "a listed item is not offered again by a click").toBe(9999);
 });
 
@@ -318,7 +318,7 @@ it("a click in the game's own bags ends the run and takes that item; Stop ends i
   addon.click(`${CARD}.skip`);
   addon.click(`${CARD}.stop`);
   expect(card(addon).slice(0, 3), "Stop: the card is empty and the line says what happened").toEqual([0, false, "Run stopped: 0 listed, 1 skipped, 0 not for sale"]);
-  expect(addon.eval(`return { ${HELPER}.run == nil, ${CARD}.runButton:IsShown() }`)).toEqual([true, true]);
+  expect(addon.eval(`return { ${HELPER}.run == nil, ${BAGS_CARD}.run:IsShown() }`)).toEqual([true, true]);
 });
 
 it("another page pauses the run and cancels a multisell on its way; the Posting page shows the same offer again", () => {
@@ -368,15 +368,16 @@ it("a run with nothing to offer says so and starts nothing", () => {
   const addon = atBench();
   addon.eval("for bag = 0, 4 do __wfgWorld.bags[bag] = {} end");
   addon.fire("BAG_UPDATE_DELAYED");
-  start(addon);
-  expect(addon.eval(`return { ${HELPER}.run == nil, ${CARD}.runLine:GetText() }`)).toEqual([true, "Nothing in your bags to offer."]);
+  expect(addon.eval(`return { ${BAGS_CARD}.run:IsEnabled(), ${BAGS_CARD}.table.status:GetText() }`), "Posting run is off, and the list says why").toEqual([false, "Nothing in your bags can be sold."]);
+  addon.eval(`${HELPER}.StartRun()`);
+  expect(addon.eval(`return { ${HELPER}.run == nil, ${CARD}.runLine:GetText() }`), "started another way (its key): the card says so").toEqual([true, "Nothing in your bags to offer."]);
 });
 
 it("the price source: the player's last sale from the ledger when nothing else is known, with when it was", () => {
   const addon = atBench();
   addon.eval(`local now = ns.AuctionPrices.Now()
     table.insert(ns.AuctionLedger.Book().records, { kind = "sold", id = 7777, name = "TEST-ONLY Trinket", qty = 2, amount = 600, t = now - 3 * 86400 })`);
-  addon.click(`${BAGS_CARD}.grid.cells[5]`);
+  addon.click(`${BAGS_CARD}.table.rows[5]`);
   answer(addon);
   expect([card(addon)[4], addon.eval(`return ${CARD}.lines[4].value:GetText()`)], "300 copper each, 3 days ago").toEqual(["You last sold it for 3s 0c, 3 days ago", "3s 0c"]);
 });

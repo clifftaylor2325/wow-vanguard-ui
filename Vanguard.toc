@@ -250,6 +250,7 @@ Modules/AuctionCrafting.lua
 Modules/AuctionSell.lua
 Modules/AuctionBench.lua
 Modules/AuctionBags.lua
+Modules/AuctionRefresh.lua
 Modules/AuctionRun.lua
 Modules/AuctionKeys.lua
 Modules/AuctionOwned.lua

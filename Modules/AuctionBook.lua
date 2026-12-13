@@ -103,14 +103,32 @@ local function grouped(records, view)
   return groups
 end
 
--- A group's rows after its header: its records, the header counting the sales among them.
+-- What a record adds to its group's header: a sale its units, what it brought and one auction sold; an expiry one auction
+-- that came back; a deposit what it cost.
+local function tallyHead(head, r)
+  if r.kind == "sold" then head.units, head.net, head.sold = head.units + r.qty, head.net + AB.Net(r), head.sold + 1 end
+  if r.kind == "expired" then head.expired = head.expired + 1 end
+  if r.kind == "posted" then head.deposits = head.deposits + r.amount end
+end
+
+-- A group's rows after its header: its records, the header counting the sales, expiries and deposits among them.
 local function addGroup(items, g)
-  local head = { header = g.text, units = 0, net = 0 }
+  local head = { header = g.text, units = 0, net = 0, sold = 0, expired = 0, deposits = 0 }
   items[#items + 1] = head
   for _, r in ipairs(g.records) do
     items[#items + 1] = { record = r }
-    if r.kind == "sold" then head.units, head.net = head.units + r.qty, head.net + AB.Net(r) end
+    tallyHead(head, r)
   end
+end
+
+-- A header's text: the group's name, then what sells ("sold 7 of 8", auctions sold of those that sold or came back) and
+-- the deposits it paid, when it has them.
+function AB.HeaderText(head)
+  local parts = { head.header }
+  local ended = head.sold + head.expired
+  if ended > 0 then parts[#parts + 1] = ns.Format(L["sold {sold} of {total}"], { sold = head.sold, total = ended }) end
+  if head.deposits > 0 then parts[#parts + 1] = ns.Format(L["deposits {money}"], { money = AP.Money(head.deposits) }) end
+  return table.concat(parts, " · ")
 end
 
 -- The table's items for the records in a view: each group's header, then its records.
@@ -147,11 +165,12 @@ local function paintEntry(r, rec)
   r.cells.time:SetText(AP.Ago(rec.t))
 end
 
--- A group's header row: its name as a section header, and the units it sold and what they brought after the cut.
+-- A group's header row: its name and what sells as a section header (AB.HeaderText), and the units it sold and what they
+-- brought after the cut.
 local function paintHeader(r, head)
   local sold = head.units > 0
   r.icon:SetTexture(nil)
-  T.SetText(T.Text(r.name, "section", "muted"), head.header)
+  T.SetText(T.Text(r.name, "section", "muted"), AB.HeaderText(head))
   r.cells.what:SetText("")
   r.cells.qty:SetText(sold and ns.Format(L["x {count}"], { count = head.units }) or "")
   T.Color(r.cells.amount, "gold"):SetText(sold and AP.Money(head.net) or "")

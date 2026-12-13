@@ -28,10 +28,12 @@ local AH = ns.GetModule("AuctionHelper")
 
 -- Your auctions: how many rows (until AH.Build counts them), and the table's columns: what the
 -- price column says (your price per unit, sold and the amount, expired and where the item is),
--- and the room for a row's Cancel or Relist button (OWNED_BUTTON_W wide, wider for a longer translation).
+-- and the room for a row's Cancel or Relist button (OWNED_BUTTON_W wide, wider for a longer translation); before them,
+-- after Check undercuts, how many units others ask less for (Ahead of you: numbers only, no advice).
 AH.OWNED_ROWS = 4
 AH.OWNED_BUTTON_W = 60
-AH.OWNED_COLUMNS = { { key = "price", title = L["Your price"], width = 96, side = "RIGHT", role = "number", color = "gold" },
+AH.OWNED_COLUMNS = { { key = "ahead", title = L["Ahead"], width = 90, side = "RIGHT", role = "small", color = "bad" },
+  { key = "price", title = L["Your price"], width = 96, side = "RIGHT", role = "number", color = "gold" },
   { key = "action", title = "", width = 64, side = "RIGHT", role = "small", color = "text" }, name = L["Item"] }
 -- A row's status by Enum.AuctionStatus (Active 0, Sold 1; AuctionHouseDocumentation.lua); an
 -- expired auction has no status of its own: AUCTION_HOUSE_AUCTIONS_EXPIRED says so.
@@ -90,7 +92,7 @@ local function keep(old, new)
   for _, a in ipairs(new) do
     local o = was[a.id]
     was[a.id] = nil
-    if o then a.undercut, a.cancelling = o.undercut, o.cancelling end
+    if o then a.undercut, a.cancelling, a.ahead = o.undercut, o.cancelling, o.ahead end
   end
   for _, o in ipairs(old) do if was[o.id] and o.status == "expired" then new[#new + 1] = o end end
   return new
@@ -127,7 +129,7 @@ end
 -- rows stay, expired ones too). Cancel next undercut waits for the next Check undercuts, which would otherwise
 -- cancel an auction nobody undercuts any more, with no question when the game charges nothing.
 function AH.ForgetUndercuts()
-  for _, a in ipairs(AH.owned) do a.undercut = nil end
+  for _, a in ipairs(AH.owned) do a.undercut, a.ahead = nil, nil end
   AH.checked = nil
 end
 
@@ -166,14 +168,14 @@ function AH.OnOwned()
 end
 
 -- An item's price check answered: each of your auctions of it is undercut when someone else
--- asks less per unit (a commodity's buyout is per unit, an item's per auction).
+-- asks less per unit (a commodity's buyout is per unit, an item's per auction), and notes what is ahead of it.
 function AH.MarkUndercuts(id, commodity, key)
   if AH.pending then AH.pending.answered = true end
   for _, a in ipairs(AH.owned) do
     if a.key.itemID == id and up(a) then
-      local cheapest = AH.Cheapest(commodity, key, a.key.itemSuffix)
       a.unit = commodity and a.buyout or math.floor(a.buyout / a.qty)
-      a.undercut = cheapest ~= nil and cheapest < a.unit
+      a.ahead = AH.Ahead(commodity, key, a.key.itemSuffix, a.unit)
+      a.undercut = a.ahead ~= nil
     end
   end
   AH.PaintOwned()
@@ -365,17 +367,28 @@ function AH.Relist(id)
   AH.PaintOwned()
 end
 
--- An auction's item name ("item 123" until the client knows it) and icon.
+-- An auction's item name ("item 123" until the client knows it), icon and quality.
 local function itemLook(key)
   local info = C_AuctionHouse.GetItemKeyInfo(key)
-  return info and info.itemName or ns.Format(L["item {id}"], { id = key.itemID }), info and info.iconFileID or AH.UNKNOWN_ICON
+  return info and info.itemName or ns.Format(L["item {id}"], { id = key.itemID }), info and info.iconFileID or AH.UNKNOWN_ICON,
+    info and info.quality
 end
 
--- A tooltip on b: what a click does, and what cancelling auction id costs (when the game says).
+-- What is ahead of an auction, in words: the lots and units cheaper, and how far under it the cheapest is; nil for none.
+local function aheadText(a)
+  local ahead = a and a.ahead
+  if not ahead then return nil end
+  local values = { lots = ahead.lots, units = ahead.units, money = AP.Money(ahead.by) }
+  if ahead.lots == 1 then return ns.Format(L["Ahead of you: {units} units in one listing, {money} under yours"], values) end
+  return ns.Format(L["Ahead of you: {units} units in {lots} listings, the cheapest {money} under yours"], values)
+end
+
+-- A tooltip on b: what a click does, what is ahead of the auction, and what cancelling auction id costs (when the game says).
 local function costTip(b, title, id)
-  local cost = ns.PlainNumber(C_AuctionHouse.GetCancelCost(id))
+  local cost, ahead = ns.PlainNumber(C_AuctionHouse.GetCancelCost(id)), aheadText(findOwned(id))
   GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
   GameTooltip:SetText(title)
+  if ahead then GameTooltip:AddLine(ahead, T.RGB("text2")) end
   if cost then GameTooltip:AddLine(ns.Format(L["Costs {money}"], { money = AP.Money(cost) }), T.RGB("text2")) end
   GameTooltip:Show()
 end
@@ -409,49 +422,23 @@ local function paintActions(r, a, home)
   T.Color(r.relist.text, home and "text" or "disabled")
 end
 
--- A UTF-8 character: one lead byte and its continuation bytes.
-local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
-
--- Ends a name in "…" after as many whole characters as the room holds at the string's size.
-local function clipName(fs, name, room)
-  local count = select(2, name:gsub(UTF8_CHAR, ""))
-  while count > 1 and fs:GetUnboundedStringWidth() > room do
-    count = count - 1
-    fs:SetText(name:match("^" .. UTF8_CHAR:rep(count)) .. "…")
-  end
-end
-
--- Shrinks a text to its width at most down to T.FIT_FLOOR; returns that width, or nil when it has none.
-local function shrinkToRoom(fs)
-  local room, full = ns.PlainNumber(fs:GetWidth()), T.FullWidth(fs)
-  if not room or room <= 0 then return end
-  fs:SetTextScale(full > room and math.max(T.FIT_FLOOR, room / full) or 1)
-  return room
-end
-
--- Shrinks a row's item name to the room the narrow card leaves it (T.Refit's rule), then ends it in "…" when even
--- the smallest size is too long: the game's name is not ours to wrap, and the card has no room to spare.
-local function fitName(fs, name)
-  local room = shrinkToRoom(fs)
-  if room then clipName(fs, name, room) end
-end
-
 -- The price column's text, shrunk to the column when a long translation's status line is wider than it.
 local function paintPrice(fs, color, text)
   T.Color(fs, color):SetText(text)
-  fs:SetWidth(AH.OWNED_COLUMNS[1].width - 4)
-  shrinkToRoom(fs)
+  fs:SetWidth(AH.OWNED_COLUMNS[2].width - 4)
+  AH.ShrinkToRoom(fs)
 end
 
 -- An auction's row: the item, what the price column says by status, the flag and the button.
 local function paintOwnedRow(r, a)
-  local name, icon = itemLook(a.key)
+  local name, icon, quality = itemLook(a.key)
   local home = a.status == "expired" and AH.FindInBags(a.key) ~= nil
   local text, color = statusText(a, home)
   r.id = a.id
   r.icon:SetTexture(icon)
-  r.name:SetText(name)
-  fitName(r.name, name)
+  AH.FitName(r.name, name)
+  AH.PaintName(r.name, quality)
+  r.cells.ahead:SetText(a.ahead and up(a) and ns.Format(L["{count} ahead"], { count = a.ahead.units }) or "")
   paintPrice(r.cells.price, color, text)
   paintActions(r, a, home)
 end
@@ -526,7 +513,7 @@ end
 -- The action column as wide as the wider of Cancel and Relist plus its room beside them, so a translation's longer
 -- label moves the price column left instead of running over it; the name column takes what is left.
 local function fitActionColumn(t)
-  local r, action = t.rows[1], AH.OWNED_COLUMNS[2]
+  local r, action = t.rows[1], AH.OWNED_COLUMNS[3]
   local need = math.max(r.cancel:GetWidth(), r.relist:GetWidth()) - AH.OWNED_BUTTON_W
   if need > 0 then action.width = action.width + need t:SetColumns(AH.OWNED_COLUMNS) end
 end

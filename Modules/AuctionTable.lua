@@ -224,6 +224,48 @@ local function row(t, i)
   return r
 end
 
+-- Names ----------------------------------------------------------------------------------------
+
+-- An item name's colour on a row: its quality's, from Uncommon up (the game's own colours, C_Item.GetItemQualityColor),
+-- else the theme's text colour.
+function AH.PaintName(fs, quality)
+  local q, get = ns.PlainNumber(quality), C_Item.GetItemQualityColor
+  if not (q and q >= 2 and type(get) == "function") then return T.Color(fs, "text") end
+  local r, g, b = get(q)
+  fs:SetTextColor(r, g, b)
+end
+
+-- A UTF-8 character: one lead byte and its continuation bytes.
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+
+-- Ends a name's part before its tail in "…" after as many whole characters as the room holds at the string's size, the
+-- tail (a random suffix, "of the Owl", the part that tells the rows apart) kept whole after it.
+local function clipName(fs, name, room, tail)
+  local front = name:sub(1, #name - #tail)
+  local count = select(2, front:gsub(UTF8_CHAR, ""))
+  while count > 1 and fs:GetUnboundedStringWidth() > room do
+    count = count - 1
+    fs:SetText(front:match("^" .. UTF8_CHAR:rep(count)) .. "…" .. tail)
+  end
+end
+
+-- Shrinks a text to its width at most down to T.FIT_FLOOR; returns that width, or nil when it has none.
+function AH.ShrinkToRoom(fs)
+  local room, full = ns.PlainNumber(fs:GetWidth()), T.FullWidth(fs)
+  if not room or room <= 0 then return end
+  fs:SetTextScale(full > room and math.max(T.FIT_FLOOR, room / full) or 1)
+  return room
+end
+
+-- Sets a row's item name and fits it to its room (T.Refit's rule: shrink first), then ends the part before tail (a name's
+-- random suffix, when the caller knows it; none otherwise) in "…" when even the smallest size is too long: the game's
+-- name is not ours to wrap, and a cut suffix would leave rows of one item that read the same.
+function AH.FitName(fs, name, tail)
+  fs:SetText(name)
+  local room = AH.ShrinkToRoom(fs)
+  if room then clipName(fs, name, room, tail or "") end
+end
+
 -- Painting -------------------------------------------------------------------------------------
 
 -- The scroll bar: a thumb as tall as the rows' share of the items, down the track as far as the table is scrolled;
@@ -247,7 +289,8 @@ local function paintFoot(t)
 end
 
 -- The rows from the scroll offset: each one's item (the owner's paintRow fills it), the keyboard's
--- mark (the row's selected look) on the marked one when the table takes the keyboard; the rows past
+-- mark (the row's selected look) on the marked one when the table takes the keyboard, and on the one the owner's lit(item)
+-- picks; the rows past
 -- the last item hidden; then the scroll bar and the footer.
 local function paint(t)
   for i, r in ipairs(t.rows) do
@@ -256,7 +299,7 @@ local function paint(t)
     r.item, r.index = item, index
     r:SetShown(item ~= nil)
     if item then t.paintRow(r, item, index) end
-    r:SetSelected(t.keys == true and item ~= nil and index == t.mark)
+    r:SetSelected(item ~= nil and (t.keys == true and index == t.mark or t.lit ~= nil and t.lit(item) == true))
   end
   paintBar(t)
   paintFoot(t)
@@ -437,7 +480,7 @@ end
 -- A table of n rows for the columns (setColumns), on a parent; opts: paintRow(r, item, i) fills a
 -- row, onClick(r, button) takes a click, onEnter(r) and onLeave(r) the mouse, onSort(key) a heading
 -- click, onNear a scroll near the end, keys (true) the keyboard with onOpen(i) for Enter, flag a
--- color for a square before each icon, link(item) an item link for the item tooltip on a row's hover, footer(t)
+-- color for a square before each icon, lit(item) true for a row to show as selected, link(item) an item link for the item tooltip on a row's hover, footer(t)
 -- the text of a line under the rows. It sets its height; its owner anchors it.
 function AH.Table(parent, columns, n, opts)
   local t = CreateFrame("Frame", nil, parent)
