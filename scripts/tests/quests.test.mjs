@@ -1686,7 +1686,7 @@ it("quest log: keys follow rebinding, /vg quests, closing, and switched off", ()
   addon.eval("Vanguard_QuestLog.close.__scripts.OnClick(Vanguard_QuestLog.close)");
   addon.slash("quests");
   addon.slash("quests");
-  expect(addon.eval("return { Vanguard_QuestLog:IsShown(), UISpecialFrames[#UISpecialFrames] }"), "the close button and /vg quests close it; Escape too").toEqual([false, "Vanguard_QuestLog"]);
+  expect(addon.eval("local listed = false for _, name in ipairs(UISpecialFrames) do listed = listed or name == 'Vanguard_QuestLog' end return { Vanguard_QuestLog:IsShown(), listed }"), "the close button and /vg quests close it; Escape too").toEqual([false, true]);
   const off = loggedIn(TRACK_ENV + QLOG_ENV, { savedVariables: "VanguardDB.profiles = { Default = { QuestLog = { own = false } } }" });
   off.slash("quests");
   expect([off.eval("return Vanguard_QuestLog == nil and next(__overrides) == nil"), chatHas(off, /quest log is off/)], "switched off: the game's quest log key stays the game's").toEqual([true, true]);

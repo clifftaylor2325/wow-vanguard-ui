@@ -168,22 +168,27 @@ function SR.Remember(token, s)
   c.list[key] = s
 end
 
+-- Whether the open trainer is of a kind (Enum.TrainerType's "Pet" or "Tradeskills"); no when the client can't say.
+local function trainerIs(kind)
+  local get = C_Trainer and C_Trainer.GetTrainerType
+  local want = type(Enum) == "table" and type(Enum.TrainerType) == "table" and Enum.TrainerType[kind]
+  return type(get) == "function" and want ~= nil and ns.PlainNumber(get()) == want
+end
+
 -- Whether the open trainer is the pet's: its required levels are the pet's, not the player's.
 local function petTrainer()
-  local get = C_Trainer and C_Trainer.GetTrainerType
-  local pet = type(Enum) == "table" and type(Enum.TrainerType) == "table" and Enum.TrainerType.Pet
-  return type(get) == "function" and pet ~= nil and ns.PlainNumber(get()) == pet
+  return trainerIs("Pet")
 end
 
 -- The open trainer's services, remembered (not in combat, not a pet trainer's; only when the class and the trainer's name can be read).
 function SR.Record()
   local token = classToken()
   if not settings().trainerMemory or ns.InCombat() or not token or petTrainer() then return end
-  local where = { whereNow() }
+  local where, prof = { whereNow() }, trainerIs("Tradeskills") or nil
   if not where[1] then return end
   for i = 1, ns.PlainNumber(ns.Client.Call("GetNumTrainerServices")) or 0 do
     local s = service(i, where)
-    if s then SR.Remember(token, s) end
+    if s then s.prof = prof SR.Remember(token, s) end
   end
 end
 
@@ -209,17 +214,42 @@ function SR.Upcoming(fromLevel)
   return out
 end
 
+-- Where a service was taught: "Archmage Vargoth, Stormwind City", the trainer alone, or nil with no trainer kept.
+function SR.Where(s)
+  local placeName = ns.PlaceText(s.zone, s.sub)
+  if s.trainer and placeName then return string.format("%s, %s", s.trainer, placeName) end
+  return s.trainer
+end
+
 -- "Level 12: Frostbolt Rank 3 (Archmage Vargoth, Stormwind City)".
 function SR.Text(s)
-  local placeName = ns.PlaceText(s.zone, s.sub)
-  local from = ""
-  if s.trainer and placeName then
-    from = string.format(" (%s, %s)", s.trainer, placeName)
-  elseif s.trainer then
-    from = string.format(" (%s)", s.trainer)
-  end
-  local taught = s.name .. (s.rank and (" " .. s.rank) or "") .. from
+  local where = SR.Where(s)
+  local taught = s.name .. (s.rank and (" " .. s.rank) or "") .. (where and string.format(" (%s)", where) or "")
   return ns.Format(L["Level {level}: {service}"], { level = s.level, service = taught })
+end
+
+-- The rank number in a service's rank text ("Rank 3", "Rang 3"), or nil for an unranked service.
+local function rankNumber(s)
+  return s.rank and tonumber(s.rank:match("%d+")) or nil
+end
+
+-- Whether the spellbook already holds a service: its spell at that rank or higher (an unranked one by its name).
+local function known(s)
+  local spell = ns.ClickCastSpells.Spell(s.name)
+  if not spell then return false end
+  local rank = rankNumber(s)
+  return rank == nil or (spell.maxRank or 0) >= rank
+end
+
+-- The remembered services you can learn at `level` and don't know yet, lowest level first: neither another side's
+-- nor a profession trainer's (a recipe is not in the spellbook, so it would read as never learned).
+function SR.Waiting(level)
+  local c, out, side = SR.Store()[classToken() or ""], {}, factionNow()
+  for _, s in pairs(c and c.list or {}) do
+    if s.level <= level and not s.prof and ownSide(s, side) and not known(s) then out[#out + 1] = s end
+  end
+  table.sort(out, byLevel)
+  return out
 end
 
 -- Says the upcoming services after fromLevel, up to SR.LINES of them; header first.
