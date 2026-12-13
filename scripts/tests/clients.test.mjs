@@ -23,7 +23,7 @@ const FOREVER_MODULES = [
   "QuestGuide", "QuestArrow", "QuestMinimap", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
   "CooldownGlow", "CooldownKeys", "FightHistory", "Meter", "Rolls", "CraftQueue", "MailTools", "OfficerLoot",
   "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "SpellRanks",
-  "Nameplates", "Situations", "WhatsThis", "ChangeHistory", "ClickCast", "Coexist", "GroupBoard",
+  "Nameplates", "Situations", "WhatsThis", "ChangeHistory", "Postcard", "ClickCast", "Coexist", "GroupBoard",
 ];
 
 // An options page's rows, built as the window builds them (nil with no such page), and their labels.
