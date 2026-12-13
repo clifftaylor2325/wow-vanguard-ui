@@ -40,7 +40,7 @@ CR.BASIC = 1
 -- Crafts one Add reagents or /vg craft add takes at most (a typo or "1e999" stays a sane count).
 CR.MAX_CRAFTS = 999
 -- The total lines, by key and label.
-CR.LINES = { { "cost", L["Reagents"] }, { "worth", L["Sells for"] }, { "profit", L["Profit"] } }
+CR.LINES = { { "cost", L["Reagents"] }, { "worth", L["Sells for"] }, { "profit", L["Profit"] }, { "next", L["Cheapest next point"] } }
 
 -- Reading the recipe -------------------------------------------------------------------------
 
@@ -112,8 +112,16 @@ local function paintReagent(r, reagent)
   T.Color(r.price, reagent.cost and "gold" or "muted")
 end
 
+-- The cheapest next skill point's value (Modules/CraftQueue.lua, CQ.NextPoint): "~12s" in gold, else "none known".
+local function nextText()
+  CR.next = ns.GetModule("CraftQueue").NextPoint()
+  if not CR.next then return L["none known"], "muted" end
+  return ns.Format(L["~{money}"], { money = AP.Money(CR.next.cost) }), "gold"
+end
+
 -- A total line's value and colour: copper in gold (the profit in good or bad), else what's missing in muted.
 local function totalText(data, key)
+  if key == "next" then return nextText() end
   local someUnpriced = data.unpriced > 0
   if key == "cost" then return someUnpriced and ns.Format(L["at least {money}"], { money = AP.Money(data.cost) }) or AP.Money(data.cost), someUnpriced and "muted" or "gold" end
   if key == "worth" then return data.worth and AP.Money(data.worth) or (data.output and L["no price"] or L["nothing to sell"]), data.worth and "gold" or "muted" end
@@ -240,13 +248,49 @@ end
 
 -- Building -----------------------------------------------------------------------------------
 
--- A total line: its label in text2 (placed by paintTotals) and its value at the panel's right.
+-- The cheapest next point's tooltip lines: the recipe and what a point costs (an estimate, and why), and the click.
+local function nextLines(tt)
+  local r, g, b = T.RGB("text2")
+  if not CR.next then return tt:AddLine(L["No recipe you know can raise your skill at your prices."], r, g, b, true) end
+  tt:AddLine(ns.Format(L["{recipe}: ~{money} a point"], { recipe = CR.next.name, money = AP.Money(CR.next.cost) }), T.RGB("text"))
+  tt:AddLine(L["An estimate: the game gives only the recipe's colour."], r, g, b, true)
+  if ns.GetModule("CraftQueue").Active() then tt:AddLine(L["Click: queue it"], r, g, b) end
+end
+
+-- The cheapest next point's tooltip, beside its line.
+local function nextTip(hit)
+  GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+  GameTooltip:SetText(L["Cheapest next point"], T.RGB("text"))
+  nextLines(GameTooltip)
+  GameTooltip:Show()
+end
+
+-- A click on the cheapest next point: one craft of its recipe joins the craft queue (while the queue is on).
+local function queueNext()
+  local CQ = ns.GetModule("CraftQueue")
+  if CR.next and CQ.Active() then CQ.Add(CR.next.id, 1, CR.next.name) end
+end
+
+-- The cheapest next point's hit area across its line: the tooltip, and the click that queues it.
+local function nextHit(f, l)
+  local hit = CreateFrame("Button", nil, f)
+  hit:SetPoint("TOPLEFT", l.label, "TOPLEFT")
+  hit:SetPoint("BOTTOMRIGHT", l.value, "BOTTOMRIGHT")
+  hit:SetScript("OnEnter", ns.Guard("crafting next point tip", nextTip))
+  hit:SetScript("OnLeave", ns.Guard("crafting next point tip", function() GameTooltip:Hide() end))
+  hit:SetScript("OnClick", ns.Guard("click crafting next point", queueNext))
+  l.hit = hit
+end
+
+-- A total line: its label in text2 (placed by paintTotals) and its value at the panel's right; the cheapest next
+-- point's line gets its hit area.
 local function totalLine(f, line)
   local l = { key = line[1], label = T.Text(f:CreateFontString(nil, "OVERLAY"), "label", "text2") }
   l.label:SetText(line[2])
   l.value = T.Text(f:CreateFontString(nil, "OVERLAY"), "number", "gold")
   l.value:SetPoint("RIGHT", f, "RIGHT", -CR.PAD, 0)
   l.value:SetPoint("TOP", l.label, "TOP", 0, 0)
+  if l.key == "next" then nextHit(f, l) end
   return l
 end
 

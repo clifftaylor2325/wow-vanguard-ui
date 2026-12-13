@@ -2003,8 +2003,10 @@ local function hitRow(hit)
   return hit.row
 end
 
--- Opens a search hit: its page and tab, scrolled to its row, which is marked.
+-- Opens a search hit: its page and tab, scrolled to its row, which is marked; a remembered item or quest
+-- (Core/OptionsMemory.lua) says its lines in chat instead.
 function O.OpenHit(hit)
+  if hit.memory then return hit.memory() end
   O.Show(hit.page)
   local row, view = hitRow(hit), pages[O.current]
   for _, w in ipairs(widgets) do
