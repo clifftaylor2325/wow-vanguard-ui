@@ -152,6 +152,7 @@ it("safe try: lines leave out what the merge would not change, read the profile'
     return out`);
   expect(texts, "only the width: a false default, a scalar the merge drops and an empty table over a map are left out").toEqual(["Raid frames · Width: 120 → 150"]);
   expect(addon.eval("return __own"), "read without an active override").toBe(1);
+  expect(addon.eval("return ns.SafeTry.Lines({ hudLayout = 'TEST-ONLY' })[1].text"), "a top-level value names its part, its words as they are").toBe("hudLayout: none → TEST-ONLY");
   healer(addon);
   addon.eval(`ns.SafeTry.Show({ kind = "partial", lines = ns.SafeTry.Lines({ RaidFrames = { width = 150 } }) }, "TEST-ONLY", false) __click("None")`);
   expect(lines(addon), "one line, switched off, the old rows hidden").toEqual([["Raid frames · Width: 120 → 150", false]]);
