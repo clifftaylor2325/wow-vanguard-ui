@@ -1,5 +1,5 @@
 -- What I play: one answer, on the General page, to what this character plays (tank, healer or damage), or Automatic
--- (your group role, or on Retail your specialization's, else damage). Every feature that asks reads it: setup's
+-- (on Retail your specialization's role, else your group role, else damage). Every feature that asks reads it: setup's
 -- layout guess, key setup's role, the click-casting starter layouts' order, Gear upgrades' Weigh stats for (on
 -- Automatic) and the group board's whisper role (on Automatic). The answer only offers: it never sets a key or a
 -- click cast; each feature's own page still applies those, under its own rules for a fight. A feature set on its own
@@ -37,7 +37,7 @@ local function specRole()
   return ns.RoleKey(spec and type(get) == "function" and get(spec))
 end
 
--- What Automatic picks: the specialization's role, else your group role, else damage.
+-- What Automatic picks: the specialization's role (Retail), else your group role, else damage (setup's order).
 ---@return string
 function R.Guess()
   return specRole() or ns.GroupRole() or "damage"

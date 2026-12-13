@@ -46,7 +46,7 @@ WoW Forever's beta has been reported to lose addon settings between sessions, so
 
 ## What you play
 
-**What you play** (General → What you play) is one answer, kept for each character: Automatic (your group role, on Retail your specialization's, else damage; the choice names its guess, "Automatic (Damage)"), Tank, Healer or Damage. Every feature that asks reads it: first-run setup's layout guess and key setup's role start on it, click casting's starter layouts list the ones for it first, and on Automatic, Gear upgrades' **Weigh stats for** ("What you play (General)") and the group board's whisper role follow it. It only offers: no key or click cast changes until you apply it on that feature's own page. The card says what each feature does with the answer ("Gear upgrades: weighs stats for Healer."), or that a feature is set on its own page to another role ("Set on its own page to Tank."), with **Open Gear upgrades** and **Open the group board's settings** to go there.
+**What you play** (General → What you play) is one answer, kept for each character: Automatic (on Retail your specialization's role, else your group role, else damage; the choice names its guess, "Automatic (Damage)"), Tank, Healer or Damage. Every feature that asks reads it: first-run setup's layout guess and key setup's role start on it, click casting's starter layouts list the ones for it first, and on Automatic, Gear upgrades' **Weigh stats for** ("What you play (General)") and the group board's whisper role follow it. It only offers: no key or click cast changes until you apply it on that feature's own page. The card says what each feature does with the answer ("Gear upgrades: weighs stats for Healer."), or that a feature is set on its own page to another role ("Set on its own page to Tank."), with **Open Gear upgrades** and **Open the group board's settings** to go there.
 
 ## Notices
 
@@ -54,7 +54,7 @@ Everything Vanguard puts on screen to tell you something goes through one lane: 
 
 ## Lines that open
 
-The "/vg ..." words in Vanguard's own chat lines are links in the accent colour: "/vg > Modules" (an options page's name, and a row after another ">") opens that page, and a command ("(/vg town)", "/vg probe last") runs as if typed. Only words that read as a command are linked: one or two words, the first a command on this client, ending the line or standing before ")", ".", "," or ";", and never with a placeholder such as `<phrase>`. A click in a fight says "That waits for the end of the fight." and runs when it ends.
+The "/vg ..." words in Vanguard's own chat lines are links in the accent colour: "/vg > Modules" (an options page's name, and a row after another ">") opens that page, and a bare command ("(/vg town)") runs as if typed. Only a bare command is linked: one word after "/vg", a command on this client, ending the line or standing before ")", ".", "," or ";" (so "/vg errors resume" and a placeholder such as `<phrase>` stay plain text, and no link carries an argument). The words of another player that a line quotes (a chat watch alert on the session's list) are never linked. A click in a fight says "That waits for the end of the fight." and runs when it ends.
 
 ## What's new
 

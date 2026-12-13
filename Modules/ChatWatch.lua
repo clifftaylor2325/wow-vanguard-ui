@@ -2,7 +2,8 @@
 -- you tick. A line says one when it holds all its words, in any order. Then the
 -- whisper sound plays and a small toast shows the sender and the line, its
 -- watched words marked, in the notice lane's spot for a few seconds (Core/Notices.lua:
--- one notice at a time, and in a fight every alert waits for its end);
+-- one notice at a time; in a fight the alert waits for its end, and a newer toast takes
+-- the place of one waiting, so the newest shows);
 -- click it to whisper the sender, right-click to put it away. When the line
 -- links an item the auction house has a price for (Modules/AuctionPrices.lua,
 -- this realm and faction), the toast shows it beside the line: "AH 12s 50c".
@@ -161,10 +162,14 @@ local function alertNow(sender, text, phrase)
 end
 
 -- A phrase was said: the alert sound and the toast, in the notice lane (Core/Notices.lua: its turn, and in a fight
--- once it ends; the same sender's same phrase waiting is replaced). The chat line itself is never held.
+-- once it ends; a newer toast takes the place of one waiting). With the toast switched off only the sound plays, at
+-- once (after a fight in one), and the session's list notes it. The chat line itself is never held.
 function CW.Alert(sender, text, phrase)
-  ns.Notices.Post({ key = "watch\1" .. tostring(sender) .. "\1" .. phrase, frame = CW.toast, title = ns.Home.Display(sender),
-    text = ns.GetModule("ChatExtras").Plain(text), show = alertNow, args = { sender, text, phrase } })
+  local notice = { key = "watch\1" .. tostring(sender) .. "\1" .. phrase, frame = CW.toast, title = ns.Home.Display(sender),
+    text = ns.GetModule("ChatExtras").Plain(text), show = alertNow, args = { sender, text, phrase } }
+  if CW.settings.toast then return ns.Notices.Post(notice) end
+  ns.Notices.Note(notice)
+  ns.OutOfCombat(function() alertNow(sender, text, phrase) end, "chatwatch sound")
 end
 
 -- The toast --------------------------------------------------------------------------------------

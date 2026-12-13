@@ -176,3 +176,36 @@ it("what you play: the card names what each feature does with it, a feature set 
   expect(addon.eval(`return __click("Open the group board's settings")`), "the button").toBe(true);
   expect(addon.eval("return ns.Options.current"), "the button opens its page").toBe("chat");
 });
+
+it("notices: a card hidden as a fight starts lets nothing in until it ends; asked, a notice takes the place of its waiting copy", () => {
+  const addon = lane();
+  addon.eval('__post(__a, "A") __post(__b, "B")');
+  addon.fire("PLAYER_REGEN_DISABLED");
+  addon.eval("__a:Hide()");
+  expect(shown(addon), "the fight's first event: B still waits").toEqual({ shown: ["A"], current: false, waiting: 1 });
+  addon.fire("PLAYER_REGEN_ENABLED");
+  expect(shown(addon).current, "the fight over: B").toBe("B");
+  addon.eval('__post(__a, "A2")');
+  addon.eval('__post(__a, "A2", { asked = true })');
+  addon.eval("__a:Hide()");
+  expect([shown(addon).shown.filter((n) => n === "A2").length, shown(addon).waiting], "the asked one showed once, its waiting copy gone").toEqual([1, 0]);
+});
+
+it("notices: what came during a login's load stays on its list; another player's /vg words are never a link", () => {
+  const addon = lane('VanguardCharDB.notices = { list = { { title = "TEST-ONLY last session" } } } ns.Notices.Note({ title = "TEST-ONLY Before" })\n');
+  expect(listed(addon), "the login dropped last session's, and kept the one from its own load").toEqual(["TEST-ONLY Before"]);
+  addon.eval('ns.Notices.Note({ title = "Seller", text = "wts stuff /vg town now" })');
+  addon.clearChat();
+  addon.slash("notices");
+  expect(addon.chatRaw().some((l) => l.includes("|Haddon:Vanguard:go:run:town")), "the quoted words stay plain").toBe(false);
+  expect(addon.chat().some((l) => l.includes("Seller: wts stuff /vg town now")), "with a no-break space after /vg").toBe(true);
+});
+
+it("notices: a chat watch alert with its toast switched off rings at once, outside the lane, and is noted on the list", () => {
+  const addon = lane("SOUNDKIT = { TELL_MESSAGE = 3081 }\n");
+  addon.slash("watch add lfm");
+  addon.eval('ns.Settings("ChatWatch").toast = false __post(__a, "A")');
+  addon.fire("CHAT_MSG_CHANNEL", "LFM deadmines", "Lightmend", "Common", "2. Trade", "", "", 2, 2, "Trade", 7, 9001, "g");
+  const rang = addon.eval("local n = 0 for _, s in ipairs(__wfgWorld.sounds) do if s == 3081 then n = n + 1 end end return n");
+  expect([rang, listed(addon).includes("Lightmend"), shown(addon).waiting], "the sound now, the list notes it, nothing queued").toEqual([1, true, 0]);
+});

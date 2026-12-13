@@ -31,8 +31,9 @@ N.DEFAULTS = { loud = "all" }
 -- The lane's spot: its mover keeps the key Chat watch's toast had, so a toast you moved stays where you put it.
 N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -140 }, 300, 44
 
--- What waits (in order) and what shows now.
-N.waiting, N.current = {}, nil
+-- What waits (in order), what shows now, and whether a fight is on (from its first event: inside the game's
+-- PLAYER_REGEN_DISABLED handlers the lockdown has not begun, and a card a module hides there must not let the next in).
+N.waiting, N.current, N.fighting = {}, nil, false
 
 -- The settings ------------------------------------------------------------------------------
 
@@ -57,17 +58,28 @@ function N.Session()
   return saved
 end
 
+-- The entries kept before the world was entered this load (a login's list starts with them only), until it was.
+local early = {}
+
 -- Puts a notice on the list, newest last, keeping the last N.MOST_KEPT.
 local function keep(notice)
   local list = N.Session().list
   local at = type(_G.date) == "function" and tostring(_G.date("%H:%M")) or ""
   list[#list + 1] = { at = at, title = notice.title, text = notice.text, link = notice.link }
+  if early then early[#early + 1] = list[#list] end
   if #list > N.MOST_KEPT then table.remove(list, 1) end
 end
 
--- A new login (not a reload) starts the session's list afresh.
+-- Puts a notice on the session's list only (a chat watch alert that only rings, its toast switched off).
+---@param notice table
+function N.Note(notice)
+  keep(notice)
+end
+
+-- A new login (not a reload) starts the session's list afresh, with only what came during this load.
 local function onEnteringWorld(_, isLogin)
-  if isLogin == true then VanguardCharDB.notices = { list = {} } end
+  if isLogin == true then VanguardCharDB.notices = { list = early or {} } end
+  early = nil
 end
 ns.On("PLAYER_ENTERING_WORLD", onEnteringWorld)
 
@@ -120,16 +132,36 @@ local function present(notice)
   return false
 end
 
+-- Whether a fight is on: its first event came, or the game's lockdown is up (a reload inside one).
+local function fighting()
+  return N.fighting or ns.InCombat()
+end
+
 -- Shows the next waiting notice while nothing shows and no fight is on; the fight's end tries again.
 function pump()
-  if N.current or #N.waiting == 0 then return end
-  if ns.InCombat() then return ns.AfterCombat(pump, "notices") end
+  if N.current or #N.waiting == 0 or fighting() then return end
   if not present(table.remove(N.waiting, 1)) then pump() end
 end
+
+-- A fight began: nothing new shows until it ends.
+ns.On("PLAYER_REGEN_DISABLED", function() N.fighting = true end)
+
+-- The fight ended: the waiting notices' turn.
+ns.On("PLAYER_REGEN_ENABLED", function()
+  N.fighting = false
+  pump()
+end)
 
 -- Whether a notice takes another's place: the same key, or the same panel (a panel shows one notice, the newest).
 local function samePlace(a, b)
   return a.key == b.key or a.frame == b.frame
+end
+
+-- Takes out every waiting notice in the same place as this one (it shows now instead).
+local function drop(notice)
+  for i = #N.waiting, 1, -1 do
+    if samePlace(N.waiting[i], notice) then table.remove(N.waiting, i) end
+  end
 end
 
 -- Puts a notice in line: one in the same place that waits is replaced where it stands.
@@ -141,9 +173,11 @@ local function queue(notice)
   if #N.waiting > N.MOST_WAITING then table.remove(N.waiting, 1) end
 end
 
--- Shows a notice the player asked for at once, over whatever shows (not in a fight: it waits like the rest).
+-- Shows a notice at once, over whatever shows, and in place of any copy waiting (in a fight it waits like the rest,
+-- for the fight's end).
 local function showAsked(notice)
-  if ns.InCombat() then return queue(notice) end
+  if fighting() then return queue(notice) end
+  drop(notice)
   local before = N.current
   N.current = notice
   if before and before.frame ~= notice.frame then before.frame:Hide() end
@@ -162,7 +196,7 @@ end
 function N.Post(notice)
   if not notice.asked then keep(notice) end
   if not shows(notice) then return end
-  local replaces = N.current and samePlace(N.current, notice) and not ns.InCombat()
+  local replaces = N.current and samePlace(N.current, notice) and not fighting()
   if notice.asked or replaces then return showAsked(notice) end
   queue(notice)
   pump()

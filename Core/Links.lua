@@ -1,5 +1,5 @@
--- Lines that open: a Vanguard chat line that names a command ("(/vg stock)") or a page ("/vg > Town and gear") makes
--- those words a link, so a click runs the command or opens the page, instead of asking you to type it. The link is an
+-- Lines that open: a Vanguard chat line that names a bare command ("(/vg stock)") or a page ("/vg > Town and gear")
+-- makes those words a link, so a click runs the command or opens the page, instead of asking you to type it. The link is an
 -- addon hyperlink the game hands back to addons (as Chat extras' web links are); nothing else in the line changes.
 -- A link waits for the end of a fight, as typing it would have refused or waited.
 --
@@ -8,6 +8,7 @@
 --     registered with ns.Links.Register(action, fn(arg)).
 --   ns.Links.Lines(text): text with its "/vg ..." words linked (ns.Chat runs every line through it).
 --   ns.Links.Command(text): the first command a text names that a link would run, or nil.
+--   ns.Links.Inert(text): another player's words, made so none of their "/vg" words become a link.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -18,8 +19,9 @@ local LK = {}
 ns.Links = LK
 
 -- The link's prefix: the game hands "addon:" links to addons instead of the item tooltip. The most words a linked
--- command has ("/vg probe last"): more, and the words after "/vg" are a sentence, not a command.
-LK.PREFIX, LK.MOST_WORDS = "addon:Vanguard:go:", 2
+-- command has: one, a bare command ("/vg town"), so a link never carries an argument such as "clear", and more words
+-- after "/vg" read as a sentence, not a command.
+LK.PREFIX, LK.MOST_WORDS = "addon:Vanguard:go:", 1
 -- What may end a linked command: these, then the end of the line or a space.
 LK.ENDS = { [")"] = true, ["."] = true, [","] = true, [";"] = true }
 
@@ -136,11 +138,20 @@ function LK.Command(text)
   end
 end
 
--- A notice from the session's list as a chat line: when, its title and words, and Show when it has a link.
+-- Text another player wrote (a chat line a notice quotes), made so ns.Chat links none of its "/vg" words: the space
+-- after "/vg" becomes a no-break space.
+---@param text string
+---@return string
+function LK.Inert(text)
+  return (tostring(text or ""):gsub("/vg ", "/vg\194\160"))
+end
+
+-- A notice from the session's list as a chat line: when, its title and words (never linked: a chat watch alert quotes
+-- another player), and Show when it has a link.
 ---@param e table
 ---@return string
 function LK.Entry(e)
-  local line = ns.Format(L["{at} {title}: {text}"], { at = e.at or "", title = e.title or "", text = e.text or "" })
+  local line = ns.Format(L["{at} {title}: {text}"], { at = e.at or "", title = LK.Inert(e.title), text = LK.Inert(e.text) })
   if not e.link then return line end
   return line .. "  " .. LK.Text(e.link, L["Show"])
 end

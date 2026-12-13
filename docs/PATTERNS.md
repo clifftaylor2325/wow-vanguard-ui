@@ -174,17 +174,17 @@ ns.Notices.Post({ key = "prepcard", frame = PR.card, show = showCard, args = { r
   title = L["Instance prep"], text = L["Short: 3"], link = "run:prep", asked = false })
 ```
 
-Anything Vanguard puts on screen to tell the player something (a card, a toast) goes through `ns.Notices.Post` (`Core/Notices.lua`), never a mover and a timer of its own. The lane hangs the panel from its one spot (`ns.Notices.Anchor()`, the "Notices" handle in unlock mode), shows one notice at a time, holds every notice through a fight, and puts each on the session's list (`/vg notices`) with its `title`, `text` and `link`. A notice for the panel already on screen (a toast after a toast) takes its place at once; a waiting one with the same `key` or panel is replaced. `asked = true` (a click, a command) shows it at once whatever How much Vanguard tells you says. A sound plays only while `ns.Notices.Loud()` is true. `args` is unpacked into `show`; give `n` when one of them is nil. Chat watch's toast takes another module's alert with `CW.Notify(title, text, price, onClick, key, link)`.
+Anything Vanguard puts on screen to tell the player something (a card, a toast) goes through `ns.Notices.Post` (`Core/Notices.lua`), never a mover and a timer of its own. The lane hangs the panel from its one spot (`ns.Notices.Anchor()`, the "Notices" handle in unlock mode), shows one notice at a time, holds every notice through a fight, and puts each on the session's list (`/vg notices`) with its `title`, `text` and `link`. A notice for the panel already on screen (a toast after a toast) takes its place at once; a waiting one with the same `key` or panel is replaced (so after a fight only the newest toast shows). `ns.Notices.Note(notice)` puts one on the list without showing it. `asked = true` (a click, a command) shows it at once whatever How much Vanguard tells you says. A sound plays only while `ns.Notices.Loud()` is true. `args` is unpacked into `show`; give `n` when one of them is nil. Chat watch's toast takes another module's alert with `CW.Notify(title, text, price, onClick, key, link)`.
 
 ## A line that opens
 
 ```lua
 ns.Chat(L["Errands is off (/vg > Modules)."])                    -- "/vg > Modules" opens the Modules page
-ns.Chat(L["Short right now: 3 (/vg prep shows them)."])          -- not linked: three words after /vg read as a sentence
+ns.Chat(L["Short right now: 3 (/vg prep shows them)."])          -- not linked: more words after /vg read as a sentence
 ns.Chat(ns.Links.Text("run:town", L["Show"]))                    -- a link of your own: run:<command> or page:<key>[>row]
 ```
 
-`ns.Chat` makes the "/vg ..." words of every line a link (`Core/Links.lua`): "/vg > Page[ > Row]" when Page is an options page's title, and "/vg word[ word]" when the first word is a command on this client and the words end the line or stand before ")", ".", "," or ";". A click waits for the end of a fight. `ns.Links.Register(action, fn)` adds a target of your own. Tests read chat as the player sees it (`addon.chat()`); `addon.chatRaw()` keeps the link codes.
+`ns.Chat` makes the "/vg ..." words of every line a link (`Core/Links.lua`): "/vg > Page[ > Row]" when Page is an options page's title, and "/vg word" when the word is a command on this client and ends the line or stands before ")", ".", "," or ";" (a bare command only: a link never carries an argument). Words another player wrote go through `ns.Links.Inert(text)` first, so none of their "/vg" words become a link. A click waits for the end of a fight. `ns.Links.Register(action, fn)` adds a target of your own. Tests read chat as the player sees it (`addon.chat()`); `addon.chatRaw()` keeps the link codes.
 
 ## A setting that changes shape
 
