@@ -131,6 +131,7 @@
       "the mouseover fade still follows hovering an action button",
       "the right-edge bars start off and show on mouseover when turned on"
     ],
+    "scripts/tests/bestuse.test.mjs": [],
     "scripts/tests/bossspots.test.mjs": [],
     "scripts/tests/broker.test.mjs": [],
     "scripts/tests/casts.test.mjs": [
@@ -504,6 +505,7 @@
       "with the skinning library loaded, action, pet and stance buttons and aura icons go to its groups, without Vanguard's skin",
       "without the skinning library (or without LibStub) nothing changes"
     ],
+    "scripts/tests/memorysearch.test.mjs": [],
     "scripts/tests/merchantbulk.test.mjs": [],
     "scripts/tests/meter.test.mjs": [
       "the meter's default spot clears the action bars on any canvas 1110 wide or more: today's spot where it fits, the game meter's spot where it does not",
@@ -647,6 +649,8 @@
     ],
     "scripts/tests/themeparts.test.mjs": [],
     "scripts/tests/tooltip.test.mjs": [],
+    "scripts/tests/townrun.test.mjs": [],
+    "scripts/tests/trainuse.test.mjs": [],
     "scripts/tests/units.test.mjs": [
       "Calm HUD: frames dim out of combat, come back for a fight, a hostile target or the mouse, and stay clickable",
       "Calm HUD: setup's comfort step and the situations offer it",

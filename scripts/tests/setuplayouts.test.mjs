@@ -135,8 +135,9 @@ function raidRect(addon, n, sw, sh) {
 // (the Instance prep card shows at an instance's door or a ready check and fades after 20 s;
 // the Chat watch toast shows for 8 s when a watched phrase is said; the boss timer spots
 // hold a boss mod's bars only during boss fights, and are empty otherwise; the flight timer shows only on a taxi,
-// when nothing else on the HUD is in use).
-const FLOATING = new Set(["questlog", "lossofcontrol", "talkinghead", "prepcard", "chatwatch", "bossbars", "bossbarssoon", "flighttimer"]);
+// when nothing else on the HUD is in use; the Town run card shows for 30 s at login, in town and on a flight, and never
+// in a fight).
+const FLOATING = new Set(["questlog", "lossofcontrol", "talkinghead", "prepcard", "chatwatch", "bossbars", "bossbarssoon", "flighttimer", "townrun"]);
 // The quest dialog (at its greatest height) must clear the cluster around your character
 // in the centered layouts; it may cover the group frames above it, and the quest arrow on a small screen, while you talk to an NPC.
 // Like the game's has no cluster there (your frames are at the top left), so it isn't checked there.

@@ -17,7 +17,7 @@ local L = ns.L
 local T = ns.Theme
 
 local ER = ns.Module("Errands", {
-  defaults = { trainAll = true, stock = true, flightTimer = true, flights = {},
+  defaults = { trainAll = true, trainUse = true, stock = true, flightTimer = true, flights = {},
     boatTimer = false, boats = {}, boatLast = {} },
   live = true,
 })
@@ -82,10 +82,12 @@ local function available(i)
 end
 
 -- A service's key, to tell it from the others as the list re-indexes under the buying: its name, with the rank text
--- (the fifth answer on WoW Forever, where a next rank has the same name) when the client gives one plainly.
+-- (the fifth answer on WoW Forever, where a next rank has the same name) when the client gives one plainly. A name the
+-- client hides keys by its index (a secret is no table key).
 local function serviceName(i)
   local name, _, _, _, rank = ask("GetTrainerServiceInfo", i)
-  if type(name) ~= "string" then return tostring(i) end
+  name = ns.PlainText(name)
+  if not name then return tostring(i) end
   if type(rank) == "string" and not ns.IsSecret(rank) and rank ~= "" then return name .. " " .. rank end
   return name
 end
@@ -122,21 +124,29 @@ function ER.Trainable()
   return out
 end
 
--- The first service you can afford, or nil. With a run: not one it already bought, and
+-- Whether a service is one a run (or a plan) takes: any, or only those in its `only` set (by name, as Trainable keys them).
+local function takes(only, s)
+  return only == nil or only[s.name] == true
+end
+
+-- The first service you can afford, or nil. With a run: not one it already bought, one it takes, and
 -- with what it has spent counted off (the game updates your money and the list a moment later).
 local function nextAffordable(run)
   for _, s in ipairs(ER.Trainable()) do
-    if not (run and run.done[s.name]) and s.cost <= cash() - (run and run.spent or 0) then return s end
+    local fresh = not (run and run.done[s.name]) and takes(run and run.only, s)
+    if fresh and s.cost <= cash() - (run and run.spent or 0) then return s end
   end
 end
 
--- What one click learns, the way the click picks: down the list, each service the gold left still
--- covers, up to ER.TRAIN_STEPS. { count, cost } of that, { all, allCost } of the whole list, and the cheapest service's cost.
-function ER.TrainPlan()
+-- What one click learns, the way the click picks: down the list (only the services in `only`, when given), each
+-- service the gold left still covers, up to ER.TRAIN_STEPS. { count, cost } of that, { all, allCost } of the whole
+-- list, and the cheapest service's cost.
+function ER.TrainPlan(only)
   local plan, left = { count = 0, cost = 0, all = 0, allCost = 0 }, cash()
   for _, s in ipairs(ER.Trainable()) do
-    plan.all, plan.allCost, plan.cheapest = plan.all + 1, plan.allCost + s.cost, math.min(plan.cheapest or s.cost, s.cost)
-    local fits = s.cost <= left and plan.count < ER.TRAIN_STEPS
+    local take = takes(only, s)
+    if take then plan.all, plan.allCost, plan.cheapest = plan.all + 1, plan.allCost + s.cost, math.min(plan.cheapest or s.cost, s.cost) end
+    local fits = take and s.cost <= left and plan.count < ER.TRAIN_STEPS
     if fits then plan.count, plan.cost, left = plan.count + 1, plan.cost + s.cost, left - s.cost end
   end
   return plan
@@ -195,6 +205,7 @@ function ER.UpdateTrainButton()
   if not (counted and labelFits(b, counted)) then labelFits(b, L["Train all"]) end
   if plan.count > 0 and not ER.training then b:Enable() else b:Disable() end
   b:SetShown(ER.settings.trainAll)
+  ER.UpdateUseButton()
 end
 
 -- Hides the game tooltip the Train all button showed.
@@ -252,16 +263,21 @@ local function reportTrained(run)
   ER.UpdateTrainButton()
 end
 
--- The Train all button was clicked: learn everything affordable in a loop inside
--- the click (a purchase needs one), re-reading the list each time, and say what the trainer took and what it cost.
--- A click while the last one waits for the trainer's answer (ER.training) does nothing: the list and the gold the
--- second would read are still the old ones, so it would buy everything again.
-function ER.TrainAll()
+-- Learns everything affordable (only the services in `only`, when given) in a loop inside the click (a purchase needs
+-- one), re-reading the list each time, and says what the trainer took and what it cost. A click while the last one
+-- waits for the trainer's answer (ER.training) does nothing: the list and the gold the second would read are still the
+-- old ones, so it would buy everything again.
+function ER.Train(only)
   if ns.InCombat() or ER.training then return end
-  local run = { done = {}, count = 0, spent = 0 }
+  local run = { done = {}, count = 0, spent = 0, only = only }
   while trainOne(run) do end
   if run.count > 0 then ER.training = run later(ER.TRAIN_SETTLE, function() reportTrained(run) end) end
   ER.UpdateTrainButton()
+end
+
+-- The Train all button was clicked: learn everything affordable.
+function ER.TrainAll()
+  ER.Train(nil)
 end
 
 -- Puts the button left of the game's Train button, the same height so their edges line up.
@@ -279,6 +295,7 @@ function ER.AddTrainButton()
   b:SetScript("OnClick", ns.Guard("click train all", ER.TrainAll))
   addTrainTip(b)
   ER.trainButton = b
+  ER.AddUseButton(frame, train)
   ER.UpdateTrainButton()
 end
 
@@ -710,13 +727,13 @@ end
 
 -- Hides what the module drew on the game's trainer window and its own bars and window (the ones that exist).
 local function hideDrawn()
-  for _, key in ipairs({ "trainButton", "bar", "boatBar" }) do
+  for _, key in ipairs({ "trainButton", "useButton", "bar", "boatBar" }) do
     if ER[key] then ER[key]:Hide() end
   end
   if ER.StockWindow.frame then ER.StockWindow.frame:Hide() end
 end
 
--- Switched off: the Train all button on the game's trainer window, the timer bars and the Keep stocked window are
+-- Switched off: the Train all and Train what I use buttons on the game's trainer window, the timer bars and the Keep stocked window are
 -- hidden, a run in progress (a purchase run, a flight, a ride) is forgotten, and the module reads as off (no
 -- settings: the stock window refuses to open), as after a login with it off. The hooks go inert with the scope.
 function ER.Disable()

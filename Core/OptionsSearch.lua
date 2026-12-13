@@ -259,13 +259,15 @@ function O.HideHits()
   if window and window.results then window.results:Hide() end
 end
 
--- Lists the settings that match the (lower-case) search text under the box; nothing for an empty box.
+-- Lists the settings that match the (lower-case) search text under the box, then what Vanguard remembers that matches
+-- (Core/OptionsMemory.lua); nothing for an empty box.
 function O.ShowHits(text)
   O.hits = nil
   if text == "" then return O.HideHits() end
   if not O.Frame() then return end
   local more
   O.hits, more = O.FindSettings(text)
+  O.AddMemoryHits(O.hits, text, MAX_HITS)
   if #O.hits == 0 and O.matches and O.matches[1] then return O.HideHits() end
   local list = listFrame()
   fillList(list, O.hits, more)

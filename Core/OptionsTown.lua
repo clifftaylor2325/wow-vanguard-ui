@@ -86,6 +86,7 @@ local function errandRows()
   return {
     { "header", L["Errands"] },
     check(L["Train all button at trainers"], liveMethod("Errands", "trainAll", "UpdateTrainButton")),
+    check(L["Train what I use button at trainers"], liveMethod("Errands", "trainUse", "UpdateUseButton")),
     check(L["Keep items stocked from merchants"], setting("Errands", "stock")),
     { "button", L["Edit list..."], function() ns.GetModule("Errands").StockWindow.Open() end, function() return ns.GetModule("Errands").settings ~= nil end,
       why = O.NeedsModule("Errands") },

@@ -331,6 +331,34 @@ function CQ.Ranked()
   return out
 end
 
+-- Skill points a craft gives on average by the recipe's colour (Enum.TradeskillRelativeDifficulty: 0 orange, 1 yellow,
+-- 2 green; grey gives none). An estimate: the client gives only the colour, not the chance.
+CQ.POINTS = { [0] = 1, [1] = 0.75, [2] = 0.25 }
+
+-- A recipe's skill points per craft, estimated (an orange one's own count of skill-ups), or nil when it can't raise
+-- your skill, is not learned, or the client can't say (C_TradeSkillUI.GetRecipeInfo: canSkillUp, learned,
+-- relativeDifficulty, numSkillUps).
+local function pointsOf(id)
+  local info = ns.PlainTable(ns.CallIf(C_TradeSkillUI, "GetRecipeInfo", id))
+  if not (info and ns.IsTrue(info.canSkillUp)) or info.learned == false then return nil end
+  local colour = ns.PlainNumber(info.relativeDifficulty)
+  local points = colour and CQ.POINTS[colour]
+  return points and points * (colour == 0 and math.max(1, ns.PlainNumber(info.numSkillUps) or 1) or 1)
+end
+
+-- The cheapest recipe you know that can still raise your skill, at your prices (every reagent priced), as
+-- { id, name, cost (copper a point, rounded down) }; nil when none can.
+function CQ.NextPoint()
+  local best
+  for _, id in ipairs(recipeIDs()) do
+    local points = pointsOf(id)
+    local d = points and CR.Read(id)
+    local cost = d and d.unpriced == 0 and math.floor(d.cost / points)
+    if cost and (not best or cost < best.cost) then best = { id = id, name = d.name or ns.Format(L["recipe {id}"], { id = id }), cost = cost } end
+  end
+  return best
+end
+
 -- /vg craft top: the best few, per craft and per hour at the pace set (seconds per craft).
 function CQ.Top()
   local ranked = CQ.Ranked()
