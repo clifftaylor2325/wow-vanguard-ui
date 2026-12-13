@@ -57,6 +57,13 @@ function ns.MergeDepth(key)
   return MERGE_DEPTH[key] or DEEP
 end
 
+-- The type a top-level value that is not a table must have to be merged in, or nil when it never is (Core/SafeTry.lua).
+---@param key string  a top-level key's name
+---@return string|nil
+function ns.MergeScalar(key)
+  return SCALARS[key]
+end
+
 -- Parts ------------------------------------------------------------------------------------
 
 -- The part a profile table belongs to: layout, situations, its module's own, or global.

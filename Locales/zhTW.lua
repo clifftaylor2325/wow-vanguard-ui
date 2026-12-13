@@ -92,6 +92,7 @@ L["A soft-reserve list next to the roll tracker, for a raid leader or officer. K
 L["A soft-reserve list shown next to the roll tracker, shared by hand, never synced (off until switched on)."] = "擲骰記錄旁的軟預約清單，手動共享，從不同步（開啟前為關閉）。"
 L["A sound and a toast when a phrase you watch for is said in chat; click to whisper."] = "聊天中出現你關注的字詞時播放音效並彈出提示；點擊即可悄悄話。"
 L["A square minimap with the zone and coordinates."] = "方形小地圖，顯示區域和座標。"
+L["A try of {count} settings waits on profile {profile}"] = "{count} 項設定的試用正在設定檔 {profile} 上等待"
 L["A way out if the dialog misbehaves: the game's own windows open for every quest giver until you switch this off or reload. Not saved."] = "對話方塊出問題時的退路：在你關閉或重新載入前，每個任務NPC都會開啟遊戲自帶視窗。不會儲存。"
 L["A week"] = "1週"
 L["A word can be at most {max} characters."] = "字詞最多{max}個字元。"

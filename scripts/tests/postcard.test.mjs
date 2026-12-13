@@ -65,3 +65,20 @@ it("postcard: the keys click the two buttons, and the caption leaves out what th
   addon.fire("SCREENSHOT_SUCCEEDED");
   expect(addon.eval("UnitLevel = function() return nil end GetZoneText = function() return '' end return ns.GetModule('Postcard').CaptionText()"), "no date, level or zone").toBe("Tester  ·  Level ? Mage");
 });
+
+it("postcard: a clean UI shot blanks raid tile names too, and an earlier shot's wait never ends a later shot", () => {
+  const addon = ready();
+  addon.eval(`__tile = UIParent:CreateFontString() local RF = ns.GetModule('RaidFrames') local real = RF.buttons
+    RF.buttons = { { name = __tile } } ns.GetModule('Postcard').Take('ui') RF.buttons = real`);
+  expect(addon.eval("return __tile:GetAlpha()"), "the tile's name blanked").toBe(0);
+  addon.update(0.02);
+  addon.fire("SCREENSHOT_SUCCEEDED");
+  expect(addon.eval("return __tile:GetAlpha()"), "and given back").toBe(1);
+  addon.advance(1);
+  addon.slash("postcard");
+  addon.update(0.02);
+  addon.advance(1.2);
+  expect(addon.eval("return UIParent:IsShown()"), "the first shot's wait ran out: the second shot keeps the UI hidden").toBe(false);
+  addon.advance(1);
+  expect(addon.eval("return UIParent:IsShown()"), "the second shot's own wait brings it back").toBe(true);
+});

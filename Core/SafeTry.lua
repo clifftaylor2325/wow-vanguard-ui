@@ -61,7 +61,8 @@ end
 local function defaultAt(path)
   local def = ns.GetModule(path[1])
   local defaults = path[1] == "theme" and T.DEFAULTS or (def and def.defaults)
-  return defaults and valueAt(defaults, { select(2, unpack(path)) }) or nil
+  if not defaults then return nil end
+  return valueAt(defaults, { select(2, unpack(path)) })
 end
 
 -- What the profile in use holds at path now (its default when it holds nothing).
@@ -88,23 +89,42 @@ local function ownSetting(path)
   return #path == 2 and (OWN[path[1]] or {})[path[2]] == true
 end
 
+-- Adds a payload's top-level value that is not a table to out, when the merge takes it (ns.MergeScalar).
+local function addScalar(key, v, out)
+  if type(v) == ns.MergeScalar(key) then out[#out + 1] = { path = { key }, new = v } end
+end
+
 -- Every setting a payload's tables carry, the payload's own keys left out.
 local function payloadLines(payload)
   local out = {}
   for key, v in pairs(ns.StripPayload(ns.Copy(payload))) do
-    if type(v) == "table" then collect(v, { key }, ns.MergeDepth(key), out) else out[#out + 1] = { path = { key }, new = v } end
+    if type(v) == "table" then collect(v, { key }, ns.MergeDepth(key), out) else addScalar(key, v, out) end
   end
   return out
 end
 
--- The lines a payload would change in the profile in use: each with what it holds now, ticked, in order of their
--- words.
-function ST.Lines(payload)
+-- True when a line changes nothing: the same value, the screen's own scale, or an empty table over settings of yours
+-- (the merge keeps your keys; Core/ProfileStrings.lua replaces).
+local function changesNothing(line)
+  local new, now = line.new, line.now
+  if ownSetting(line.path) or same(now, new) then return true end
+  return type(new) == "table" and next(new) == nil and type(now) == "table" and now[1] == nil
+end
+
+-- The lines of a payload that change the profile in use, each with what it holds now, ticked.
+local function changing(payload)
   local out = {}
   for _, line in ipairs(payloadLines(payload)) do
     line.now, line.on = nowAt(line.path), true
-    if not (ownSetting(line.path) or same(line.now, line.new)) then out[#out + 1] = line end
+    if not changesNothing(line) then out[#out + 1] = line end
   end
+  return out
+end
+
+-- The lines a payload would change in the profile in use, in order of their words. What it holds now is read
+-- without an active Situations override (ns.OwnValues), as the merge puts the string in.
+function ST.Lines(payload)
+  local out = ns.OwnValues and ns.OwnValues(changing, payload) or changing(payload)
   for _, line in ipairs(out) do line.text = ST.LineText(line) end
   table.sort(out, function(a, b) return a.text < b.text end)
   return out
@@ -145,7 +165,7 @@ end
 local function valueText(path, v)
   if type(v) == "table" then return L["a list"] end
   local CH = history()
-  if CH then return CH.ValueText(path[1] .. "\0" .. tostring(path[2]), v) end
+  if CH and #path == 2 then return CH.ValueText(path[1] .. "\0" .. tostring(path[2]), v) end
   if v == nil then return L["none"] end
   if type(v) == "boolean" then return v and L["on"] or L["off"] end
   return tostring(v)
@@ -185,9 +205,18 @@ local function payloadOf(lines)
   return payload
 end
 
--- What the try keeps of a line: its path, and what the profile held there (nil when it held nothing).
-local function kept(line)
-  return { path = line.path, old = ns.Copy({ v = valueAt(ns.Profile(), line.path) }).v }
+-- What the try keeps of each line: its path, and what the profile held there (nil when it held nothing).
+local function keptLines(lines)
+  local out = {}
+  for i, line in ipairs(lines) do out[i] = { path = line.path, old = ns.Copy({ v = valueAt(ns.Profile(), line.path) }).v } end
+  return out
+end
+
+-- The profile's own values of the lines, an active Situations override left out (ns.OwnValues), so Put back never
+-- saves the override's values into the profile.
+local function kept(lines)
+  if ns.OwnValues then return ns.OwnValues(keptLines, lines) end
+  return keptLines(lines)
 end
 
 -- Whether a try can go into the profile in use: no fight, no other try, and no profile switch waiting for the reload
@@ -204,10 +233,9 @@ end
 function ST.Try(lines, source)
   local ok, why = ST.CanTry()
   if not ok then return false, why end
-  local name, old = ns.ProfileName(), {}
+  local name = ns.ProfileName()
   ns.BackupProfile(name)
-  for i, line in ipairs(lines) do old[i] = kept(line) end
-  VanguardDB.safeTry = { profile = name, source = source, ends = ST.Now() + ST.MINUTES * 60, lines = old }
+  VanguardDB.safeTry = { profile = name, source = source, ends = ST.Now() + ST.MINUTES * 60, lines = kept(lines) }
   ns.MergeParts(ns.Profile(), payloadOf(lines))
   ST.Refresh()
   ns.OfferReload(ns.Format(L["Trying {count} settings for {minutes} min. Some show only after a reload."], { count = #lines, minutes = ST.MINUTES }))
@@ -223,13 +251,15 @@ function ST.Keep()
   ns.Chat(ns.Format(L["Kept the {count} settings you tried."], { count = #try.lines }))
 end
 
--- Writes back every value the try kept into its profile, telling the listeners before and after as an import does.
+-- Writes back every value the try kept into its profile, telling the listeners before and after as an import does
+-- when that profile is the one in use.
 local function writeBack(try)
   local profile = VanguardDB.profiles[try.profile]
   if type(profile) ~= "table" then return end
-  ns.ProfileChanged()
+  local inUse = try.profile == ns.ProfileName()
+  if inUse then ns.ProfileChanged() end
   for _, line in ipairs(try.lines) do setAt(profile, line.path, line.old) end
-  ns.ProfileChanged()
+  if inUse then ns.ProfileChanged() end
 end
 
 -- Puts back what the try changed (after the fight when one is on) and ends it; `ended` says the time ran out.
@@ -250,8 +280,11 @@ end
 -- The least width of the bar's two buttons.
 local BUTTON = 90
 
--- The bar's words: what is being tried and how long is left.
+-- The bar's words: what is being tried and how long is left, or which profile a try waits on.
 local function barText(try)
+  if try.profile ~= ns.ProfileName() then
+    return ns.Format(L["A try of {count} settings waits on profile {profile}"], { count = #try.lines, profile = ns.Literal(try.profile) })
+  end
   local left = math.max(0, try.ends - ST.Now())
   local clock = string.format("%d:%02d", math.floor(left / 60), left % 60)
   return ns.Format(L["Trying {count} settings from {source} · {clock} left"], { count = #try.lines, source = ns.Literal(try.source or "?"), clock = clock })
@@ -283,10 +316,11 @@ local function fit(bar)
   bar:SetSize(bar.text:GetStringWidth() + buttons + T.SPACE.pad + T.SPACE.gap, T.ROW.height + 2 * T.SPACE.gap)
 end
 
--- Shows the bar while a try of the profile in use runs, with its words now; hides it otherwise.
+-- Shows the bar while a try runs, with its words now (a try of another profile waits there, with Keep and Put back
+-- still in reach); hides it otherwise.
 function ST.Refresh()
   local try = ST.Current()
-  local shown = try ~= nil and try.profile == ns.ProfileName()
+  local shown = try ~= nil
   if not (shown or ST.bar) then return end
   ST.bar = ST.bar or build()
   ST.bar:SetShown(shown)
@@ -295,9 +329,11 @@ function ST.Refresh()
   fit(ST.bar)
 end
 
--- The count's work each second: the bar's words, and the old values back once the time is up.
+-- The count's work each second: the bar's words, a try whose profile was deleted dropped, and the old values back
+-- once the time is up.
 function ST.Tick()
   local try = ST.Current()
+  if try and type(VanguardDB.profiles[try.profile]) ~= "table" then VanguardDB.safeTry, try = nil, nil end
   if try and try.profile == ns.ProfileName() and ST.Now() >= try.ends then return ST.PutBack(true) end
   ST.Refresh()
 end

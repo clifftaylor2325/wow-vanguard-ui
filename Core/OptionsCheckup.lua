@@ -85,7 +85,7 @@ local function unboundButtons()
   if not (AB and ns.ModuleLive("ActionBars")) then return 0 end
   for _, b in ipairs(AB.buttons or {}) do
     local used = ns.IsTrue(b:IsVisible()) and ns.IsTrue(C_ActionBar.HasAction(AB.ActionSlot(b)))
-    if used and GetBindingKey(b.binding) == nil then n = n + 1 end
+    if used and b.binding and GetBindingKey(b.binding) == nil then n = n + 1 end
   end
   return n
 end
@@ -154,9 +154,9 @@ C.CHECKS = {
       L["Opens key setup's page. Nothing is bound for you."]
     }
   end,
-  -- Errors caught this session.
+  -- Errors caught this session before this check-up began (one that fails here is not its own finding).
   function()
-    local n = ns.LoudErrorCount()
+    local n = C.errorsBefore
     if n == 0 then return nil end
     return {
       ns.Format(L["{count} errors caught this session"], { count = n }),
@@ -186,7 +186,7 @@ C.CHECKS = {
 -- Runs every check (one that fails is skipped and kept in /vg errors) and keeps what they found, then shows it when the
 -- Common problems tab is on screen.
 function C.Run()
-  C.found = {}
+  C.found, C.errorsBefore = {}, ns.LoudErrorCount()
   for _, check in ipairs(C.CHECKS) do
     local ok, item = ns.Try("check my setup", check)
     if ok and item then C.found[#C.found + 1] = item end

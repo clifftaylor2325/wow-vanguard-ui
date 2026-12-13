@@ -53,7 +53,7 @@ end
 local function setAll(on)
   for _, line in ipairs(panel.lines) do line.on = on end
   panel.problem:SetText("")
-  for _, r in ipairs(panel.rows) do r:Refresh() end
+  for i = 1, #panel.lines do panel.rows[i]:Refresh() end
 end
 
 -- The lines switched on, in the panel's order.

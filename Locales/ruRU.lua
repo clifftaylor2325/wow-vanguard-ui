@@ -92,6 +92,7 @@ L["A soft-reserve list next to the roll tracker, for a raid leader or officer. K
 L["A soft-reserve list shown next to the roll tracker, shared by hand, never synced (off until switched on)."] = "Список мягкого резерва рядом с журналом бросков, передаётся вручную, не синхронизируется (выкл., пока не включите)."
 L["A sound and a toast when a phrase you watch for is said in chat; click to whisper."] = "Звук и уведомление, когда в чате звучит отслеживаемая фраза; щелкните, чтобы шепнуть."
 L["A square minimap with the zone and coordinates."] = "Квадратная мини-карта с зоной и координатами."
+L["A try of {count} settings waits on profile {profile}"] = "Проба настроек ({count}) ждёт в профиле {profile}"
 L["A way out if the dialog misbehaves: the game's own windows open for every quest giver until you switch this off or reload. Not saved."] = "Выход, если диалог работает неверно: окна игры открываются у каждого квестодателя, пока вы не выключите это или не перезагрузите. Не сохраняется."
 L["A week"] = "Неделя"
 L["A word can be at most {max} characters."] = "Слово может быть не длиннее {max} символов."

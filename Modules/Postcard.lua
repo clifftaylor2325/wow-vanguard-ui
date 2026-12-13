@@ -65,16 +65,23 @@ end
 
 -- What a clean UI shot blanks ------------------------------------------------------------------------------
 
+-- Adds the names on Vanguard's unit frames and raid tiles to out.
+local function addNames(out)
+  local UF, RF = ns.GetModule("UnitFrames"), ns.GetModule("RaidFrames")
+  for _, f in pairs(UF and UF.frames or {}) do out[#out + 1] = f.name end
+  for _, b in ipairs(RF and RF.buttons or {}) do out[#out + 1] = b.name end
+end
+
 -- The regions that carry private words: the chat windows (their text, tabs and boxes), the info strip's gold
--- blocks and the names on Vanguard's unit frames.
+-- blocks and the names on Vanguard's unit frames and raid tiles.
 local function privateRegions()
   local out = {}
   for i = 1, ns.PlainNumber(_G.NUM_CHAT_WINDOWS) or 0 do
     for _, part in ipairs({ "", "Tab", "EditBox" }) do out[#out + 1] = _G["ChatFrame" .. i .. part] end
   end
-  local IS, UF = ns.GetModule("InfoStrip"), ns.GetModule("UnitFrames")
+  local IS = ns.GetModule("InfoStrip")
   for _, key in ipairs({ "gold", "goldrate", "ahgold" }) do out[#out + 1] = IS and IS.fonts and IS.fonts[key] end
-  for _, f in pairs(UF and UF.frames or {}) do out[#out + 1] = f.name end
+  addNames(out)
   return out
 end
 
@@ -105,11 +112,14 @@ function PC.Restore()
 end
 
 -- The shot itself, a frame after the UI is out of the way (the game draws the change first); if the game never says
--- it finished, everything comes back after PC.WAIT seconds.
+-- it finished, everything comes back after PC.WAIT seconds, unless a later shot has begun by then (PC.shot counts them).
 local function snap()
   if not PC.busy then return end
+  local shot = PC.shot
   Screenshot()
-  C_Timer.After(PC.WAIT, ns.Guard("postcard wait", PC.Restore))
+  C_Timer.After(PC.WAIT, ns.Guard("postcard wait", function()
+    if PC.shot == shot then PC.Restore() end
+  end))
 end
 
 -- Takes a postcard: "world" (the UI hidden) or "ui" (chat, gold and names blanked), with the caption; the options
@@ -119,6 +129,7 @@ function PC.Take(mode)
   if ns.InCombat() then return ns.Chat(L["Postcards wait until the fight is over."]) end
   if PC.busy then return end
   O.Hide()
+  PC.shot = (PC.shot or 0) + 1
   PC.busy, PC.caption = mode, PC.caption or build()
   dress(PC.caption)
   PC.caption:Show()

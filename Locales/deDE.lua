@@ -92,6 +92,7 @@ L["A soft-reserve list next to the roll tracker, for a raid leader or officer. K
 L["A soft-reserve list shown next to the roll tracker, shared by hand, never synced (off until switched on)."] = "Eine Soft-Reserve-Liste neben der Würfelübersicht, von Hand geteilt, nie synchronisiert (aus, bis du sie einschaltest)."
 L["A sound and a toast when a phrase you watch for is said in chat; click to whisper."] = "Ein Ton und eine Meldung, wenn ein beobachteter Ausdruck im Chat fällt; klicken zum Flüstern."
 L["A square minimap with the zone and coordinates."] = "Eine quadratische Minikarte mit Zone und Koordinaten."
+L["A try of {count} settings waits on profile {profile}"] = "Ein Test mit {count} Einstellungen wartet auf Profil {profile}"
 L["A way out if the dialog misbehaves: the game's own windows open for every quest giver until you switch this off or reload. Not saved."] = "Ein Ausweg, falls der Dialog Probleme macht: Die Originalfenster öffnen sich bei jedem Questgeber, bis du das ausschaltest oder neu lädst. Wird nicht gespeichert."
 L["A week"] = "Eine Woche"
 L["A word can be at most {max} characters."] = "Ein Wort darf höchstens {max} Zeichen haben."

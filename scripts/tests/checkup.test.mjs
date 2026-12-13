@@ -95,5 +95,7 @@ it("check-up: a check that fails is skipped and kept in the errors", () => {
   expectErrors(/^check my setup: eval:\d+: TEST-ONLY check failure$/);
   const addon = loggedIn(CLICK_LUA);
   addon.eval('table.insert(ns.Checkup.CHECKS, 1, function() error("TEST-ONLY check failure") end) ns.Checkup.Run()');
-  expect(addon.eval("local out = {} for i, f in ipairs(ns.Checkup.found) do out[i] = f[1] end return out"), "the rest still ran, and found that error").toEqual(["1 errors caught this session"]);
+  expect(addon.eval("return #ns.Checkup.found"), "the rest still ran, and its own failure is not a finding").toBe(0);
+  addon.eval("ns.Checkup.Run()");
+  expect(addon.eval("local out = {} for i, f in ipairs(ns.Checkup.found) do out[i] = f[1] end return out"), "the next check-up lists that error").toEqual(["1 errors caught this session"]);
 });

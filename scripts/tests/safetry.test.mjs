@@ -88,11 +88,16 @@ it("safe try: a try kept from before the reload shows its bar again and ends on 
   expect(addon.eval("return { Vanguard_SafeTry:IsShown(), Vanguard_SafeTry.text:GetText() }"), "the bar, with the time left").toEqual([true, "Trying 1 settings from Healer · 5:00 left"]);
   later(addon, 300);
   expect(addon.eval("return { ns.Profile().RaidFrames.sortByRole, VanguardDB.safeTry == nil }"), "the time is up: put back").toEqual([false, true]);
-  const other = loggedIn(`${CLICK_LUA} ${CLOCK}`, { savedVariables: saved.replace('profile = "Default"', 'profile = "TEST-ONLY other"') });
+  const other = loggedIn(`${CLICK_LUA} ${CLOCK}`, { savedVariables: saved.replace('profile = "Default"', 'profile = "TEST-ONLY other"') + " VanguardDB.profiles['TEST-ONLY other'] = { RaidFrames = { sortByRole = true } }" });
   later(other, 600);
-  expect(other.eval("return { Vanguard_SafeTry == nil or not Vanguard_SafeTry:IsShown(), VanguardDB.safeTry ~= nil }"), "another profile's try: no bar, still waiting").toEqual([true, true]);
-  other.eval("VanguardDB.profiles['TEST-ONLY other'] = nil VanguardDB.safeTry.profile = 'TEST-ONLY gone' ns.SafeTry.PutBack()");
-  expect(other.eval("return VanguardDB.safeTry == nil"), "a try whose profile is gone just ends").toBe(true);
+  expect(other.eval("return { Vanguard_SafeTry:IsShown(), Vanguard_SafeTry.text:GetText(), VanguardDB.safeTry ~= nil }"), "another profile's try waits, its bar saying where").toEqual([true, "A try of 1 settings waits on profile TEST-ONLY other", true]);
+  other.eval("Vanguard_SafeTry.back:GetScript('OnClick')(Vanguard_SafeTry.back)");
+  expect(other.eval("return { VanguardDB.profiles['TEST-ONLY other'].RaidFrames.sortByRole, VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "Put back reaches that profile").toEqual([false, true, false]);
+  other.eval("VanguardDB.safeTry = { profile = 'TEST-ONLY gone', source = 'Healer', ends = 0, lines = {} } ns.SafeTry.PutBack()");
+  expect(other.eval("return VanguardDB.safeTry == nil"), "Put back of a try whose profile is gone just ends it").toBe(true);
+  other.eval("VanguardDB.safeTry = { profile = 'TEST-ONLY gone', source = 'Healer', ends = 0, lines = {} }");
+  later(other, 1);
+  expect(other.eval("return { VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "the count drops it too").toEqual([true, false]);
 });
 
 it("safe try: Import all imports the whole string as before; Cancel changes nothing", () => {
@@ -136,4 +141,20 @@ it("safe try: a pasted string opens the panel; one that changes nothing says so;
   addon.slash("import");
   addon.eval('Vanguard_TextEdit:SetText("garbage") Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)');
   expect(chatHas(addon, /Import failed: not a Vanguard profile string/), "a bad paste says why").toBeTruthy();
+});
+
+it("safe try: lines leave out what the merge would not change, read the profile's own values, and the panel's All and None reach only its lines", () => {
+  const addon = ready();
+  addon.eval(`ns.Profile().RaidFrames.sortByRole = nil ns.Profile().RaidFrames.TESTmap = { a = 1 }
+    __own = 0 local own = ns.OwnValues ns.OwnValues = function(fn, ...) __own = __own + 1 return own(fn, ...) end`);
+  const texts = addon.eval(`local out = {}
+    for i, l in ipairs(ns.SafeTry.Lines({ hudLayout = 5, TESTstray = "x", RaidFrames = { sortByRole = false, TESTmap = {}, width = 150 } })) do out[i] = l.text end
+    return out`);
+  expect(texts, "only the width: a false default, a scalar the merge drops and an empty table over a map are left out").toEqual(["Raid frames · Width: 120 → 150"]);
+  expect(addon.eval("return __own"), "read without an active override").toBe(1);
+  healer(addon);
+  addon.eval(`ns.SafeTry.Show({ kind = "partial", lines = ns.SafeTry.Lines({ RaidFrames = { width = 150 } }) }, "TEST-ONLY", false) __click("None")`);
+  expect(lines(addon), "one line, switched off, the old rows hidden").toEqual([["Raid frames · Width: 120 → 150", false]]);
+  addon.eval('__click("All") ns.OwnValues = nil __click("Try for 10 min")');
+  expect(addon.eval("return { ns.Profile().RaidFrames.width, VanguardDB.safeTry.lines[1].old }"), "tried, the old value kept").toEqual([150, 120]);
 });

@@ -92,6 +92,7 @@ L["A soft-reserve list next to the roll tracker, for a raid leader or officer. K
 L["A soft-reserve list shown next to the roll tracker, shared by hand, never synced (off until switched on)."] = "주사위 기록 옆에 표시되는 소프트 예약 목록. 직접 공유하며 동기화되지 않음 (켜기 전까지 꺼짐)."
 L["A sound and a toast when a phrase you watch for is said in chat; click to whisper."] = "지켜보는 문구가 대화에 나오면 소리와 알림. 클릭하면 귓속말합니다."
 L["A square minimap with the zone and coordinates."] = "지역과 좌표가 있는 사각형 미니맵."
+L["A try of {count} settings waits on profile {profile}"] = "설정 {count}개 시험이 프로필 {profile}에서 대기 중"
 L["A way out if the dialog misbehaves: the game's own windows open for every quest giver until you switch this off or reload. Not saved."] = "대화창에 문제가 있을 때의 탈출구: 끄거나 UI 재시작하기 전까지 모든 퀘스트 NPC에서 게임 기본 창이 열립니다. 저장되지 않음."
 L["A week"] = "한 주"
 L["A word can be at most {max} characters."] = "단어는 최대 {max}자입니다."
