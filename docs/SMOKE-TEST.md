@@ -8984,6 +8984,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the lines say setup and key setup start on the Healer layout, Gear upgrades weighs stats for Healer and the group board answers as Healer; the starter layouts list the healer ones first; nothing about your keys or click casts changes by itself. With Weigh stats for on Tank, the card says "Gear upgrades: Set on its own page to Tank." and its button opens that row. Automatic names its guess ("Automatic (Damage)" with no group role).
 - If it fails, paste: a screenshot of the card and `/vg errors`.
 
+### 33.1169 Check my setup finds what is wrong and opens each fix (WoW Forever and Retail)
+
+- Do: `/vg unlock`, drag the target frame half over the player frame, drag the minimap half off the right edge of the screen, then `/vg lock`. Put a spell on a bar button that has no key. `/vg fix`, press **Check my setup**. Click each line it lists. Put the frames back, press it again.
+- Expect: the tab lists "Player and Target overlap" (or the frames' names as `/vg frames` gives them), "Minimap is partly off screen" and "1 bar buttons have no key", under a label with how many, each with its fix at the right. Move frames unlocks the frames; Key setup opens Action bars at key setup's buttons and binds nothing. With the frames back, it lists only what is still true. No line names a bar strip and the bar on it, or a cast bar and its frame, as overlapping.
+- If it fails, paste: a screenshot of the tab, the lines it listed, the step id and `/vg errors`.
+
+### 33.1170 Safe try on a preset and on a pasted string, through a reload (WoW Forever and Retail)
+
+- Do: Profiles page → **Apply Healer** (or `/vg preset healer`). Read the list, switch one line off, press **Try for 10 min**, then reload. Wait for the bar at the top to reach 0:00 (or set the clock: stay 10 minutes). Then do it again with **Keep**, and once with **Put back**. Last, `/vg export pick` a part, `/vg import` it on another profile and press **Import all**.
+- Expect: the panel lists only what would change, in plain words; Try changes only the lines left on, the bar counts down after the reload, and at 0:00 the old values come back with a reload offer ("Safe try is over: put back N settings."). Keep leaves them; Put back returns them. Import all imports as before, with the backup line in chat. A fight at 0:00 holds the put-back until it ends.
+- If it fails, paste: a screenshot of the panel and of the bar, the lines that changed or didn't, the step id and `/vg errors`.
+
+### 33.1171 Postcard and Clean UI shot (WoW Forever and Retail)
+
+- Do: General → Layout → **Take a postcard**. Then **Clean UI shot** with chat full of lines and the info strip's gold block on. Bind both keys under Vanguard in Key Bindings and press them. Last, press the postcard key and pull a mob in the same second.
+- Expect: the screen flashes clean for a moment with a slim gold caption at the bottom (name, level, class, zone, date) and the game's "Screen captured" line; the picture in the Screenshots folder shows the world and the caption only (nameplates may show). The clean UI shot shows your UI with chat, your gold and the names on your unit frames and raid tiles blank. The UI comes back at once each time, and at once when the fight starts; no "Interface action failed" line.
+- If it fails, paste: the two pictures (blur your name if you like), the step id and `/vg errors`.
+
+### 33.1172 Paste anything (WoW Forever and Retail)
+
+- Do: copy a string from click casting's Export, then paste it into `/vg import`. Do the same with `/vg talents export` (Forever) and `/vg weights export`. Then switch Gear upgrades off on the Modules page and paste the weights string again.
+- Expect: each string opens its own feature's import (the same question its own Import button asks when it would replace what you have), not Safe try; with Gear upgrades off, chat says "That is a Gear upgrades string: switch Gear upgrades on (Modules page) to import it." A profile string still opens Safe try.
+- If it fails, paste: the step id, which string, what opened and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

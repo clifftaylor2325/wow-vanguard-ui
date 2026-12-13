@@ -122,11 +122,17 @@ it("settings-loss guard: without a backup it offers to paste a string; Not now l
   fresh.fire("PLAYER_LOGOUT");
   expect(fresh.eval("return VanguardCharDB.guard.stamp ~= 5 and VanguardDB.guard.stamp == VanguardCharDB.guard.stamp"), "once answered, logout stamps both files again").toBe(true);
 });
+// Takes Safe try's Import all on a pasted string, running frames until its panel opens (a string is read over frames).
+const importAll = (addon) => {
+  for (let frames = 0; frames < 50 && !addon.eval("return Vanguard_SafeTryDialog ~= nil and Vanguard_SafeTryDialog:IsShown()"); frames++) addon.update(0.02);
+  addon.eval("Vanguard_SafeTryDialog.import:GetScript('OnClick')(Vanguard_SafeTryDialog.import)");
+};
 it("settings-loss guard: a pasted whole profile answers the loss at logout", () => {
   const text = loggedIn().eval('ns.Profile().positions = { uf_player = { point = "TOP", x = 3, y = 4 } } return ns.ExportProfile()');
   const lost = relog(loggedIn(CLICK_LUA), { account: "nil", char: "{ guard = { stamp = 5 } }" });
   answer(lost, true);
   lost.eval(`Vanguard_TextEdit:SetText(${JSON.stringify(text)}) Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)`);
+  importAll(lost);
   expect(lost.eval("return VanguardCharDB.pendingProfile"), "the string became a profile this character uses after the reload").toBe("Imported");
   lost.fire("PLAYER_LOGOUT");
   expect(lost.eval("return VanguardCharDB.guard.stamp ~= 5 and VanguardDB.guard.chars['Tester-ForeverTest'].profile"), "so logout stamps both files, noting the imported profile").toBe("Imported");
@@ -137,6 +143,7 @@ it("settings-loss guard: a pasted whole profile that matches the profile in use 
   const text = lost.eval("return ns.ExportProfile()");
   answer(lost, true);
   lost.eval(`Vanguard_TextEdit:SetText(${JSON.stringify(text)}) Vanguard_TextDialog.primary:GetScript("OnClick")(Vanguard_TextDialog.primary)`);
+  importAll(lost);
   expect(chatHas(lost, /matches profile Default, which this character already uses/), "the string is the profile in use: nothing is staged").toBe(true);
   expect([lost.eval("return ns.SettingsGuard.Lost()"), lost.eval("return ns.PendingProfileName()")], "the loss is answered all the same").toEqual([null, null]);
   lost.fire("PLAYER_LOGOUT");

@@ -601,11 +601,27 @@ local function whatsThisRows()
     { "text", words },
     { "button", L["What's this?"], function() ns.GetModule("WhatsThis").Start() end,
       function() return ns.ModuleLive("WhatsThis") end, why = O.NeedsModule("WhatsThis") },
+  }
+end
+
+-- Whether Postcard's buttons work: while its module runs.
+local function postcardLive()
+  return ns.ModuleLive("Postcard")
+end
+
+-- General, part three's Postcard (Modules/Postcard.lua): what it does and its two buttons, greyed while it is off.
+local function postcardRows()
+  local words = L["A clean picture with a caption, or your UI with chat, gold and names hidden (keys under Vanguard in Key Bindings; /vg postcard)."]
+  return {
+    { "subhead", L["Postcard"] },
+    { "text", words },
+    { "button", L["Take a postcard"], function() ns.GetModule("Postcard").Take("world") end, postcardLive, why = O.NeedsModule("Postcard") },
+    { "button", L["Clean UI shot"], function() ns.GetModule("Postcard").Take("ui") end, postcardLive, why = O.NeedsModule("Postcard") },
     { "subhead", L["Graphics"] },
   }
 end
 
--- General, part three: moving frames, What's this?, then the graphics check, each under its label.
+-- General, part three: moving frames, What's this?, Postcard, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
     { "subhead", L["Moving frames"] },
@@ -615,7 +631,7 @@ local function layoutRows()
     check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
-  }), append(whatsThisRows(), ns.Graphics.Rows()))
+  }), append(append(whatsThisRows(), postcardRows()), ns.Graphics.Rows()))
 end
 
 -- General, part four: one frame's scale, opacity and size.

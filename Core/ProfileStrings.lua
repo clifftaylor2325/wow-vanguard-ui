@@ -50,6 +50,20 @@ local DEEP = 20
 -- The profile's top-level values that are not tables, and the type each must have to be merged in.
 local SCALARS = { hudLayout = "string" }
 
+-- How many levels deep a payload's table merges into the profile (Core/SafeTry.lua lists its settings to that depth).
+---@param key string  a top-level table's name
+---@return integer
+function ns.MergeDepth(key)
+  return MERGE_DEPTH[key] or DEEP
+end
+
+-- The type a top-level value that is not a table must have to be merged in, or nil when it never is (Core/SafeTry.lua).
+---@param key string  a top-level key's name
+---@return string|nil
+function ns.MergeScalar(key)
+  return SCALARS[key]
+end
+
 -- Parts ------------------------------------------------------------------------------------
 
 -- The part a profile table belongs to: layout, situations, its module's own, or global.
@@ -427,7 +441,7 @@ local nextStep
 local function step(job)
   if job.cancelled then running = false return end
   local done, a, b = job.decode()
-  if done then return finish(job, ns.ApplyImport(a, b)) end
+  if done then return finish(job, (job.read or ns.ApplyImport)(a, b)) end
   job.progress(math.floor(a * 100))
   if ns.HasTimer() then return nextStep(job) end
   return step(job)
@@ -447,11 +461,12 @@ end
 -- so a small string is imported before this returns). progress(percent) runs after each step
 -- that isn't the last; done(message, result) or done(nil, why not) at the end. Returns
 -- the import's job (for ns.CancelImport), or false, doing nothing, while another import is
--- still running.
-function ns.StartImport(text, progress, done)
+-- still running. read, when given, takes the decoded string instead of ns.ApplyImport (Safe try reads a string
+-- without saving anything, Core/SafeTry.lua).
+function ns.StartImport(text, progress, done, read)
   if running then return false end
   running = true
-  local job = { decode = S.Decoder(text), progress = progress, done = done }
+  local job = { decode = S.Decoder(text), progress = progress, done = done, read = read }
   run(job)
   return job
 end

@@ -694,17 +694,21 @@ local function askReplaceWeights(text, kind)
   end, nil, "danger")
 end
 
+-- Imports a pasted weights string (the import box's answer, and Paste anything's): weights you set by hand for its kind
+-- are replaced only on a Yes.
+function UP.ImportText(text)
+  if not UP.settings then ns.HideText() return UP.Wizard.SayNotStarted() end
+  local kind = importedKind(text)
+  if not (kind and next(UP.Own(kind) or {})) then return applyImport(text) end
+  ns.HideText()
+  askReplaceWeights(text, kind)
+end
+
 -- The import box (Import stat weights under Gear upgrades, /vg weights import): paste a string from /vg weights
--- export or a guide site. Weights you set by hand for its kind are replaced only on a Yes.
+-- export or a guide site.
 function UP.ImportDialog()
   if not UP.settings then return UP.Wizard.SayNotStarted() end
-  ns.AskText(L["Paste a Vanguard or guide site weights string, then Import"], function(text)
-    if not UP.settings then ns.HideText() return UP.Wizard.SayNotStarted() end
-    local kind = importedKind(text)
-    if not (kind and next(UP.Own(kind) or {})) then return applyImport(text) end
-    ns.HideText()
-    askReplaceWeights(text, kind)
-  end)
+  ns.AskText(L["Paste a Vanguard or guide site weights string, then Import"], UP.ImportText)
 end
 
 -- The caps in use for the kind in use, short name -> cap (only the ones set).

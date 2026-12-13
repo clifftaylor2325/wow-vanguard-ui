@@ -96,6 +96,7 @@ Core/OptionsTools.lua
 Core/OptionsTown.lua
 Core/OptionsWindow.lua
 Core/OptionsSearch.lua
+Core/OptionsCheckup.lua
 Core/OptionsMemory.lua
 Core/OptionsFixes.lua
 Core/OptionsPreview.lua
@@ -104,6 +105,9 @@ Core/OptionsProfiles.lua
 Core/PresetStrings.lua
 Core/Integration.lua
 Core/ProfileExport.lua
+Core/SafeTry.lua
+Core/SafeTryPanel.lua
+Core/PasteAnything.lua
 Core/SettingsGuard.lua
 Core/Banner.lua
 Core/Setup.lua
@@ -285,6 +289,7 @@ Modules/Situations.lua
 Modules/SituationsBanner.lua
 Modules/WhatsThis.lua
 Modules/ChangeHistory.lua
+Modules/Postcard.lua
 Modules/ClickCast.lua
 Modules/ClickCastGame.lua
 Modules/ClickCastSpells.lua

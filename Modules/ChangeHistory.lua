@@ -163,6 +163,11 @@ function CH.ValueText(id, v)
   return type(v) == "number" and string.format("%g", v) or tostring(v)
 end
 
+-- A followed setting's caption by its id ("<table>\0<key>"), or nil for one no row reads.
+function CH.Label(id)
+  return index[id] and index[id].label
+end
+
 -- A line's words: "Bar size: 36 → 32".
 function CH.LineText(line)
   local spec = index[line.id]
