@@ -5,8 +5,8 @@
 // file, the test files that enter each of its named functions, and the file's "home" tests (the few that enter the
 // most of it). affected reads a diff against that map: a changed line inside a function selects the tests that enter
 // it; a changed line outside every function, in a function the map does not know (a new one, a renamed one) or in one
-// that runs in more than WIDE test files selects the file's home tests and is reported as a guess; a change to the
-// harness selects everything.
+// that runs in more than WIDE test files selects the file's home tests and is reported as a guess; a hunk that only
+// takes code away counts as a change where it was; a change to the harness selects everything.
 //
 // It is a spike (docs/design/AGENTIC-CODING.md, D1): it picks what to run while iterating and never replaces the
 // full run before a merge. Everything here is a pure function; scripts/test-affected.mjs does the reading and running.
@@ -19,10 +19,13 @@ export const HOME_TESTS = 3;
 // A function more test files than this enter is "wide" (it runs at nearly every login): the map keeps the count, not
 // the list, and a change to it selects its file's home tests and says so. The full run before a merge covers the rest.
 export const WIDE = 25;
-// A change to one of these runs every test file: the harness and the load order all of them stand on.
-export const RUNS_ALL = /^(scripts\/lib\/|scripts\/tests\/(helpers|setup)\.mjs$|Libs\/|tools\/lua51\/|Vanguard\.toc$|vitest\.config\.mjs$|package(-lock)?\.json$)/;
+// A change to one of these runs every test file: the harness, the helpers and baselines beside the tests, the
+// libraries, the string tables and the load order all of them stand on.
+export const RUNS_ALL = /^(scripts\/lib\/|scripts\/tests\/(?![^/]*\.test\.mjs$)[^/]+\.(mjs|json)$|Libs\/|Locales\/|tools\/lua51\/|Vanguard\.toc$|vitest\.config\.mjs$|package(-lock)?\.json$)/;
 const ADDON_LUA = /^(Core|Modules)\/.+\.lua$/;
 const TEST_FILE = /^scripts\/(tests\/[^/]+|lua-engine)\.test\.mjs$/;
+// The test files under scripts/tests that the quick project runs and the lua project leaves out (vitest.config.mjs).
+const QUICK_ONLY = /^scripts\/tests\/(smoke|snapshot|freeze)\.test\.mjs$/;
 
 // Whether the lines a test file ran show it entered fn: a line strictly inside a function of several lines (its first
 // and last lines also run when the file only defines it), or the engine's mark for a one-line function, minus its line.
@@ -92,23 +95,35 @@ function hunkLines(header) {
   return Array.from({ length: Number.isNaN(count) ? 1 : count }, (_, i) => start + i);
 }
 
-// The changed lines of each file in a `git diff -U0`: { file: [lines in the new file] }. A deleted file is listed with none.
-export function changedLines(diffText) {
-  const found = {};
-  let file = null;
-  for (const line of diffText.split("\n")) {
-    if (line.startsWith("diff --git ")) file = line.match(/ b\/(.+)$/)[1];
-    if (line.startsWith("diff --git ")) found[file] = [];
-    if (line.startsWith("@@ ") && file) found[file].push(...hunkLines(line));
-  }
-  return found;
-}
-
 // Whether a line of Lua source holds code: not blank, and not only a `--` comment. A changed comment or blank line
 // (the comment above a function, the gap between two) has nothing to test.
 function holdsCode(text) {
   const trimmed = (text ?? "").trim();
   return trimmed !== "" && !trimmed.startsWith("--");
+}
+
+// Opens a hunk on the file being read, from its header, and returns it.
+function openHunk(state, header) {
+  const hunk = { lines: hunkLines(header), cut: false };
+  state.found[state.file].push(hunk);
+  return hunk;
+}
+
+// Reads one line of a diff into `state` ({ found, file, hunk }): a file header opens the file's list (a path it cannot
+// read opens none), a hunk header opens a hunk, and a removed line of code marks the open hunk as a cut.
+function readDiffLine(state, line) {
+  if (line.startsWith("diff --git ")) Object.assign(state, { file: line.match(/ b\/(.+)$/)?.[1] ?? null, hunk: null });
+  if (line.startsWith("diff --git ") && state.file) state.found[state.file] = [];
+  if (line.startsWith("@@ ") && state.file) state.hunk = openHunk(state, line);
+  else if (state.hunk && line.startsWith("-") && holdsCode(line.slice(1))) state.hunk.cut = true;
+}
+
+// The hunks of each file in a `git diff -U0` whose paths carry the a/ and b/ prefixes: { file: [{ lines, cut }] },
+// `lines` the new-file lines a hunk touches and `cut` whether it took away a line of code. A deleted file is one cut.
+export function changedLines(diffText) {
+  const state = { found: {}, file: null, hunk: null };
+  for (const line of diffText.split("\n")) readDiffLine(state, line);
+  return state.found;
 }
 
 // What one changed line of an addon file selects: the names of the functions around it, or null when it is outside all of them.
@@ -124,31 +139,51 @@ function guessReason(name, known) {
   return typeof known === "number" ? `${name} runs in ${known} test files` : `${name} is not in the map`;
 }
 
-// Adds what a changed addon file selects to `pick` ({ tests: Set of indexes, guesses: [] }): the tests that enter each
-// function with a changed line of code, and the file's home tests (with the reason) where the map holds no list for the line.
-function pickAddonFile(pick, entry, file, src, lines) {
-  const functions = luaFunctions(src);
-  const text = src.split("\n");
-  const names = new Set(lines.filter((line) => holdsCode(text[line - 1])).flatMap((line) => namesAt(functions, line) ?? [null]));
+// The lines of one hunk that have something to test: those that hold code, or every line it touches when it took code
+// away and left none (a statement deleted or commented out).
+function codeLines(hunk, text) {
+  const code = hunk.lines.filter((line) => holdsCode(text[line - 1]));
+  return code.length === 0 && hunk.cut ? hunk.lines : code;
+}
+
+// Adds what the changed functions of one addon file select to `pick`: the tests that enter each named one, and the
+// file's home tests (with the reason) where the map holds no list (null is a line outside every function).
+function pickNames(pick, entry, file, names) {
   for (const name of names) {
-    const known = name && entry && Object.hasOwn(entry.fns, name) ? entry.fns[name] : null;
-    for (const index of Array.isArray(known) ? known : entry?.home ?? []) pick.tests.add(index);
+    const known = name && Object.hasOwn(entry.fns, name) ? entry.fns[name] : null;
+    for (const index of Array.isArray(known) ? known : entry.home) pick.tests.add(index);
     if (!Array.isArray(known)) pick.guesses.push(`${file}: ${guessReason(name, known)}`);
   }
 }
 
+// Adds what a changed addon file selects to `pick` ({ tests: Set of indexes, guesses: [] }), from its hunks. A file
+// the map does not hold (a new one) selects nothing and is reported.
+function pickAddonFile(pick, entry, file, src, hunks) {
+  const text = src.split("\n");
+  const lines = hunks.flatMap((hunk) => codeLines(hunk, text));
+  if (lines.length && !entry) pick.guesses.push(`${file}: the map does not know this file, so it selects nothing`);
+  if (!entry) return;
+  const functions = luaFunctions(src);
+  pickNames(pick, entry, file, new Set(lines.flatMap((line) => namesAt(functions, line) ?? [null])));
+}
+
+// Whether a path is a test file the lua project runs. The quick run, which always comes first, holds the others.
+function inLuaProject(file) {
+  return TEST_FILE.test(file) && !QUICK_ONLY.test(file);
+}
+
 // What a set of changes needs run. `changes` is changedLines' result; `sources` is { file: text now } for the changed
 // addon files that still exist. Returns { all, files, guesses }: `all` names the change that runs every test file (or
-// null), `files` the test files selected (the changed test files among them), `guesses` the changes it could only
-// match to a file's home tests.
+// null), `files` the lua project's test files selected (the changed ones among them), `guesses` the changes it could
+// only match to a file's home tests, or to nothing.
 export function affected(map, changes, sources) {
   const changed = Object.keys(changes);
   const all = changed.find((file) => RUNS_ALL.test(file)) ?? null;
   const pick = { tests: new Set(), guesses: [] };
   for (const file of changed.filter((f) => ADDON_LUA.test(f) && sources[f] !== undefined)) pickAddonFile(pick, map.files[file], file, sources[file], changes[file]);
   const files = new Set([...pick.tests].map((index) => map.tests[index]));
-  for (const file of changed.filter((f) => TEST_FILE.test(f) && changes[f].length)) files.add(file);
-  return { all, files: [...files].sort(), guesses: [...new Set(pick.guesses)] };
+  for (const file of changed.filter((f) => changes[f].length)) files.add(file);
+  return { all, files: [...files].filter(inLuaProject).sort(), guesses: [...new Set(pick.guesses)] };
 }
 
 // The seconds the listed test files took in the measured run (scripts/shard-times.json), a missing one counted as `fallback`.
