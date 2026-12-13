@@ -111,6 +111,14 @@ export function dumpHits(file) {
   fs.writeFileSync(file, `${JSON.stringify(out)}\n`);
 }
 
+// Forgets the hits recorded so far. A worker runs several test files in a row and keeps this module between them, so
+// each file's dump is followed by this: a hits file then holds that test file's own lines (scripts/lib/test-map.mjs
+// reads them per file), and the merge of all of them is the same union as before.
+export function forgetHits() {
+  fold();
+  executed.clear();
+}
+
 // Adds one dumped hits file to the record.
 function mergeHits(file) {
   const data = JSON.parse(fs.readFileSync(file, "utf8"));

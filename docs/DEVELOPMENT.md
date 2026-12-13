@@ -6,6 +6,7 @@ How to build, test and release Vanguard from a clone. [CLAUDE.md](../CLAUDE.md) 
 npm install
 npm test          # JS and Lua harness tests under Vitest, once (vitest run, no watch), then a per-area Lua harness summary
 npm run test:quick # the JS tests and the Lua smoke tests (both clients, and secret geometry): the fast run while iterating, and the pre-push hook's
+npm run test:affected # a spike (docs/design/AGENTIC-CODING.md, D1): the quick run, then only the Lua test files that enter the functions this branch changed, picked from scripts/test-map.json; --list prints the choice and runs nothing. For iterating: the full run before a merge stays
 npm run test:slot -- <vitest args>  # what npm test runs, with your arguments: e.g. --project lua scripts/tests/chat.test.mjs -t "<name>"
 npm run verify    # npm test (real addon Lua in a TEST-ONLY headless WoW client, and the JS tests), then the code-quality scan
                   # (functions of 10 lines or fewer, all documented; colors only from Core/Theme.lua)
