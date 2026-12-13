@@ -13,6 +13,7 @@
 -- (Modules/DungeonCard.lua), and shows at the door even with nothing short.
 -- Every count the client hides skips its row, never compared; nothing is
 -- checked in combat, and /vg prep in combat waits for the fight to end.
+-- The card is a notice: it shows in the notice lane's spot, one notice at a time (Core/Notices.lua).
 -- Anywhere, a supply that runs low is said once in chat (Warn in chat; it
 -- speaks again only after the supply has been back at its wanted count).
 
@@ -380,21 +381,35 @@ local function buildCard()
   return f
 end
 
--- The card, found or built, and put in the scope's hands with its mover.
+-- The card, found or built, and put in the scope's hands (the notice lane places it, Core/Notices.lua).
 local function card(scope)
-  PR.card = PR.card or buildCard()
-  scope:Mover(PR.card, "prepcard", L["Instance prep"], { "CENTER", "CENTER", 0, 164 })
+  PR.card = scope:Frame(PR.card or buildCard())
 end
 
 -- Showing ---------------------------------------------------------------------------------------
 
--- Paints the card with these rows and dungeon lines and shows it, fading it out after Hide after seconds. A stopped
--- module shows nothing (a call that waited for the fight can come after the stop).
-local function present(rows, lines)
-  if not PR.Running() then return end
+-- The lane's turn for the card: painted with these rows and dungeon lines and shown, fading out after Hide after
+-- seconds. A stopped module shows nothing (a turn that waited can come after the stop).
+local function showCard(rows, lines)
+  if not PR.Running() then return false end
   PR.Paint(rows, lines)
   T.FadeIn(PR.card)
   ns.AutoHide(PR.card, PR.settings.hideAfter)
+  return true
+end
+
+-- What the session's list of notices says of the card: how much is short, or that everything is packed.
+local function summary(rows)
+  if #rows == 0 then return L["Everything's packed."] end
+  return ns.Format(L["Short: {count}"], { count = #rows })
+end
+
+-- Puts the card with these rows and dungeon lines in the notice lane (Core/Notices.lua): its turn, or at once when the
+-- player asked for it.
+local function present(rows, lines, asked)
+  if not PR.Running() then return end
+  ns.Notices.Post({ key = "prepcard", frame = PR.card, asked = asked, title = L["Instance prep"], text = summary(rows),
+    link = "run:prep", show = showCard, args = { rows, lines } })
 end
 
 -- Whether the dungeon card is on: its switch (on Retail the card shows your keystone, the affixes and the dungeon's
@@ -423,11 +438,11 @@ function PR.ShowAtDoor()
   present(rows, joined(lines, PR.RaidLines()))
 end
 
--- Called up (a ready check, /vg prep): supplies, buff checks, the raid list and the dungeon
--- card; with nothing short it says "Everything's packed."
-function PR.ShowOnDemand()
+-- Called up (a ready check, or /vg prep, which the player asked for: `asked`): supplies, buff checks, the raid list
+-- and the dungeon card; with nothing short it says "Everything's packed."
+function PR.ShowOnDemand(asked)
   local rows = joined(PR.Rows(), PR.BuffRows())
-  present(joined(rows, PR.RaidRows(true)), joined(dungeonLines(), PR.RaidLines()))
+  present(joined(rows, PR.RaidRows(true)), joined(dungeonLines(), PR.RaidLines()), asked == true)
 end
 
 -- You are out of every door: forget the instance, and have the dungeon card count its hour from now.
@@ -509,7 +524,7 @@ function PR.Command(rest)
   if rest:match("^want") then return setWant(rest) end
   if rest:match("^setup") then return PR.Wizard.Open() end
   if rest:match("^buffs") then return PR.BuffReport() end
-  ns.OutOfCombat(PR.ShowOnDemand, "prep")
+  ns.OutOfCombat(function() PR.ShowOnDemand(true) end, "prep")
 end
 
 -- You came into a world: the low-supply look starts over (the first look only notes what is already low).

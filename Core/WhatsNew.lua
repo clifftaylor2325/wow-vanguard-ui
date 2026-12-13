@@ -1,6 +1,7 @@
 -- What's new: the first login after an update shows "What's new in Vanguard x.y", the notes
--- for the running version (Core/WhatsNewNotes.lua) grouped by module; clicking a line opens
--- its setting in the options window. Once per version per account (VanguardDB.whatsNewSeen).
+-- for the running version (Core/WhatsNewNotes.lua) grouped by module; a line that opens something
+-- ends in "Show me", and a click opens its setting in the options window, or runs the command the
+-- line names ("(/vg fix)", through Core/Links.lua). Once per version per account (VanguardDB.whatsNewSeen).
 -- A new account skips it (setup comes first), and while setup is open it waits for setup to
 -- end. It never opens by itself in combat. /vg whatsnew and the General page open it again.
 
@@ -98,16 +99,25 @@ end
 
 -- The list's lines ---------------------------------------------------------------------------
 
--- Opens an item's setting: the options window on its page, scrolled to its row and marked.
-local function openSetting(item)
-  frame:Hide()
-  ns.Options.Show(item.page)
-  if item.row then ns.Options.JumpTo(item.row) end
+-- What a line opens: its page (with its row), or the command its words name ("(/vg fix)"); nil for neither.
+local function target(item)
+  if item.page then return "page:" .. item.page .. (item.row and (">" .. item.row) or "") end
+  local command = ns.Links.Command(item.text)
+  return command and ("run:" .. command) or nil
 end
 
--- An item's words, with "(off by default)" after a thing that starts off.
+-- Opens what a line points at (target): the options window on its page, scrolled to its row and marked, or its
+-- command run.
+local function openSetting(item)
+  frame:Hide()
+  ns.Links.Open(target(item))
+end
+
+-- An item's words, with "(off by default)" after a thing that starts off, and "Show me" after one that opens
+-- something.
 local function itemText(item)
-  return item.off and (item.text .. "  " .. T.Paint(L["(off by default)"], "warn")) or item.text
+  local text = item.off and (item.text .. "  " .. T.Paint(L["(off by default)"], "warn")) or item.text
+  return target(item) and (text .. "  " .. T.Paint(L["Show me"], "accentText")) or text
 end
 
 -- Makes a line a link: a click opens its setting (the row already has its wash under the mouse).
@@ -115,17 +125,18 @@ local function linkify(line, item)
   line:SetScript("OnClick", ns.Guard("click what's new line", function() openSetting(item) end))
 end
 
--- One item as a line at y, wrapped to the list's width: a list row (W.Row) in the accent when it has a page to
--- open, plain text otherwise.
+-- One item as a line at y, wrapped to the list's width: a list row (W.Row) in the accent when it opens something,
+-- plain text otherwise.
 local function addItem(child, item, y)
-  local line = item.page and W.Row(child) or CreateFrame("Frame", nil, child)
+  local opens = target(item) ~= nil
+  local line = opens and W.Row(child) or CreateFrame("Frame", nil, child)
   line.item = item
-  line.text = W.Label(line, itemText(item), "label", item.page and "accentText" or "text")
+  line.text = W.Label(line, itemText(item), "label", opens and "accentText" or "text")
   line.text:SetPoint("TOPLEFT", T.SPACE.gap, 0)
   line.text:SetWidth(LIST_W - 2 * T.SPACE.gap)
   line:SetSize(LIST_W, line.text:GetStringHeight())
   line:SetPoint("TOPLEFT", 0, -y)
-  if item.page then linkify(line, item) end
+  if opens then linkify(line, item) end
   return line
 end
 
@@ -158,7 +169,7 @@ end
 local function hasLink(entry)
   for _, group in ipairs(entry.groups) do
     for _, item in ipairs(group.items) do
-      if item.page then return true end
+      if target(item) then return true end
     end
   end
   return false

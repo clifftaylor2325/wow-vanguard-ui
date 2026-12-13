@@ -38,7 +38,7 @@ it("after an update the first login shows what's new once, grouped by module", (
   const addon = loggedIn(ENV);
   expect(state(addon), "the notes for the running version show and count as seen").toEqual({ shown: true, title: "What's new in Vanguard 9.9.9", seen: "9.9.9" });
   expect([addon.texts("TEST-ONLY RAID").length, addon.texts("TEST-ONLY OTHER").length], "each group is a section header (in capitals)").toEqual([1, 1]);
-  expect(addon.find("TEST%-ONLY a new switch").text, "a thing that starts off says so").toMatch(/^TEST-ONLY a new switch {2}\|c[0-9a-f]{8}\(off by default\)\|r$/);
+  expect(addon.find("TEST%-ONLY a new switch").text, "a thing that starts off says so").toMatch(/^TEST-ONLY a new switch {2}\|c[0-9a-f]{8}\(off by default\)\|r {2}\|c[0-9a-f]{8}Show me\|r$/);
   expect(addon.frame("Vanguard_WhatsNew.lines[3]").kind, "a line with no setting is plain text, not a button").toBe("Frame");
   expect(addon.eval("return UISpecialFrames[#UISpecialFrames]"), "Escape closes it").toBe("Vanguard_WhatsNew");
   addon.click("Vanguard_WhatsNew.close");

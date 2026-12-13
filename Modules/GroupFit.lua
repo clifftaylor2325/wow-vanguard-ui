@@ -94,9 +94,10 @@ local function rangBefore(e)
 end
 
 -- A new post (GB.Add): with Chime when a post fits you on, one that fits you rings the chat alert with its line, once
--- per group and dungeon while it keeps posting; a click on the alert opens the whisper.
+-- per group and dungeon while it keeps posting; a click on the alert opens the whisper, and the session's list of
+-- notices offers the board (/vg lfg).
 function GB.FitAlert(e)
   if not (GB.settings.fitChime and GB.FitsYou(e, GB.Level())) or rangBefore(e) then return end
   local title = ns.Format(L["A group fits you: {dungeon}"], { dungeon = e.dungeon.name })
-  ns.GetModule("ChatWatch").Notify(title, e.text, nil, function() GB.Whisper(e) end)
+  ns.GetModule("ChatWatch").Notify(title, e.text, nil, function() GB.Whisper(e) end, "fit\1" .. tostring(e.sender), "run:lfg")
 end

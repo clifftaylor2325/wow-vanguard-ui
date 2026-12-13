@@ -439,8 +439,9 @@ function drivers(addon) {
     advance: (seconds, step = 0.25) => addon.eval(`__wfgStub.advance(${Number(seconds)}, ${Number(step)})`),
     // Runs /vg <msg>.
     slash: (msg) => addon.eval(`SlashCmdList.VANGUARD(${luaString(msg)})`),
-    // Chat lines so far; clearChat forgets them.
+    // Chat lines so far (chatRaw: as added, with the links on Vanguard's own "/vg ..." words); clearChat forgets them.
     chat: () => { const lines = addon.eval("return __wfgStub.chat"); return Array.isArray(lines) ? lines : []; },
+    chatRaw: () => { const lines = addon.eval("return __wfgStub.chatRaw"); return Array.isArray(lines) ? lines : []; },
     clearChat: () => addon.eval("__wfgStub.clearChat()"),
   };
 }

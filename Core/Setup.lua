@@ -311,11 +311,10 @@ function S.ApplyLayout(key)
   APPLY[key]()
 end
 
--- Your role: the specialization's where the client has them, else your group role (ns.PlayerRole).
+-- Your role: your answer to What you play (Core/Role.lua), else the specialization's where the client has them, else
+-- your group role.
 local function playerRole()
-  local spec, get = ns.SpecIndex(), _G.GetSpecializationRole
-  local role = spec and type(get) == "function" and get(spec)
-  return ns.RoleKey(role) or ns.PlayerRole()
+  return ns.Role.Current()
 end
 
 -- Each role's centered layout (anyone else gets Centered: damage).
