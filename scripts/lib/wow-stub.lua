@@ -93,7 +93,7 @@ local fivePointOneFormat = function(fmt, ...)
 end
 if math.type then string.format = fivePointOneFormat end
 
-local stub = { frames = {}, chat = {}, now = 1000, inCombat = false }
+local stub = { frames = {}, chat = {}, chatRaw = {}, now = 1000, inCombat = false }
 __wfgStub = stub
 
 -- How many aura buttons the client's frame provider makes at a time (Blizzard_AuraContainerShared.lua:105
@@ -1366,9 +1366,11 @@ end
 UIParent = newWidget("Frame", "UIParent")
 SlashCmdList = {}
 DEFAULT_CHAT_FRAME = {
-  -- Chat lines go to stub.chat for the tests to read.
+  -- Chat lines go to stub.chat for the tests to read, with the links Vanguard puts on its own "/vg ..." words
+  -- (Core/Links.lua) read as the words a player sees; stub.chatRaw keeps each line as it was added.
   AddMessage = function(_, msg)
-    stub.chat[#stub.chat + 1] = msg
+    stub.chatRaw[#stub.chatRaw + 1] = msg
+    stub.chat[#stub.chat + 1] = type(msg) == "string" and msg:gsub("|c%x%x%x%x%x%x%x%x|Haddon:Vanguard:go:[^|]*|h(.-)|h|r", "%1") or msg
   end,
 }
 
@@ -1423,7 +1425,7 @@ end
 
 -- Forgets the chat lines seen so far.
 function stub.clearChat()
-  stub.chat = {}
+  stub.chat, stub.chatRaw = {}, {}
 end
 
 -- Driving the mouse and keyboard (TEST-ONLY) -------------------------------------------------

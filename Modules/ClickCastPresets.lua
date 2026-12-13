@@ -193,10 +193,20 @@ function CP.Offered()
   return ns.IsForever() and CP.Blocker() == nil
 end
 
--- The presets the player's class has, as { id, label } choices for the page's dropdown (none where not offered).
+-- The presets in the order to offer them: those for what you play first (Core/Role.lua: a healer's two styles, or
+-- damage or tanking), then the rest.
+local function forYouFirst()
+  local mine, out = ns.PlayerRole() == "healer" and "healer" or "other", {}
+  for _, preset in ipairs(CP.PRESETS) do if preset.role == mine then out[#out + 1] = preset end end
+  for _, preset in ipairs(CP.PRESETS) do if preset.role ~= mine then out[#out + 1] = preset end end
+  return out
+end
+
+-- The presets the player's class has, as { id, label } choices for the page's dropdown (none where not offered),
+-- those for what you play first.
 function CP.Choices()
   local out, data = {}, classData()
-  for _, preset in ipairs(CP.Offered() and CP.PRESETS or {}) do
+  for _, preset in ipairs(CP.Offered() and forYouFirst() or {}) do
     if data[preset.role] then out[#out + 1] = { preset.id, preset.label } end
   end
   return out

@@ -1,0 +1,204 @@
+-- One voice: the lane every Vanguard notice goes through (Chat watch's toast, price alerts, a post that fits you, the
+-- Town run card, the Instance prep card). One spot on screen you can move (/vg unlock, "Notices"), one notice at a
+-- time, the rest waiting their turn (a newer notice for the panel on screen, a toast after a toast, takes its place
+-- at once; a waiting one is replaced the same way). Nothing shows in a fight and nothing is dropped because of one: notices wait and
+-- come one after another when it ends. Every notice also goes on this session's list (/vg notices, and Notices this
+-- session on the General page), which a /reload keeps and a new login starts afresh. One setting, How much Vanguard
+-- tells you, picks everything, cards without the sound, or quiet (the list only). A notice the player asked for (a
+-- click, a command) shows whatever the setting says.
+--
+-- The API (docs/PATTERNS.md, "A notice" and "A line that opens"):
+--   ns.Notices.Post(notice): notice = { key, frame, show, args, title, text, link, asked }. frame is the module's own
+--     panel (the lane anchors it to its spot); show(unpack(args)) paints it and fades it in (args.n counts them when
+--     one is nil), returning true when it showed. key names
+--     the notice: a waiting one with the same key is replaced, not added. title and text are the list's words; link
+--     ("action:arg", Core/Links.lua) is what the list's Show runs.
+--   ns.Notices.Loud(): whether a notice rings (the setting is Everything).
+--   ns.Notices.Anchor(): the lane's spot, a frame a notice's panel hangs from.
+
+local ADDON, ns = ...
+local L = ns.L
+
+local N = {}
+ns.Notices = N
+
+-- The setting's choices; the most notices waiting at once (the oldest waiting goes, though it stays on the list);
+-- the most kept on the session's list.
+N.LOUDNESS = { "all", "cards", "quiet" }
+N.MOST_WAITING, N.MOST_KEPT = 20, 50
+-- The setting's defaults (a profile setting, like a module's).
+N.DEFAULTS = { loud = "all" }
+-- The lane's spot: its mover keeps the key Chat watch's toast had, so a toast you moved stays where you put it.
+N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -140 }, 300, 44
+
+-- What waits (in order) and what shows now.
+N.waiting, N.current = {}, nil
+
+-- The settings ------------------------------------------------------------------------------
+
+-- The lane's settings in this profile.
+function N.Settings()
+  return ns.Settings("Notices", N.DEFAULTS)
+end
+
+-- Whether a notice rings: only while the setting is Everything.
+function N.Loud()
+  return N.Settings().loud == "all"
+end
+
+-- The session's list ------------------------------------------------------------------------
+
+-- This character's list for the session (VanguardCharDB.notices): { list = { { at, title, text, link } } }, at the
+-- wall clock's "21:04".
+function N.Session()
+  local saved = VanguardCharDB.notices
+  if type(saved) ~= "table" or type(saved.list) ~= "table" then saved = { list = {} } end
+  VanguardCharDB.notices = saved
+  return saved
+end
+
+-- Puts a notice on the list, newest last, keeping the last N.MOST_KEPT.
+local function keep(notice)
+  local list = N.Session().list
+  local at = type(_G.date) == "function" and tostring(_G.date("%H:%M")) or ""
+  list[#list + 1] = { at = at, title = notice.title, text = notice.text, link = notice.link }
+  if #list > N.MOST_KEPT then table.remove(list, 1) end
+end
+
+-- A new login (not a reload) starts the session's list afresh.
+local function onEnteringWorld(_, isLogin)
+  if isLogin == true then VanguardCharDB.notices = { list = {} } end
+end
+ns.On("PLAYER_ENTERING_WORLD", onEnteringWorld)
+
+-- The spot -----------------------------------------------------------------------------------
+
+-- The lane's spot: an empty frame you can move, made the first time a notice wants it.
+function N.Anchor()
+  if N.anchor then return N.anchor end
+  N.anchor = CreateFrame("Frame", "Vanguard_Notices", UIParent)
+  N.anchor:SetSize(N.WIDTH, N.HEIGHT)
+  ns.Mover(N.anchor, N.KEY, L["Notices"], N.SPOT)
+  return N.anchor
+end
+ns.On("PLAYER_LOGIN", function() N.Anchor() end)
+
+-- Hangs a notice's panel from the lane's spot, centred under its top edge.
+local function place(frame)
+  frame:ClearAllPoints()
+  frame:SetPoint("TOP", N.Anchor(), "TOP")
+end
+
+-- The lane ------------------------------------------------------------------------------------
+
+local pump
+
+-- A panel the lane showed was put away: the next notice's turn.
+local function hidden(frame)
+  if N.current and N.current.frame == frame then N.current = nil end
+  pump()
+end
+
+-- The panels whose hiding the lane watches.
+local watched = setmetatable({}, { __mode = "k" })
+
+-- Watches a panel's hiding once a session (Vanguard's own frames; the hook outlives the notice).
+local function watch(frame)
+  if watched[frame] then return end
+  watched[frame] = true
+  frame:HookScript("OnHide", ns.Guard("notice hidden", hidden))
+end
+
+-- Shows one notice in the lane's spot; false when it had nothing to show (its module stopped, say).
+local function present(notice)
+  watch(notice.frame)
+  place(notice.frame)
+  N.current = notice
+  local args = notice.args or {}
+  if notice.show(unpack(args, 1, args.n or #args)) then return true end
+  N.current = nil
+  return false
+end
+
+-- Shows the next waiting notice while nothing shows and no fight is on; the fight's end tries again.
+function pump()
+  if N.current or #N.waiting == 0 then return end
+  if ns.InCombat() then return ns.AfterCombat(pump, "notices") end
+  if not present(table.remove(N.waiting, 1)) then pump() end
+end
+
+-- Whether a notice takes another's place: the same key, or the same panel (a panel shows one notice, the newest).
+local function samePlace(a, b)
+  return a.key == b.key or a.frame == b.frame
+end
+
+-- Puts a notice in line: one in the same place that waits is replaced where it stands.
+local function queue(notice)
+  for i, other in ipairs(N.waiting) do
+    if samePlace(other, notice) then N.waiting[i] = notice return end
+  end
+  N.waiting[#N.waiting + 1] = notice
+  if #N.waiting > N.MOST_WAITING then table.remove(N.waiting, 1) end
+end
+
+-- Shows a notice the player asked for at once, over whatever shows (not in a fight: it waits like the rest).
+local function showAsked(notice)
+  if ns.InCombat() then return queue(notice) end
+  local before = N.current
+  N.current = notice
+  if before and before.frame ~= notice.frame then before.frame:Hide() end
+  present(notice)
+end
+
+-- Whether a notice goes on screen: asked for, or the setting is not quiet.
+local function shows(notice)
+  return notice.asked or N.Settings().loud ~= "quiet"
+end
+
+-- A module's notice (see the API at the top): on the list, then in line, shown when its turn comes; one for the panel
+-- on screen now replaces it at once (out of a fight). With the setting on quiet only the list gets it, unless the
+-- player asked for it.
+---@param notice table
+function N.Post(notice)
+  if not notice.asked then keep(notice) end
+  if not shows(notice) then return end
+  local replaces = N.current and samePlace(N.current, notice) and not ns.InCombat()
+  if notice.asked or replaces then return showAsked(notice) end
+  queue(notice)
+  pump()
+end
+
+-- How many notices wait for their turn.
+---@return number
+function N.Waiting()
+  return #N.waiting
+end
+
+-- /vg notices and the General page's button: this session's list in chat, newest last, each with its Show link.
+function N.Report()
+  local list = N.Session().list
+  if #list == 0 then return ns.Chat(L["Nothing yet this session."]) end
+  ns.Chat(ns.Format(L["This session: {count} notice(s)."], { count = #list }))
+  for _, e in ipairs(list) do ns.Chat(ns.Links.Entry(e)) end
+end
+
+-- The General page's Notices card ------------------------------------------------------------
+
+-- The setting's get and set, and its default.
+local function loudness()
+  return function() return N.Settings().loud end, function(v) N.Settings().loud = v end, N.DEFAULTS.loud
+end
+
+-- The card: how much Vanguard tells you, what the lane does, and this session's list.
+local function noticeRows()
+  local choices = { { "all", L["Everything"] }, { "cards", L["Cards, no sound"] }, { "quiet", L["Quiet: only the list"] } }
+  return {
+    { "header", L["Notices"] },
+    { "cycle", L["How much Vanguard tells you"], choices, loudness() },
+    { "text", L["Cards and alerts show one at a time in one spot (Move frames moves it) and wait for a fight to end."], "note" },
+    { "text", L["The list keeps them all, through a /reload too (/vg notices)."], "note" },
+    { "button", L["Notices this session"], N.Report },
+  }
+end
+
+ns.Options.AddRows("general", noticeRows)

@@ -519,11 +519,11 @@ function ns.GroupRole()
   return ns.RoleKey(assigned)
 end
 
--- Your group role as Vanguard names it, "damage" when you have none or the client hides it; callers use it
--- as a table key.
+-- What you play as Vanguard names it: your answer on the General page (Core/Role.lua, loaded later), else your group
+-- role, "damage" when you have none or the client hides it; callers use it as a table key.
 ---@return string
 function ns.PlayerRole()
-  return ns.GroupRole() or "damage"
+  return ns.Role and ns.Role.Answer() or ns.GroupRole() or "damage"
 end
 
 -- This character's spec -> profile map.

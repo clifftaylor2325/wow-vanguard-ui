@@ -8933,7 +8933,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1160 Town run: the count, the card and when it shows (WoW Forever)
 
 - Do: on a character with something to do in town (grays in the bags, an item on Keep stocked you are short of, a finished quest, mail waiting, or spells waiting at a trainer you visited with Remember what trainers teach on), look at the info strip under the minimap. Point at "Town N", click it, click it again. Type `/vg town`. Then `/reload`, then log out and in, then walk into a city or an inn, then take a flight. Start a fight with the card up.
-- Expect: "Town N" in gold at the right of the gold row; its tooltip lists the reasons; a click shows the Town run card (each reason with its figure, the trainer or the items short under it in grey), the second click hides it. `/vg town` shows it even with nothing to do ("Nothing calls you to town right now."). The card shows by itself after the login, on entering the city or inn and a moment after the flight starts (not after the reload), and goes after 30 seconds or when the fight starts. `/vg unlock` moves it.
+- Expect: "Town N" in gold at the right of the gold row; its tooltip lists the reasons; a click shows the Town run card (each reason with its figure, the trainer or the items short under it in grey), the second click hides it. `/vg town` shows it even with nothing to do ("Nothing calls you to town right now."). The card shows by itself after the login, on entering the city or inn and a moment after the flight starts (not after the reload), and goes after 30 seconds or when the fight starts. It shows in the notice lane's spot: the Notices handle in `/vg unlock` moves it.
 - If it fails, paste: a screenshot of the strip and the card, the reasons you expected, and `/vg errors`.
 
 ### 33.1161 Best use on tooltips and loot rolls (WoW Forever)
@@ -8959,6 +8959,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: in a dungeon group, between pulls and with a member drinking, type `/vg probe party`; press Ctrl+C in the copy box and paste the text to Claude.
 - Expect: a copy box headed "Vanguard party probe" with lines for each party member (power, its secrecy, range, away, dead, connected and buffs, the drink among them) and the quest share lines, and a chat line with the tally. This step only gathers what the client answers for the next phase; any answer passes.
 - If it fails, paste: the chat line and `/vg errors`.
+
+### 33.1165 One voice: the notice lane (WoW Forever)
+
+- Do: with Chat watch watching a phrase someone says often (LFM in a city), `/vg unlock` and drag the Notices handle somewhere else, then lock. Type `/vg town`, and while its card is up let your phrase be said. Then start a fight with a target dummy, let the phrase be said twice by two people during it, and end the fight. Under `/vg` → General → Notices set How much Vanguard tells you to Cards, no sound, then to Quiet: only the list, letting the phrase be said after each.
+- Expect: the Town run card and the chat toast both appear where you dragged the handle, one at a time: the toast waits until the card goes (30 s, or its close button), then shows. Nothing shows during the fight; when it ends the newest toast shows. Cards, no sound shows the toast without the whisper sound; Quiet shows nothing. A toast you had moved before this version stays where you put it.
+- If it fails, paste: a screenshot with the handle in unlock mode, the order things showed in, and `/vg errors`.
+
+### 33.1166 One voice: this session's list (WoW Forever)
+
+- Do: after 33.1165, click Notices this session under `/vg` → General → Notices (or type `/vg notices`). Click a Show at the end of the Town run line. Then `/reload` and type `/vg notices` again. Then log out and in and type it once more.
+- Expect: chat says "This session: N notice(s)." then one line per notice, oldest first, each with the time, its title and words; the Town run line ends in a Show that opens the Town run card. After the reload the same list (with anything new) is still there; after the login it says "Nothing yet this session."
+- If it fails, paste: the chat lines and `/vg errors`.
+
+### 33.1167 Lines that open (WoW Forever)
+
+- Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line with "(/vg something)" in it, and click those words. Click one during a fight. Then type `/vg whatsnew`.
+- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits for the end of the fight." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
+- If it fails, paste: a screenshot of the chat lines, what the click did, and `/vg errors`.
+
+### 33.1168 What you play (WoW Forever)
+
+- Do: under `/vg` → General → What you play, set What you play to Healer. Read the lines under it. Then open Click casting's Starter layout... list, `/vg` → Town and gear → Gear upgrades (Weigh stats for on What you play (General)), and the group board's whisper. Set Gear upgrades' Weigh stats for to Tank, come back to What you play, and click Open Gear upgrades. Set What you play back to Automatic.
+- Expect: the lines say setup and key setup start on the Healer layout, Gear upgrades weighs stats for Healer and the group board answers as Healer; the starter layouts list the healer ones first; nothing about your keys or click casts changes by itself. With Weigh stats for on Tank, the card says "Gear upgrades: Set on its own page to Tank." and its button opens that row. Automatic names its guess ("Automatic (Damage)" with no group role).
+- If it fails, paste: a screenshot of the card and `/vg errors`.
 
 ## 34. Retail
 

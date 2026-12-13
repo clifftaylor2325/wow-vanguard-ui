@@ -101,11 +101,11 @@ UP.OFF_HAND_ONLY = { INVTYPE_WEAPONOFFHAND = true, INVTYPE_SHIELD = true, INVTYP
 
 -- Weights ---------------------------------------------------------------------------------
 
--- The role weights are picked for: the setting, else (auto) your group role, else (on Retail) your specialization's
--- role, damage when you have none.
+-- The role weights are picked for: the setting, else (auto) your answer to What you play (Core/Role.lua), else your
+-- group role, else (on Retail) your specialization's role, damage when you have none.
 function UP.Role()
   if UP.settings.role ~= "auto" then return UP.settings.role end
-  return ns.GroupRole() or W.SpecRole() or "damage"
+  return ns.Role.Answer() or ns.GroupRole() or W.SpecRole() or "damage"
 end
 
 -- What the lines call each kind of character, each role and each damage style (the keys of

@@ -1,12 +1,12 @@
 -- Chat watch: phrases you watch for ("lfm", "wts devilsaur") in the channels
 -- you tick. A line says one when it holds all its words, in any order. Then the
 -- whisper sound plays and a small toast shows the sender and the line, its
--- watched words marked, at the top of the screen for a few seconds (in a fight,
--- once the fight ends: the newest alert only);
+-- watched words marked, in the notice lane's spot for a few seconds (Core/Notices.lua:
+-- one notice at a time, and in a fight every alert waits for its end);
 -- click it to whisper the sender, right-click to put it away. When the line
 -- links an item the auction house has a price for (Modules/AuctionPrices.lua,
 -- this realm and faction), the toast shows it beside the line: "AH 12s 50c".
--- Other modules put their own alerts on the same toast with CW.Notify.
+-- Other modules put their own alerts on the same toast with CW.Notify, through the same lane.
 -- Chat is read through ns.On only, never a chat message filter, so no line
 -- is changed or hidden. In dungeons, raids and other places where the game
 -- hides chat from addons (its text and sender come secret), a line is
@@ -141,26 +141,30 @@ function CW.OnChat(event, text, sender, ...)
   if phrase then CW.Alert(sender, text, phrase) end
 end
 
--- The alert sound, at most every CW.SOUND_GAP seconds (a phrase's and other modules' alerts alike).
+-- The alert sound, at most every CW.SOUND_GAP seconds (a phrase's and other modules' alerts alike), and only while
+-- How much Vanguard tells you is Everything (Core/Notices.lua).
 local function ring()
   local now = GetTime()
+  if not ns.Notices.Loud() then return end
   if now - (CW.lastSound or -CW.SOUND_GAP) < CW.SOUND_GAP then return end
   CW.lastSound = now
   T.Sound("alert")
 end
 
 -- The alert sound and the toast for a phrase, as switched on, unless this sender rang for it lately (noted
--- when it shows, so an alert a fight's newer one replaced never mutes its sender).
+-- when it shows, so an alert that waited out a fight never mutes its sender early). True when the toast showed.
 local function alertNow(sender, text, phrase)
-  if not (CW.Running() and fresh(sender, phrase, GetTime())) then return end
+  if not (CW.Running() and fresh(sender, phrase, GetTime())) then return false end
   if CW.settings.sound then ring() end
   if CW.settings.toast then CW.ShowToast(sender, text, phrase) end
+  return CW.settings.toast == true
 end
 
--- A phrase was said: the alert sound and the toast; in a fight both wait until it ends, and a later alert
--- replaces one waiting (the chat line itself is never held).
+-- A phrase was said: the alert sound and the toast, in the notice lane (Core/Notices.lua: its turn, and in a fight
+-- once it ends; the same sender's same phrase waiting is replaced). The chat line itself is never held.
 function CW.Alert(sender, text, phrase)
-  ns.OutOfCombat(function() alertNow(sender, text, phrase) end, "chatwatch toast")
+  ns.Notices.Post({ key = "watch\1" .. tostring(sender) .. "\1" .. phrase, frame = CW.toast, title = ns.Home.Display(sender),
+    text = ns.GetModule("ChatExtras").Plain(text), show = alertNow, args = { sender, text, phrase } })
 end
 
 -- The toast --------------------------------------------------------------------------------------
@@ -261,9 +265,6 @@ local function toastPrice(f)
   f.price:SetPoint("TOPRIGHT", f.sender, "BOTTOMRIGHT", 0, -4)
 end
 
--- Where the toast starts.
-CW.TOAST_SPOT = { "TOP", "TOP", 0, -216 }
-
 -- The toast: an accent-edged panel, hidden until a phrase is said; made once a session, by Chat watch or by another
 -- module's first alert, whichever comes first.
 local function buildToast()
@@ -278,21 +279,23 @@ local function buildToast()
   CW.toast = f
 end
 
--- Rings and shows another module's alert on the toast.
+-- Rings and shows another module's alert on the toast; true, it showed.
 local function notifyNow(title, text, price, onClick)
   ring()
   CW.toast.vgSender, CW.toast.vgClick = nil, onClick
   present(CW.toast, title, text, price)
+  return true
 end
 
 -- Another module's alert (Auction helper's price alerts) with the alert sound, on the same toast,
 -- built here when Chat watch is off: a title in the sender's place, a line with a price beside it
--- (or none), and onClick, what a left click does (right-click puts it away). As a phrase's alert, it
--- waits out a fight, and the newest waiting alert of either kind wins.
-function CW.Notify(title, text, price, onClick)
+-- (or none), and onClick, what a left click does (right-click puts it away). It goes through the notice
+-- lane as a phrase's alert does (Core/Notices.lua): key, when given, names it so a newer alert with the
+-- same key replaces one still waiting; link ("action:arg", Core/Links.lua) is what the session's list offers.
+function CW.Notify(title, text, price, onClick, key, link)
   if not CW.toast then buildToast() end
-  if not ns.MoverFrame("chatwatch") then ns.Mover(CW.toast, "chatwatch", L["Chat alert"], CW.TOAST_SPOT, "ChatWatch") end
-  ns.OutOfCombat(function() notifyNow(title, text, price, onClick) end, "chatwatch toast")
+  ns.Notices.Post({ key = key or ("notify\1" .. tostring(title) .. "\1" .. tostring(text)), frame = CW.toast, title = title,
+    text = text, link = link, show = notifyNow, args = { n = 4, title, text, price, onClick } })
 end
 
 -- Phrases ----------------------------------------------------------------------------------------
@@ -371,11 +374,11 @@ function CW.ChannelSetting(key, ...)
     CW.defaults.channels[key]
 end
 
--- Module entry point (Core/Modules.lua): the toast (movable with /vg unlock) in the scope's hands, and the chat events
--- through the scope, so switching it off needs no Disable. The toast and its alert counts are kept for the session.
+-- Module entry point (Core/Modules.lua): the toast (it shows in the notice lane's spot, Core/Notices.lua, which
+-- /vg unlock moves), and the chat events through the scope, so switching it off needs no Disable. The toast and its
+-- alert counts are kept for the session.
 function CW.Enable(settings, scope)
   CW.settings = settings
   if not CW.toast then buildToast() end
-  scope:Mover(CW.toast, "chatwatch", L["Chat alert"], CW.TOAST_SPOT)
   for event in pairs(CW.EVENTS) do scope:On(event, CW.OnChat) end
 end

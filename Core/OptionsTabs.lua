@@ -16,6 +16,8 @@ O.TAB_GROUPS = {
     { L["Look"], { "Look", "Motion and sound" } },
     { L["HUD"], { "HUD", "Bars", "Calm HUD", "HUD layout" } },
     { L["Layout"], { "Layout" } },
+    { L["What you play"], { "What you play" } },
+    { L["Notices"], { "Notices" } },
     { L["Common problems"], { "Common problems" } },
   },
   unitframes = {

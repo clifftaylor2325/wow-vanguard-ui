@@ -206,8 +206,8 @@ it("what's this: Escape ends pointing, as the game's windows close", () => {
   expect(state(addon).shown, "and it starts again").toBe(true);
 });
 
-it("what's this: a frame made movable later names the module it gives (the chat alert's toast, Chat watch)", () => {
+it("what's this: the notice lane's spot (Core/Notices.lua) is Vanguard's own, no module's", () => {
   const addon = pointing();
   addon.eval('ns.GetModule("ChatWatch").Notify("TEST-ONLY", "TEST-ONLY line")');
-  expect(addon.eval('return ns.MoverOwner("chatwatch")')).toBe("ChatWatch");
+  expect([addon.eval('return ns.MoverFrame("chatwatch") == Vanguard_Notices'), addon.eval('return ns.MoverOwner("chatwatch")')]).toEqual([true, null]);
 });

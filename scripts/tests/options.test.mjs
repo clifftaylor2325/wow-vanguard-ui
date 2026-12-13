@@ -1254,7 +1254,7 @@ it("a note row wraps to its card and the row grows to fit; a dropdown's choice s
   expect(note[0], "the note is as wide as the card's inside: the card's 12 of padding kept on both sides").toBe(note[4] - 2 * 12);
   expect(note[1] > 20 && note[3] <= note[2] - note[1] - 6, "its text wraps to more than one line, and the next row starts under all of it").toBe(true);
   addon.eval('ns.Options.Show("town")');
-  const choice = addon.eval(`local fs = __fontString("Group role, else damage")
+  const choice = addon.eval(`local fs = __fontString("What you play (General)")
     return { fs.__noWrap, fs.__points.LEFT ~= nil, fs.__points.RIGHT and fs.__points.RIGHT.rel == fs.__parent.arrow }`);
   expect(choice, "the chosen role is one line between the box's edge and its arrow").toEqual([true, true, true]);
 });
@@ -1293,7 +1293,7 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|102", "modules|Modules|20|90", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
+    "general|General|10|115", "modules|Modules|20|90", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
     "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|18", "map|Map|81|43", "chat|Chat|82|99", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|70", "profiles|Profiles|90|27",
     "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
     "situations|Situations|58|17", "clickcast|Click casting|46|16",
