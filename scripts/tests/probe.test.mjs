@@ -221,7 +221,7 @@ it("/vg probe fight: an unarmed fight records nothing", () => {
 it("/vg probe: anything else prints the usage", () => {
   const addon = loggedIn();
   addon.slash("probe now");
-  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\|\|party\]/), "the usage line").toBe(true);
+  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\|\|party\|\|trade\]/), "the usage line").toBe(true);
 });
 
 // TEST-ONLY quest reads and a log with two quests, one selected.
@@ -522,4 +522,21 @@ it("/vg probe party: hidden buffs read as hidden, a failing read as error, and n
   addon.eval("C_UnitAuras.GetBuffDataByIndex = nil");
   addon.slash("probe party");
   expect(lineOf(reportText(addon), "party1 buffs"), "the call is missing").toBe("  party1 buffs: C_UnitAuras.GetBuffDataByIndex missing");
+});
+
+it("/vg probe trade reads both sides of an open trade, the money, the partner and the COD switch, and keeps the report", () => {
+  const addon = loggedIn(`TradeFrame = CreateFrame("Frame", "TradeFrame", UIParent)
+    GetTradePlayerItemInfo = function(i) if i == 1 then return "TEST-ONLY Linen", 1, 20 end end
+    GetTradePlayerItemLink = function(i) if i == 1 then return "|Hitem:2589::|h[TEST-ONLY Linen]|h" end end
+    GetTradeTargetItemInfo = function(i) if i == 2 then error("TEST-ONLY trade") end end
+    GetPlayerTradeMoney = function() return 500 end`);
+  addon.slash("probe trade");
+  const text = reportText(addon);
+  expect(text.split("\n").slice(0, 2), "the trade report, the window open").toEqual(["Vanguard trade probe", "trade window open: true"]);
+  expect(lineOf(text, "GetTradePlayerItemInfo(1)"), "your first slot").toMatch(/present, 'TEST-ONLY Linen', number 1, number 20/);
+  expect(lineOf(text, "GetTradeTargetItemInfo(2)"), "a failing read").toMatch(/error/);
+  expect(lineOf(text, "GetTargetTradeMoney"), "a call the client lacks").toMatch(/missing/);
+  expect(chatHas(addon, /Trade probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.trade\./), "the tally").toBe(true);
+  addon.slash("probe");
+  expect(addon.eval("return VanguardDB.probe.trade[1]"), "a later /vg probe keeps it").toBe("Vanguard trade probe");
 });

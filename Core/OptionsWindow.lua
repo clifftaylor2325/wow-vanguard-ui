@@ -531,10 +531,23 @@ do
   end
 end
 
+-- Tells O.ROW_HOVER's functions when the mouse enters or leaves a row, and when the row hides under it (the window
+-- closing), as leaving. A row drawn as plain text (a font string) has no hover.
+function O.WatchHover(w, row)
+  if not (w.HasScript and w:HasScript("OnEnter")) then return end
+  -- Tells each function whether the mouse is over the row now.
+  local function tell(over)
+    for _, fn in ipairs(O.ROW_HOVER) do fn(row, over) end
+  end
+  w:HookScript("OnEnter", ns.Guard("row hover", function() tell(true) end))
+  w:HookScript("OnLeave", ns.Guard("row hover", function() tell(false) end))
+  w:HookScript("OnHide", ns.Guard("row hover", function() tell(false) end))
+end
+
 -- Gives a row its reset dot (a setting with a default), its caption's marks (hint and reload tag), its tip and its note
--- (a tagged setting; last, so the note shows under the tip). A choice row's dropdown keeps the control column's width
--- (style guide A1) unless its longest choice would be cut there: then it widens into the caption's spare room first,
--- and the marks take theirs from what is left.
+-- (a tagged setting; last, so the note shows under the tip), then its hover told to other files (O.ROW_HOVER). A choice row's
+-- dropdown keeps the control column's width (style guide A1) unless its longest choice would be cut there: then it
+-- widens into the caption's spare room first, and the marks take theirs from what is left.
 local function dressRow(w, row)
   if row.isReset then w.card.child.resetButton = w end
   markChanges(w, row)
@@ -543,6 +556,7 @@ local function dressRow(w, row)
   addTip(w, row)
   addNote(w, row)
   O.Lead(w, row)
+  O.WatchHover(w, row)
 end
 
 -- Dependent rows (style guide G3) -----------------------------------------------------------

@@ -169,6 +169,7 @@ Modules/Minimap.lua
 Modules/Waypoints.lua
 Modules/Probe.lua
 Modules/ProbeParty.lua
+Modules/ProbeTrade.lua
 Modules/MinimapButtons.lua
 Modules/Chat.lua
 Modules/ChatExtras.lua
@@ -293,6 +294,9 @@ Modules/SituationsBanner.lua
 Modules/WhatsThis.lua
 Modules/ChangeHistory.lua
 Modules/Postcard.lua
+Modules/Noticed.lua
+Modules/MoveIn.lua
+Modules/PointBack.lua
 Modules/ClickCast.lua
 Modules/ClickCastGame.lua
 Modules/ClickCastSpells.lua
