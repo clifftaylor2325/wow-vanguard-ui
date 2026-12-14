@@ -216,10 +216,10 @@ local function counter(w)
 end
 
 -- Hooks a game call (hook, as a watch names it) through the module's scope: a gate, installed once a session and inert
--- while the module is off; nothing on a client without the call.
+-- while the module is off; nothing on a client without the call or without hooksecurefunc.
 local function gateHook(scope, key, hook, fn)
   local t, name = hookTarget(hook)
-  if not t then return end
+  if not t or type(hooksecurefunc) ~= "function" then return end
   scope:Gate(key, fn, function(gate)
     if t == _G then hooksecurefunc(name, ns.Guard(key, gate)) else hooksecurefunc(t, name, ns.Guard(key, gate)) end
   end)
