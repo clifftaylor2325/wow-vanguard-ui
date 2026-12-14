@@ -288,6 +288,7 @@ local function paintTitle(f, id)
   if QA.shown.title == title then return end
   QA.shown.title = title
   f.title:SetText(title)
+  ns.Witness("8.4a")
 end
 
 -- Redraws the arrow's turn, title and distance for the current quest; hides the frame with none.

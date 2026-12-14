@@ -9224,6 +9224,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the card covers none of the quest arrow, at the arrow's usual spot and after you drag the arrow onto the card's spot in `/vg unlock` (then it hangs under the arrow); its title says "1 reason" or "N reasons" and each line says "1 quest", "2 quests" and so on, never "(s)". A quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
 - If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
+### 33.1209 Test mode tab and its switch (WoW Forever and Retail)
+
+- Do: open `/vg`, go to Feedback and click the **Test mode** tab. Turn on **Note the checklist steps I play**, `/reload`, then open the tab again. Press **Copy my results**, then **Clear the results...** and answer No, then turn the switch off.
+- Expect: the tab is off at first and shows only its two lines and two switches. Switched on, chat says "Test mode is on" at login, and the tab adds **Tonight's play** with Covered this session, Still to see on this version (things to do, by area) and Problems found this session, and three buttons. Copy my results opens the copy window with a block that starts `### Vanguard test mode v1 ###` and names the build and client, with no character, realm or guild name in it. Answering No keeps the results. Off, the play panel goes and nothing more is noted.
+- If it fails, paste: the step id, a screenshot of the tab and `/vg errors`.
+
+### 33.1210 Test mode notes what you play, fights included (WoW Forever)
+
+- Do: with Test mode on and **Screenshot each new step** on, play an evening as usual: a few fights, a party if you can, a quest giver, a merchant, the auction house. After a fight, open Feedback → Test mode. Then `/reload` and look in the game's Screenshots folder.
+- Expect: Covered this session counts up by area as you play, and the matching lines leave Still to see. Fights feel the same as with Test mode off (no stutter at a pull, no frame drops in a 20-player raid; compare `/vg perf` with it on and off). A screenshot is taken the first time each step is seen on this build out of a fight (ten a session at most); none is taken in a fight. Nothing it notes interrupts a fight: a check that came out wrong shows under Problems found only after the fight, and as a "Test mode" line in the bug log. `/vg errors` stays empty.
+- If it fails, paste: the step id, Copy my results, `/vg perf` and `/vg errors`.
+
+### 33.1211 The self-test button (WoW Forever and Retail)
+
+- Do: in a town, out of a fight, press **Run the self-test** on Feedback → Test mode and leave the window open. Then press it once more during a fight.
+- Expect: chat says it is opening each page; the window steps through every options page and each tab, then comes back to the Test mode tab and chat says how many pages and tabs it checked and how many problems it found. Copy my results then has a `selftest` line and one line per problem it found (text cut short, out of its window, or drawn over other text). In a fight it says it waits until the fight is over and does nothing.
+- If it fails, paste: the step id, Copy my results and `/vg errors`.
+
+### 33.1212 Test mode's performance readings (WoW Forever)
+
+- Do: with Test mode on, stand still in a city or an inn for a minute and a half after logging in, out of a fight. Then fight a few mobs, and if you raid, pull a boss. Press **Copy my results**.
+- Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
+- If it fails, paste: the step id, Copy my results and `/vg perf`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

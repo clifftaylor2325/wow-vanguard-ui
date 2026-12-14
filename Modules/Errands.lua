@@ -260,6 +260,7 @@ local function reportTrained(run)
   local fewer = got.count < run.count
   local text = fewer and L["Trained {count} of {asked} skill(s) for {money}."] or L["Trained {count} skill(s) for {money}."]
   ns.Chat(ns.Format(text, { count = got.count, asked = run.count, money = money(got.spent) }))
+  ns.Witness(run.only and "33.1162" or "9.3", got.count > 0, "the trainer learned nothing it was asked for")
   ER.UpdateTrainButton()
 end
 

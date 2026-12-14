@@ -22,6 +22,7 @@ end
 function ns.OpenFromGameMenu()
   closeMenu(_G.GameMenuFrame)
   ns.Options.Show()
+  ns.Witness("12.1")
 end
 
 -- A button that looks like the menu's own when the menu names their template, else a themed one.

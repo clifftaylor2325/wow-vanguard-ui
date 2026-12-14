@@ -221,6 +221,7 @@ function AH.EndRun(finished)
   AH.run = nil
   if run then AH.runLine = AH.RunText(run, finished) end
   AH.RunPaint()
+  if run and finished then ns.Witness("33.1174") end
 end
 
 -- When things change under it ------------------------------------------------------------------------

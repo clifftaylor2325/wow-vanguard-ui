@@ -307,7 +307,10 @@ end
 
 -- Shows the unit's cast on its own bar (player, target, focus, pet), if it has one.
 function CB.Update(unit)
-  if CB.bars[unit] then CB.Show(CB.bars[unit], unit) end
+  local bar = CB.bars[unit]
+  if not bar then return end
+  CB.Show(bar, unit)
+  if unit == "player" and bar:IsShown() and not bar.vgFinishing then ns.Witness("7.2") end
 end
 
 -- Building ---------------------------------------------------------------------------

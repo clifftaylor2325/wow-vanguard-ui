@@ -1171,9 +1171,9 @@ local function communityRows()
 end
 
 -- Feedback: the paused parts (when there are any), the form and the report, the bug log (Core/BugLog.lua),
--- then the community links.
+-- the community links, then Test mode (Core/TestMode.lua) on a tab of its own.
 local function feedbackRows()
-  return append(append(append(pausedRows(), feedbackFormRows()), ns.BugLog.Rows()), communityRows())
+  return append(append(append(append(pausedRows(), feedbackFormRows()), ns.BugLog.Rows()), communityRows()), ns.TestMode.Rows())
 end
 
 -- Pages: key, title, nav icon (Media/Icons) and order in the nav (groups: under 30, under 90, the rest).

@@ -62,6 +62,7 @@ function LK.Open(target)
   if not fn then return end
   if ns.InCombat() then ns.Chat(L["That waits until the fight is over."]) end
   ns.OutOfCombat(function() fn(arg) end, "link")
+  ns.Witness("33.1167")
 end
 
 -- A link was clicked (the game's SetItemRef callback): one of ours runs its target.

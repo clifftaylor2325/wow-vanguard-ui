@@ -37,6 +37,7 @@ O.TAB_GROUPS = {
     { L["Chat watch"], { "Chat watch", "Chat filter" } },
   },
   windows = { { L["Game windows"], { "Game windows" } }, { L["Tooltips"], { "Tooltips" } } },
+  feedback = { { L["Feedback"], { "Feedback" } }, { L["Test mode"], { "Test mode" } } },
   town = { { L["Trade"], { "Auction house" } }, { L["Gear"], { "Spell ranks", "Instance prep", "Gear upgrades" } } },
 }
 

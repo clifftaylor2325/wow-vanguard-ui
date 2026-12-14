@@ -828,6 +828,7 @@ function NP.Update(f, unit)
   NP.UpdateName(f, unit)
   NP.UpdateIcon(f, unit)
   NP.UpdateTarget(f, unit)
+  if ns.InCombat() then ns.Witness("7.3") end
 end
 
 -- Shows a plate's quest mark while the unit is one your quests need (and the marks are on).

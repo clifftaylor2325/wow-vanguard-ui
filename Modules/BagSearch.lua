@@ -158,6 +158,7 @@ function BG.ApplySearch(frame)
   local tests = testsIn("BagItemSearchBox")
   if not tests then return end
   for _, button in frame:EnumerateValidItems() do mark(button, tests, button:GetBagID(), button:GetID()) end
+  ns.Witness("9.1")
 end
 
 -- Per-frame state kept off the game's frames (Core/Events.lua, ns.FrameState): bag buttons whose search is hooked.

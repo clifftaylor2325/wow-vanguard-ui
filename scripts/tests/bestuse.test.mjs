@@ -120,6 +120,14 @@ it("a bag-bar button or any owner that isn't a real bag slot gives no error and 
     expect(line(), what).toBe("Best use: auction it (~9s 50c)");
   }
   expect(addon.eval("return #ns.errors"), "nothing reported").toBe(0);
+  addon.eval("VanguardDB.testMode = { on = true }");
+  addon.eval(owners["a bag-bar button: bag 1, its inventory slot ID 20"]);
+  line();
+  addon.eval(TIP);
+  line();
+  // How often Test mode saw a step on this build.
+  const seen = (id) => addon.eval(`local s = ns.TestMode.Build().steps["${id}"] return s and s.seen or 0`);
+  expect([seen("33.1192"), seen("33.1161")], "with Test mode on, the bag-bar button is 33.1192 once, and both lines are 33.1161").toEqual([1, 2]);
   const refused = addon.eval("return (pcall(C_Item.DoesItemExist, ItemLocation:CreateFromBagAndSlot(1, 20)))");
   expect(refused, "the client refuses such a place to C_Item, so it is never asked").toBe(false);
 });

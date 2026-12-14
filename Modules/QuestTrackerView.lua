@@ -452,6 +452,7 @@ local function showMore(f, quests, shown, y, levelText)
   f.more:SetShown(more ~= nil or fewer)
   f.more:SetText(fewer and (more and ns.Format(L["Show fewer  ·  {more}"], { more = more }) or L["Show fewer"]) or more or "")
   f.moreBtn:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -y)
+  if more then ns.Witness("8.4", f.more:IsShown(), "the tracker's +N more line did not show") end
 end
 
 -- The level XP line under the last block ("Quests: 62% of the XP to level"), when its switch is on and

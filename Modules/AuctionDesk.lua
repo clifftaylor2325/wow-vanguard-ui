@@ -198,6 +198,7 @@ function AH.PaintDesk()
   for i, r in ipairs(d.rows) do width = math.max(width, paintLine(r, lines[i])) end
   for _, r in ipairs(d.rows) do r.go:SetWidth(width) end
   d.empty:SetShown(#lines == 0)
+  ns.Witness("33.1186")
 end
 
 -- The desk painted once the burst of changes that called for it is over (a scan records thousands of prices a frame).

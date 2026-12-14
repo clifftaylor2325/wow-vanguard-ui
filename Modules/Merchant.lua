@@ -31,6 +31,7 @@ function MC.Repair()
   if cost > (ns.PlainNumber(GetMoney()) or 0) then return ns.Chat(ns.Format(L["Not enough gold to repair ({money})."], { money = money(cost) })) end
   RepairAllItems(false)
   ns.Chat(ns.Format(L["Repaired for {money}."], { money = money(cost) }))
+  ns.Witness("9.2")
 end
 
 -- Junk --------------------------------------------------------------------------------------
@@ -62,12 +63,17 @@ local function junkHeld()
   end
 end
 
+-- Test mode's 9.2: the bags held no junk on a try after the first, so the gray items went.
+local function witnessSold(tries)
+  if tries < MC.RETRIES then ns.Witness("9.2", true) end
+end
+
 -- Sells what junk is left, then tries again shortly while some remains and tries are left; only while a
 -- merchant is open on its merchant tab (using a bag item with none open would use or equip it), before every try.
 function MC.SellJunk(tries)
   if not MC.Selling() then return junkHeld() end
   local junk = MC.Junk()
-  if #junk == 0 then return end
+  if #junk == 0 then return witnessSold(tries) end
   for _, spot in ipairs(junk) do C_Container.UseContainerItem(spot[1], spot[2]) end
   if tries == MC.RETRIES then ns.Chat(ns.Format(L["Selling {count} junk item(s)."], { count = #junk })) end
   if tries > 1 and C_Timer and C_Timer.After then C_Timer.After(MC.RETRY_AFTER, ns.Guard("timer sell junk", function() MC.SellJunk(tries - 1) end)) end

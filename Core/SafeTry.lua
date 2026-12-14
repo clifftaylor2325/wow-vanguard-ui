@@ -268,6 +268,7 @@ local function writeBack(try)
   if inUse then ns.ProfileChanged() end
   for _, line in ipairs(try.lines) do setAt(profile, line.path, line.old) end
   if inUse then ns.ProfileChanged() end
+  ns.Witness("33.1170")
 end
 
 -- Puts back what the try changed (after the fight when one is on) and ends it; `ended` says the time ran out.
