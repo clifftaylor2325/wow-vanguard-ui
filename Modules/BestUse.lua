@@ -141,6 +141,7 @@ local function bagSlotOf(tt)
   local slot = bag and type(owner.GetID) == "function" and ns.PlainNumber(owner:GetID())
   local size = slot and ns.PlainNumber(C_Container.GetContainerNumSlots(bag)) or 0
   if slot and slot >= 1 and slot <= size then return bag, slot end
+  if bag then ns.Witness("33.1192") end
 end
 
 -- Whether the bag slot under a tooltip holds a bound copy of the item: the slot's isBound, read from its container
@@ -154,7 +155,9 @@ end
 -- The item tooltip's line (Tooltips' AddItemLines): "Best use: auction it (~3g 20s)".
 function BU.AddLine(tt, link)
   local verdict, color = BU.Verdict(link, ns.GetModule("Tooltips").StackOf(tt), boundInBag(tt, link))
-  if verdict then tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color)) end
+  if not verdict then return end
+  tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color))
+  ns.Witness("33.1161")
 end
 
 -- A loot roll started (START_LOOT_ROLL): a chat line with the verdict for the item rolled for.

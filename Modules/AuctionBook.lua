@@ -338,6 +338,7 @@ function AH.ToggleLedger()
   if not AH.settings then return ns.Chat(L["The auction helper is off (/vg > Modules)."]) end
   AB.window = AB.window or buildWindow()
   AB.window:SetShown(not AB.window:IsShown())
+  if AB.window:IsShown() then ns.Witness("33.1187") end
 end
 
 -- /vg ah ledger: the ledger window.

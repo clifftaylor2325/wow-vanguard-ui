@@ -420,7 +420,9 @@ end
 
 -- The dungeon card's lines while it is on.
 local function dungeonLines()
-  return cardOn() and ns.DungeonCard.Lines() or {}
+  local lines = cardOn() and ns.DungeonCard.Lines() or {}
+  if #lines > 0 then ns.Witness("24.1") end
+  return lines
 end
 
 -- The list with the items of more after its own (the same list, grown).

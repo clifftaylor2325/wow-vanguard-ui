@@ -259,6 +259,7 @@ local function showCard()
   TR.Paint()
   T.FadeIn(TR.card)
   ns.AutoHide(TR.card, TR.STAY)
+  ns.Witness("33.1160", TR.card:IsShown(), "the Town run card did not show")
   return true
 end
 

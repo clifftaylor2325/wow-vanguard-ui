@@ -117,6 +117,7 @@ local function snap()
   if not PC.busy then return end
   local shot = PC.shot
   Screenshot()
+  ns.Witness("33.1171")
   C_Timer.After(PC.WAIT, ns.Guard("postcard wait", function()
     if PC.shot == shot then PC.Restore() end
   end))

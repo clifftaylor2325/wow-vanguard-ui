@@ -74,7 +74,9 @@ end
 -- A fight was recorded: with the chat recap on, your own chat gets its line.
 function FH.Announce()
   local text = FH.settings.recap and FH.RecapText(FH.ReadRecap())
-  if text then ns.Chat(ns.Format(L["Fight recap: {recap}"], { recap = text })) end
+  if not text then return end
+  ns.Chat(ns.Format(L["Fight recap: {recap}"], { recap = text }))
+  ns.Witness("7.6")
 end
 
 -- /vg recap [channel]: the last fight's recap in your chat, or sent to that channel.

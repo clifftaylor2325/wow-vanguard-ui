@@ -149,6 +149,7 @@ end
 function ns.UnlockStarted()
   prepareBar()
   bar:Show()
+  ns.Witness("3.1")
 end
 
 -- Unlock started by the game's Edit Mode: remembers every saved spot, and the bar stays hidden (Edit Mode has its own buttons).

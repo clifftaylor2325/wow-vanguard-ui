@@ -96,6 +96,7 @@ function SR.Notice()
   SR.noticed = key
   if not key or same then return end
   ns.Chat(ns.Format(L["{count} button(s) on your bars hold an older spell rank. /vg ranks lists them, /vg ranks swap fixes them."], { count = #stale }))
+  ns.Witness("22.1")
 end
 
 -- Trainer memory -----------------------------------------------------------------------------

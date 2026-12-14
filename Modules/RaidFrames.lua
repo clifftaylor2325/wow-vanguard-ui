@@ -319,6 +319,7 @@ function RF.UpdateHealth(b, unit)
   updateHealth(b, unit)
   if b.down ~= wasDown then return RF.Update(b) end
   for _, hook in ipairs(RF.healthHooks) do hook(b, unit) end
+  if ns.InCombat() then ns.Witness("6.2b") end
 end
 
 -- The role marks on one tile (roles were assigned).
@@ -1102,6 +1103,14 @@ ns.Migrate("RaidFrames", function(saved)
   cleanSizes(saved)
 end)
 
+-- Test mode's 6.1: in a party (not a raid), Vanguard's tiles show its members.
+function RF.WitnessParty()
+  if not IsInGroup() or IsInRaid() then return end
+  for _, b in ipairs(RF.buttons) do
+    if b:IsShown() and tileUnit(b) then return ns.Witness("6.1") end
+  end
+end
+
 -- The roster changed (or you zoned in): the grid is fitted to the group, and every tile is refreshed (the marks
 -- and heal parts with the tiles), each once on the next frame however many roster events come in this one. The
 -- fit is asked for first, so it runs before the tiles refresh; in a fight it waits for the fight to end (RF.Fit).
@@ -1109,6 +1118,7 @@ function RF.RosterChanged()
   ns.Soon("raidfit", RF.Fit)
   ns.Soon("raidtrack", retrackAll)
   ns.Soon("raidtiles", RF.UpdateAll)
+  ns.Soon("raid test mode", RF.WitnessParty)
 end
 
 -- Event -> what it refreshes on every tile: the edge for a new target, the role marks for roles.

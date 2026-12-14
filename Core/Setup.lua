@@ -1117,6 +1117,7 @@ local function markDone()
   ns.ReleaseBackup(VanguardCharDB.setupBackup)
   VanguardCharDB.setupBackup = nil
   ns.Chat(AGAIN)
+  ns.Witness("2.2")
 end
 
 -- After a first run's Done: the question that suggests keeping a profile string outside the game.

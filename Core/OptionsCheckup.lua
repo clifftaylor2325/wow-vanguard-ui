@@ -193,4 +193,5 @@ function C.Run()
   end
   local window = O.Frame()
   if window and window:IsShown() and O.current == "general" then O.RebuildPage("general") end
+  ns.Witness("33.1169", ns.LoudErrorCount() == C.errorsBefore, "a check of Check my setup failed")
 end

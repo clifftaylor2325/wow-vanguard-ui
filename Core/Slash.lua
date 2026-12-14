@@ -555,6 +555,7 @@ local function exportCommand(rest)
   local text, err = ns.ExportProfile(rest ~= "" and words(rest) or nil)
   if not text then return chat(ns.Format(L["Nothing to export: {reason}."], { reason = err })) end
   ns.ShowText(ns.ExportTitle(rest ~= "" and rest or nil), text)
+  ns.Witness("4.3")
 end
 
 -- The import box's progress while a large string is read: "Importing… 40%" in its title.
@@ -573,6 +574,7 @@ end
 local function readFailed(why)
   ns.TextProgress(nil)
   chat(ns.Format(L["Import failed: {reason}."], { reason = why }))
+  ns.Witness("4.2")
 end
 
 -- The end of /vg import: why it failed (the box stays, to try again), or the notes (fonts and
@@ -835,11 +837,13 @@ end
 -- session's list starts empty after every /reload and login), opens the log so what the player saw is still there.
 local function nothingCaught()
   chat(L["No errors caught this session."])
+  ns.Witness("1.4", true)
   local store = ns.BugLog.Store()
   local kept = store and #store.entries or 0
   if kept == 0 then return end
   chat(ns.Format(L["The bug log keeps {count} from earlier sessions, opened in the copy window."], { count = kept }))
   ns.BugLog.Show()
+  ns.Witness("33.1159")
 end
 
 -- /vg errors [clear|resume]: the errors Vanguard caught this session, newest last, in the copy window with the

@@ -55,6 +55,9 @@ local function clientText()
   return string.format("%s (%s)", tostring(release), tostring(build))
 end
 
+-- The wall clock and the client's build, as an entry gives them (Core/TestMode.lua's results use them too).
+BL.Stamp, BL.ClientText = stamp, clientText
+
 -- This character as "Name-Realm"; "?" when the client hides the name.
 local function who()
   local name = ns.PlainText(UnitName("player"))
@@ -212,8 +215,9 @@ end
 
 -- Entries -------------------------------------------------------------------------------------
 
--- The kinds of entry that carry a snapshot; a quiet fallback and a skin left off don't need one.
-local DETAILED = { error = true, blocked = true, paused = true, mark = true }
+-- The kinds of entry that carry a snapshot (a check is a Test mode check that came out wrong); a quiet fallback and a
+-- skin left off don't need one.
+local DETAILED = { error = true, blocked = true, paused = true, mark = true, check = true }
 
 -- Past BL.MAX an entry goes: the oldest that Vanguard logged by itself, and the oldest note of the player's
 -- own only when nothing else is left. Never the newest entry, which was just added.
@@ -247,6 +251,16 @@ local function find(store, kind, text)
   for _, e in ipairs(store.entries) do
     if (FAMILY[e.kind] or e.kind) == family and e.text == text and e.version == version then return e end
   end
+end
+
+-- A Test mode check that came out wrong (Core/TestMode.lua): an entry with the snapshot, counted again when the same
+-- check fails again on this version. Nothing before the saved variables load.
+---@param text string
+function BL.Check(text)
+  local store = BL.Store()
+  if not store then return end
+  local e = find(store, "check", text) or add(store, "check", text)
+  e.count, e.last = e.count + 1, stamp()
 end
 
 -- Passive collection --------------------------------------------------------------------------
@@ -288,6 +302,7 @@ local function shootSoon()
   ns.Soon("bug log screenshot", takeShot)
   return first
 end
+BL.ShootSoon = shootSoon
 
 -- A screenshot with a new loud error, while the switch is on and the session has taken fewer than
 -- BL.SHOTS_MAX; errors new in the same frame share one.

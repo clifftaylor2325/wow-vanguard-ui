@@ -222,6 +222,7 @@ function WN.Show(entry)
   if entry.version == ns.AddonVersion() then VanguardDB.whatsNewSeen = entry.version end
   if not frame:IsShown() or T.FadingOut(frame) then T.FadeIn(frame) end
   frame.view:ScrollTo(frame.view:GetVerticalScroll() or 0)
+  ns.Witness("1.2b", frame:IsShown(), "the What's new window did not show")
 end
 
 -- /vg whatsnew and the General page: the newest notes up to this version, or a line saying there are none.

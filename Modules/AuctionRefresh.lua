@@ -80,6 +80,7 @@ function AH.RefreshEnded(s)
   AH.refresh, AH.refreshedAt = nil, AP.Now()
   ns.Chat(ns.Format(L["Prices refreshed: {count} of {total} items have a price now."], { count = pricedSince(r), total = #r.ids }))
   AH.PaintBags()
+  ns.Witness("33.1173")
 end
 
 -- The button's label: how far a refresh is, else what it does.

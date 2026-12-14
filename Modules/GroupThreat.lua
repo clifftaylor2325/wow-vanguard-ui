@@ -154,11 +154,22 @@ function GT.Paint(rows)
   panel:SetHeight(2 * GT.PAD + math.max(#rows, 1) * GT.ROW)
 end
 
+-- Test mode's 6.6, in a fight with a group and a hostile target: with threat hidden (by the client, or a value read
+-- hidden) the panel must be hidden; with it plain, shown with a row.
+local function witness(hidden, rows)
+  if not (ns.InCombat() and GT.CanShow()) then return end
+  local shown = GT.panel:IsShown()
+  if hidden or not rows then return ns.WitnessHidden("6.6", not shown, "the panel showed while threat was hidden") end
+  ns.Witness("6.6", shown == (#rows > 0), "the panel's rows and its shown state disagree")
+end
+
 -- Reads threat now and draws it; hides itself when threat is hidden, or there is no group or target.
 function GT.Update()
   if not (GT.scope and GT.scope:Running()) then return end
-  local rows = not GT.Hidden() and GT.CanShow() and GT.Rows()
+  local hidden = GT.Hidden()
+  local rows = not hidden and GT.CanShow() and GT.Rows()
   GT.Paint(rows or {})
+  witness(hidden, rows)
 end
 
 -- Where the panel starts: top left (under the boss column, above the roll tracker) on a canvas 1365 wide or more. On a

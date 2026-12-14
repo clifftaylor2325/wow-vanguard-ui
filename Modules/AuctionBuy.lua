@@ -359,6 +359,7 @@ end
 local function bought(o)
   local values = { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }
   ns.Chat(ns.Format(L["Bought {count} x {item} for {total}."], values))
+  if o.again then ns.Witness("33.1182") end
   AH.buy, AH.buyNote = nil, nil
   keepOn(o)
   AH.RefreshAfterBuy(o)
