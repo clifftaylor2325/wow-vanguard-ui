@@ -4,8 +4,8 @@
 -- at once; a waiting one is replaced the same way). Nothing shows in a fight and nothing is dropped because of one: notices wait and
 -- come one after another when it ends. Every notice also goes on this session's list (/vg notices, and Notices this
 -- session on the General page), which a /reload keeps and a new login starts afresh. One setting, How much Vanguard
--- tells you, picks everything, cards without the sound, or quiet (the list only). A notice the player asked for (a
--- click, a command) shows whatever the setting says.
+-- tells you, picks everything, cards without the sound, or quiet (the list only; a helper's unasked chat line too,
+-- ns.Notices.Say). A notice the player asked for (a click, a command) shows whatever the setting says.
 --
 -- The API (docs/PATTERNS.md, "A notice" and "A line that opens"):
 --   ns.Notices.Post(notice): notice = { key, frame, show, args, title, text, link, asked }. frame is the module's own
@@ -13,6 +13,8 @@
 --     one is nil), returning true when it showed. key names
 --     the notice: a waiting one with the same key is replaced, not added. title and text are the list's words; link
 --     ("action:arg", Core/Links.lua) is what the list's Show runs.
+--   ns.Notices.Say(line): a helper's unasked chat line, line = { title, text, link }: on the list, and in chat unless
+--     the setting is Quiet.
 --   ns.Notices.Loud(): whether a notice rings (the setting is Everything).
 --   ns.Notices.Anchor(): the lane's spot, a frame a notice's panel hangs from.
 
@@ -74,6 +76,15 @@ end
 ---@param notice table
 function N.Note(notice)
   keep(notice)
+end
+
+-- A helper's chat line nobody asked for (a hint, a heads-up): on the session's list, and in chat unless How much
+-- Vanguard tells you is Quiet. line = { title, text, link }: text is the chat line as it prints. A reply to a command
+-- or a click is plain ns.Chat, never this.
+---@param line table
+function N.Say(line)
+  keep(line)
+  if N.Settings().loud ~= "quiet" then ns.Chat(line.text) end
 end
 
 -- A new login (not a reload) starts the session's list afresh, with only what came during this load.
@@ -230,6 +241,7 @@ local function noticeRows()
     { "header", L["Notices"] },
     { "cycle", L["How much Vanguard tells you"], choices, loudness() },
     { "text", L["Cards and alerts show one at a time in one spot (Move frames moves it) and wait for a fight to end."], "note" },
+    { "text", L["It covers the hints Vanguard says in chat unasked too: on Quiet they go on the list only."], "note" },
     { "text", L["The list keeps them all, through a /reload too (/vg notices)."], "note" },
     { "button", L["Notices this session"], N.Report },
   }

@@ -771,7 +771,8 @@ function TP.Prompt()
   if TP.settings.autoSpend then return TP.SpendPlanned() end
   local line = TP.Plural(tree.points, L["1 talent point to spend; your plan's next pick is {talent} (/vg talents spend buys it)."],
     L["{count} talent points to spend; your plan's next pick is {talent} (/vg talents spend buys it)."])
-  ns.Chat(ns.Format(line, { talent = TP.NodeName(tree.nodes[result.order[1]]) }))
+  local text = ns.Format(line, { talent = TP.NodeName(tree.nodes[result.order[1]]) })
+  ns.Notices.Say({ title = L["Talent planner"], text = text, link = "run:talents" })
 end
 
 -- You gained a level: in a moment (the point lands first), after combat, the prompt or the spend, when either is on.

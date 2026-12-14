@@ -686,7 +686,8 @@ end
 local function tellMenuNotice()
   if CC.Stamped("menuNotice") or CC.Stamped("menuNoticeTold") or not CC.MenuClickNeedsFix() then return end
   CC.Stamp("menuNoticeTold")
-  ns.Chat(L["Click casting: Middle click can't open the unit menu on your raid frames. /vg > Click casting can move the menu to Right click."])
+  local text = L["Click casting: Middle click can't open the unit menu on your raid frames. /vg > Click casting can move the menu to Right click."]
+  ns.Notices.Say({ title = L["Click casting"], text = text, link = "page:clickcast" })
 end
 
 -- The client named a talent group or spec: remembers the group, migrates the lists once the group is first known, and

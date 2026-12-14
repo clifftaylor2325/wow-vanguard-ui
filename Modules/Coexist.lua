@@ -243,13 +243,14 @@ function CX.Rows()
 end
 ns.Options.AddRows("modules", CX.Rows, true)
 
--- Says each new overlap in chat, once per profile; the card has the choice.
+-- Says each new overlap, once per profile, through the notice lane (chat unless Quiet); the card has the choice.
 function CX.Tell()
   local told = ns.Settings("Coexist", CX.defaults).told
   for _, o in ipairs(CX.Pending()) do
     if not told[o.addon] then
       told[o.addon] = true
-      ns.Chat(ns.Format(L["{addon} also does {what}. Choose which one does under /vg > Modules (nothing changes until you do)."], { addon = o.addon, what = o.what }))
+      local text = ns.Format(L["{addon} also does {what}. Choose which one does under /vg > Modules (nothing changes until you do)."], { addon = o.addon, what = o.what })
+      ns.Notices.Say({ title = L["Other addons"], text = text, link = "page:modules" })
     end
   end
 end

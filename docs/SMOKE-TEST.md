@@ -9086,6 +9086,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
 - If it fails, paste: the step id, which button you hovered and `/vg errors`.
 
+### 33.1220 Quiet keeps Vanguard's unasked chat lines on the list (WoW Forever)
+
+- Do: with another bag or nameplate addon loaded and never answered on the Modules page, set `/vg` > General > Notices > **How much Vanguard tells you** to **Quiet: only the list**, log out and in. Put an older rank of a spell you know on a bar. Then `/vg notices`. Set it back to **Everything** and put another older rank on a bar.
+- Expect: on Quiet, no "also does" line and no "older spell rank" line in chat; `/vg notices` lists both (Other addons, Spell ranks), each with **Show** (the Modules page, `/vg ranks`). On Everything the spell rank line prints in chat as before and goes on the list too. A command you type (`/vg ranks`, `/vg town`) still answers in chat on Quiet.
+- If it fails, paste: the step id, the chat lines and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
