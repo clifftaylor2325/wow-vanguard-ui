@@ -134,10 +134,11 @@ end
 -- Showing ---------------------------------------------------------------------------------------
 
 -- Whether the bag slot under a tooltip holds a bound copy (C_Item.IsBound of its place, which the client refuses for an
--- empty slot); no when it is no bag slot.
+-- empty slot); no when it is no bag slot, or the owner is a frame the client keeps from addons (its methods can't be read).
 local function boundInBag(tt)
   local owner = tt.GetOwner and tt:GetOwner()
-  local bag = type(owner) == "table" and type(owner.GetBagID) == "function" and ns.PlainNumber(owner:GetBagID())
+  if type(owner) ~= "table" or (type(owner.IsForbidden) == "function" and owner:IsForbidden()) then return false end
+  local bag = type(owner.GetBagID) == "function" and ns.PlainNumber(owner:GetBagID())
   local place = bag and ns.CallIf(ItemLocation, "CreateFromBagAndSlot", ItemLocation, bag, owner:GetID())
   local held = place ~= nil and ns.IsTrue(ns.CallIf(C_Item, "DoesItemExist", place))
   return held and ns.IsTrue(ns.CallIf(C_Item, "IsBound", place))

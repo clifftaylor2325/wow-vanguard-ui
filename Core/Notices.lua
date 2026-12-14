@@ -28,8 +28,9 @@ N.LOUDNESS = { "all", "cards", "quiet" }
 N.MOST_WAITING, N.MOST_KEPT = 20, 50
 -- The setting's defaults (a profile setting, like a module's).
 N.DEFAULTS = { loud = "all" }
--- The lane's spot: its mover keeps the key Chat watch's toast had, so a toast you moved stays where you put it.
-N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -140 }, 300, 44
+-- The lane's spot: its mover keeps the key and the default spot Chat watch's toast had, so a toast you moved stays where
+-- you put it, and a card never lands on the quest arrow (TOP -150) above it.
+N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -216 }, 300, 44
 
 -- What waits (in order), what shows now, and whether a fight is on (from its first event: inside the game's
 -- PLAYER_REGEN_DISABLED handlers the lockdown has not begun, and a card a module hides there must not let the next in).

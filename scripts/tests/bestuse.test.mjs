@@ -95,6 +95,9 @@ it("the tooltip line reads the stack and whether the bag's copy is bound", () =>
   expect(line(), "an owner that is no bag slot").toBe("Best use: auction it (~9s 50c)");
   addon.eval("__tip.GetOwner = nil");
   expect(line(), "a tooltip with no owner").toBe("Best use: auction it (~9s 50c)");
+  addon.eval(`function __tip:GetOwner() return __owner end
+    __owner = setmetatable({ IsForbidden = function() return true end }, { __index = function(_, k) error("TEST-ONLY forbidden " .. k) end })`);
+  expect(line(), "H77-6: an owner the client keeps from addons is not read").toBe("Best use: auction it (~9s 50c)");
 });
 
 it("a loot roll says the rolled item's verdict in chat, once the client gives its link", () => {
