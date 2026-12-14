@@ -26,6 +26,17 @@ it("a unit event reaches only the tile showing that unit", () => {
   expect(addon.eval('local RF = ns.GetModule("RaidFrames") return RF.byUnit.player == nil'), "and the player entry goes when that tile shows someone else").toBe(true);
 });
 
+it("H75-f-1: the header setting a tile's unit to the one it already shows redraws nothing; a new unit redraws that tile", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV);
+  addon.eval(`__spawn(1, "raid1") __spawn(2, "raid2") __spawn(3, "raid3")
+    local RF = ns.GetModule("RaidFrames") local update = RF.Update
+    __updates = {} RF.Update = function(b, ...) __updates[#__updates + 1] = b:GetName() return update(b, ...) end`);
+  addon.eval('for i = 1, 3 do _G["Vanguard_RaidUnitButton" .. i]:SetAttribute("unit", "raid" .. i) end');
+  expect(addon.eval("return #__updates"), "the same tokens again: no redraw").toBe(0);
+  addon.eval('Vanguard_RaidUnitButton3:SetAttribute("unit", "raid9")');
+  expect(addon.eval("return __updates"), "a new token: that tile, once").toEqual(["Vanguard_RaidUnitButton3"]);
+});
+
 it("a roster change that keeps every tile's unit still moves the player entry to the tile showing you", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
   addon.eval('__spawn(1, "raid1") __spawn(2, "raid2") __spawn(3, "raid3")');

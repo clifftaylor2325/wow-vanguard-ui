@@ -168,7 +168,7 @@ end
 -- Whatever draws in the scenario block's place (Modules/RetailMythicPlus.lua's key block) passes its rows too, so
 -- a countdown started before it never keeps ticking under it.
 function RQ.TimeScenario(rows)
-  ns.Every("scenario timer", hasTimer(rows) and QT.TICK_EVERY or nil, QT.Refresh, QT.frame)
+  ns.Every("scenario timer", hasTimer(rows) and not QT.collapsed and QT.TICK_EVERY or nil, QT.Refresh, QT.frame)
 end
 
 -- The scenario block, redrawn once a second while one of its criteria counts down (and stopped when none does).

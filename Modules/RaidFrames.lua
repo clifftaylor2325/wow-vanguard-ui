@@ -677,7 +677,7 @@ end
 
 -- A button's unit changed (roster change): track it and refresh it.
 local function onAttributeChanged(b, name, value)
-  if name ~= "unit" then return end
+  if name ~= "unit" or value == b.tracked then return end
   track(b, value)
   RF.Update(b)
 end
