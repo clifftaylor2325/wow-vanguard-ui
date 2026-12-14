@@ -9086,61 +9086,61 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
 - If it fails, paste: the step id, which button you hovered and `/vg errors`.
 
-### 33.1200 Setup's screen step on a brand-new account opens on your screen's sizes
+### 33.1194 Setup's screen step on a brand-new account opens on your screen's sizes
 
 - Do: on an account Vanguard has never been set up on (or after deleting `WTF\Account\<account>\SavedVariables\Vanguard.lua`), log in and press Next once. Note which row is picked and what the hint under the rows says. Press Next through to Done, then reload and look at Options → Graphics → UI Scale. Then type `/vg setup` and press Next once.
 - Expect: on the first run the row marked "your screen" is picked (on a 1080p monitor 1080p, the UI scale going to 80% after Next; on a 4:3 or 5:4 monitor under 1000 pixels tall, Fit my screen), not Keep my current sizes. Opened again with `/vg setup`, Keep my current sizes is picked and Next changes nothing.
 - If it fails, paste: a screenshot of the screen step, your monitor's resolution, the step id and `/vg errors`.
 
-### 33.1201 Classic look on setup's Look step
+### 33.1195 Classic look on setup's Look step
 
 - Do: type `/vg setup` and press Next to the Look step. Under the raid frame styles, read the **Theme variant** rows and the line under them. Click **Classic look**, then go on to All set and press Done, and take the reload. Then run `/vg setup` again, pick **Slate and brass** on the Look step, go to All set and press **Undo setup**.
 - Expect: Slate and brass is picked to begin with (or neither, naming your theme, if you picked another under General → Look). Classic look turns the windows to dark leather and bronze at once and the line under it says the round minimap shows after the reload; after Done's reload the minimap is round. All set lists "Theme variant: Classic look" (and "Theme variant: Slate and brass" the second time); Undo setup puts the theme you had back. Nothing on the Look step overlaps or runs past the window, at Larger text too.
 - If it fails, paste: a screenshot of the Look step, the step id and `/vg errors`.
 
-### 33.1202 Just the HUD in setup
+### 33.1196 Just the HUD in setup
 
 - Do: make a test profile (Profiles → New) and use it. Type `/vg setup`. On the Layout step read the line over **Everything** and **Just the HUD**, pick **Just the HUD** and press Next. Look at the screen, then press Next to All set and read its list. Press **Undo setup** and answer Yes, then take the reload. Run `/vg setup` once more, pick **Just the HUD**, go on to Done and take the reload, then open `/vg` → Modules.
 - Expect: after Next the chat, bags, minimap, quest tracker, game window skins and tooltips are the game's own (some only after the reload); unit frames, cast bars, raid frames, action bars and nameplates stay Vanguard's. All set lists "Start with: Just the HUD", and Undo setup brings every switched-off module back (the live ones at once, the rest after the reload). After the second run the Modules page shows the Unit frames, Raid frames and Action bars areas, Nameplates, Change history, What's this? and Postcard on, and every other module off. Nothing on the Layout step overlaps, at Larger text too.
 - If it fails, paste: a screenshot of the Layout step and of the Modules page, the step id and `/vg errors`.
 
-### 33.1203 One switch for every module in an area on the Modules page
+### 33.1197 One switch for every module in an area on the Modules page
 
 - Do: on a test profile, open `/vg` → Modules. Read the first row under each card's title. Switch **Every module in Chat** off, look at the Chat card and the footer, then switch it on again. Switch **Every module in Unit frames** off and on. Then start a fight (a training dummy) and switch **Every module in More** off, read the What's this? row, and end the fight. Switch it on again and reload.
 - Expect: each card's first row is "Every module in <area>", on while every module in that card is on; the count beside the title follows. Off turns every module of the card off (their switches follow at once; the footer names the ones waiting for a reload), on turns them all back on, Unit frames before the auras and bars that need it. In the fight the More switch's modules say "Applies after the fight" and go when it ends. The area switches carry the small "reload" tag where their area has a module that waits for one (More has none). Nothing overlaps, at Larger text too.
 - If it fails, paste: a screenshot of the Modules page, the step id and `/vg errors`.
 
-### 33.1210 Fit my screen under General → Layout (WoW Forever and Retail)
+### 33.1198 Fit my screen under General → Layout (WoW Forever and Retail)
 
 - Do: note your UI scale (Options → Graphics → UI Scale). Open `/vg` > General > Layout and find **Fit my screen** under Graphics. Press it once in a fight, then out of the fight. Read chat and look at your frames, then press **Undo graphics**. On a screen with no preset of its own (a 1280 x 1024 or 1366 x 768 monitor), if you have one, try it there too.
 - Expect: in the fight chat says "Sizes don't change in combat: press Fit my screen again after the fight." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
 - If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
 
-### 33.1211 Window size slider under Game windows (WoW Forever and Retail)
+### 33.1199 Window size slider under Game windows (WoW Forever and Retail)
 
 - Do: open `/vg` > Game windows and find **Window size** under Moving. Open the character pane (C) and the spellbook, then drag the slider to 120%, to 80%, and back to 100%. Drag the character pane somewhere, set 120% again, close and reopen it. Start a fight (a training dummy), open the talents or the character pane and move the slider to 110%, then leave the fight. Change the game's UI Scale once while the slider is at 120%. Open the world map, the auction house or a merchant.
 - Expect: the open windows grow and shrink at once out of a fight, keep their size when opened again, and are back as the game makes them at 100%. The dragged character pane keeps its top-left corner where you dropped it. In the fight nothing changes size and no error or "blocked" message shows; the windows take 110% as the fight ends. After the UI Scale change they keep the slider's size on the game's new scale. The world map, the auction house and the merchant stay their usual size. Opening several windows side by side at 120%: say if they overlap.
 - If it fails, paste: a screenshot with the windows open, the slider's value, the step id and `/vg errors`.
 
-### 33.1212 A HUD layout that needs a wider screen says so (WoW Forever and Retail)
+### 33.1205 A HUD layout that needs a wider screen says so (WoW Forever and Retail)
 
 - Do: at the game's own UI scale (Pixel-perfect scale off; on a 1080p screen set UI Scale to 80% or more), with the bag and menu bar in the bottom right corner, pick **The keep** under `/vg` > General > HUD layout. Read the note under the row and chat, then click the chat line's "/vg > General > ..." link. `/reload`, then `/vg notices`. Then turn on the fix it names, and look again. Run `/vg setup` on that screen and pick The keep and Standards on the layout step.
 - Expect: the frames stand at their Centered spots (no wall), and a muted note under the row says "The keep needs a screen 1856 units wide; yours is N, so its frames stand at their Centered spots." with what gives it room (on 1080p at 80%: Pixel-perfect scale). Chat says the same once; the link opens that row. After the reload nothing new in chat, and `/vg notices` lists it under HUD layout with Show. With the fix on, the wall comes up and the note is gone. Setup's layout step adds the same need after The keep's description (and after Standards' only on a screen too narrow for it).
 - If it fails, paste: the note's and chat's text, your screen size and UI scale, the step id and `/vg errors`.
 
-### 33.1220 Quiet keeps Vanguard's unasked chat lines on the list (WoW Forever)
+### 33.1206 Quiet keeps Vanguard's unasked chat lines on the list (WoW Forever)
 
 - Do: with another bag or nameplate addon loaded and never answered on the Modules page, set `/vg` > General > Notices > **How much Vanguard tells you** to **Quiet: only the list**, log out and in. Put an older rank of a spell you know on a bar. Then `/vg notices`. Set it back to **Everything** and put another older rank on a bar.
 - Expect: on Quiet, no "also does" line and no "older spell rank" line in chat; `/vg notices` lists both (Other addons, Spell ranks), each with **Show** (the Modules page, `/vg ranks`). On Everything the spell rank line prints in chat as before and goes on the list too. A command you type (`/vg ranks`, `/vg town`) still answers in chat on Quiet.
 - If it fails, paste: the step id, the chat lines and `/vg errors`.
 
-### 33.1221 Best use on the loot roll window (WoW Forever)
+### 33.1207 Best use on the loot roll window (WoW Forever)
 
 - Do: with Best use on, in a group, roll on loot that drops (Need, Greed or Pass): one item you would sell and, if you can, one that beats what you wear and one you are wearing the same of. Have two rolls up at once if you can, and one during a fight. Look at chat.
 - Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
 - If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
 
-### 33.1222 Town run: Not for this reason (WoW Forever)
+### 33.1208 Town run: Not for this reason (WoW Forever)
 
 - Do: with a few grays in your bags and your gear under half durability, enter a city or `/vg town`. Hover the cross beside "Durability ..." and click it. Leave the city and enter it again (or an inn). Fight until your gear wears a little more, then enter a city again. Click the cross beside the grays' line, loot one more gray, and look at the card and the strip. Then `/reload` and `/vg town`.
 - Expect: a quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
