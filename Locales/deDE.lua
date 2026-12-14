@@ -2216,6 +2216,7 @@ L["Setup walks through layout, screen and look again; it starts on Keep, so it c
 L["Setup was undone: the profile as it was is back."] = "Einrichtung rückgängig gemacht: Das Profil ist wieder wie vorher."
 L["Shadow"] = "Schatten"
 L["Shadowfang Keep"] = "Burg Schattenfang"
+L["Shadows around windows"] = "Schatten um Fenster"
 L["Shaman totems above the player frame (reload)"] = "Schamanentotems über dem Spielerfenster (Neu laden)"
 L["Shaman totems above the player frame, and druid mana in forms under it. Needs Unit frames."] = "Schamanentotems über dem Spielerfenster und Druidenmana in Gestalten darunter. Benötigt Einheitenfenster."
 L["Shape"] = "Form"

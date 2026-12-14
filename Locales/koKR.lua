@@ -2216,6 +2216,7 @@ L["Setup walks through layout, screen and look again; it starts on Keep, so it c
 L["Setup was undone: the profile as it was is back."] = "설정이 취소되었습니다: 프로필이 원래대로 돌아왔습니다."
 L["Shadow"] = "암흑"
 L["Shadowfang Keep"] = "그림자송곳니 성채"
+L["Shadows around windows"] = "창 주위 그림자"
 L["Shaman totems above the player frame (reload)"] = "플레이어 창 위에 주술사 토템 (UI 재시작)"
 L["Shaman totems above the player frame, and druid mana in forms under it. Needs Unit frames."] = "플레이어 창 위에 주술사 토템, 아래에 변신 중 드루이드 마나. 개체창이 필요합니다."
 L["Shape"] = "모양"
