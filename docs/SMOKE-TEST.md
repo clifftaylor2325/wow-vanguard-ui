@@ -9092,6 +9092,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: on Quiet, no "also does" line and no "older spell rank" line in chat; `/vg notices` lists both (Other addons, Spell ranks), each with **Show** (the Modules page, `/vg ranks`). On Everything the spell rank line prints in chat as before and goes on the list too. A command you type (`/vg ranks`, `/vg town`) still answers in chat on Quiet.
 - If it fails, paste: the step id, the chat lines and `/vg errors`.
 
+### 33.1221 Best use on the loot roll window (WoW Forever)
+
+- Do: with Best use on, in a group, roll on loot that drops (Need, Greed or Pass): one item you would sell and, if you can, one that beats what you wear and one you are wearing the same of. Have two rolls up at once if you can, and one during a fight. Look at chat.
+- Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
+- If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
