@@ -85,6 +85,8 @@ RF.buttons = {}
 RF.setupHooks, RF.updateHooks, RF.healthHooks, RF.emptyHooks, RF.sizeHooks = {}, {}, {}, {}, {}
 -- Tiles by the unit token the group header gave them (see RF.ForUnit).
 RF.byUnit = {}
+-- The player each tile last drew, by GUID (weak keys; see showsAlready).
+RF.drawnFor = setmetatable({}, { __mode = "k" })
 
 -- Values ----------------------------------------------------------------------------------
 
@@ -675,9 +677,19 @@ function RF.ResumeTileUnit(b, sub)
   ns.SetUnits(sub, b.tracked, RF.byUnit.player == b and "player" or nil)
 end
 
+-- Whether a tile already shows this unit token for the same player, noting the player for next time: the raid
+-- header sets every tile's unit on each pass, and a roster change can hand a token to someone else (a GUID the client
+-- hides counts as a change).
+local function showsAlready(b, unit)
+  local guid = unit and ns.PlainText(UnitGUID(unit))
+  local same = unit == b.tracked and guid ~= nil and guid == RF.drawnFor[b]
+  RF.drawnFor[b] = guid
+  return same
+end
+
 -- A button's unit changed (roster change): track it and refresh it.
 local function onAttributeChanged(b, name, value)
-  if name ~= "unit" then return end
+  if name ~= "unit" or showsAlready(b, value) then return end
   track(b, value)
   RF.Update(b)
 end
@@ -784,9 +796,9 @@ local function bigGridHeight()
 end
 
 -- The lowest a big raid's grid stands under the Standards HUD layout, whose player banner reaches higher than the
--- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 160 tall),
+-- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 192 tall),
 -- its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18) and a 5 unit gap.
-RF.STANDARDS_FLOOR = 386
+RF.STANDARDS_FLOOR = 418
 
 -- The big-raid spot's y on a canvas `height` high: RF.SPOT_BIG's, or lower on a canvas where a 40 player grid from
 -- there would reach the Main tanks column (never below RF.BIG_FLOOR_Y).

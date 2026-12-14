@@ -78,22 +78,25 @@ ns.LayoutSpots("fort", {
   chat = ns.KeepChat,
 })
 
+-- Standards' banners stand 120 units out from the middle (clear of the Cooldown Manager's main row) and the small ones
+-- four units apart beside them (two small banners' crossbars meet on one finial), the focus target's outer edge where
+-- the pet's cast bar ends.
 ns.LayoutSpots("standards", {
-  uf_player = { "BOTTOM", "BOTTOM", -140, 196 },
-  uf_target = { "BOTTOM", "BOTTOM", 140, 196 },
-  uf_pet = { "BOTTOM", "BOTTOM", -178, 196 },
-  uf_focus = { "BOTTOM", "BOTTOM", -208, 196 },
+  uf_player = { "BOTTOM", "BOTTOM", -143, 196 },
+  uf_target = { "BOTTOM", "BOTTOM", 143, 196 },
+  uf_pet = { "BOTTOM", "BOTTOM", -182, 196 },
+  uf_focus = { "BOTTOM", "BOTTOM", -210, 196 },
   uf_focustarget = { "BOTTOM", "BOTTOM", -238, 196 },
-  uf_targettarget = { "BOTTOM", "BOTTOM", 178, 196 },
+  uf_targettarget = { "BOTTOM", "BOTTOM", 182, 196 },
   cast_target = { "BOTTOM", "BOTTOM", 340, 196 },
 })
 
 -- Each layout's frame sizes by mover key ({ w, h } in units): the keep's wall holds 200 x 40 frames for you and
--- your target over 96 x 24 ones; Standards' banners are 40 x 160, the small ones (the focus target's too) 24 x 100.
+-- your target over 96 x 24 ones; Standards' banners are 46 x 192, the small ones (the focus target's too) 24 x 100.
 local SIZES = {
   fort = { uf_player = { 200, 40 }, uf_target = { 200, 40 }, uf_focus = { 96, 24 }, uf_pet = { 96, 24 }, uf_targettarget = { 96, 24 } },
   standards = {
-    uf_player = { 40, 160 }, uf_target = { 40, 160 },
+    uf_player = { 46, 192 }, uf_target = { 46, 192 },
     uf_focus = { 24, 100 }, uf_focustarget = { 24, 100 }, uf_pet = { 24, 100 }, uf_targettarget = { 24, 100 },
   },
 }

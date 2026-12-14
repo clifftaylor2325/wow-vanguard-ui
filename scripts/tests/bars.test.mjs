@@ -501,7 +501,7 @@ it("action bar layout: per-bar buttons, rows and size, deferred in combat", () =
   setBarOption(addon, 2, "Buttons per row", 6);
   setBarOption(addon, 2, "Buttons", 10);
   setBarOption(addon, 2, "Button size", 40);
-  expect(JSON.stringify(lay()) === JSON.stringify(before) && addon.eval("return ns.QueuedCount()") === 3, "layout changes made in combat wait for it to end (secure frames)").toBeTruthy();
+  expect(JSON.stringify(lay()) === JSON.stringify(before) && addon.eval("return ns.QueuedCount()") === 1, "layout changes made in combat wait for it to end (secure frames), once for the bar however many changes (H75-m-1)").toBeTruthy();
   setCombat(addon, false);
   const after = lay();
   expect(after, "then bar 2 is two rows of 6 at 40 px, showing 10 buttons").toEqual({ w: 6 * (s40 + g) - g, h: 2 * (s40 + g) - g, x7: 0, y7: -(s40 + g), size: s40, shown12: false });
