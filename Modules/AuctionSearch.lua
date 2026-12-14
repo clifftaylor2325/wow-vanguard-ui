@@ -441,10 +441,9 @@ end
 -- A gear row's gain, "+12 %" (in the good colour when it is one) or "empty slot"; blank when it can't be judged.
 local function paintGain(fs, row)
   local gain = rowGain(row)
-  local good = gain == AH.FILLS or (gain and gain > 0)
-  T.Color(fs, good and "good" or "text2")
+  T.Color(fs, "good")
   if gain == AH.FILLS then return fs:SetText(L["empty slot"]) end
-  fs:SetText(gain and string.format("%+d %%", gain) or "")
+  fs:SetText(gain and gain > 0 and string.format("%+d %%", gain) or "")
 end
 
 -- The cells only one set of columns has: Up and Usual, or the slot and the gain (AH.GEAR_COLUMNS).

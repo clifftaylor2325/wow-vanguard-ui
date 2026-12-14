@@ -45,8 +45,9 @@ AH.BUY_RISE, AH.BUY_WAIT = 1.05, 10
 -- the first one's price per unit }).
 AH.buy, AH.buyNote, AH.buyWalk, AH.keepBuying = nil, nil, {}, nil
 -- Keep buying: how long its offer waits before a press takes it (a double press never buys a listing you have not seen),
--- and how much dearer per unit than the first one bought a further one may be before it stops.
-AH.KEEP_DWELL, AH.KEEP_RISE = 0.5, 1.1
+-- how much dearer per unit than the first one bought a further one may be before it stops, and how long after the
+-- dwell the strip is painted again (so the timer never lands a hair before the press is taken).
+AH.KEEP_DWELL, AH.KEEP_RISE, AH.KEEP_SLACK = 0.5, 1.1, 0.05
 -- What the strip says over Keep buying's offer.
 local AGAIN_LINE = L["Keep buying: {count} x {item} for {total}? One press buys it."]
 -- What the strip says in each phase, and which of its controls show.
@@ -113,6 +114,7 @@ end
 
 -- Ends an offer with a sentence (chat and the strip); its results are read again when its listing may have changed.
 local function refuse(o, text, fresh)
+  if o and o.again then AH.keepBuying = nil end
   drop(o)
   if fresh and o then AH.RefreshAfterBuy(o) end
   say(text)
@@ -442,18 +444,19 @@ local function keepRefusal(keep, l)
 end
 
 -- The listings of the item Keep buying is on came in (the house's answer, never a press): its cheapest that you can buy
--- goes on the strip for one press, named there, the press taken only after AH.KEEP_DWELL; nothing in a fight or while
--- an offer is in hand. Nothing left, or a dearer one, ends Keep buying with a sentence.
+-- goes on the strip for one press, named there, the press taken only after AH.KEEP_DWELL; a fight ends Keep buying, and
+-- nothing is offered while an offer is in hand. Nothing left, or a dearer one, ends Keep buying with a sentence.
 function AH.OfferAgain(v)
   local keep = AH.keepBuying
-  if not (keep and v and v.key.itemID == keep.itemID and v.commodity == false) or AH.buy or ns.InCombat() then return end
+  if ns.InCombat() then AH.keepBuying = nil return end
+  if not (keep and v and v.key.itemID == keep.itemID and v.commodity == false) or AH.buy then return end
   local l = cheapestBuyable(v)
   local why = keepRefusal(keep, l)
   if why then AH.keepBuying = nil return say(why) end
   local o = listingOffer(v, l)
   o.again, o.readyAt = true, GetTime() + AH.KEEP_DWELL
   AH.SetOffer(o)
-  C_Timer.After(AH.KEEP_DWELL, ns.Guard("keep buying dwell", AH.PaintShop))
+  C_Timer.After(AH.KEEP_DWELL + AH.KEEP_SLACK, ns.Guard("keep buying dwell", AH.PaintShop))
 end
 
 -- Buy next ---------------------------------------------------------------------------------------------------
@@ -474,16 +477,16 @@ local function restockTrip()
 end
 
 -- A list entry's place on the walk: its item (an item ID's own, else the one its name's search found) at its wanted
--- count (else 1) and its max price; nil while a name has not been searched.
+-- count and its max price; nil for an entry with no Wanted count, or a name not searched yet.
 local function entryTrip(entry)
   local term, f = AH.Term(entry)
   local found = AH.found[entry]
   local key = type(term) == "number" and C_AuctionHouse.MakeItemKey(term) or (found and found.key)
-  if key then return { key = key, need = f and f.want or 1, cap = f and f.maxPrice } end
+  if key and f and f.want then return { key = key, need = f.want, cap = f.maxPrice } end
 end
 
 -- The items a Buy next walk takes on the list shown, in order, each { key, need, cap }: on Restock what is short now,
--- on any other list its entries (AH.ShoppingTrip, so another feature can hand a walk its own items in this shape).
+-- on any other list its entries with a Wanted count (AH.ShoppingTrip, so another feature can hand a walk its own items in this shape).
 function AH.ShoppingTrip()
   if AH.ListKey() == AH.RESTOCK then return restockTrip() end
   local list, out = AH.ListByName(AH.ListInUse() or ""), {}
@@ -501,6 +504,7 @@ end
 -- What the strip says when the walk has offered everything: on Restock that nothing is short, else that the list is done.
 local function tripDone()
   if AH.ListKey() == AH.RESTOCK then return L["Nothing left to buy: nothing on the list is short."] end
+  if #AH.ShoppingTrip() == 0 then return L["Nothing to buy yet: set a Wanted count on a row (Filters...) and search the list."] end
   return L["Nothing left to buy: every item on the list has been offered."]
 end
 

@@ -359,7 +359,7 @@ it("a search that finds only gear trades Up and Usual for the slot and the gain;
   expect(foot(addon), "by gain, named in full").toBe("Sorted by Gain over what you wear: all 2 rows");
 });
 
-it("a gear row's gain is the per cent Gear upgrades gives over what you wear: in the good colour when it is one, blank when it can't judge", () => {
+it("a gear row's gain is the per cent Gear upgrades gives over what you wear, in the good colour; blank when it is no better or it can't judge", () => {
   const addon = atHouse();
   search(addon, "");
   addon.eval(`${HELPER}.search.rows = { ${HELPER}.search.rows[2] }`);
@@ -368,8 +368,8 @@ it("a gear row's gain is the per cent Gear upgrades gives over what you wear: in
     ${HELPER}.PaintShop()
     local fs = ${TABLE}.rows[1].cells.gain return { fs:GetText(), fs.__textColor }`);
   const [up, down, none] = [gain(12.4, false), gain(-5, false), gain("nil", false)];
-  expect([up[0], down[0], none[0]], "+12 %, -5 %, blank").toEqual(["+12 %", "-5 %", ""]);
-  expect([isTok(addon, up[1], "good"), isTok(addon, down[1], "text2")], "a gain in the good colour, a loss plain").toEqual([true, true]);
+  expect([up[0], down[0], none[0]], "+12 %, then blank for a loss and for no answer").toEqual(["+12 %", "", ""]);
+  expect(isTok(addon, up[1], "good"), "a gain in the good colour").toBe(true);
   addon.eval(`ns.GetModule("Upgrades").settings = nil ${HELPER}.PaintShop()`);
   expect(row(addon, 1)[6], "Gear upgrades off: blank").toBe("");
 });
@@ -435,6 +435,16 @@ it("an item shift-clicked while the Search page shows is searched by name; with 
   expect(sent(addon).length, "no item in the text: not taken").toBe(1);
 });
 
+it("an item brought to the search clears the bar's level range, category and Usable only, which could hide it", () => {
+  const addon = atHouse();
+  addon.eval(`local AH, bar = ${HELPER}, ${FINDER} bar.minLevel:SetText("10") bar.maxLevel:SetText("20")
+    AH.searchCategory, AH.searchUsable = 1, true`);
+  addon.eval(`ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  expect(addon.eval(`local AH, bar = ${HELPER}, ${FINDER}
+    return { bar.minLevel:GetText(), bar.maxLevel:GetText(), AH.searchCategory == AH.ALL_CATEGORIES, AH.searchUsable }`), "cleared before the search").toEqual(["", "", true, false]);
+  expect(sent(addon), "the sword's name searched").toEqual(["SendBrowseQuery:TEST-ONLY Sword"]);
+});
+
 it("an item shift-clicked onto a shopping list is added to it; on the Posting page it is not taken", () => {
   const addon = atHouse();
   addon.eval(`${HELPER}.NewList("TEST-ONLY Mats") ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
@@ -454,6 +464,16 @@ it("an item dropped on the Lists pane, the card or a row comes to the page; anyt
   addon.eval(`${HELPER}.NewList("TEST-ONLY Mats") __wfgWorld.cursor = { type = "item", id = 20002, link = "${SWORD_LINK}" }`);
   drop(`${HELPER}.shopCard.body.table.rows[1]`);
   expect(addon.eval(`return VanguardDB.ah.lists["TEST-ONLY Mats"]`), "on a list's row: added").toEqual([20002]);
+  expect(addon.eval(`return { ${HELPER}.pane:IsMouseEnabled(), ${HELPER}.shopCard:IsMouseEnabled() }`), "the pane and the card take the mouse, so a drop reaches them").toEqual([true, true]);
+});
+
+it("an item held on the cursor and clicked onto a row comes to the page instead of the row's click", () => {
+  const addon = atHouse();
+  addon.eval(`${HELPER}.NewList("TEST-ONLY Mats") ${HELPER}.PickEntry("TEST-ONLY Mats") __wfgWorld.cursor = { type = "item", id = 20002, link = "${SWORD_LINK}" }`);
+  addon.click(`${HELPER}.pane.rows[1]`);
+  expect([addon.eval(`return VanguardDB.ah.lists["TEST-ONLY Mats"]`), addon.eval(`return __wfgWorld.cursor == nil`), addon.eval(`return ${HELPER}.ListInUse()`)], "added to the list shown, the cursor emptied, the Search row's click not run").toEqual([[20002], true, "TEST-ONLY Mats"]);
+  addon.click(`${HELPER}.pane.rows[1]`);
+  expect(addon.eval(`return ${HELPER}.ListInUse()`), "with nothing held the row's click runs: Search").toBe(null);
 });
 
 it("a list name that no longer exists in the store opens the search, not an empty list", () => {

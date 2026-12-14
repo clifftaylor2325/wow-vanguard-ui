@@ -483,13 +483,13 @@ it("Buy next shows on any shopping list, not on the search", () => {
 function atTrip() {
   const addon = atHouse();
   addon.eval(`local AH = ${HELPER} AH.NewList("TEST-ONLY Trip")
-    VanguardDB.ah.lists["TEST-ONLY Trip"] = { { term = 10940, want = 5, maxPrice = 150 }, 9999, "TEST-ONLY Unsearched" }
+    VanguardDB.ah.lists["TEST-ONLY Trip"] = { { term = 10940, want = 5, maxPrice = 150 }, 10941, { term = 9999, want = 1 }, { term = "TEST-ONLY Unsearched", want = 2 } }
     AH.PickEntry("TEST-ONLY Trip")`);
   addon.advance(2);
   return addon;
 }
 
-it("Buy next on any list walks its entries in order: a commodity at its wanted count within its max price, an item's cheapest listing, a name not searched skipped", () => {
+it("Buy next on any list walks its wanted entries in order: a commodity at its wanted count within its max price, an item's cheapest listing; one with no count and a name not searched skipped", () => {
   const addon = atTrip();
   press(addon, `${HELPER}.shopCard.buyNext`);
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
@@ -497,10 +497,21 @@ it("Buy next on any list walks its entries in order: a commodity at its wanted c
   addon.advance(2);
   press(addon, `${HELPER}.shopCard.buyNext`);
   addon.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
-  expect(strip(addon)[0], "then the blade's cheapest listing that is not yours").toBe("Buy 1 x TEST-ONLY Blade for 4s 0c?");
+  expect(strip(addon)[0], "then (past the dust with no Wanted count) the blade's cheapest listing that is not yours").toBe("Buy 1 x TEST-ONLY Blade for 4s 0c?");
   addon.advance(2);
   press(addon, `${HELPER}.shopCard.buyNext`);
   expect([strip(addon)[0], calls(addon)], "the name was never searched: nothing left, said for a list of your own").toEqual(["Nothing left to buy: every item on the list has been offered.", []]);
+});
+
+it("Buy next on a list with no Wanted count says how to start one, and searches nothing", () => {
+  const addon = atHouse();
+  addon.eval(`local AH = ${HELPER} AH.NewList("TEST-ONLY Plain")
+    VanguardDB.ah.lists["TEST-ONLY Plain"] = { 10940, 9999 }
+    AH.PickEntry("TEST-ONLY Plain")`);
+  addon.advance(2);
+  const before = queries(addon).length;
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  expect([strip(addon)[0], queries(addon).length - before], "the sentence, no search").toEqual(["Nothing to buy yet: set a Wanted count on a row (Filters...) and search the list.", 0]);
 });
 
 it("picking another entry starts the walk over", () => {
@@ -560,6 +571,31 @@ it("Keep buying ends at Cancel, at Back and at another item, and offers nothing 
   fight.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 501);
   fight.advance(3);
   expect(fight.eval(`return ${HELPER}.buy == nil`), "a fight: no offer is put up").toBe(true);
+});
+
+it("Keep buying ends in a fight and when its buy fails, so the same listing is not offered again for one press", () => {
+  const fight = atHouse(FOURTH);
+  firstBlade(fight);
+  fight.advance(0.6);
+  setCombat(fight, true);
+  press(fight, `${STRIP}.confirm`);
+  expect([fight.eval(`return ${HELPER}.keepBuying == nil`), calls(fight).length], "a confirm in a fight: refused, and Keep buying off").toEqual([true, 1]);
+  setCombat(fight, false);
+  fight.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  expect(fight.eval(`return ${HELPER}.buy == nil`), "after the fight the listings read again offer nothing by themselves").toBe(true);
+  const quiet = atHouse(FOURTH);
+  firstBlade(quiet);
+  setCombat(quiet, true);
+  quiet.eval(`${HELPER}.buy = nil`);
+  quiet.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  expect([quiet.eval(`return ${HELPER}.keepBuying == nil`), quiet.eval(`return ${HELPER}.buy == nil`)], "listings read in a fight: Keep buying ends, nothing offered").toEqual([true, true]);
+  const fail = atHouse(FOURTH);
+  firstBlade(fail);
+  fail.advance(0.6);
+  fail.click(`${STRIP}.confirm`);
+  fail.fire("AUCTION_HOUSE_SHOW_ERROR", 4);
+  for (let i = 0; i < 30; i++) fail.update(0.1);
+  expect([fail.eval(`return ${HELPER}.keepBuying == nil`), fail.eval(`return ${HELPER}.buy == nil`)], "the house refused it: off, and no one-press offer comes back").toEqual([true, true]);
 });
 
 it("Keep buying is only for an item from its listings: a commodity, a deal or Buy next turns it off", () => {

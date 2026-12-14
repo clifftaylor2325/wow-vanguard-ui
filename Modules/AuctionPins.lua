@@ -110,9 +110,14 @@ local function linkName(link)
   return C_Item.GetItemInfo(link) or link:match("%[(.-)%]")
 end
 
--- The name searched: on the bar, the search shown, and sent.
+-- The name searched: on the bar with the bar's other filters cleared (a level range or category left from an
+-- earlier search would hide the item), the search shown, and sent.
 local function searchName(name)
-  AH.shopCard.finder.name:SetText(name)
+  local bar = AH.shopCard.finder
+  bar.name:SetText(name)
+  bar.minLevel:SetText("")
+  bar.maxLevel:SetText("")
+  AH.searchCategory, AH.searchUsable = AH.ALL_CATEGORIES, false
   AH.PickEntry(AH.SEARCH)
   AH.StartSearch()
 end
@@ -161,8 +166,20 @@ function AH.TakeDrop()
   AH.TakeLink(link)
 end
 
--- A frame of Vanguard's (and its rows) takes items dropped on it.
+-- A row of Vanguard's takes an item dropped on it, or clicked onto it while the cursor holds one (the row's own click
+-- runs only with nothing on the cursor).
+local function rowTakesItems(r)
+  r:SetScript("OnReceiveDrag", ns.Guard("auction item dropped", AH.TakeDrop))
+  local click = r:GetScript("OnClick")
+  r:SetScript("OnClick", ns.Guard("click auction row", function(self, ...)
+    if GetCursorInfo() == "item" then return AH.TakeDrop() end
+    click(self, ...)
+  end))
+end
+
+-- A frame of Vanguard's (and its rows) takes items dropped on it; the frame takes the mouse so a drop reaches it.
 function AH.AcceptDrops(frame, rows)
+  frame:EnableMouse(true)
   frame:SetScript("OnReceiveDrag", ns.Guard("auction item dropped", AH.TakeDrop))
-  for _, r in ipairs(rows or {}) do r:SetScript("OnReceiveDrag", ns.Guard("auction item dropped", AH.TakeDrop)) end
+  for _, r in ipairs(rows or {}) do rowTakesItems(r) end
 end
