@@ -180,19 +180,24 @@ local function petTrainer()
   return trainerIs("Pet")
 end
 
--- A service the trainer lists as learned marks its remembered record learned, so a spell the spellbook never lists (a
--- passive: Dual Wield, Mail) stops counting as waiting once the trainer has seen you know it.
-local function markLearned(token, i, faction)
+-- This character's learned services (VanguardCharDB.trainersLearned = { [name .. "\1" .. rank] = true }): having learned a
+-- spell is true of one character, while what a trainer teaches is kept for the whole class.
+function SR.Learned()
+  VanguardCharDB.trainersLearned = type(VanguardCharDB.trainersLearned) == "table" and VanguardCharDB.trainersLearned or {}
+  return VanguardCharDB.trainersLearned
+end
+
+-- A service the trainer lists as learned is noted for this character, so a spell the spellbook never lists (a passive:
+-- Dual Wield, Mail) stops counting as waiting once the trainer has seen you know it.
+local function markLearned(i)
   local name, kind = ns.Client.Call("GetTrainerServiceInfo", i)
   name = ns.PlainText(name)
   if ns.PlainText(kind) ~= "used" or not name then return end
-  local c = SR.Store()[token]
-  local s = c and c.list[name .. "\1" .. (rankText(i) or "") .. "\1" .. (faction or "")]
-  if s then s.learned = true end
+  SR.Learned()[name .. "\1" .. (rankText(i) or "")] = true
 end
 
 -- The open trainer's services, remembered (not in combat, not a pet trainer's; only when the class and the trainer's name
--- can be read); one it lists as learned is marked so.
+-- can be read); one it lists as learned is noted for this character.
 function SR.Record()
   local token = classToken()
   if not settings().trainerMemory or ns.InCombat() or not token or petTrainer() then return end
@@ -200,7 +205,7 @@ function SR.Record()
   if not where[1] then return end
   for i = 1, ns.PlainNumber(ns.Client.Call("GetNumTrainerServices")) or 0 do
     local s = service(i, where)
-    if s then s.prof = prof SR.Remember(token, s) else markLearned(token, i, where[4]) end
+    if s then s.prof = prof SR.Remember(token, s) else markLearned(i) end
   end
 end
 
@@ -245,13 +250,24 @@ local function rankNumber(s)
   return s.rank and tonumber(s.rank:match("%d+")) or nil
 end
 
--- Whether a remembered service still waits for you: not marked learned by a trainer, not in the spellbook at that rank
--- or higher, and, for a later rank, of a spell you hold an earlier rank of (a talent's later ranks wait for the talent,
--- never for a trip to town; a passive the spellbook never lists waits until a trainer lists it as learned).
-local function waiting(s)
-  if s.learned then return false end
+-- The names of the remembered services a trainer teaches from their first rank (or unranked): a later rank of any
+-- other spell is a talent's, which waits for the talent, never for a trip to town.
+local function fromFirstRank(list)
+  local out = {}
+  for _, s in pairs(list) do
+    local rank = rankNumber(s)
+    if rank == nil or rank <= 1 then out[s.name] = true end
+  end
+  return out
+end
+
+-- Whether a remembered service still waits for you: not noted learned at a trainer, not in the spellbook at that rank
+-- or higher and, for a spell with no rank in the spellbook, one a trainer teaches from rank 1 (a passive the spellbook
+-- never lists waits until a trainer lists it as learned).
+local function waiting(s, firsts, learned)
+  if learned[s.name .. "\1" .. (s.rank or "")] then return false end
   local spell, rank = ns.ClickCastSpells.Spell(s.name), rankNumber(s)
-  if not spell then return rank == nil or rank <= 1 end
+  if not spell then return firsts[s.name] == true end
   return rank ~= nil and (spell.maxRank or 0) < rank
 end
 
@@ -260,8 +276,10 @@ end
 -- remembered since trainers were told apart (prof false) count: an older one may be a recipe, until the next visit.
 function SR.Waiting(level)
   local c, out, side = SR.Store()[classToken() or ""], {}, factionNow()
-  for _, s in pairs(c and c.list or {}) do
-    if s.level <= level and s.prof == false and ownSide(s, side) and waiting(s) then out[#out + 1] = s end
+  local list, learned = c and c.list or {}, SR.Learned()
+  local firsts = fromFirstRank(list)
+  for _, s in pairs(list) do
+    if s.level <= level and s.prof == false and ownSide(s, side) and waiting(s, firsts, learned) then out[#out + 1] = s end
   end
   table.sort(out, byLevel)
   return out
@@ -294,7 +312,7 @@ end
 -- /vg trainers [next|clear] (the word in any case): what's remembered, what the next levels bring, or forget it all.
 function SR.TrainersCommand(rest)
   local verb = (rest or ""):lower()
-  if verb == "clear" then VanguardDB.trainers = nil return ns.Chat(L["Forgot every trainer."]) end
+  if verb == "clear" then VanguardDB.trainers, VanguardCharDB.trainersLearned = nil, nil return ns.Chat(L["Forgot every trainer."]) end
   if verb == "next" then
     local level = ns.PlainNumber(ns.Client.Call("UnitLevel", "player")) or 1
     return sayUpcoming(level, L["Trainers you've visited teach, in the next levels:"]) or ns.Chat(L["Nothing remembered for the next levels. Visit your trainer with Remember what trainers teach on (/vg > Town and gear)."])

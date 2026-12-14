@@ -319,19 +319,24 @@ it("a profession trainer's services are kept marked as recipes, which Town run's
   expect(addon.eval("return #ns.GetModule('SpellRanks').Waiting(60)"), "none waiting").toBe(0);
 });
 
-it("H77-1: a passive the trainer lists as learned, and a later rank of a spell you never had, stop waiting", () => {
+it("H77-1: a passive the trainer lists as learned stops waiting for this character only, and a talent's later rank never waits", () => {
   const addon = mage();
   addon.eval(TRAINER + `__wfgWorld.units.player.level = 60
     local SR = ns.GetModule("SpellRanks")
-    for _, s in ipairs({ { name = "TEST-ONLY Old", rank = "Rank 1" }, { name = "TEST-ONLY Talent", rank = "Rank 2" }, { name = "TEST-ONLY New", rank = "Rank 1" } }) do
+    for _, s in ipairs({ { name = "TEST-ONLY Old", rank = "Rank 1" }, { name = "TEST-ONLY Talent", rank = "Rank 2" }, { name = "TEST-ONLY New", rank = "Rank 1" }, { name = "TEST-ONLY New", rank = "Rank 2" } }) do
       s.level, s.prof, s.faction = 4, false, "Alliance" SR.Remember("MAGE", s)
     end`);
   const waiting = () => addon.eval("local out = {} for i, s in ipairs(ns.GetModule('SpellRanks').Waiting(60)) do out[i] = s.name .. ' ' .. s.rank end table.sort(out) return out");
-  expect(waiting(), "a talent's Rank 2 with no rank known never waits").toEqual(["TEST-ONLY New Rank 1", "TEST-ONLY Old Rank 1"]);
+  expect(waiting(), "a talent's Rank 2 never waits; New's Rank 2 does, its Rank 1 being taught too").toEqual(["TEST-ONLY New Rank 1", "TEST-ONLY New Rank 2", "TEST-ONLY Old Rank 1"]);
   visit(addon);
-  expect(addon.eval("return VanguardDB.trainers.MAGE.list['TEST-ONLY Old\\1Rank 1\\1Alliance'].learned"), "the trainer lists Old as used: marked").toBe(true);
-  expect(waiting(), "Old (a passive the spellbook never lists) waits no more; Fireball 3, of a spell with no rank known, never did (Frostbolt is known)").toEqual(["TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1"]);
+  expect(addon.eval("return VanguardCharDB.trainersLearned['TEST-ONLY Old\\1Rank 1']"), "the trainer lists Old as used: noted for this character").toBe(true);
+  expect(addon.eval("return VanguardDB.trainers.MAGE.list['TEST-ONLY Old\\1Rank 1\\1Alliance'].learned"), "never on the class's shared record").toBe(null);
+  expect(waiting(), "Old waits no more; Fireball 3, with no rank 1 taught, never did (Frostbolt is known)").toEqual(["TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1", "TEST-ONLY New Rank 2"]);
   addon.world.learn(400, { name: "TEST-ONLY Fireball", rank: 2 });
   addon.advance(0.5);
-  expect(waiting(), "Fireball known at rank 2: its rank 3 waits").toEqual(["TEST-ONLY Fireball Rank 3", "TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1"]);
+  expect(waiting(), "Fireball known at rank 2: its rank 3 waits").toEqual(["TEST-ONLY Fireball Rank 3", "TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1", "TEST-ONLY New Rank 2"]);
+  addon.eval("VanguardCharDB.trainersLearned = nil");
+  expect(waiting(), "another character of the class, who never trained Old: it waits for them").toContain("TEST-ONLY Old Rank 1");
+  addon.slash("trainers clear");
+  expect(addon.eval("return VanguardCharDB.trainersLearned"), "clear forgets the learned notes too").toBe(null);
 });

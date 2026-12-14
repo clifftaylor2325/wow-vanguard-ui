@@ -61,6 +61,17 @@ it("retail mythic+: a running key tops the tracker: its name and level, the time
   expect(blocks(addon)[1][0], "past the limit it says so").toBe("34:05 / 33:00 · over time");
 });
 
+it("retail mythic+: a folded tracker stops the key's once-a-second redraw, and opening it starts it again", () => {
+  const addon = retail(SEASON + STAGE);
+  startKey(addon);
+  const ticking = () => addon.eval("return ns.ticker.vgJobs['mythic plus timer'] ~= nil");
+  expect(ticking(), "a running key ticks").toBe(true);
+  addon.eval("ns.GetModule('QuestTracker').Fold(true)");
+  expect(ticking(), "folded: nothing redraws").toBe(false);
+  addon.eval("ns.GetModule('QuestTracker').Fold(false)");
+  expect(ticking(), "open again: it ticks").toBe(true);
+});
+
 it("retail mythic+: outside a key the scenario block draws as before", () => {
   const addon = retail(SEASON + STAGE);
   expect(blocks(addon)[0], "a scenario outside a key: its name").toEqual(["TEST-ONLY Vault", []]);
