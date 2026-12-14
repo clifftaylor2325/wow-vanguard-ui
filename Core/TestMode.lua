@@ -69,13 +69,18 @@ local function trimBuilds(builds)
   if count > TM.BUILDS_MAX then builds[oldest] = nil end
 end
 
+-- The running version, read from the client once a session (a witness in a raid fight runs often).
+local function version()
+  TM.version = TM.version or ns.AddonVersion()
+  return TM.version
+end
+
 -- This version's record, made the first time a step is seen on it.
 local function buildRecord(store)
-  local version = ns.AddonVersion()
-  local b = store.builds[version]
+  local b = store.builds[version()]
   if b then return b end
   b = { made = ns.BugLog.Stamp(), client = ns.BugLog.ClientText() .. " " .. clientName(), steps = {} }
-  store.builds[version] = b
+  store.builds[version()] = b
   trimBuilds(store.builds)
   return b
 end
@@ -97,11 +102,12 @@ end
 -- This session: the steps seen { [id] = true }, the problems in the order met { { id, why } } and the screenshots taken.
 local session, problems, shots = {}, {}, 0
 
--- A screenshot of the first time a step is seen on a build, while the switch is on and the session has taken fewer
--- than TM.SHOTS_MAX (the bug log's next-frame shot, shared with a new error's in the same frame).
+-- A screenshot of the first time a step is seen on a build out of a fight (a step first seen in a fight gets its
+-- shot the next time it is seen out of one), while the switch is on and the session has taken fewer than
+-- TM.SHOTS_MAX: the bug log's next-frame shot, shared with a new error's in the same frame.
 local function shoot(store, e)
-  if not store.shots or shots >= TM.SHOTS_MAX then return end
-  e.shot = e.first
+  if e.shot or not store.shots or shots >= TM.SHOTS_MAX or ns.InCombat() then return end
+  e.shot = ns.BugLog.Stamp()
   if ns.BugLog.ShootSoon() then shots = shots + 1 end
 end
 
@@ -112,7 +118,6 @@ local function entryFor(store, step)
   if e then return e end
   e = { seen = 0, checked = 0, problems = 0, hidden = 0, fights = 0, sessions = 0, clean = 0, first = ns.BugLog.Stamp(), whole = step.whole == true }
   steps[step[1]] = e
-  shoot(store, e)
   return e
 end
 
@@ -124,7 +129,8 @@ end
 -- A check that came out wrong: counted, its words kept, and the session's first for the step listed on the tab and
 -- copied into the bug log once any fight is over.
 local function problem(e, id, why)
-  e.problems, e.why = e.problems + 1, ns.TextPrefix(tostring(why or "?"), TM.WHY_MAX)
+  local words = tostring(why or "?"):gsub("%s+", " ")
+  e.problems, e.why = e.problems + 1, ns.TextPrefix(words, TM.WHY_MAX)
   if session[id] == "problem" then return end
   session[id] = "problem"
   local first = e.why
@@ -143,6 +149,7 @@ local function record(id, ok, why)
   local store, step = TM.Active(), TM.BY_ID[id]
   if not (store and step) then return nil end
   local e = entryFor(store, step)
+  shoot(store, e)
   e.seen, e.fights = e.seen + 1, e.fights + (ns.InCombat() and 1 or 0)
   if not session[id] then firstThisSession(id, e) end
   if ok == true then e.checked = e.checked + 1 elseif ok == false then problem(e, id, why) end
@@ -151,7 +158,8 @@ end
 
 -- A module saw one of its checklist behaviours happen: ok is nil when it only ran, true when the module's own check of
 -- that moment came out right, false when it came out wrong (why says what was wrong, in plain English). Cheap: off,
--- or for an id Test mode does not watch, it does nothing; in a fight it only counts.
+-- or for an id Test mode does not watch, it does nothing; in a fight it only counts (no screenshot, and the tab and
+-- the bug log hear of it after the fight).
 ---@param id string  the docs/SMOKE-TEST.md step
 ---@param ok boolean|nil
 ---@param why string|nil

@@ -1037,6 +1037,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
   if unlocked then
     ns.Lock()
     ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
-    ns.Witness("3.3", not ns.Unlocked(), "the frames were still unlocked after the fight began")
+    local locked = not ns.Unlocked()
+    ns.AfterCombat(function() ns.Witness("3.3", locked, "the frames were still unlocked after the fight began") end, "test mode 3.3")
   end
 end)

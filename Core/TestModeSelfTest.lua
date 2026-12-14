@@ -13,7 +13,8 @@ local TM = ns.TestMode
 -- characters of a text a problem quotes, and the most problems one run lists.
 TM.SLACK, TM.QUOTE, TM.SELFTEST_MAX = 1, 40, 20
 
--- The run under way: { list = pages in nav order, i, tab, phase, views, problems }, or nil.
+-- The run under way: { list = pages in nav order, i, tab, phase, views, count (problems found), first (the view's
+-- first problem), problems (the first TM.SELFTEST_MAX, as lines) }, or nil.
 local run
 
 -- Geometry -------------------------------------------------------------------------------------------------
@@ -46,26 +47,39 @@ local function textOf(region)
   return { fs = region, rect = box, words = words }
 end
 
--- Adds the shown texts of a frame and of every shown frame inside it to groups, one group per frame.
-local function collect(frame, groups)
+-- A text kept for the checks: any text outside a scroll frame, and inside one only a text in its view (one scrolled
+-- out of view, or part way, is drawn clipped and is no problem).
+local function kept(t, view)
+  return t ~= nil and (view == nil or inside(t.rect, view))
+end
+
+-- Adds the shown texts of a frame and of every shown frame inside it to groups, one group per frame; view is the
+-- rectangle of the scroll frame they are in, or nil.
+local function collect(frame, groups, view)
   local group = {}
-  for _, region in ipairs({ frame:GetRegions() }) do group[#group + 1] = textOf(region) end
+  for _, region in ipairs({ frame:GetRegions() }) do
+    local t = textOf(region)
+    if kept(t, view) then group[#group + 1] = t end
+  end
   if #group > 0 then groups[#groups + 1] = group end
+  if frame:GetObjectType() == "ScrollFrame" then view = rect(frame) or view end
   for _, child in ipairs({ frame:GetChildren() }) do
-    if child:IsVisible() then collect(child, groups) end
+    if child:IsVisible() then collect(child, groups, view) end
   end
 end
 
 -- Checks ---------------------------------------------------------------------------------------------------
 
--- A text's first words, quoted.
+-- A text's first words on one line, quoted (a result line holds no line break).
 local function quote(t)
-  return '"' .. ns.TextPrefix(t.words, TM.QUOTE) .. '"'
+  local words = t.words:gsub("%s+", " ")
+  return '"' .. ns.TextPrefix(words, TM.QUOTE) .. '"'
 end
 
--- Notes one problem of the view being checked (the run's first TM.SELFTEST_MAX are kept), worded for the results.
+-- Notes one problem of the view being checked: counted, the view's first kept as its reason, and the run's first
+-- TM.SELFTEST_MAX listed, worded for the results.
 local function problem(where, what)
-  run.found = true
+  run.count, run.first = run.count + 1, run.first or what
   if #run.problems < TM.SELFTEST_MAX then run.problems[#run.problems + 1] = where .. ": " .. what end
 end
 
@@ -103,10 +117,10 @@ end
 local function finish()
   local done = run
   run = nil
-  TM.Build().selftest = { at = ns.BugLog.Stamp(), views = done.views, problems = #done.problems, lines = done.problems }
+  TM.Build().selftest = { at = ns.BugLog.Stamp(), views = done.views, problems = done.count, lines = done.problems }
   ns.Options.Show(TM.PAGE)
   ns.Options.ShowTab(L["Test mode"])
-  ns.Chat(ns.Format(L["Self-test done: {views} pages and tabs checked, {count} problem(s)."], { views = done.views, count = #done.problems }))
+  ns.Chat(ns.Format(L["Self-test done: {views} pages and tabs checked, {count} problem(s)."], { views = done.views, count = done.count }))
   return false
 end
 
@@ -124,9 +138,9 @@ end
 -- Checks the view shown on the frame before (laid out by now), witnesses it, then asks for the next tab.
 local function checkShown()
   local where = viewName()
-  run.found, run.views = false, run.views + 1
+  run.first, run.views = nil, run.views + 1
   checkView(where)
-  ns.Witness("2.1", not run.found, where .. ": " .. tostring(run.problems[#run.problems]))
+  ns.Witness("2.1", run.first == nil, where .. ": " .. tostring(run.first))
   run.tab, run.phase = run.tab + 1, "show"
   return true
 end
@@ -142,7 +156,7 @@ end
 function TM.SelfTest()
   if ns.InCombat() then return ns.Chat(L["The self-test waits until the fight is over."]) end
   if run or not TM.Active() then return end
-  run = { list = ns.Options.NavOrder(), i = 1, tab = 1, phase = "show", views = 0, problems = {} }
+  run = { list = ns.Options.NavOrder(), i = 1, tab = 1, phase = "show", views = 0, count = 0, problems = {} }
   ns.Chat(L["Self-test: opening each options page and tab in turn. Leave the window open until it says it is done."])
   ns.Spread("test mode self-test", step)
 end

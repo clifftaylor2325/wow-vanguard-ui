@@ -254,22 +254,29 @@ it("the self-test opens every options page and tab once, checks what it drew, an
   addon.eval('__click("Feedback") ns.Options.ShowTab("Test mode")');
   addon.eval("local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY a very long caption') fs:SetPoint('TOPLEFT', Vanguard_Options, 'TOPRIGHT', -4, -40) fs:SetSize(80, 14) fs.IsTruncated = function() return true end");
   addon.eval("local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY over') fs:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 10, -2) fs:SetSize(80, 14) local fs2 = Vanguard_Options:CreateFontString() ns.Theme.Text(fs2, 'label') fs2:SetText('TEST-ONLY under') fs2:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 20, -4) fs2:SetSize(80, 14)");
+  // TEST-ONLY: a text scrolled out of a scroll frame's view is drawn clipped, so it is no problem; a two-line text cut
+  // short is quoted on one line.
+  addon.eval("local sf = CreateFrame('ScrollFrame', nil, Vanguard_Options) sf:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 200, -100) sf:SetSize(100, 100) local c = CreateFrame('Frame', nil, sf) c:SetPoint('TOPLEFT', sf, 'TOPLEFT', 0, -2000) c:SetSize(100, 40) local fs = c:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY scrolled away') fs:SetPoint('TOPLEFT', c, 'TOPLEFT', 0, 0) fs:SetSize(80, 14)");
+  addon.eval("local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY two\\nlines') fs:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 300, -300) fs:SetSize(80, 14) fs.IsTruncated = function() return true end");
   addon.eval('local r for _, row in ipairs(ns.TestMode.Rows()) do if row[2] == "Run the self-test" then r = row end end r[3]()');
   addon.eval("ns.TestMode.SelfTest()");
   for (let i = 0; i < 120; i++) addon.advance(0.05);
   const test = addon.eval("return ns.TestMode.Build().selftest");
   const pages = addon.eval("return #ns.Options.NavOrder()");
   expect(test.views, "every page once, and each tab of a page with tabs").toBeGreaterThan(pages);
-  expect(test.problems, "what was drawn wrong on purpose, on every view").toBeGreaterThan(0);
+  expect(test.problems, "what was drawn wrong on purpose, four on every view, all counted").toBe(4 * test.views);
   expect(test.lines[0]).toMatch(/^General: "TEST-ONLY a very long caption" is cut short$/);
   expect(test.lines).toContain('General: "TEST-ONLY a very long caption" runs out of the window');
   expect(test.lines).toContain('General: "TEST-ONLY over" is drawn over "TEST-ONLY under"');
+  expect(test.lines).toContain('General: "TEST-ONLY two lines" is cut short');
+  expect(test.lines.join("\n"), "a text scrolled out of view").not.toContain("scrolled away");
   expect(test.lines.length, "capped").toBe(20);
   expect(chatHas(addon, /Self-test done: \d+ pages and tabs checked, \d+ problem\(s\)\./)).toBe(true);
   expect(addon.eval("return { ns.Options.current, Vanguard_Options:IsShown() }"), "back on the Test mode tab").toEqual(["feedback", true]);
   expect(entry(addon, "2.1")).toMatchObject({ seen: test.views, problems: test.views });
+  expect(entry(addon, "2.1").why, "the last view's own first problem").toMatch(/^[^:]+, tab \d: "TEST-ONLY a very long caption" is cut short$/);
   const text = addon.eval("return ns.TestMode.Text()");
-  expect(text).toContain(`selftest  at=2026-12-14T20:01:00  views=${test.views}  problems=20`);
+  expect(text).toContain(`selftest  at=2026-12-14T20:01:00  views=${test.views}  problems=${test.problems}`);
   const stepLines = text.split("\n").filter((l) => /^\d+(?:\.\d+)+[a-z]? {2}/.test(l)).length;
   expect(Number(/(\d+) of \d+ watched steps seen/.exec(text)[1]), "the seen count counts step lines, not the self-test's").toBe(stepLines);
 });
@@ -316,4 +323,29 @@ it("every core-path step is watched by Test mode or says why a person has to che
   expect(core.filter((id) => !watched.has(id) && !NEEDS_A_PERSON[id]), "core steps with neither a witness nor a reason").toEqual([]);
   expect(core.filter((id) => watched.has(id) && NEEDS_A_PERSON[id]), "watched and marked for a person").toEqual([]);
   expect(Object.keys(NEEDS_A_PERSON).filter((id) => !core.includes(id)), "a reason for a step that left the core path").toEqual([]);
+});
+
+it("in a fight a witness only counts: no screenshot, and the fight-start lock is witnessed after the fight", () => {
+  const addon = loggedIn(CLOCK, { savedVariables: 'VanguardDB = { testMode = { on = true } }' });
+  addon.eval("__wfgStub.world.screenshots = 0");
+  setCombat(addon, true);
+  addon.eval('ns.Witness("7.2")');
+  addon.advance(0.1);
+  expect([addon.eval("return __wfgStub.world.screenshots"), entry(addon, "7.2").shot], "no screenshot in a fight").toEqual([0, undefined]);
+  setCombat(addon, false);
+  addon.eval('ns.Witness("7.2")');
+  addon.advance(0.1);
+  expect([addon.eval("return __wfgStub.world.screenshots"), entry(addon, "7.2").shot], "the next sight out of the fight takes it").toEqual([1, "2026-12-14 20:01:00"]);
+  addon.eval("ns.Unlock()");
+  addon.fire("PLAYER_REGEN_DISABLED");
+  expect(entry(addon, "3.3"), "nothing yet as the fight starts").toBeFalsy();
+  setCombat(addon, true);
+  setCombat(addon, false);
+  expect(entry(addon, "3.3"), "the lock as the fight began, witnessed once it ended").toMatchObject({ seen: 1, checked: 1, problems: 0 });
+});
+
+it("/vg probe party alone is seen, not checked: the step asks for a dungeon group", () => {
+  const addon = loggedIn(CLOCK, { savedVariables: ON });
+  addon.eval("ns.Probe.Party()");
+  expect(entry(addon, "33.1164")).toMatchObject({ seen: 1, checked: 0 });
 });

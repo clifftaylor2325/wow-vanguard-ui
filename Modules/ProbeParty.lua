@@ -68,5 +68,5 @@ function P.Party()
   VanguardDB.probe.party = lines
   ns.ShowText(L["Vanguard party probe  Ctrl+C to copy"], table.concat(lines, "\n"))
   ns.Chat(ns.Format(L["Party probe done: {tally}. Saved in Vanguard.lua (SavedVariables) as probe.party."], { tally = P.Tally(lines) }))
-  ns.Witness("33.1164", true)
+  ns.Witness("33.1164", (IsInGroup() and IsInInstance()) or nil)
 end
