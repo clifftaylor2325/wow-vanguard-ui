@@ -309,8 +309,10 @@ local DEFAULTS = {
   barTexture = "vanguard",
   -- The surface over floating windows' fills (Core/PanelTexture.lua): "flat", a built-in or a shared background's name.
   panelTexture = "flat",
-  -- Soft shadows under HUD frames (unit frames, bars, minimap); floating windows always have one.
+  -- Soft shadows under HUD frames (unit frames, bars, minimap).
   hudShadow = false,
+  -- The soft shadow round floating windows, dialogs, menus and cards; off leaves only their crisp edge over bright ground.
+  windowShadow = true,
   -- Reaction colors off the red-green axis (#235, General -> Look; on reload).
   colorAssist = false,
   -- Safer colours also come on while the game's own colour-blind mode is on (read once, so on a reload).
@@ -1949,13 +1951,31 @@ end
 -- shown plate leaves each edge as the paint left it; an edge's own shown state is never read back, since the client
 -- can hold it secret, and a secret passed to SetShown from addon code raises. A bare plate hides its shaped corner
 -- pieces too (the fill's and the border's), keeping only the hairline's (paintRound shows them again when it places them).
-function corner.showPlate(p, shown)
+function corner.showPlate(p, shown, shadowShown)
   if p.bg then p.bg:SetShown(shown) end
-  for _, t in pairs(p.shadow or NO_PARTS) do t:SetShown(shown) end
+  corner.showShadow(p, shown and shadowShown)
   if shown then return end
   for _, key in ipairs(corner.PLATE_PIECES) do
     for _, t in pairs(p[key] or NO_PARTS) do t:Hide() end
   end
+end
+
+-- Shows a painted frame's shadow ring, or hides it with its rounded corners' wedges (placed and shown by paintRound,
+-- which runs first on a repaint, so a shown ring keeps the wedges its corners want).
+function corner.showShadow(p, shown)
+  for _, t in pairs(p.shadow or NO_PARTS) do t:SetShown(shown) end
+  if shown then return end
+  for _, t in pairs(p.roundShadow or NO_PARTS) do t:Hide() end
+end
+
+-- Whether a painted frame's shadow shows: a floating frame's (opts.shadow true and not the HUD's, which T.HudPanel
+-- marks noSurface) follows "Shadows around windows"; a menu's (its soft edge, T.Menu) always shows, since that shadow is
+-- all that parts it from the window it opened over; a slot's, the chat panel's and the HUD's sized or switched shadows
+-- always show, since their own settings made them.
+function corner.shadowShown(entry)
+  local o = entry.opts
+  local floating = o.shadow == true and not o.noSurface and o.border ~= "softEdge"
+  return not floating or T.Settings().windowShadow ~= false
 end
 
 -- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips,
@@ -1987,7 +2007,7 @@ local function repaint(frame, entry)
   corner.paintLines(frame, entry, geo, hair)
   paintTrim(frame, entry)
   for _, fill in ipairs(entry.fills or NO_PARTS) do repaintFill(frame, fill, entry.opts.pad, geo) end
-  corner.showPlate(p, not entry.bare)
+  corner.showPlate(p, not entry.bare, corner.shadowShown(entry))
   if entry.paint then entry.paint(entry, frame) end
 end
 

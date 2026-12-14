@@ -2274,3 +2274,30 @@ it("theme: onAccent names the better of void and text on the accent", () => {
   addon.slash("accent 203070");
   expect(addon.eval(`return ns.Theme.OnAccent()`), "a dark blue: text").toBe("text");
 });
+
+it("Shadows around windows: off hides a floating panel's shadow ring and corner wedges at once; slots, menus and the HUD keep theirs", () => {
+  const addon = loggedIn(CLICK_LUA + `ns.Theme.Settings().hudShadow = true ns.Theme.Settings().corners = "rounded"
+    __win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true })
+    __hud = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent))
+    __slot = ns.Theme.Slot(CreateFrame("Frame", nil, UIParent))
+    __menu = ns.Theme.Menu(CreateFrame("Frame", nil, UIParent))`);
+  // Shown shadow ring pieces and shown corner wedges on a frame.
+  const shadows = (name) => addon.eval(`local ring, wedges = 0, 0
+    for _, w in ipairs(__wfgStub.frames) do
+      if w.__parent == ${name} and w.__texture and w:IsShown() then
+        if w.__texture:find("Shadow") then ring = ring + 1 elseif w.__texture:find("CornerWedge") then wedges = wedges + 1 end
+      end
+    end
+    return { ring, wedges }`);
+  expect(addon.eval("return ns.Theme.Settings().windowShadow"), "on by default").toBe(true);
+  expect(shadows("__win"), "a window wears its eight-piece ring and four wedges").toEqual([8, 4]);
+  addon.eval('ns.Options.Show("general")');
+  expect(addon.eval('return __click("Shadows around windows") and ns.Theme.Settings().windowShadow'), "the switch turns it off").toBe(false);
+  expect(addon.eval("return Vanguard_Options.reload:IsShown()"), "at once, no reload").toBe(false);
+  expect([shadows("__win"), shadows("Vanguard_Options")], "the window and the options window lose ring and wedges").toEqual([[0, 0], [0, 0]]);
+  expect([shadows("__hud")[0], shadows("__slot")[0], shadows("__menu")[0]], "the HUD's shadow (Soft shadows under frames), a slot's and a menu's (all that parts it from the window under it) stay").toEqual([8, 8, 8]);
+  addon.eval('__click("Shadows around windows")');
+  expect(shadows("__win"), "on again, ring and wedges come back").toEqual([8, 4]);
+  const off = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true })', { savedVariables: "VanguardDB.profiles = { Default = { theme = { windowShadow = false } } }" });
+  expect(off.eval("local n = 0 for _, w in ipairs(__wfgStub.frames) do if w.__parent == __win and w.__texture and w.__texture:find('Shadow') and w:IsShown() then n = n + 1 end end return n"), "saved off, a window is drawn without one").toBe(0);
+});
