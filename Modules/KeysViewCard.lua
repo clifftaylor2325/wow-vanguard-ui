@@ -139,12 +139,25 @@ local function changedHere(chord)
   return ns.IsForever() and ns.KeybindsApply.Changed(chord)
 end
 
--- What a key does, in the tooltip; a key key setup changed says how to put it back.
+-- The tooltip's lines for a click cast on the key: what it casts over the raid frames and, when the key also does
+-- something else, that it has two jobs (the clash the key's mark shows).
+local function castTip(cap)
+  local action = ns.GetModule("ClickCast").ActionText(cap.cast)
+  local clash = cap.entry ~= nil
+  GameTooltip:AddLine(ns.Format(L["Over the raid frames: {action} (click casting)"], { action = action }), T.RGB(clash and "warn" or "good"))
+  if clash then GameTooltip:AddLine(L["Two jobs on one key: over the raid frames it casts, anywhere else it does the line above."], T.RGB("warn")) end
+end
+
+-- What a key does, in the tooltip; a key key setup changed says how to put it back; a click cast on it says what it
+-- casts over the raid frames; one of the Posting run's keys says where it works.
 local function showTip(cap)
   GameTooltip:SetText(KV.KeyText(cap.chord))
   local entry = cap.entry
-  GameTooltip:AddLine(entry and entry.place or L["Nothing is bound to this key."], T.RGB("text"))
+  if entry or not cap.cast then GameTooltip:AddLine(entry and entry.place or L["Nothing is bound to this key."], T.RGB("text")) end
   if entry and entry.name then GameTooltip:AddLine(entry.name, T.RGB("text2")) end
+  local note = entry and KV.KeyNote(entry.command)
+  if note then GameTooltip:AddLine(note, T.RGB("text2")) end
+  if cap.cast then castTip(cap) end
   if changedHere(cap.chord) then GameTooltip:AddLine(L["Right-click to put back what this key did before key setup."], T.RGB("accentText")) end
 end
 
@@ -154,13 +167,36 @@ function KV.CapColor(entry)
   return entry and (entry.icon and "text" or "accentText") or "muted"
 end
 
--- Paints a key for what it holds now: the icon and label of what is on it, or the muted label of a free key.
+-- A key's click-cast mark, made the first time: a short bar along its foot.
+local function castMark(cap)
+  if cap.castMark then return cap.castMark end
+  local mark = T.Snap(cap:CreateTexture(nil, "OVERLAY"))
+  mark:SetTexture(T.WHITE)
+  mark:SetPoint("BOTTOMLEFT", 3, 2)
+  mark:SetPoint("BOTTOMRIGHT", -3, 2)
+  mark:SetHeight(2)
+  cap.castMark = mark
+  return mark
+end
+
+-- Shows the key's click-cast mark when a click cast is on it: in the good colour, or the warning colour where the
+-- key also does something else (two jobs on one key).
+local function paintCast(cap)
+  if not (cap.cast or cap.castMark) then return end
+  local mark = castMark(cap)
+  mark:SetShown(cap.cast ~= nil)
+  if cap.cast then T.Tint(mark, cap.entry and "warn" or "good") end
+end
+
+-- Paints a key for what it holds now: the icon and label of what is on it, or the muted label of a free key; a key
+-- that only click casts over the raid frames is labelled as a bound one, and any click cast gets its mark.
 local function paintCap(cap)
   cap.chord = KV.Chord(KV.TabById(KV.tab), cap.key)
-  cap.entry = KV.Lookup(cap.chord)
+  cap.entry, cap.cast = KV.Lookup(cap.chord), KV.ClickCast(cap.chord)
   local icon = cap.entry and cap.entry.icon
   KV.SetCapIcon(cap, icon)
-  T.Color(cap.label, KV.CapColor(cap.entry))
+  T.Color(cap.label, (cap.entry or not cap.cast) and KV.CapColor(cap.entry) or "accentText")
+  paintCast(cap)
 end
 
 -- A right-click on a key key setup changed asks, then puts back what it did before. The window is read again
@@ -266,10 +302,25 @@ local function tabsBuilder(parent, _, width)
   return r
 end
 
+-- What a key does off the raid frames, for its list line: "Bar 1 button 3 · Fireball", or nil for a key that only
+-- click casts.
+local function placeText(entry)
+  if not entry.place then return nil end
+  return entry.name and ns.Format(L["{place} · {name}"], { place = entry.place, name = entry.name }) or entry.place
+end
+
+-- What a key does, for its list line: its place, the click cast on it over the raid frames, or both.
+local function whatText(entry)
+  local place = placeText(entry)
+  if not entry.cast then return place end
+  local action = ns.GetModule("ClickCast").ActionText(entry.cast)
+  if not place then return ns.Format(L["Over the raid frames: {action}"], { action = action }) end
+  return ns.Format(L["{what}; over the raid frames: {action}"], { what = place, action = action })
+end
+
 -- One list line for an entry: "Shift-Q: Bar 1 button 3 · Fireball".
 local function lineText(entry)
-  local what = entry.name and ns.Format(L["{place} · {name}"], { place = entry.place, name = entry.name }) or entry.place
-  return ns.Format(L["{key}: {what}"], { key = KV.KeyText(entry.chord), what = what })
+  return ns.Format(L["{key}: {what}"], { key = KV.KeyText(entry.chord), what = whatText(entry) })
 end
 
 -- What the list line i says for the entries: the entry, "and N more" on the last line, or nothing.
@@ -280,11 +331,20 @@ local function lineFor(entries, i)
   return entries[i] and lineText(entries[i]) or ""
 end
 
+-- Whether a list holds a click cast (Test mode's witness that the picture shows click casts).
+local function anyCast(entries)
+  for _, entry in ipairs(entries) do
+    if entry.cast then return true end
+  end
+  return false
+end
+
 -- Writes the tab's bound keys into the list's lines; a note when none is bound.
 local function refreshList(r)
   local entries = KV.List(KV.TabById(KV.tab))
   for i, fs in ipairs(r.lines) do fs:SetText(lineFor(entries, i)) end
   if #entries == 0 then r.lines[1]:SetText(L["No keys are bound here."]) end
+  if anyCast(entries) then ns.Witness("33.1226") end
 end
 
 -- One list line, placed under the lines before it.

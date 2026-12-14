@@ -1197,8 +1197,13 @@ local function openYourKeys()
   O.ShowTab(L["Your keys"])
 end
 
--- The page's rows: the grid and its tools, the hover keys (and the way to all your keys), the test tile, sharing,
--- the unit-frame switch.
+-- Starts the click-cast drill on the raid preview (Modules/ClickCastDrill.lua, which loads after this file).
+local function startDrill()
+  ns.ClickCastDrill.Start()
+end
+
+-- The page's rows: the grid and its tools, the hover keys (and the way to all your keys), the test tile and the drill,
+-- sharing, the unit-frame switch.
 local ROWS = {
   { "header", L["Click casting"] },
   { "text", title },
@@ -1209,6 +1214,7 @@ local ROWS = {
   { "button", L["See all your keys"], openYourKeys },
   { "header", L["Try it"] },
   { "bindtest" },
+  { "button", L["Drill on the raid preview"], startDrill },
   { "header", L["Share"] },
   { "bindshare" },
   { "check", L["Also on player, target and focus (reload)"], O.ReloadSetting("ClickCast", "unitFrames") },

@@ -309,6 +309,7 @@ Modules/ClickCastSpells.lua
 Modules/ClickCastPresets.lua
 Modules/ClickCastOptions.lua
 Modules/ClickCastPresetRows.lua
+Modules/ClickCastDrill.lua
 Modules/Coexist.lua
 Modules/GroupBoard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupFit.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]

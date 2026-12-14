@@ -9248,6 +9248,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
 - If it fails, paste: the step id, Copy my results and `/vg perf`.
 
+### 33.1225 Click-cast drill on the raid preview (WoW Forever and Retail)
+
+- Do: on a healer, out of a group, with a heal on a click (Middle click) and a cure on Ctrl + Left click, open `/vg` → Click casting and press **Drill on the raid preview** (under Try it). Answer a few rounds right, then click the wrong player, press a wrong binding and roll the wheel over the right one. Press a hover key that is also an action-bar key (1, or Shift + Q) over the asked-for player. Play to the end, press **Again**, then **Stop**. Start one more and pull a mob (or `/vg preview off`).
+- Expect: a party of sample tiles where the raid frames sit, and a card above them: "Round 1 of 15" and "Aldren is hurt." (their bar drops) or "... is poisoned." (the word on the tile and a coloured ring round it). Only kinds your bindings answer come up. A right answer says "Right: <key>, <spell>, <time>"; a wrong one says what it would have cast and "Your heal is ..." or "Your cure is ..."; another player says who needs you. Nothing is ever cast, no mana is spent, and the action-bar key over a tile does not fire its bar spell; Escape still closes windows. The end shows "Done: 15 rounds · ... average", the wrong presses and up to three slowest bindings. Stop takes the card and the preview away; a fight or `/vg preview off` ends it at once. Text fits the card in English and in one long translation.
+- If it fails, paste: a screenshot of the card and the tiles, the step id and `/vg errors`.
+
+### 33.1226 Click casts on Your keys (WoW Forever)
+
+- Do: with Renew on the hover key Shift + E, a spell on Shift + Q both on an action bar and as a hover key, and a click cast on Shift + Button 4, open `/vg` → Action bars → **Your keys** and pick the Shift tab. Hover E, Q and the mouse row's Button 4. Bind a key to **Posting run: Post** in the game's Key Bindings window (Vanguard section) and hover it on the None tab.
+- Expect: E and Button 4 have a short green bar along their foot and E's label is in the accent colour; Q's bar is amber. E's tooltip says "Over the raid frames: Renew (click casting)"; Q's adds that the key has two jobs. The list under the keyboard says "Shift-Q: ...; over the raid frames: ..." and "Shift-E: Over the raid frames: Renew". The Posting run key's tooltip says it works only at the auction house, while a Posting run is on. With Click casting off on the Modules page, the bars are gone.
+- If it fails, paste: a screenshot of the card with a tooltip, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
