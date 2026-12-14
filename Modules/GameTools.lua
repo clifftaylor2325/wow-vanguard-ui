@@ -377,11 +377,11 @@ function GT.CooldownsOff()
   return cvar.GetCVarBool("cooldownViewerEnabled") == false
 end
 
--- Says where to turn the Cooldown Manager on, once (per profile), while it's off.
+-- Says where to turn the Cooldown Manager on, once (per profile), while it's off, through the notice lane.
 function GT.Hint(settings)
   if not settings.cdmHint or not GT.CooldownsOff() then return end
   settings.cdmHint = false
-  ns.Chat(GT.HINT)
+  ns.Notices.Say({ title = L["The game's tools"], text = GT.HINT, link = "page:cooldowns" })
 end
 
 -- Turns the game's Cooldown Manager on or off (its own setting, the one its

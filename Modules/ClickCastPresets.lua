@@ -437,7 +437,8 @@ local function tellOnce(rec, u)
   local mark = u.key .. ":" .. u.to
   if rec.told[mark] then return false end
   rec.told[mark] = true
-  ns.Chat(ns.Format(L["Click casting: you can put {spell} on {click} now. /vg > Click casting offers it."], { spell = u.to, click = CC.KeyName(u.key) }))
+  local text = ns.Format(L["Click casting: you can put {spell} on {click} now. /vg > Click casting offers it."], { spell = u.to, click = CC.KeyName(u.key) })
+  ns.Notices.Say({ title = L["Click casting"], text = text, link = "page:clickcast" })
   return true
 end
 

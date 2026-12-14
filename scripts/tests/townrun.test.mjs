@@ -1,8 +1,8 @@
 // townrun: Town run (Modules/TownRun.lua), its count on the info strip and its card, in the TEST-ONLY headless client.
 
 import { expect, it } from "vitest";
-import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
-import { block, chatHas, loggedIn, setCombat } from "./helpers.mjs";
+import { RETAIL_CLIENT, createAddon } from "../lib/lua-harness.mjs";
+import { SETUP_DONE, block, chatHas, loggedIn, setCombat } from "./helpers.mjs";
 
 // Trainer memory on.
 const SAVED = "VanguardDB.profiles = { Default = { SpellRanks = { trainerMemory = true } } }";
@@ -215,4 +215,72 @@ it("on Retail the count takes the ammo row, since the Great Vault line takes the
   // The strip row the count sits on.
   const row = (addon) => addon.eval("return ns.GetModule('InfoStrip').BLOCKS.town[1]");
   expect([row(forever), row(retail)], "row 2 on WoW Forever, row 3 on Retail").toEqual([2, 3]);
+});
+
+// The texts of the card's lines that have a "Not for this reason" cross beside them.
+const asides = (addon) => addon.eval(`local c, out = Vanguard_TownRun, {}
+  for i, b in ipairs(c.asides) do if b:IsShown() then out[#out + 1] = c.lines[i]:GetText() end end return out`);
+// Clicks the cross beside the card's line that reads `text`.
+const setAside = (addon, text) => addon.eval(`for i, fs in ipairs(Vanguard_TownRun.lines) do
+  if fs:IsShown() and fs:GetText() == "${text}" then Vanguard_TownRun.asides[i]:GetScript("OnClick")(Vanguard_TownRun.asides[i], "LeftButton") end end`);
+// Sets the worn chest's durability (percent).
+const wear = (addon, percent) => addon.eval(`__wfgWorld.inventory[5].durability = ${percent}`);
+
+it("Not for this reason: each reason on the card has a cross, with a tooltip; one set aside leaves the card and the count", () => {
+  const addon = busy();
+  addon.slash("town");
+  expect(asides(addon), "beside each reason, not beside where it points").toEqual([
+    "1 spell(s) waiting at your trainer · 15s 0c", "0s 50c to sell: your grays and sell list", "Durability 20%", "Keep stocked: 1 short",
+    "2 auction(s) ended: 1 sold, 1 came back", "Mail is waiting", "1 quest(s) ready to turn in",
+  ]);
+  addon.eval('local b = Vanguard_TownRun.asides[1] b:GetScript("OnEnter")(b)');
+  expect(addon.eval("return { GameTooltip:IsShown(), GameTooltip.__lines[1].text }"), "what a click does").toEqual([true,
+    "Not for this reason: it leaves the card until it grows, or until you log in again."]);
+  addon.eval('local b = Vanguard_TownRun.asides[1] b:GetScript("OnLeave")(b)');
+  expect(addon.eval("return GameTooltip:IsShown()"), "the tooltip goes with the mouse").toBe(false);
+  setAside(addon, "Durability 20%");
+  expect([card(addon).lines.includes("Durability 20%"), block(addon, "town").text, reasons(addon).length], "off the card and the count").toEqual([false, "Town 6", 6]);
+});
+
+it("Not for this reason: a reason set aside comes back when its figure grows, or after it went away", () => {
+  const addon = busy();
+  addon.slash("town");
+  setAside(addon, "Durability 20%");
+  wear(addon, 25);
+  expect(reasons(addon).some((r) => r.startsWith("Durability")), "better than when set aside: still aside").toBe(false);
+  wear(addon, 15);
+  expect(reasons(addon).includes("Durability 15%"), "worse: back").toBe(true);
+  setAside(addon, "Durability 15%");
+  wear(addon, 100);
+  expect(reasons(addon).some((r) => r.startsWith("Durability")), "repaired: no reason").toBe(false);
+  wear(addon, 40);
+  expect(reasons(addon).includes("Durability 40%"), "worn again, if less than before: back, since it went away").toBe(true);
+  setAside(addon, "0s 50c to sell: your grays and sell list");
+  expect(reasons(addon).some((r) => r.includes("to sell")), "the grays set aside").toBe(false);
+  addon.eval("__wfgWorld.bags[0][1].count = 3");
+  expect(reasons(addon).includes("0s 75c to sell: your grays and sell list"), "more gold of grays: back").toBe(true);
+});
+
+it("Not for this reason: the crosses leave the reasons' text room, with every string a third longer", () => {
+  const addon = createAddon({ savedVariables: SETUP_DONE + SAVED, textFit: true });
+  addon.login();
+  addon.eval(ALL);
+  addon.world.addQuest({ questID: 7, title: "TEST-ONLY Done", isComplete: true });
+  addon.advance(0.5);
+  addon.slash("town");
+  expect(addon.eval("return Vanguard_TownRun:IsVisible()"), "the card shows").toBe(true);
+  expect(addon.textFit("Vanguard_TownRun"), "nothing cut, spilling or over a cross").toEqual([]);
+});
+
+it("Not for this reason: the crosses line up with the card's close button and each reason's first row", () => {
+  const addon = createAddon({ savedVariables: SETUP_DONE + SAVED, fontMetrics: true });
+  addon.login();
+  addon.eval(ALL);
+  addon.advance(0.5);
+  addon.slash("town");
+  // The crosses stand where their reasons' lines start, so the gaps between them follow those lines (a muted "where"
+  // line between two, or none): their spacing is the lines', not a near miss to fix.
+  expect(addon.align("Vanguard_TownRun").filter((m) => m.rule !== "uneven gap"), "no other near misses").toEqual([]);
+  expect(addon.eval(`local c = Vanguard_TownRun local b, fs = c.asides[1], c.lines[1]
+    return { b:GetRight() == c.close:GetRight(), b:GetTop() == fs:GetTop() }`), "the close button's right edge, the line's top").toEqual([true, true]);
 });

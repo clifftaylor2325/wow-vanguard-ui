@@ -9128,6 +9128,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the frames stand at their Centered spots (no wall), and a muted note under the row says "The keep needs a screen 1856 units wide; yours is N, so its frames stand at their Centered spots." with what gives it room (on 1080p at 80%: Pixel-perfect scale). Chat says the same once; the link opens that row. After the reload nothing new in chat, and `/vg notices` lists it under HUD layout with Show. With the fix on, the wall comes up and the note is gone. Setup's layout step adds the same need after The keep's description (and after Standards' only on a screen too narrow for it).
 - If it fails, paste: the note's and chat's text, your screen size and UI scale, the step id and `/vg errors`.
 
+### 33.1220 Quiet keeps Vanguard's unasked chat lines on the list (WoW Forever)
+
+- Do: with another bag or nameplate addon loaded and never answered on the Modules page, set `/vg` > General > Notices > **How much Vanguard tells you** to **Quiet: only the list**, log out and in. Put an older rank of a spell you know on a bar. Then `/vg notices`. Set it back to **Everything** and put another older rank on a bar.
+- Expect: on Quiet, no "also does" line and no "older spell rank" line in chat; `/vg notices` lists both (Other addons, Spell ranks), each with **Show** (the Modules page, `/vg ranks`). On Everything the spell rank line prints in chat as before and goes on the list too. A command you type (`/vg ranks`, `/vg town`) still answers in chat on Quiet.
+- If it fails, paste: the step id, the chat lines and `/vg errors`.
+
+### 33.1221 Best use on the loot roll window (WoW Forever)
+
+- Do: with Best use on, in a group, roll on loot that drops (Need, Greed or Pass): one item you would sell and, if you can, one that beats what you wear and one you are wearing the same of. Have two rolls up at once if you can, and one during a fight. Look at chat.
+- Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
+- If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
+
+### 33.1222 Town run: Not for this reason (WoW Forever)
+
+- Do: with a few grays in your bags and your gear under half durability, enter a city or `/vg town`. Hover the cross beside "Durability ..." and click it. Leave the city and enter it again (or an inn). Fight until your gear wears a little more, then enter a city again. Click the cross beside the grays' line, loot one more gray, and look at the card and the strip. Then `/reload` and `/vg town`.
+- Expect: a quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
