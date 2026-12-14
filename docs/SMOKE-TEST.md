@@ -9122,6 +9122,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: unfolded, the timer and order keep up again; the bar is laid out once after the fight with its final count and its keys work; the raid tiles show the right players.
 - If it fails, paste: `/vg errors`, a screenshot and the step id.
 
+### 33.1192 Best use line over bag-bar buttons and bag slots (WoW Forever)
+
+- Do: with Best use on, `/reload`, then hover each bag on the bag bar (and the bank's bag slots, with the bank open), then an item in each bag, a soulbound item and an empty slot. Type `/vg errors`.
+- Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
+- If it fails, paste: the step id, which button you hovered and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

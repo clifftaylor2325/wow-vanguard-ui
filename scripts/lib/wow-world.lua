@@ -2562,8 +2562,19 @@ local function itemThere(loc, usage)
   if not it then error("bad argument #1 to '?' (Usage: " .. usage .. ")", 3) end
   return it
 end
--- C_Item's location calls: whether an item is there, its ID, stack size and icon.
-function C_Item.DoesItemExist(loc) return itemAtLocation(loc) ~= nil end
+-- Whether a location's slot is outside the size of a bag the client has: the one shape seen refused in the game.
+local function pastItsBag(loc)
+  local size = world.bagSizes[loc and loc.bagID]
+  local slot = loc and loc.slotIndex
+  return size ~= nil and type(slot) == "number" and (slot < 1 or slot > size)
+end
+-- C_Item's location calls: whether an item is there, its ID, stack size and icon. The client answers an empty slot
+-- with false, but a slot outside its bag (a bag-bar button's inventory slot ID taken as the bag slot) with its
+-- usage error, as Best use's tooltip line met in the game (December 2026).
+function C_Item.DoesItemExist(loc)
+  if pastItsBag(loc) then error("bad argument #1 to '?' (Usage: local itemExists = C_Item.DoesItemExist(emptiableItemLocation))", 2) end
+  return itemAtLocation(loc) ~= nil
+end
 -- Whether the item at a location is bound to you (ItemDocumentation.lua's IsBound): the bag entry's bound field.
 function C_Item.IsBound(loc) return itemThere(loc, "local isBound = C_Item.IsBound(itemLocation)").bound == true end
 function C_Item.GetItemID(loc) return itemThere(loc, "local itemID = C_Item.GetItemID(itemLocation)").itemID end

@@ -100,6 +100,30 @@ it("the tooltip line reads the stack and whether the bag's copy is bound", () =>
   expect(line(), "H77-6: an owner the client keeps from addons is not read").toBe("Best use: auction it (~9s 50c)");
 });
 
+it("a bag-bar button or any owner that isn't a real bag slot gives no error and reads no other slot", () => {
+  const addon = player();
+  addon.eval(TIP);
+  addon.eval("__wfgWorld.bags[1] = { [4] = { itemID = 9202, bound = true } }");
+  // The tooltip's Best use line for the cloth, or false.
+  const line = () => addon.eval("__tip.lines = {} ns.GetModule('BestUse').AddLine(__tip, __link(9201)) return __tip.lines[1] or false");
+  const owners = {
+    "a bag-bar button: bag 1, its inventory slot ID 20": "__owner = { GetBagID = function() return 1 end, GetID = function() return 20 end }",
+    "a slot 0": "__owner = { GetBagID = function() return 0 end, GetID = function() return 0 end }",
+    "a bag the client doesn't have": "__owner = { GetBagID = function() return 9 end, GetID = function() return 1 end }",
+    "a hidden slot ID": "__owner = { GetBagID = function() return 1 end, GetID = function() return __wfgWorld.secret(4) end }",
+    "no GetID": "__owner = { GetBagID = function() return 1 end }",
+    "an owner the client keeps from addons": "__owner = { IsForbidden = function() return true end, GetBagID = function() error('forbidden') end }",
+    "a bound copy of another item in that slot": "__owner = { GetBagID = function() return 1 end, GetID = function() return 4 end }",
+  };
+  for (const [what, owner] of Object.entries(owners)) {
+    addon.eval(owner);
+    expect(line(), what).toBe("Best use: auction it (~9s 50c)");
+  }
+  expect(addon.eval("return #ns.errors"), "nothing reported").toBe(0);
+  const refused = addon.eval("return (pcall(C_Item.DoesItemExist, ItemLocation:CreateFromBagAndSlot(1, 20)))");
+  expect(refused, "the client refuses such a place to C_Item, so it is never asked").toBe(false);
+});
+
 it("a loot roll says the rolled item's verdict in chat, once the client gives its link", () => {
   const addon = player();
   addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) }");

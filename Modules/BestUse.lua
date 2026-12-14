@@ -133,20 +133,27 @@ end
 
 -- Showing ---------------------------------------------------------------------------------------
 
--- Whether the bag slot under a tooltip holds a bound copy (C_Item.IsBound of its place, which the client refuses for an
--- empty slot); no when it is no bag slot, or the owner is a frame the client keeps from addons (its methods can't be read).
-local function boundInBag(tt)
-  local owner = tt.GetOwner and tt:GetOwner()
-  if type(owner) ~= "table" or (type(owner.IsForbidden) == "function" and owner:IsForbidden()) then return false end
-  local bag = type(owner.GetBagID) == "function" and ns.PlainNumber(owner:GetBagID())
-  local place = bag and ns.CallIf(ItemLocation, "CreateFromBagAndSlot", ItemLocation, bag, owner:GetID())
-  local held = place ~= nil and ns.IsTrue(ns.CallIf(C_Item, "DoesItemExist", place))
-  return held and ns.IsTrue(ns.CallIf(C_Item, "IsBound", place))
+-- The bag and slot of the button under a tooltip, when it is a bag slot: nil for any other owner. A bag-bar button
+-- answers GetBagID too, but its ID is an inventory slot, so a slot outside its bag is no bag slot either.
+local function bagSlotOf(tt)
+  local owner = ns.GetModule("Tooltips").OwnerOf(tt)
+  local bag = owner and type(owner.GetBagID) == "function" and ns.PlainNumber(owner:GetBagID())
+  local slot = bag and type(owner.GetID) == "function" and ns.PlainNumber(owner:GetID())
+  local size = slot and ns.PlainNumber(C_Container.GetContainerNumSlots(bag)) or 0
+  if slot and slot >= 1 and slot <= size then return bag, slot end
+end
+
+-- Whether the bag slot under a tooltip holds a bound copy of the item: the slot's isBound, read from its container
+-- info, never through an ItemLocation (the client answers a place that isn't a real bag slot with a usage error).
+local function boundInBag(tt, link)
+  local bag, slot = bagSlotOf(tt)
+  local info = bag and ns.PlainTable(C_Container.GetContainerItemInfo(bag, slot))
+  return info ~= nil and ns.PlainNumber(info.itemID) == itemID(link) and ns.IsTrue(info.isBound)
 end
 
 -- The item tooltip's line (Tooltips' AddItemLines): "Best use: auction it (~3g 20s)".
 function BU.AddLine(tt, link)
-  local verdict, color = BU.Verdict(link, ns.GetModule("Tooltips").StackOf(tt), boundInBag(tt))
+  local verdict, color = BU.Verdict(link, ns.GetModule("Tooltips").StackOf(tt), boundInBag(tt, link))
   if verdict then tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color)) end
 end
 
