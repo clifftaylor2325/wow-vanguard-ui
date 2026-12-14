@@ -5,9 +5,10 @@
 -- and on a new character's first login after that, with a profile step first
 -- (VanguardCharDB.setupDone false, pickProfile). Closing it early asks again at the
 -- next login, unless setup already changed the shared profile. Never in combat (it
--- waits for combat to end, and steps aside if a fight starts while it is open). It always opens with Keep picked (your role's layout and
--- your screen's preset are marked), so Next, Next, Next, Done changes nothing you didn't
--- pick. Before it changes anything it copies the profile to its backup profile, and Done
+-- waits for combat to end, and steps aside if a fight starts while it is open). It opens with Keep my current layout
+-- picked (your role's layout is marked); the screen step opens on your screen's sizes on the account's first run, so
+-- Next through setup fits Vanguard to the screen, and on Keep on any run again, so Next, Next, Next, Done changes
+-- nothing you didn't pick. Before it changes anything it copies the profile to its backup profile, and Done
 -- ends with a reload.
 
 local ADDON, ns = ...
@@ -1306,12 +1307,19 @@ function S.Defer()
   ns.OutOfCombat(function() waiting = false; S.Open() end)
 end
 
--- A run's starting state: the steps (the profile step first for a new character), Keep and Keep, nothing changed
--- yet, the guided steps' picks (Core/SetupGuide.lua) and then the snapshot Done compares against.
+-- The screen choice a run opens on: on the account's first run the one setup suggests (your screen's preset, or Fit on
+-- a narrow canvas), so a player who presses Next through setup gets sizes for the screen; on any run again Keep.
+local function startScreen()
+  if VanguardDB.setupDone then return "keep" end
+  return suggestedScreen()
+end
+
+-- A run's starting state: the steps (the profile step first for a new character), Keep and the screen it opens on,
+-- nothing changed yet, the guided steps' picks (Core/SetupGuide.lua) and then the snapshot Done compares against.
 local function startRun()
   local owe, pick = owed(), VanguardCharDB.pickProfile == true
   state.order, state.floor, state.owed, state.complete, state.profile = pick and PROFILE_STEPS or STEPS, 1, owe, false, "share"
-  state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", "keep", nil, false, false, nil
+  state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", startScreen(), nil, false, false, nil
   state.appliedLayout, state.appliedScreen, state.heldBackups = nil, nil, {}
   state.reload, state.paused, state.done, state.role, state.retile = false, false, false, false, false
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
@@ -1330,7 +1338,7 @@ end
 local function forgetOldProfile()
   if state.backup then state.heldBackups[#state.heldBackups + 1] = state.backup end
   state.backup, state.backupOf = nil, nil
-  state.layout, state.screen, state.look, state.undone, state.scale = "keep", "keep", false, false, nil
+  state.layout, state.screen, state.look, state.undone, state.scale = "keep", startScreen(), false, false, nil
   state.appliedLayout, state.appliedScreen = nil, nil
 end
 
@@ -1368,9 +1376,10 @@ local function restartOnProfile()
 end
 ns.OnProfileChanged(ns.Guard("setup follows the profile in use", restartOnProfile))
 
--- Opens setup at step 1 (the profile step for a new character); in combat it waits. Keep and Keep
--- are picked, the first time too, so Vanguard starts from where you are and clicking through
--- changes nothing; your role's layout and your screen's preset are marked. The guided steps start their picks
+-- Opens setup at step 1 (the profile step for a new character); in combat it waits. Keep my current layout is
+-- picked, the first time too, so Vanguard starts from where you are; the screen step opens on your screen's sizes on
+-- the account's first run and on Keep after that (startScreen), so clicking through a run again changes nothing; your
+-- role's layout and your screen's preset are marked. The guided steps start their picks
 -- (Core/SetupGuide.lua) before the snapshot Done compares against, since their first read fills defaults in. Already
 -- open, it stays as it is (a restart would reset the run's backup and Back's floor).
 function S.Open()

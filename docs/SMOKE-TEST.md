@@ -9086,6 +9086,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
 - If it fails, paste: the step id, which button you hovered and `/vg errors`.
 
+### 33.1200 Setup's screen step on a brand-new account opens on your screen's sizes
+
+- Do: on an account Vanguard has never been set up on (or after deleting `WTF\Account\<account>\SavedVariables\Vanguard.lua`), log in and press Next once. Note which row is picked and what the hint under the rows says. Press Next through to Done, then reload and look at Options → Graphics → UI Scale. Then type `/vg setup` and press Next once.
+- Expect: on the first run the row marked "your screen" is picked (on a 1080p monitor 1080p, the UI scale going to 80% after Next; on a 4:3 or 5:4 monitor under 1000 pixels tall, Fit my screen), not Keep my current sizes. Opened again with `/vg setup`, Keep my current sizes is picked and Next changes nothing.
+- If it fails, paste: a screenshot of the screen step, your monitor's resolution, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -6,6 +6,8 @@ import { ACTIONS_ENV, CLICK_LUA, RAID_ENV, UNITS_ENV, borderOf, chatHas, loggedI
 
 // Clicks one of the setup wizard's buttons (next, back or close) as the player would.
 const setupClick = (addon, which) => addon.eval(`local b = Vanguard_Setup.${which} b:GetScript("OnClick")(b, "LeftButton")`);
+// Picks Keep my current sizes on the screen step (its last row), for a first run whose story is not about the screen.
+const keepSizes = (addon) => addon.eval("local c = Vanguard_Setup.pages.screen.choices local b = c[#c] b:GetScript('OnClick')(b)");
 // The setup wizard's state: the step showing (0 while closed), the account flag, and whether frames are unlocked.
 const setupState = (addon) => addon.eval("return { step = ns.Setup.Step() or 0, done = VanguardDB.setupDone == true, unlocked = ns.Unlocked() }");
 it("the setup wizard sits above the unlock handles on the last step, so their labels never draw over it", () => {
@@ -52,7 +54,7 @@ it("first-run setup: once per account, nine clicks with the defaults; a first ru
   expect(setupState(addon).step === 2 && addon.eval("return Vanguard_Setup.back:IsShown()"), "Next goes to Screen, which has Back").toBe(true);
   expect(addon.eval("return Vanguard_Setup.caption:GetText()"), "the second step is the screen").toBe("Step 2 of 9 · Screen");
   setupClick(addon, "next");
-  expect(addon.eval("return { GetCVar('useUiScale'), GetCVar('uiScale') }"), "Keep is picked the first time too, so the UI scale is left alone").toEqual({});
+  expect(addon.eval("return { GetCVar('useUiScale'), GetCVar('uiScale') }"), "a first run opens on the sizes for this screen, so Next sets the 1080p UI scale").toEqual(["1", "0.8"]);
   for (let i = 0; i < 5; i += 1) setupClick(addon, "next");
   expect(setupState(addon), "the move step unlocks the frames").toEqual({ step: 8, done: false, unlocked: true });
   setupClick(addon, "next");
@@ -366,6 +368,7 @@ it("setup closed early keeps its backup for the next owed run, until Done; a run
   addon.slash("setup");
   addon.eval("ns.Setup.Backup()");
   expect(size(), "the second run keeps the backup of the profile as it was before the first").toBe(40);
+  keepSizes(addon);
   for (let i = 0; i < 9; i += 1) setupClick(addon, "next");
   expect(addon.eval("return VanguardCharDB.setupBackup"), "Done lets the backup go").toBe(null);
   addon.slash("setup");
@@ -455,6 +458,7 @@ it("setup look: each raid frame style is a small raid tile drawn in that style, 
 });
 it("first-run setup: Done suggests exporting a profile string; Skip and a rerun don't", () => {
   const addon = loggedIn(ACTIONS_ENV + UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(2560, 1440)", { firstRun: true });
+  keepSizes(addon);
   setupClick(addon, "next");
   setupClick(addon, "next");
   addon.eval("local b = Vanguard_Setup.pages.look.styles[3] b:GetScript('OnClick')(b)");
@@ -562,6 +566,7 @@ it("the setup comfort step's switch rows grow to a wrapped caption and stack by 
   const addon = createAddon({ textFit: true, client: '__wfgWorld.locale = "deDE" UISpecialFrames = {}' });
   addon.login();
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
+  keepSizes(addon);
   for (let i = 0; i < 3; i += 1) setupClick(addon, "next");
   // For each of the five rows: whether its caption is inside it, its height, and whether the next row starts at its bottom.
   const rows = addon.eval(`local p = Vanguard_Setup.pages.comfort local out = {}
