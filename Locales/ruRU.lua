@@ -2216,6 +2216,7 @@ L["Setup walks through layout, screen and look again; it starts on Keep, so it c
 L["Setup was undone: the profile as it was is back."] = "Настройка отменена: профиль вернулся как был."
 L["Shadow"] = "Тьма"
 L["Shadowfang Keep"] = "Крепость Темного Клыка"
+L["Shadows around windows"] = "Тени вокруг окон"
 L["Shaman totems above the player frame (reload)"] = "Тотемы шамана над рамкой игрока (перезагрузка)"
 L["Shaman totems above the player frame, and druid mana in forms under it. Needs Unit frames."] = "Тотемы шамана над рамкой игрока, а мана друида в обликах — под ней. Нужны рамки юнитов."
 L["Shape"] = "Форма"
