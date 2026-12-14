@@ -40,6 +40,13 @@ TR.aside = {}
 
 -- Helpers ------------------------------------------------------------------------------------
 
+-- A count's words: the first form for one, the second for any other number; values fills the rest of both.
+local function counted(n, one, many, values)
+  local filled = { count = n }
+  for k, v in pairs(values or {}) do filled[k] = v end
+  return ns.Format(n == 1 and one or many, filled)
+end
+
 -- Copper as money text, the info strip's way.
 local function money(copper)
   return ns.GetModule("InfoStrip").Money(copper)
@@ -83,7 +90,8 @@ local function trainerReason()
   local list = SR.Waiting(level)
   if #list == 0 then return nil end
   local where = SR.Where(latest(list))
-  return { text = ns.Format(L["{count} spell(s) waiting at your trainer · {money}"], { count = #list, money = money(costOf(list)) }),
+  local one, many = L["1 spell waiting at your trainer · {money}"], L["{count} spells waiting at your trainer · {money}"]
+  return { text = counted(#list, one, many, { money = money(costOf(list)) }),
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }), figure = #list }
 end
 
@@ -116,7 +124,8 @@ local function sellReason()
   local full = free ~= nil and free <= TR.FULL
   if worth == 0 and not full then return nil end
   if not full then return { text = ns.Format(L["{money} to sell: your grays and sell list"], { money = money(worth) }), figure = worth } end
-  local text = ns.Format(L["Bags: {free} slot(s) free · {money} to sell"], { free = free, money = money(worth) })
+  local one, many = L["Bags: 1 slot free · {money} to sell"], L["Bags: {count} slots free · {money} to sell"]
+  local text = counted(free, one, many, { money = money(worth) })
   return { text = text, figure = TR.SLOT_WEIGHT * (TR.FULL + 1 - free) + worth }
 end
 
@@ -160,8 +169,8 @@ end
 local function auctionReason()
   local n = running("AuctionHelper") and endedAuctions()
   if not n or n.sold + n.back == 0 then return nil end
-  return { text = ns.Format(L["{count} auction(s) ended: {sold} sold, {back} came back"], { count = n.sold + n.back, sold = n.sold, back = n.back }),
-    figure = n.sold + n.back }
+  local one, many = L["1 auction ended: {sold} sold, {back} came back"], L["{count} auctions ended: {sold} sold, {back} came back"]
+  return { text = counted(n.sold + n.back, one, many, n), figure = n.sold + n.back }
 end
 
 -- Mail waiting: the game says only that some waits, so the line has no count.
@@ -183,7 +192,8 @@ end
 -- Quests ready to turn in.
 local function questReason()
   local n = readyQuests()
-  if n > 0 then return { text = ns.Format(L["{count} quest(s) ready to turn in"], { count = n }), figure = n } end
+  if n == 0 then return nil end
+  return { text = counted(n, L["1 quest ready to turn in"], L["{count} quests ready to turn in"]), figure = n }
 end
 
 -- The reasons in the order they are listed.
@@ -223,6 +233,11 @@ end
 -- How many reasons there are, as last worked out (0 while off).
 function TR.Count()
   return TR.reasons and #TR.reasons or 0
+end
+
+-- The count as the card's title and the notice list say it: "1 reason", "3 reasons".
+function TR.CountText()
+  return counted(TR.Count(), L["1 reason"], L["{count} reasons"])
 end
 
 -- The card --------------------------------------------------------------------------------------
@@ -293,7 +308,7 @@ function TR.Paint()
   local card, lines, y = TR.card, cardTexts(TR.reasons or {}), TR.TOP
   for i = #card.lines + 1, #lines do cardLine(i) end
   for i = 1, #card.lines do y = y + paintLine(i, lines[i], y) end
-  card.count:SetText(ns.Format(L["{count} reason(s)"], { count = TR.Count() }))
+  card.count:SetText(TR.CountText())
   card:SetHeight(y + TR.PAD)
 end
 
@@ -328,7 +343,7 @@ function TR.Show(always)
   TR.Refresh()
   if not (TR.card and TR.scope:Running()) or ns.InCombat() or (TR.Count() == 0 and not always) then return end
   ns.Notices.Post({ key = "townrun", frame = TR.card, asked = always == true, title = L["Town run"], link = "run:town",
-    text = ns.Format(L["{count} reason(s)"], { count = TR.Count() }), show = showCard })
+    text = TR.CountText(), show = showCard })
 end
 
 -- The info strip's click on the count: the card, or away with it.

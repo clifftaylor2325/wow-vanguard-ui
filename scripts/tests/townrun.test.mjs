@@ -45,16 +45,16 @@ const card = (addon) => addon.eval(`local out = {} for _, fs in ipairs(Vanguard_
 it("Town run counts seven reasons on the info strip and lists them, with where each points, on the card", () => {
   const addon = busy();
   expect(reasons(addon), "each reason with its figure, in order").toEqual([
-    "1 spell(s) waiting at your trainer · 15s 0c | Your trainer: Archmage Test, Stormwind City", "0s 50c to sell: your grays and sell list",
-    "Durability 20%", "Keep stocked: 1 short | Refreshing Spring Water", "2 auction(s) ended: 1 sold, 1 came back", "Mail is waiting",
-    "1 quest(s) ready to turn in",
+    "1 spell waiting at your trainer · 15s 0c | Your trainer: Archmage Test, Stormwind City", "0s 50c to sell: your grays and sell list",
+    "Durability 20%", "Keep stocked: 1 short | Refreshing Spring Water", "2 auctions ended: 1 sold, 1 came back", "Mail is waiting",
+    "1 quest ready to turn in",
   ]);
   expect([block(addon, "town").text, block(addon, "town").shown], "the count on the strip").toEqual(["Town 7", true]);
   addon.slash("town");
   expect(card(addon), "the card: reasons, and under two of them where they point").toEqual({ shown: true, lines: [
-    "1 spell(s) waiting at your trainer · 15s 0c", "Your trainer: Archmage Test, Stormwind City", "0s 50c to sell: your grays and sell list",
-    "Durability 20%", "Keep stocked: 1 short", "Refreshing Spring Water", "2 auction(s) ended: 1 sold, 1 came back", "Mail is waiting",
-    "1 quest(s) ready to turn in",
+    "1 spell waiting at your trainer · 15s 0c", "Your trainer: Archmage Test, Stormwind City", "0s 50c to sell: your grays and sell list",
+    "Durability 20%", "Keep stocked: 1 short", "Refreshing Spring Water", "2 auctions ended: 1 sold, 1 came back", "Mail is waiting",
+    "1 quest ready to turn in",
   ] });
   addon.eval("ns.GetModule('TownRun').MOST = 3");
   expect([reasons(addon).length, block(addon, "town").text, card(addon).lines.length], "at most MOST, and the card on screen follows").toEqual([3, "Town 3", 4]);
@@ -84,16 +84,16 @@ it("a gray on the sell list is counted once", () => {
 it("full bags are a reason with the free slots, even with nothing to sell; a sale alone names only its value", () => {
   const addon = loggedIn("", { savedVariables: SAVED });
   addon.eval("for bag = 0, 4 do __wfgWorld.bagSizes[bag] = 0 end __wfgWorld.bagSizes[0] = 3 __wfgWorld.bags[0][1] = { itemID = 159, count = 1 }");
-  expect(reasons(addon), "two slots free, nothing to sell").toEqual(["Bags: 2 slot(s) free · 0s 0c to sell"]);
+  expect(reasons(addon), "two slots free, nothing to sell").toEqual(["Bags: 2 slots free · 0s 0c to sell"]);
   addon.eval("__wfgWorld.items[9001] = { name = 'TEST-ONLY Rag', quality = 0, sellPrice = 25 } __wfgWorld.bags[0][2] = { itemID = 9001, count = 4 }");
-  expect(reasons(addon), "one free, a gray to sell").toEqual(["Bags: 1 slot(s) free · 1s 0c to sell"]);
+  expect(reasons(addon), "one free, a gray to sell").toEqual(["Bags: 1 slot free · 1s 0c to sell"]);
 });
 
 it("each reason waits on its own module and switch: trainer memory, Keep stocked and the auction helper", () => {
   const addon = busy("VanguardDB.profiles = { Default = { modules = { AuctionHelper = false } } }");
   addon.eval("ns.Settings('Errands').stock = false");
   expect(reasons(addon), "no trainer line without trainer memory, no stock line, no auction line").toEqual([
-    "0s 50c to sell: your grays and sell list", "Durability 20%", "Mail is waiting", "1 quest(s) ready to turn in",
+    "0s 50c to sell: your grays and sell list", "Durability 20%", "Mail is waiting", "1 quest ready to turn in",
   ]);
   addon.eval("ns.SetModuleEnabled('Errands', false)");
   expect(reasons(addon).length, "Errands off: no stock line either").toBe(4);
@@ -104,13 +104,13 @@ it("the trainer line counts only what you can learn now and don't know (not a re
   addon.eval(`local list = VanguardDB.trainers.MAGE.list
     list["TEST-ONLY Ward\\1"] = { name = "TEST-ONLY Ward", level = 10, cost = 500, trainer = "Later Trainer", t = 9, prof = false }
     list["TEST-ONLY Leather\\1"] = { name = "TEST-ONLY Leather", level = 5, cost = 10, prof = true }`);
-  expect(reasons(addon)[0], "two spells, the later visit named (no place kept)").toBe("2 spell(s) waiting at your trainer · 20s 0c | Your trainer: Later Trainer");
+  expect(reasons(addon)[0], "two spells, the later visit named (no place kept)").toBe("2 spells waiting at your trainer · 20s 0c | Your trainer: Later Trainer");
   addon.world.learn(300, { name: "TEST-ONLY Ward" });
   addon.world.learn(301, { name: "TEST-ONLY Blink", rank: 1 });
   addon.advance(0.5);
   expect(reasons(addon)[0], "both known now: no trainer line").toBe("0s 50c to sell: your grays and sell list");
   addon.eval(`VanguardDB.trainers.MAGE.list["TEST-ONLY Nameless\\1"] = { name = "TEST-ONLY Nameless", level = 1, prof = false }`);
-  expect(reasons(addon)[0], "a service with no trainer or cost kept").toBe("1 spell(s) waiting at your trainer · 0s 0c");
+  expect(reasons(addon)[0], "a service with no trainer or cost kept").toBe("1 spell waiting at your trainer · 0s 0c");
 });
 
 it("the stock line names two short items and counts the rest; auctions count only mail that waits, within 30 days", () => {
@@ -125,7 +125,7 @@ it("the stock line names two short items and counts the rest; auctions count onl
     records[#records + 1] = { kind = "bought", auction = 6, t = ns.AuctionPrices.Now() }`);
   const list = reasons(addon);
   expect(list[3], "three short (Linen Cloth is stocked): two named, one more").toBe("Keep stocked: 3 short | Refreshing Spring Water, TEST-ONLY Arrow and 1 more");
-  expect(list[4], "the old and the read ones are left out; a cancelled one came back").toBe("3 auction(s) ended: 1 sold, 2 came back");
+  expect(list[4], "the old and the read ones are left out; a cancelled one came back").toBe("3 auctions ended: 1 sold, 2 came back");
   addon.eval("VanguardCharDB.stockList = { [9101] = 200, [9102] = 10 }");
   expect(reasons(addon)[3], "two short: both named").toBe("Keep stocked: 2 short | TEST-ONLY Arrow, TEST-ONLY Bread");
 });
@@ -195,8 +195,8 @@ it("the info strip's count lists the reasons on hover and opens the card on a cl
   const tip = () => addon.eval(`local hit = ns.GetModule("InfoStrip").hits.town hit.__scripts.OnEnter(hit)
     local out = {} for i, l in ipairs(GameTooltip.__lines) do out[i] = l.text end hit.__scripts.OnLeave(hit) return out`);
   expect(tip(), "the reasons, then what a click does").toEqual([
-    "Town run", "1 spell(s) waiting at your trainer · 15s 0c", "0s 50c to sell: your grays and sell list", "Durability 20%",
-    "Keep stocked: 1 short", "2 auction(s) ended: 1 sold, 1 came back", "Mail is waiting", "1 quest(s) ready to turn in", "Click: the town run card",
+    "Town run", "1 spell waiting at your trainer · 15s 0c", "0s 50c to sell: your grays and sell list", "Durability 20%",
+    "Keep stocked: 1 short", "2 auctions ended: 1 sold, 1 came back", "Mail is waiting", "1 quest ready to turn in", "Click: the town run card",
   ]);
   addon.eval("local IS = ns.GetModule('InfoStrip') IS.Click(IS.hits.town, 'LeftButton')");
   expect(card(addon).shown, "a click: the card").toBe(true);
@@ -230,8 +230,8 @@ it("Not for this reason: each reason on the card has a cross, with a tooltip; on
   const addon = busy();
   addon.slash("town");
   expect(asides(addon), "beside each reason, not beside where it points").toEqual([
-    "1 spell(s) waiting at your trainer · 15s 0c", "0s 50c to sell: your grays and sell list", "Durability 20%", "Keep stocked: 1 short",
-    "2 auction(s) ended: 1 sold, 1 came back", "Mail is waiting", "1 quest(s) ready to turn in",
+    "1 spell waiting at your trainer · 15s 0c", "0s 50c to sell: your grays and sell list", "Durability 20%", "Keep stocked: 1 short",
+    "2 auctions ended: 1 sold, 1 came back", "Mail is waiting", "1 quest ready to turn in",
   ]);
   addon.eval('local b = Vanguard_TownRun.asides[1] b:GetScript("OnEnter")(b)');
   expect(addon.eval("return { GameTooltip:IsShown(), GameTooltip.__lines[1].text }"), "what a click does").toEqual([true,
@@ -265,10 +265,10 @@ it("Not for this reason: full bags set aside come back as the bags fill, with no
   const addon = loggedIn("", { savedVariables: SAVED });
   addon.eval("for bag = 0, 4 do __wfgWorld.bagSizes[bag] = 0 end __wfgWorld.bagSizes[0] = 3 __wfgWorld.bags[0][1] = { itemID = 159, count = 1 }");
   addon.slash("town");
-  setAside(addon, "Bags: 2 slot(s) free · 0s 0c to sell");
+  setAside(addon, "Bags: 2 slots free · 0s 0c to sell");
   expect(reasons(addon), "set aside").toEqual([]);
   addon.eval("__wfgWorld.bags[0][2] = { itemID = 159, count = 1 }");
-  expect(reasons(addon), "one slot fewer free: back").toEqual(["Bags: 1 slot(s) free · 0s 0c to sell"]);
+  expect(reasons(addon), "one slot fewer free: back").toEqual(["Bags: 1 slot free · 0s 0c to sell"]);
 });
 
 it("Not for this reason: the crosses leave the reasons' text room, with every string a third longer", () => {
@@ -293,4 +293,29 @@ it("Not for this reason: the crosses line up with the card's close button and ea
   expect(addon.align("Vanguard_TownRun").filter((m) => m.rule !== "uneven gap"), "no other near misses").toEqual([]);
   expect(addon.eval(`local c = Vanguard_TownRun local b, fs = c.asides[1], c.lines[1]
     return { b:GetRight() == c.close:GetRight(), b:GetTop() == fs:GetTop() }`), "the close button's right edge, the line's top").toEqual([true, true]);
+});
+
+it("the card counts its reasons in plain words: 1 reason, 7 reasons", () => {
+  const addon = busy();
+  addon.slash("town");
+  expect(addon.eval("return Vanguard_TownRun.count:GetText()"), "seven").toBe("7 reasons");
+  addon.eval("ns.GetModule('TownRun').MOST = 1 ns.GetModule('TownRun').Refresh()");
+  expect(addon.eval("return Vanguard_TownRun.count:GetText()"), "one").toBe("1 reason");
+});
+
+it("the card keeps clear of the quest arrow: under it when the lane's spot would cover it, in the lane's spot otherwise", () => {
+  const addon = busy();
+  addon.eval(`__arrow = CreateFrame("Frame", nil, UIParent) __arrow:SetSize(212, 44)
+    __arrow:SetPoint("TOP", UIParent, "TOP", 0, -150) __arrow:Show() ns.GetModule("QuestArrow").frame = __arrow`);
+  addon.slash("town");
+  // What the card hangs from: its point, the frame (the arrow, the lane's spot) and that frame's point.
+  const hung = () => addon.eval("local p, rel, rp = Vanguard_TownRun:GetPoint(1) return { p, rel == __arrow and 'arrow' or rel == ns.Notices.Anchor() and 'lane' or 'other', rp }");
+  expect(hung(addon), "at the arrow's default spot: under the arrow").toEqual(["TOP", "arrow", "BOTTOM"]);
+  expect(addon.eval("return Vanguard_TownRun:GetTop() <= __arrow:GetBottom()"), "nothing covered").toBe(true);
+  addon.eval('Vanguard_TownRun:Hide() __arrow:ClearAllPoints() __arrow:SetPoint("TOP", UIParent, "TOP", 0, -600)');
+  addon.slash("town");
+  expect(hung(addon), "an arrow moved away: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
+  addon.eval("Vanguard_TownRun:Hide() __arrow:Hide()");
+  addon.slash("town");
+  expect(hung(addon), "no arrow on screen: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
 });
