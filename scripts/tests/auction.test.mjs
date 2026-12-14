@@ -429,11 +429,11 @@ it("three tabs on the page row beside the game's three; each shows its page on t
   const page = addon.frame("Vanguard_AuctionShopping");
   expect([page.visible, page.rect.left, page.rect.top, page.rect.width, page.rect.height, title(addon), addon.eval("return AuctionHouseFrame.selectedTab")], "Search: its page over the content area (under the title, above the money line), the title named, the game's own selected tab untouched").toEqual([true, window.rect.left + 4, window.rect.top - 30, 792, 478, "Search", 1]);
   const rows = addon.eval(`local AH = ${HELPER} return { AH.SHOP_ROWS, AH.VIEW_ROWS, AH.PANE_ROWS, AH.LIST_ROWS, AH.OWNED_ROWS }`);
-  expect(rows, "the rows fill the room their boxes leave: 19 list and view rows (a row less than the card holds: the Buy strip is under them), 12 pane entries (three rows of action buttons under them), 18 listings up now and 17 of your auctions, each a view as tall as the Sell card less the view switch's row (a row less on your auctions: Cancel next undercut sits under them)").toEqual([19, 19, 12, 18, 17]);
+  expect(rows, "the rows fill the room their boxes leave: 19 list and view rows (a row less than the card holds: the Buy strip is under them), 15 pane entries (the List menu under them), 18 listings up now and 17 of your auctions, each a view as tall as the Sell card less the view switch's row (a row less on your auctions: Cancel next undercut sits under them)").toEqual([19, 19, 15, 18, 17]);
   const fits = addon.eval(`local AH, out = ${HELPER}, {}
-    for i, c in ipairs({ AH.pane, AH.scanCard, AH.shopCard, AH.sellCard, AH.ownedCard, AH.shopCard.body.table, AH.pane.actions[6], AH.upCard, AH.upCard.table, AH.ownedCard.table }) do out[i] = { c:GetLeft(), c:GetRight(), c:GetTop(), c:GetBottom() } end return out`);
+    for i, c in ipairs({ AH.pane, AH.scanCard, AH.shopCard, AH.sellCard, AH.ownedCard, AH.shopCard.body.table, AH.pane.actions, AH.upCard, AH.upCard.table, AH.ownedCard.table }) do out[i] = { c:GetLeft(), c:GetRight(), c:GetTop(), c:GetBottom() } end return out`);
   const [l, r, t, b] = [page.rect.left, page.rect.right, page.rect.top, page.rect.bottom];
-  expect(fits.every(([cl, cr, ct, cb]) => cl >= l && cr <= r && ct <= t && cb >= b), "every card inside its page, the tables and the last action button too").toBe(true);
+  expect(fits.every(([cl, cr, ct, cb]) => cl >= l && cr <= r && ct <= t && cb >= b), "every card inside its page, the tables and the List menu too").toBe(true);
   expect([fits[0][1] <= fits[2][0], fits[0][3] > fits[1][2], fits[3][1] <= fits[4][0], fits[3][1] <= fits[7][0], fits[7][2] === fits[4][2], fits[0][1] - fits[0][0], fits[3][1] - fits[3][0]], "the pane left of the list, the scan under the pane; Sell left of Up now and your auctions, which are views in one place; the pane 240 and the Sell card 300 wide less the padding and the boxes' insets").toEqual([true, true, true, true, true, 208, 268]);
   const boxes = addon.eval(`local AH, out = ${HELPER}, {}
     for i, c in ipairs({ AH.pane, AH.scanCard, AH.shopCard, AH.sellCard, AH.upCard, AH.ownedCard }) do
@@ -456,7 +456,7 @@ it("three tabs on the page row beside the game's three; each shows its page on t
     return { c.undercut.label:GetLeft() - c:GetLeft(), c:GetRight() - last(c.undercut), c:GetRight() - last(c.length),
       c:GetRight() - c.qtyMax:GetRight(), c:GetRight() - c.price:GetRight(), c:GetRight() - c.bid:GetRight(), c.qtyMax:GetWidth() - 60 }`),
   "caption on the card's edge; segments, Max, price and bid ending on its right edge").toEqual([0, 0, 0, 0, 0, 0, 0]);
-  expect(addon.eval(`local p = ${HELPER}.pane return { p.actions[3]:GetRight() <= p:GetRight(), p.rows[1]:GetTop() - #p.rows * 20 > p.actions[1]:GetTop(), p.actions[6]:GetBottom() >= p:GetBottom() }`), "the action buttons inside the pane's box, under its last row").toEqual([true, true, true]);
+  expect(addon.eval(`local p = ${HELPER}.pane return { p.actions:GetRight() <= p:GetRight(), p.rows[1]:GetTop() - #p.rows * 20 > p.actions:GetTop(), p.actions:GetBottom() >= p:GetBottom() }`), "the List menu inside the pane's box, under its last row").toEqual([true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.sellCard return { c.post:GetBottom() - 40 >= c:GetBottom(), c.length:GetBottom() > c.receipt[1]:GetTop(), c.receipt[3]:GetBottom() > c.post:GetTop(), c.price:GetBottom() > c.length:GetTop() or c.bid:GetBottom() > c.price:GetTop(), c.price:GetLeft() == c.qty:GetLeft() }`), "the sell form fits its card with room for the two lines under Post, one field a row, the receipt between the length and Post").toEqual([true, true, true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.ownedCard return { c.cancelNext:GetLeft() == c:GetLeft(), c.check:GetRight() == c:GetRight(), c.table.rows[#c.table.rows]:GetBottom() >= c.cancelNext:GetTop(), c.count:GetLeft() > c.cancelNext:GetRight() }`), "Check undercuts on the heading line, Cancel next undercut at the card's foot under the rows, the count after it").toEqual([true, true, true, true]);
   expect(addon.eval(`local c = ${HELPER}.ownedCard local b = c.cancelNext
@@ -489,14 +489,12 @@ it("every card wears the card chrome (a heading title in its box's corner, the s
   const last = addon.frame(`${HELPER}.scanCard.last`);
   expect([last.font.size, isTok(addon, last.textColor, "text2")], "the last-scan line is a status: small, text2").toEqual([small, true]);
   const heights = addon.eval(`local AH = ${HELPER} local c, p, o = AH.sellCard, AH.pane, AH.ownedCard
-    return { { AH.scanCard.scan:GetHeight(), p.actions[1]:GetHeight(), p.actions[6]:GetHeight(), c.post:GetHeight(), c.stop:GetHeight(), c.stop:GetHeight() },
-      { AH.shopCard.add:GetHeight(), AH.shopCard.search:GetHeight(), AH.shopCard.restock:GetHeight(), o.check:GetHeight(), o.cancelNext:GetHeight(), o.table.rows[1].cancel:GetHeight(),
+    return { { AH.scanCard.scan:GetHeight(), c.post:GetHeight(), c.stop:GetHeight() },
+      { p.actions:GetHeight(), AH.shopCard.add:GetHeight(), AH.shopCard.search:GetHeight(), AH.shopCard.restock:GetHeight(), o.check:GetHeight(), o.cancelNext:GetHeight(), o.table.rows[1].cancel:GetHeight(),
         o.table.rows[1].relist:GetHeight(), AH.shopCard.view.back:GetHeight(), c.qty:GetHeight(), c.price:GetHeight(), c.qtyMax:GetHeight(), c.bid:GetHeight() },
       { AH.ROW_H, AH.shopCard.body.table.rows[1]:GetHeight() } }`);
-  expect(heights, "standalone buttons T.BUTTON_H, inline controls (toolbar and in-row buttons, the form's boxes and Max) T.CONTROL_H, a row as tall as one").toEqual([
-    Array(6).fill(buttonH), Array(12).fill(controlH), [controlH, controlH]]);
-  const gaps = addon.eval(`local a = ${HELPER}.pane.actions return { a[1]:GetBottom() - a[4]:GetTop(), a[2]:GetLeft() - a[1]:GetRight() }`);
-  expect(gaps, "the action buttons T.SPACE.tight apart across and down").toEqual([tight, tight]);
+  expect(heights, "standalone buttons T.BUTTON_H, inline controls (the List menu, toolbar and in-row buttons, the form's boxes and Max) T.CONTROL_H, a row as tall as one").toEqual([
+    Array(3).fill(buttonH), Array(13).fill(controlH), [controlH, controlH]]);
 });
 it("closing the auction house stops a scan", () => {
   const addon = atAuctionHouse();

@@ -258,11 +258,13 @@ function GetCursorPosition() return world.mouse.x, world.mouse.y end
 
 -- What's on the cursor: nil, or { type, id, ... } from a pickup.
 world.cursor = nil
--- The cursor's contents as type, id, subtype; a spell as the client gives it: "spell", book index, book type, spell id.
+-- The cursor's contents as type, id, subtype; a spell as the client gives it: "spell", book index, book type, spell id;
+-- an item with a link as "item", item id, link.
 function GetCursorInfo()
   local c = world.cursor
   if not c then return nil end
   if c.type == "spell" then return "spell", c.index or 1, c.subType or "spell", c.id end
+  if c.type == "item" and c.link then return "item", c.id, c.link end
   return c.type, c.id, c.subType
 end
 -- Empties the cursor.
@@ -3416,6 +3418,8 @@ function ChatFrameUtil.InsertLink(text)
   table.insert(world.chatInserts, text)
   return true
 end
+-- ChatFrameUtil.GetActiveWindow (Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua): the chat box open for typing, nil with none.
+function ChatFrameUtil.GetActiveWindow() return world.chatBox end
 -- TryInsertChatLink and TryInsertQuestLinkForQuestID (Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua): the same while
 -- CHATLINK is held.
 function ChatFrameUtil.TryInsertChatLink(link)

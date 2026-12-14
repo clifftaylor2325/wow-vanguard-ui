@@ -186,7 +186,30 @@ function AH.PaintCost(r, entry)
   if found == nil then r.cells.qty:SetText(ns.Format(L["need {count}"], { count = want })) end
 end
 
--- The Shopping card's Restock button, left of Search list on the toolbar: the Restock list made and searched.
+-- The shopping trip ----------------------------------------------------------------------------
+
+-- What the wanted counts on a list come to: the sum of the rows priced, and how many rows that want an amount are not
+-- priced yet (a row whose search found nothing up is answered, not open).
+local function tripSum(items)
+  local total, open = 0, 0
+  for _, entry in ipairs(items) do
+    local _, f = AH.Term(entry)
+    local found = f and f.want and AH.found[entry]
+    if found and found.got then total = total + found.total elseif f and f.want and found ~= false then open = open + 1 end
+  end
+  return total, open
+end
+
+-- The trip's total beside the list's heading: "Trip 3g 20s" once every row that wants an amount is priced, "Trip 1g 5s
+-- so far" while some wait; "" when no row wants an amount, or none is priced yet.
+function AH.TripText(items)
+  local total, open = tripSum(items)
+  if total == 0 then return "" end
+  return ns.Format(open > 0 and L["Trip {total} so far"] or L["Trip {total}"], { total = AP.Money(total) })
+end
+
+-- The Shopping card's Restock button, left of Search list on the toolbar (the Restock list made and searched), and
+-- Buy next left of it (on any shopping list, Modules/AuctionBuy.lua).
 function AH.BuildRestock(c)
   c.restock = AH.ToolButton(c, L["Restock"], function() AH.Restock() end, 70, c.search)
   c.buyNext = AH.ToolButton(c, L["Buy next"], function() AH.BuyNext() end, 80, c.restock)

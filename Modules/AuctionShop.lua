@@ -636,14 +636,15 @@ function AH.ReadView(v)
   sortListings(v)
 end
 
--- Search results for item id (AH.OnSearchEvent): the view's item is read again; the search s in
--- flight is done when it is the view's (its listings, or a page of them).
+-- Search results for item id (AH.OnSearchEvent): the view's item is read again (and Keep buying offers its next listing,
+-- Modules/AuctionBuy.lua); the search s in flight is done when it is the view's (its listings, or a page of them).
 function AH.OnListings(event, id, s)
   local v = AH.view
   if v and v.key.itemID == id then
     v.commodity = event:find("COMMODITY", 1, true) ~= nil
     AH.ReadView(v)
     AH.PaintShop()
+    AH.OfferAgain(v)
   end
   local key = s and (s.listings or s.page)
   if key and key.itemID == id then AH.Done() end
@@ -669,7 +670,7 @@ function AH.OpenListings(key, f)
   viewTop()
   AH.DropQueued("listings")
   AH.DropQueued("page")
-  AH.DropBuy("view")
+  AH.DropBuy("view", key.itemID)
   AH.StartQuantity(key.itemID)
   AH.QueueFirst({ listings = key })
   AH.PaintShop()
@@ -776,10 +777,14 @@ local function listStatus(items)
   return AH.ListKey() == AH.RECENT and L["Nothing searched yet."] or L["+ Add takes an item link, an item ID or a name."]
 end
 
--- The list search's progress, "12 of 50", while one runs.
-local function listCount()
+-- The list search's progress, "12 of 50", while one runs; once done, what the list's wanted counts come to
+-- (AH.TripText) when any row wants an amount, else the progress as it ended.
+local function listCount(items)
   local p = AH.progress
-  return p and ns.Format(L["{done} of {total}"], { done = p.done, total = p.total }) or ""
+  local progress = p and ns.Format(L["{done} of {total}"], { done = p.done, total = p.total }) or ""
+  if p and p.done < p.total then return progress end
+  local trip = AH.TripText(items)
+  return trip ~= "" and trip or progress
 end
 
 -- What the card shows for a list (the entry picked in the pane): its columns, its items, how a
@@ -813,7 +818,7 @@ local function paintToolbar(c, s, items)
   c.title:SetText(AH.CurrentList() or s.name or L["Shopping"])
   c.progress:SetText(s.count(items))
   for _, b in ipairs({ c.add, c.search, c.restock }) do b:SetShown(s.buttons == true) end
-  c.buyNext:SetShown(s.buttons == true and AH.ListKey() == AH.RESTOCK)
+  c.buyNext:SetShown(s.buttons == true and AH.ListInUse() ~= nil)
   boundTitle(c, s.buttons == true)
 end
 
@@ -948,10 +953,19 @@ end
 local function filteredEntry(d)
   local quality = d.draft.quality ~= AH.ANY and d.draft.quality or nil
   local f = { term = d.term, exact = d.draft.exact or nil, quality = quality, maxPrice = AH.ParseMoney(d.price:GetText()),
-    minLevel = AH.TypedLevel(d.minLevel), maxLevel = AH.TypedLevel(d.maxLevel), want = d.want }
+    minLevel = AH.TypedLevel(d.minLevel), maxLevel = AH.TypedLevel(d.maxLevel), want = AH.TypedCount(d.want) }
   f.alert = f.maxPrice and d.draft.alert or nil
   if f.exact or f.quality or f.maxPrice or f.minLevel or f.maxLevel or f.want then return f end
   return d.term
+end
+
+-- The most a list entry can want.
+AH.MAX_WANT = 9999
+
+-- A count typed in a box: a whole number from 1 to AH.MAX_WANT, else nil.
+function AH.TypedCount(box)
+  local n = tonumber((box:GetText() or ""):match("^%s*(%d+)%s*$"))
+  if n and n >= 1 and n <= AH.MAX_WANT then return n end
 end
 
 -- Where entry sits in list now (a row above it may have gone, or Recent moved it), or nil once it is gone.
@@ -978,7 +992,7 @@ end
 -- caption with its boxes), T.SPACE.pad in from the dialog's sides, as wide as the dialog less both; a caption or
 -- a box sits T.SPACE.gap inside a row's edge, level with the labels and the switch of the rows' own. How many
 -- rows, the level boxes' and the price box's widths, and a foot button's width.
-local FILTER_ROWS, LEVEL_W, PRICE_W, FOOT_BUTTON_W = 5, 44, 120, 80
+local FILTER_ROWS, LEVEL_W, PRICE_W, FOOT_BUTTON_W = 6, 44, 120, 80
 local ROW_W = AH.FILTER_W - 2 * T.SPACE.pad
 
 -- Row n's top, down from the filter dialog's top.
@@ -1027,8 +1041,9 @@ local function exactAndQuality(d)
   placeRow(d.quality, 3)
 end
 
--- The filter dialog's rows: exact name, level from and to, quality, max price and the price alert
--- at it (Modules/AuctionAlerts.lua, which builds its row; it goes to row 5 here).
+-- The filter dialog's rows: exact name, level from and to, quality, max price, the price alert at it
+-- (Modules/AuctionAlerts.lua, which builds its row; it goes to row 5 here) and how many you want (the shopping trip:
+-- the row prices the cheapest that many, and Buy next asks for them).
 local function filterRows(d)
   exactAndQuality(d)
   levelRow(d)
@@ -1036,6 +1051,8 @@ local function filterRows(d)
   d.price = filterBox(d, PRICE_W, 4)
   AH.AlertRow(d)
   placeRow(d.alert, 5)
+  filterCaption(d, L["Wanted"], 6)
+  d.want = filterBox(d, LEVEL_W, 6)
 end
 
 -- The filter dialog's draft (what its switch and choice show), and Save and Cancel along its foot.
@@ -1068,10 +1085,9 @@ end
 local function fillFilters(d, entry)
   local term, f = AH.Term(entry)
   f = f or {}
-  d.term, d.draft, d.want = term, { exact = f.exact == true, quality = f.quality or AH.ANY, alert = f.alert == true }, f.want
+  d.term, d.draft = term, { exact = f.exact == true, quality = f.quality or AH.ANY, alert = f.alert == true }
   AH.PaintFilterTitle(d)
-  d.minLevel:SetText(f.minLevel and tostring(f.minLevel) or "")
-  d.maxLevel:SetText(f.maxLevel and tostring(f.maxLevel) or "")
+  for _, box in ipairs({ "minLevel", "maxLevel", "want" }) do d[box]:SetText(f[box] and tostring(f[box]) or "") end
   d.price:SetText(f.maxPrice and AP.Money(f.maxPrice) or "")
   d.exact:Refresh()
   d.quality:Refresh()
@@ -1206,13 +1222,16 @@ local function buildView(c)
   c.view = f
 end
 
--- The list's table on the card's body, under the toolbar, each row with its Filters button.
+-- The list's table on the card's body, under the toolbar, each row with its Filters button; an item dropped on the card
+-- or the table comes to the page (Modules/AuctionPins.lua).
 local function buildListTable(c)
   c.body.table = AH.Table(c.body, AH.LIST_COLUMNS, AH.SHOP_ROWS, { paintRow = paintRow, onClick = clickSource, onEnter = enterSource, onLeave = leaveSource })
   AH.TableUnder(c.body.table, c.body)
   for _, r in ipairs(c.body.table.rows) do filterButton(r) AH.BuyButton(r) end
   fitFilterColumn(c.body.table)
   AH.FitBuyColumn(c.body.table, AH.DEAL_COLUMNS)
+  AH.AcceptDrops(c, c.body.table.rows)
+  AH.AcceptDrops(c.body.table)
 end
 
 -- A row's menu: a hidden dropdown that opens the dropdown menu under the row right-clicked.

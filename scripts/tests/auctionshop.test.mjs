@@ -266,12 +266,11 @@ it("a name typed in lower case matches a result named with a capital, Latin-1 an
 });
 // The Lists pane's entries, by name.
 const choices = (addon) => addon.eval(`local c = {} for _, e in ipairs(${HELPER}.PaneEntries()) do if e.key ~= ${HELPER}.SEARCH then c[#c + 1] = e.name end end return c`);
-// The pane's action buttons that work now, by their text.
-const actions = (addon) => addon.eval(`local out = {} for _, b in ipairs(${HELPER}.pane.actions) do if b:IsEnabled() then out[#out + 1] = b.text:GetText() end end return out`);
-// Clicks the pane's action button named `text` (New, Rename, Copy, Delete or Clear, Import, Export).
+// The List menu's actions that work now, by their text.
+const actions = (addon) => addon.eval(`local out = {} for i, c in ipairs(${HELPER}.ActionChoices()) do out[i] = c[2] end return out`);
+// Picks the List menu's action named `text` (New list, Rename, Copy, Delete or Clear, Import, Export), as its menu row does.
 function act(addon, text) {
-  const i = addon.eval(`for i, b in ipairs(${HELPER}.pane.actions) do if b.text:GetText() == "${text}" then return i end end`);
-  addon.click(`${HELPER}.pane.actions[${i}]`);
+  addon.eval(`local AH = ${HELPER} for _, c in ipairs(AH.ActionChoices()) do if c[2] == "${text}" then AH.pane.actions.set(c[1]) return end end`);
 }
 // Picks an entry in the pane by its key (a list's name, or AH.RECENT, AH.DEALS...), as a click on its row does.
 const pick = (addon, key) => addon.eval(`${HELPER}.PickEntry(${key})`);
@@ -296,9 +295,9 @@ it("shopping lists: the pane picks or makes one, + Add adds, and the caps hold",
   expect([shopRow(addon, 1)[1], paneRow(2)[2], heading(addon)], "picked back by a click on its row").toEqual(["Strange Dust", true, ["Shopping", ""]]);
   addon.eval(`for i = 3, 21 do ${HELPER}.NewList("TEST-ONLY " .. i) end for i = 1, 51 do ${HELPER}.AddEntry("x" .. i, "Shopping") end`);
   expect(addon.eval("local n = 0 for _ in pairs(VanguardDB.ah.lists) do n = n + 1 end return { n, #VanguardDB.ah.lists.Shopping }"), "20 lists, 50 entries").toEqual([20, 50]);
-  expect([paneRow(1)[0], paneRow(2)[0], paneRow(12)[0], addon.eval(`return ${HELPER}.pane.rows[13]`)], "twelve entries fit the pane, under three rows of action buttons (the search, then the lists by name)").toEqual(["Search", "Shopping", "TEST-ONLY 19", null]);
+  expect([paneRow(1)[0], paneRow(2)[0], paneRow(15)[0], addon.eval(`return ${HELPER}.pane.rows[16]`)], "fifteen entries fit the pane, over the List menu (the search, then the lists by name)").toEqual(["Search", "Shopping", "TEST-ONLY 4", null]);
   addon.wheel(`${HELPER}.pane.rows[1]`, -11);
-  expect([paneRow(1)[0], paneRow(12)[0]], "the wheel scrolls the pane as far as its last entry (the 20 lists, Deals, Upgrades)").toEqual(["TEST-ONLY 19", "Upgrades"]);
+  expect([paneRow(1)[0], paneRow(15)[0]], "the wheel scrolls the pane as far as its last entry (the 20 lists, Deals, Upgrades)").toEqual(["TEST-ONLY 16", "Upgrades"]);
   addon.wheel(`${HELPER}.pane.rows[1]`, 11);
   expect(paneRow(1)[0], "and back").toBe("Search");
   expect([chatHas(addon, /at most 20 shopping lists/), chatHas(addon, /holds at most 50 items/)], "says why").toEqual([true, true]);
@@ -475,7 +474,7 @@ it("the filter dialog is a dialog: the window title and its X, Escape, the dialo
   const at = (name) => insets(addon, `${D}.${name}`, D);
   expect([at("exact").slice(0, 2), at("quality").slice(0, 2), at("alert").slice(0, 2)], "the switch, the choice and the alert row on the dialog's rows, the pad in").toEqual([[pad, head], [pad, head + 2 * row], [pad, head + 4 * row]]);
   expect([at("price")[2], at("maxLevel")[2], at("price")[1], at("minLevel")[1]], "the boxes end level with the rows' switch and menu, centred in their rows").toEqual([pad + gap, pad + gap, head + 3 * row + (row - controlH) / 2, head + row + (row - controlH) / 2]);
-  expect([at("save").slice(2), at("cancel")[3], addon.eval(`return ${D}:GetHeight()`)], "Save the pad from the corner, Cancel level with it; the height is the head, five rows and the foot").toEqual([[pad, pad], pad, head + 5 * row + foot]);
+  expect([at("save").slice(2), at("cancel")[3], addon.eval(`return ${D}:GetHeight()`)], "Save the pad from the corner, Cancel level with it; the height is the head, six rows and the foot").toEqual([[pad, pad], pad, head + 6 * row + foot]);
   expect(addon.eval(`local d = ${D} return { d.save:GetHeight(), d.cancel:GetHeight(), d.price:GetHeight(), d.minLevel:GetHeight(), d.exact:GetHeight(), d.quality:GetHeight(), d.alert:GetHeight(), d.alert:GetWidth() == d.exact:GetWidth(), d.alert:GetBottom() > d.save:GetTop() }`),
     "buttons T.BUTTON_H, boxes T.CONTROL_H, rows T.ROW.height, the alert row as wide as the others, above the buttons").toEqual([buttonH, buttonH, controlH, controlH, row, row, row, true, true]);
   expect([buttonOf(addon, `${D}.save`).slice(0, 2), buttonOf(addon, `${D}.cancel`).slice(0, 2)], "Save is the one accent button").toEqual([[true, "Save"], [false, "Cancel"]]);

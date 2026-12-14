@@ -660,14 +660,15 @@ it("the Your auctions toolbar buttons keep their labels with the long summary to
   }
 });
 
-it("the Lists pane's action buttons hold their labels in German and Russian, two to a row in three rows (P10-6)", () => {
+it("the Lists pane's List menu holds its caption and every action whole in German and Russian (P10-6)", () => {
   for (const locale of ["deDE", "ruRU"]) {
     const addon = postingTab(locale);
     addon.eval("__wfgStub.click(ns.GetModule('AuctionHelper').tabs[1])");
-    const labels = addon.eval(`local out = {} for i, b in ipairs(${HELPER}.pane.actions) do out[i] = b.text:GetText() end return out`);
-    expect(addon.textFit(`${HELPER}.pane`).filter((f) => labels.includes(f.text)), `${locale}: no action label is cut`).toEqual([]);
-    const grid = addon.eval(`local a = ${HELPER}.pane.actions return { a[1]:GetLeft() == a[3]:GetLeft(), a[2]:GetLeft() > a[1]:GetRight(), a[3]:GetTop() < a[1]:GetBottom(), a[5]:GetTop() < a[3]:GetBottom(), a[6]:GetRight() <= ${HELPER}.pane:GetRight() }`);
-    expect(grid, `${locale}: columns line up, rows step down, the last button stays inside the pane`).toEqual([true, true, true, true, true]);
+    const caption = addon.eval(`return ${HELPER}.pane.actions.text:GetText()`);
+    expect(addon.textFit(`${HELPER}.pane`).filter((f) => f.text === caption), `${locale}: the menu's caption is not cut`).toEqual([]);
+    addon.click(`${HELPER}.pane.actions`);
+    const items = addon.eval("local out = {} for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then out[#out + 1] = b.text:GetUnboundedStringWidth() + 12 <= b:GetWidth() end end return out");
+    expect([items.length, items.every(Boolean)], `${locale}: the menu offers New list and Import, each label inside its row`).toEqual([2, true]);
   }
 });
 

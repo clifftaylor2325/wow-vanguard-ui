@@ -9044,43 +9044,67 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: one bar per day with a low, today's in the accent, the tooltip listing each day's low or "not seen". Ledger headers read "Name · sold X of Y · deposits Z". Search rows keep the suffix whole and cut the front of the name if they must ("Celestial Si… of the Bear"), in the quality's colour. The scan line says "Scanned 1 day ago", not "1 days".
 - If it fails, paste: a screenshot of each, the step id and `/vg errors`.
 
-### 33.1179 Town run's trainer line clears once you've trained (WoW Forever)
+### 33.1179 Search rows that say more: Usual, Slot and Gain, Usable only (WoW Forever)
+
+- Do: open the auction house → **Search**. Search "Linen" in All categories. Then pick Armor, tick **Usable only** and search a level range near yours. Click the **Slot** and **Gain** headings.
+- Expect: the Linen rows show Lvl, iLvl, Price, Up and **Usual** ("-20 %" in the good colour when under the usual price, blank when there is none). The gear search shows only what you can use, and its columns become Lvl, iLvl, **Slot**, **Gain** ("+12 %", "empty slot", blank when not better) and Price; both headings sort. Nothing is cut or overlaps, in English and in one long translation if you can.
+- If it fails, paste: a screenshot of each table, the step id and `/vg errors`.
+
+### 33.1180 List actions menu, pins, shift-click and drag (WoW Forever)
+
+- Do: on Search, search "Linen" in a level range and press **Pin**. Search something else, then click the pinned entry in the Lists pane. Open a named list and use **List actions** (Rename, Copy, Export). With the list showing and no chat box open, shift-click an item in your bags; then drag another item onto the card. Pick Search and shift-click a bag item. Open the chat box and shift-click once more. Right-click the pin.
+- Expect: the pin appears under Search named "Linen 10-20" and runs that search again. List actions offers only what works on the entry shown. The shift-clicked and dragged items are added to the list ("Added ... to ..."), the dragged one goes back to your bag. On Search the shift-clicked item's name is searched. With the chat box open the link goes into chat and Vanguard takes nothing. Right-click says "Unpinned ...". Nothing is whispered or said to anyone.
+- If it fails, paste: a screenshot of the pane and the card, the chat lines, the step id and `/vg errors`.
+
+### 33.1181 Shopping trip and Buy next on a named list (WoW Forever)
+
+- Do: make a list of three cheap items, right-click each → **Filters...** and set **Wanted** (for example 5, 10, 2). Press **Search list**. Then press **Buy next** three times, confirming one buy (or Cancel if you'd rather not spend).
+- Expect: while it searches the heading counts "1 of 3"; then it reads "Trip 1g 20s" (what the wanted counts cost at the cheapest listings). Each Buy next offers the next item at its wanted count on the strip, with two presses to buy; after the last, "Nothing left to buy: every item on the list has been offered.", and the next press starts again.
+- If it fails, paste: a screenshot of the card and the strip, the chat lines, the step id and `/vg errors`.
+
+### 33.1182 Keep buying an item, one press each (WoW Forever)
+
+- Do: find a cheap non-commodity item (gear or a pet, not cloth or dust) with three or more listings at close prices. Open its listings, press **Buy** on the cheapest and **Confirm**. Read the strip. Press **Confirm** once more. Then try with an item whose next listing is much dearer.
+- Expect: after the first buy the strip offers "Keep buying: 1 x ... for ...? One press buys it." and one **Confirm** buys the next listing (a fast double click buys only one). When the next one costs more than 10 % more each, the strip says "Keep buying stopped: ..." and a Buy takes two presses again. Cancel, leaving the listings or a fight ends it. Nothing buys without your press.
+- If it fails, paste: a screenshot of the strip, the chat lines, the step id and `/vg errors`.
+
+### 33.1183 Town run's trainer line clears once you've trained (WoW Forever)
 
 - Do: on a warrior or rogue past level 20 (or a paladin, shaman or hunter past 40), visit your class trainer once with **Remember what trainers teach** on, train everything you can, close the trainer and type `/vg town`. On a mage or priest who skipped a talent with trained ranks (Pyroblast, Holy Fire), do the same.
-- Expect: no "spell(s) waiting at your trainer" line once you've trained what you can; Dual Wield, Mail or Plate Mail never keep it up, nor does a later rank of a talent you didn't take.
+- Expect: no "spell(s) waiting at your trainer" line once you've trained what you can; Dual Wield, Mail or Plate Mail never keep it up, nor does a later rank of a talent you didn't take. On an alt of the same class who hasn't trained them, the line still shows.
 - If it fails, paste: the card's lines, `/vg trainers` and the step id.
 
-### 33.1180 Town run counts your sell list only while merchants offer it (WoW Forever and Retail)
+### 33.1184 Town run counts your sell list only while merchants offer it (WoW Forever and Retail)
 
 - Do: put a non-grey item on your sell list (`/vg junk <shift-click>`), turn **Offer to sell your sell list** off (Town and gear → Merchants), have no greys, `/vg town`. Turn it on and `/vg town` again.
 - Expect: off, no "to sell" line; on, "... to sell: your grays and sell list" with the item's price.
 - If it fails, paste: the card's lines and the step id.
 
-### 33.1181 The Town count's click in a fight (WoW Forever and Retail)
+### 33.1185 The Town count's click in a fight (WoW Forever and Retail)
 
 - Do: with a Town count on the info strip, hover it in a fight, then click it.
 - Expect: the tooltip's hint says "(not in a fight)", and the click says in chat that the town run card doesn't open in a fight. Out of the fight the click shows and hides the card.
 - If it fails, paste: a screenshot of the tooltip and the step id.
 
-### 33.1182 The notice lane sits below the quest arrow (WoW Forever and Retail)
+### 33.1186 The notice lane sits below the quest arrow (WoW Forever and Retail)
 
 - Do: on a profile that never moved the chat toast or the Notices handle, track a quest so the quest arrow shows, then `/vg town`. Open General → Common problems and press **Check my setup**.
 - Expect: the Town run card hangs below the quest arrow, not over it, and Check my setup lists no "Notices and Quest arrow overlap".
 - If it fails, paste: a screenshot and the step id.
 
-### 33.1183 Take a postcard leaves no blocked actions behind (WoW Forever and Retail)
+### 33.1187 Take a postcard leaves no blocked actions behind (WoW Forever and Retail)
 
 - Do: with the world map and your bags open, take a postcard (General → Layout → Take a postcard). Then close the map and bags, enter a fight and use your bars, open the map after it, and `/vg errors`.
 - Expect: the shot has no UI but the caption; everything comes back after it; no "Interface action failed because of an AddOn" or blocked action, and nothing in `/vg errors`.
 - If it fails, paste: the shot, any blocked line and the step id.
 
-### 33.1184 Edit Mode handles come back after a fight (WoW Forever and Retail)
+### 33.1188 Edit Mode handles come back after a fight (WoW Forever and Retail)
 
 - Do: with **Handles in the game's Edit Mode too** on, open the game's Edit Mode, pull a mob so a fight starts, finish it with Edit Mode still open. Then close Edit Mode, start a fight, open Edit Mode during it and end the fight.
 - Expect: both times Vanguard's handles show in Edit Mode once the fight is over, without reopening it, and no "Locked for combat" line the first time.
 - If it fails, paste: a screenshot and the step id.
 
-### 33.1185 Folded quest tracker and action bar sliders in a fight (WoW Forever and Retail)
+### 33.1189 Folded quest tracker and action bar sliders in a fight (WoW Forever and Retail)
 
 - Do: watch a timed quest (or set the tracker to Nearest first), fold the tracker to its header and wait a minute; unfold it. In a fight, drag Bar 2's **Buttons per row** slider back and forth; end the fight. In a raid, watch the raid tiles while people join.
 - Expect: unfolded, the timer and order keep up again; the bar is laid out once after the fight with its final count and its keys work; the raid tiles show the right players.
