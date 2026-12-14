@@ -125,6 +125,7 @@ Core/GameMenu.lua
 Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
+Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua
 Modules/CastBars.lua

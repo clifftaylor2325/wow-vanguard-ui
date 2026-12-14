@@ -9098,6 +9098,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the open windows grow and shrink at once out of a fight, keep their size when opened again, and are back as the game makes them at 100%. The dragged character pane keeps its top-left corner where you dropped it. In the fight nothing changes size and no error or "blocked" message shows; the windows take 110% as the fight ends. After the UI Scale change they keep the slider's size on the game's new scale. The world map, the auction house and the merchant stay their usual size. Opening several windows side by side at 120%: say if they overlap.
 - If it fails, paste: a screenshot with the windows open, the slider's value, the step id and `/vg errors`.
 
+### 33.1212 A HUD layout that needs a wider screen says so (WoW Forever and Retail)
+
+- Do: at the game's own UI scale (Pixel-perfect scale off; on a 1080p screen set UI Scale to 80% or more), with the bag and menu bar in the bottom right corner, pick **The keep** under `/vg` > General > HUD layout. Read the note under the row and chat, then click the chat line's "/vg > General > ..." link. `/reload`, then `/vg notices`. Then turn on the fix it names, and look again. Run `/vg setup` on that screen and pick The keep and Standards on the layout step.
+- Expect: the frames stand at their Centered spots (no wall), and a muted note under the row says "The keep needs a screen 1856 units wide; yours is N, so its frames stand at their Centered spots." with what gives it room (on 1080p at 80%: Pixel-perfect scale). Chat says the same once; the link opens that row. After the reload nothing new in chat, and `/vg notices` lists it under HUD layout with Show. With the fix on, the wall comes up and the note is gone. Setup's layout step adds the same need after The keep's description (and after Standards' only on a screen too narrow for it).
+- If it fails, paste: the note's and chat's text, your screen size and UI scale, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
