@@ -23,7 +23,7 @@ const TAB_ROWS = 8;
 const CARD_ROWS = 6;
 const GROUP_ROWS = 5;
 // The tabs that are tools with a screen of their own, so they keep a tab with few rows ("page / tab").
-const TOOL_TABS = ["actionbars / Your keys", "clickcast / Click casting", "clickcast / Try it"];
+const TOOL_TABS = ["actionbars / Your keys", "clickcast / Click casting", "clickcast / Try it", "feedback / Test mode"];
 
 // Lua: every built page's sheets and cards, as one line per card: "page|tab|card|rows|longest run|fold|open height|view
 // height|each". A row is a setting or a button: notes, group labels and list rows (a module, a buff to pick) are not

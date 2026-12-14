@@ -647,6 +647,7 @@
     "scripts/tests/strips.test.mjs": [],
     "scripts/tests/styleguide.test.mjs": [],
     "scripts/tests/talents.test.mjs": [],
+    "scripts/tests/testmode.test.mjs": [],
     "scripts/tests/theme.test.mjs": [
       "shield corners: unit frames are shield frames, their health cut at the top and power at the bottom; cast bars stay square"
     ],

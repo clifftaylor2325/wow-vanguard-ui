@@ -134,6 +134,7 @@ function AH.ShowPage(i)
   paintTabs()
   AuctionHouseFrame:SetTitle(AH.pages[i].vgTitle)
   AH.ReleaseHeld()
+  ns.Witness("9.4", AH.pages[i]:IsShown(), "the page picked did not show")
 end
 
 -- Puts the host away, so the game's page shows, and has the game name the title again.

@@ -299,6 +299,7 @@ function ns.UseProfile(name)
   ns.SettingsGuard.Picked()
   VanguardCharDB.ownProfile = name
   ns.WarnSpecWins(name)
+  ns.Witness("4.1")
 end
 
 -- The profile staged for the next reload, or nil.

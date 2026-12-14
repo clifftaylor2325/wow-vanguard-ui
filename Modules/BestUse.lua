@@ -138,13 +138,22 @@ end
 -- Showing ---------------------------------------------------------------------------------------
 
 -- The bag and slot of the button under a tooltip, when it is a bag slot: nil for any other owner. A bag-bar button
--- answers GetBagID too, but its ID is an inventory slot, so a slot outside its bag is no bag slot either.
+-- answers GetBagID too, but its ID is an inventory slot, so a slot outside its bag is no bag slot either: then the
+-- third value is its bag.
 local function bagSlotOf(tt)
   local owner = ns.GetModule("Tooltips").OwnerOf(tt)
   local bag = owner and type(owner.GetBagID) == "function" and ns.PlainNumber(owner:GetBagID())
   local slot = bag and type(owner.GetID) == "function" and ns.PlainNumber(owner:GetID())
   local size = slot and ns.PlainNumber(C_Container.GetContainerNumSlots(bag)) or 0
   if slot and slot >= 1 and slot <= size then return bag, slot end
+  return nil, nil, bag
+end
+
+-- Test mode's 33.1192: the item line was asked for over a bag-bar button, and no usage error came of it.
+local function witnessBagBar(tt)
+  if not ns.TestMode.Active() then return end
+  local _, _, barBag = bagSlotOf(tt)
+  if barBag then ns.Witness("33.1192") end
 end
 
 -- Whether the bag slot under a tooltip holds a bound copy of the item: the slot's isBound, read from its container
@@ -157,8 +166,11 @@ end
 
 -- The item tooltip's line (Tooltips' AddItemLines): "Best use: auction it (~3g 20s)".
 function BU.AddLine(tt, link)
+  witnessBagBar(tt)
   local verdict, color = BU.Verdict(link, ns.GetModule("Tooltips").StackOf(tt), boundInBag(tt, link))
-  if verdict then tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color)) end
+  if not verdict then return end
+  tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color))
+  ns.Witness("33.1161")
 end
 
 -- The roll line --------------------------------------------------------------------------------

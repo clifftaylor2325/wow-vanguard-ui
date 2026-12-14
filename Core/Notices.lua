@@ -156,13 +156,22 @@ local function watch(frame)
   frame:HookScript("OnHide", ns.Guard("notice hidden", hidden))
 end
 
+-- Test mode's 33.1165: a notice went on screen, which it never does during a fight. True, for present.
+local function witnessShown()
+  ns.Witness("33.1165", not (N.fighting or ns.InCombat()), "a notice showed during a fight")
+  return true
+end
+
 -- Shows one notice in the lane's spot; false when it had nothing to show (its module stopped, say).
 local function present(notice)
   watch(notice.frame)
   place(notice.frame)
   N.current = notice
   local args = notice.args or {}
-  if notice.show(unpack(args, 1, args.n or #args)) then return place(notice.frame) or true end
+  if notice.show(unpack(args, 1, args.n or #args)) then
+    place(notice.frame)
+    return witnessShown()
+  end
   N.current = nil
   return false
 end
@@ -249,6 +258,7 @@ function N.Report()
   if #list == 0 then return ns.Chat(L["Nothing yet this session."]) end
   ns.Chat(ns.Format(L["This session: {count} notice(s)."], { count = #list }))
   for _, e in ipairs(list) do ns.Chat(ns.Links.Entry(e)) end
+  ns.Witness("33.1166")
 end
 
 -- The General page's Notices card ------------------------------------------------------------

@@ -97,6 +97,7 @@ function SR.Notice()
   if not key or same then return end
   local text = ns.Format(L["{count} button(s) on your bars hold an older spell rank. /vg ranks lists them, /vg ranks swap fixes them."], { count = #stale })
   ns.Notices.Say({ title = L["Spell ranks"], text = text, link = "run:ranks" })
+  ns.Witness("22.1")
 end
 
 -- Trainer memory -----------------------------------------------------------------------------

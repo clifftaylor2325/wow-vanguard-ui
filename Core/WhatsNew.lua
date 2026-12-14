@@ -238,10 +238,16 @@ local function owed()
   return VanguardDB.setupDone and VanguardDB.whatsNewSeen ~= v and WN.Notes(v) ~= nil
 end
 
+-- Shows the owed notes (Test mode's 1.2b: the notes of an update, unasked).
+local function showOwed()
+  WN.Show(WN.Notes(ns.AddonVersion()))
+  ns.Witness("1.2b", frame:IsShown(), "the What's new window did not show")
+end
+
 -- Shows the owed notes out of combat, unless setup is open (its end calls this again).
 local function showIfOwed()
   ns.OutOfCombat(function()
-    if owed() and not ns.Setup.Step() then WN.Show(WN.Notes(ns.AddonVersion())) end
+    if owed() and not ns.Setup.Step() then showOwed() end
   end, "whatsnew")
 end
 

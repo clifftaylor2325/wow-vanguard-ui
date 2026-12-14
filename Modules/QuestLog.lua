@@ -325,6 +325,7 @@ function QL.Open(id)
   QL.frame:Show()
   QL.Refresh()
   if other then QL.frame.detailScroll:ScrollTo(0) end
+  ns.Witness("8.3", QL.frame:IsShown(), "the quest log did not show")
 end
 
 -- Opens or closes the log.

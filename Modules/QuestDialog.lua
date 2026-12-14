@@ -365,6 +365,12 @@ function QD.SkipWindowlessOffer(event)
   return true
 end
 
+-- Shows the dialog, for Test mode's 8.1 checked to be on screen.
+local function showFrame()
+  QD.frame:Show()
+  ns.Witness("8.1", QD.frame:IsShown(), "the quest dialog did not show")
+end
+
 -- Shows a page (unless automation is about to answer it for you, the game shows no window for it, or the game's own
 -- window has the talk). An offer an item started (QD.itemOffer) shows too, but no key answers it: you were looting,
 -- not asking.
@@ -377,7 +383,7 @@ function QD.Show(key, event, ...)
   if key == "gossip" and QD.SkipGossip() then return end
   QD.key, QD.page, QD.choice, QD.event = key, QD.PAGES[key](), nil, event
   QD.Render(QD.page)
-  QD.frame:Show()
+  showFrame()
   ns.OutOfCombat(takeKeys, "quest dialog keys")
 end
 
