@@ -9080,6 +9080,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: an "Auction ledger" window with the same rows as the Ledger page; Up when last seen lists your auctions as last seen at the house (how many, price each, when first seen up) and counts them with what they ask in all. It moves with the drag, Escape and the close button put it away, and it opens in a fight. Nothing in it sends, buys or cancels.
 - If it fails, paste: a screenshot of the window, the step id and `/vg errors`.
 
+### 33.1192 Best use line over bag-bar buttons and bag slots (WoW Forever)
+
+- Do: with Best use on, `/reload`, then hover each bag on the bag bar (and the bank's bag slots, with the bank open), then an item in each bag, a soulbound item and an empty slot. Type `/vg errors`.
+- Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
+- If it fails, paste: the step id, which button you hovered and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

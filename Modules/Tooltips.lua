@@ -291,12 +291,19 @@ function TT.SellPrice(link)
   if price and price > 0 then return price end
 end
 
+-- The frame that owns a tooltip, when addon code may read it: nil for none, and for one the client keeps from addons
+-- (reading a field or calling a method on that one is an error).
+function TT.OwnerOf(tt)
+  local owner = tt.GetOwner and tt:GetOwner()
+  if type(owner) == "table" and not forbidden(owner) then return owner end
+end
+
 -- How many the item button under the tooltip holds (1 when it can't say); auction prices use
 -- it for their stack line too. An owner the client keeps from addons is not read, and a hidden count
 -- (a button whose count the client drives) counts as one.
 function TT.StackOf(tt)
-  local owner = tt.GetOwner and tt:GetOwner()
-  local count = type(owner) == "table" and not forbidden(owner) and ns.PlainNumber(owner.count)
+  local owner = TT.OwnerOf(tt)
+  local count = owner and ns.PlainNumber(owner.count)
   return count and count > 1 and count or 1
 end
 
