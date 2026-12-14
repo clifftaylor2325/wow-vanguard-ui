@@ -9218,6 +9218,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
 - If it fails, paste: the step id, Copy my results and `/vg perf`.
 
+### 33.1221 Town run's ammo forecast (WoW Forever)
+
+- Do: on a hunter with Town run on, log in with a few hundred arrows or bullets in the ammo slot and fight for a while (at least 100 shots over three minutes of fighting in all). Then look at Town on the info strip and type `/vg town` as the ammo runs down; set the ammo line aside with its cross and keep shooting. Then `/reload`.
+- Expect: no ammo line until enough shots and minutes are in. Then, with under about 15 minutes of fighting left at your pace, the card lists "Ammo for about N minutes of fighting" (N in steps of 5), and "Out of ammo" with none; with more ammo than that, no line. Set aside, it comes back when the minutes drop to the next step. After the reload the forecast starts again (no line until enough fighting). Say whether N felt right for how you play.
+- If it fails, paste: a screenshot of the card, how much ammo you had, and `/vg errors`.
+
+### 33.1222 Town run: food or water far under your level, and a profession at its cap (WoW Forever)
+
+- Do: on a character 15 or more levels above the water (or food) in its bags, visit a merchant that sells a better one you can use (an innkeeper or a food vendor) with Vendor memory on, then leave and type `/vg town`. Then, with Remember what trainers teach on, take a profession to its cap (75 at Apprentice, 150 at Journeyman), visit its trainer once (don't learn the next step), and type `/vg town` again.
+- Expect: "Your water is for level N" (or food, or both levels on one line), and under it the better item with the merchant and the place. For the profession: "At the skill cap: Tailoring 75" (your profession and its cap) and under it "A trainer you know teaches the next step:" with the trainer and the place. Learn the step and both lines leave; carry better water and the first one leaves. Each line's cross sets it aside.
+- If it fails, paste: a screenshot of the card, the item or skill and its level, and `/vg errors`.
+
+### 33.1223 `/vg probe inspect` in a party (WoW Forever)
+
+- Do: in a party, out of combat, with a member standing next to you and one far away (a dungeon group between pulls if you can, else in the open world), type `/vg probe inspect`; wait a few seconds, press Ctrl+C in the copy box and paste the text to Claude.
+- Expect: a copy box headed "Vanguard inspect probe" with, for each party member, whether it exists and is connected, CanInspect, CheckInteractDistance and how many equipped slots give a link; then, for each member in reach, NotifyInspect, whether INSPECT_READY came back and after how long, and the links after it; then ClearInspectPlayer; and a chat line with the tally. Typed in a fight or alone it says why and asks nothing. This step only gathers what the client answers for Best use's party verdict; any answer passes.
+- If it fails, paste: the chat line and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

@@ -1064,15 +1064,16 @@ end
 
 -- Command ------------------------------------------------------------------------------------
 
--- /vg probe [chat|fight|last|legacy|party].
+-- /vg probe [chat|fight|last|legacy|party|inspect].
 function P.Command(rest)
   local word = (rest or ""):lower():match("^%s*(%S*)")
   if word == "fight" then return P.Fight() end
   if word == "last" then return P.Last() end
   if word == "legacy" then return P.Legacy() end
   if word == "party" then return P.Party() end
+  if word == "inspect" then return P.Inspect() end
   if word == "" or word == "chat" then return P.Run(word == "chat") end
-  ns.Chat(ns.Literal("Usage: /vg probe [chat|fight|last|legacy|party]  (one run asks the client the open questions and saves the answers)"))
+  ns.Chat(ns.Literal("Usage: /vg probe [chat|fight|last|legacy|party|inspect]  (one run asks the client the open questions and saves the answers)"))
 end
 
 -- A new id for this session, so a saved record from an earlier one can be told apart.

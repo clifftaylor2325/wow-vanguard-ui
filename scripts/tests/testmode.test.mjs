@@ -350,6 +350,17 @@ it("/vg probe party alone is seen, not checked: the step asks for a dungeon grou
   expect(entry(addon, "33.1164")).toMatchObject({ seen: 1, checked: 0 });
 });
 
+it("/vg probe inspect is checked once it asked a member, and only seen when nobody could be asked", () => {
+  const addon = loggedIn(CLOCK + "NotifyInspect = function() end", { savedVariables: ON });
+  addon.world.setUnit("party1", { name: "TEST-ONLY Thane" });
+  addon.slash("probe inspect");
+  addon.advance(3.1);
+  expect(entry(addon, "33.1223")).toMatchObject({ seen: 1, checked: 1 });
+  addon.eval("NotifyInspect = nil");
+  addon.slash("probe inspect");
+  expect(entry(addon, "33.1223")).toMatchObject({ seen: 2, checked: 1 });
+});
+
 it("in a party, Vanguard's tiles showing its members witness 6.1; a hidden or empty tile, or a raid, does not", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + "__raid = false IsInGroup = function() return true end IsInRaid = function() return __raid end", { savedVariables: ON });
   addon.eval('__spawn(1, "party1") __spawn(2, "party4")');
