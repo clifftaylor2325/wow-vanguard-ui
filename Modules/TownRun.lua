@@ -4,16 +4,24 @@
 --     don't know yet, what it costs, and the trainer you saw last);
 --   * full bags and what your grays and sell list fetch at a merchant (Modules/Merchant.lua);
 --   * worn gear (your most worn item at half durability or less);
+--   * ammo running low (WoW Forever): how fast the ammo slot empties at your pace this session, counted from each
+--     fight's start to its end (so the forecast is in minutes of fighting), once there are enough shots and minutes;
 --   * Keep stocked items you are short of (Modules/Errands.lua);
+--   * food or water far under your level, when a merchant vendor memory knows (Modules/VendorMemory.lua) sells a
+--     better one you can use (items the client has not cached are skipped);
 --   * auctions that ended and wait at the mailbox (the sales ledger, Modules/AuctionLedger.lua);
 --   * mail waiting (the game says only that some waits, so that line has no count);
---   * quests in your log that are ready to turn in.
+--   * quests in your log that are ready to turn in;
+--   * a profession at its cap whose next step a trainer you visited teaches (trainer memory's SR.NextStep).
+-- Past seven, the later ones in that order drop.
 -- The count shows on the info strip under the minimap ("Town 5"), and a card lists the reasons with their figures
 -- when you log in, enter a city or an inn, and take a flight, and when you click the count. The card is a notice: it
 -- shows in the notice lane's spot, one notice at a time (Core/Notices.lua). Each reason on the card has a quiet cross,
 -- "Not for this reason": it leaves the card and the count until its figure grows (more gold of grays, lower
--- durability, more items short) or the session ends (a login or a /reload). One switch; no new saved data. Nothing
--- is read in combat that could be hidden, and a value the client hides is left out.
+-- durability, fewer minutes of ammo, more items short, a better food or water known) or the session ends (a login or
+-- a /reload). One switch; no new saved data (the ammo tally lives for the session). Nothing is read in combat that
+-- could be hidden (the ammo count, a plain number, is read as a fight starts and after it ends), and a value the
+-- client hides is left out.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -184,8 +192,198 @@ local function questReason()
   return { text = TR.Counted(n, L["1 quest ready to turn in"], L["{count} quests ready to turn in"]), figure = n }
 end
 
--- The reasons in the order they are listed.
-TR.REASONS = { trainerReason, sellReason, durabilityReason, stockReason, auctionReason, mailReason, questReason }
+-- The ammo forecast ------------------------------------------------------------------------------
+
+-- The session's ammo tally: shots fired and seconds fought with ammo in the slot (from = the count and time a fight
+-- started at, while it lasts). Nothing is saved; a login or /reload starts it again.
+TR.ammo = { shots = 0, seconds = 0 }
+-- The forecast waits for this many shots and minutes of fighting; it is a reason under TR.AMMO_WARN minutes of
+-- fighting left, said in steps of TR.AMMO_ROUND minutes.
+TR.AMMO_SHOTS, TR.AMMO_MINUTES, TR.AMMO_WARN, TR.AMMO_ROUND = 100, 3, 15, 5
+
+-- The ammo in your ammo slot, on a client whose classes carry ammo (WoW Forever); nil elsewhere or when hidden.
+local function ammoCount()
+  local IS = ns.GetModule("InfoStrip")
+  if not IS.CLASS_SUPPLY.ammo then return nil end
+  return ns.PlainNumber(ns.Client.Call("GetInventoryItemCount", "player", IS.AMMO_SLOT))
+end
+
+-- A fight ended: its shots and seconds join the tally. A count that rose (another ammo put in the slot) is left out.
+local function ammoFightEnded()
+  local from, count = TR.ammo.from, ammoCount()
+  TR.ammo.from = nil
+  if not (from and count) or count > from.count then return end
+  TR.ammo.shots = TR.ammo.shots + from.count - count
+  TR.ammo.seconds = TR.ammo.seconds + GetTime() - from.at
+end
+
+-- A fight starts (before the lockdown) with ammo in the slot: its count and the time, tallied when the fight ends.
+-- Only time spent fighting counts, as that is when ammo goes, so the forecast is in minutes of fighting.
+local function ammoFightStarted()
+  local count = ammoCount()
+  if not count or count == 0 then return end
+  TR.ammo.from = { count = count, at = GetTime() }
+  ns.AfterCombat(ammoFightEnded, "town run ammo")
+end
+
+-- How long your ammo lasts at your pace this session, in minutes of fighting; nil before enough shots and minutes.
+local function ammoMinutes(count)
+  local a = TR.ammo
+  if a.shots < TR.AMMO_SHOTS or a.seconds < TR.AMMO_MINUTES * 60 then return nil end
+  return count * a.seconds / a.shots / 60
+end
+
+-- Ammo running low: under TR.AMMO_WARN minutes of fighting left (rounded to TR.AMMO_ROUND, never under it while any
+-- is left), or none left. Its figure grows as the minutes fall.
+local function ammoReason()
+  local count = ammoCount()
+  local minutes = count and ammoMinutes(count)
+  if not minutes or minutes >= TR.AMMO_WARN then return nil end
+  if count == 0 then return { text = L["Out of ammo"], figure = TR.AMMO_WARN } end
+  local shown = math.max(TR.AMMO_ROUND, math.floor(minutes / TR.AMMO_ROUND + 0.5) * TR.AMMO_ROUND)
+  return { text = ns.Format(L["Ammo for about {minutes} minutes of fighting"], { minutes = shown }), figure = TR.AMMO_WARN - shown }
+end
+
+-- Food and water far under your level ------------------------------------------------------------
+
+-- How far under your level (levels) your best food or water must be; the item class and subclass of food and drink
+-- (Consumable, Food & Drink); the spell each kind casts (Drink, Food), whose name the client gives in its own language.
+TR.MEAL_GAP, TR.MEAL_CLASS, TR.MEAL_SPELLS = 15, { 0, 5 }, { water = 430, food = 433 }
+-- The kinds in the order the line names them, and each one's words.
+TR.MEAL_ORDER = { "water", "food" }
+TR.MEAL_TEXT = { water = L["Your water is for level {level}"], food = L["Your food is for level {level}"] }
+
+-- Whether an item is water or food (by the spell it casts), or nil: not food or drink, or not known to the client yet.
+local function mealKind(id)
+  local _, _, _, _, _, class, subclass = ns.CallIf(C_Item, "GetItemInfoInstant", id)
+  if ns.PlainNumber(class) ~= TR.MEAL_CLASS[1] or ns.PlainNumber(subclass) ~= TR.MEAL_CLASS[2] then return nil end
+  local spell = ns.PlainText((ns.CallIf(C_Item, "GetItemSpell", id)))
+  for kind, spellID in pairs(TR.MEAL_SPELLS) do
+    if spell and spell == ns.SpellName(spellID) then return kind end
+  end
+end
+
+-- An item's name and the level it asks for, or nil while the client has not cached it.
+local function itemLevel(id)
+  local name, _, _, _, level = ns.CallIf(C_Item, "GetItemInfo", id)
+  return ns.PlainNumber(level), ns.PlainText(name)
+end
+
+-- Notes the item in a bag slot as the best of its kind so far (best: kind -> the highest level carried).
+local function noteCarried(best, bag, slot)
+  local info = ns.PlainTable(C_Container.GetContainerItemInfo(bag, slot))
+  local id = info and ns.PlainNumber(info.itemID)
+  local kind, level = id and mealKind(id), id and itemLevel(id)
+  if kind and level and level > (best[kind] or -1) then best[kind] = level end
+end
+
+-- The level of the best water and the best food in your bags, by kind.
+local function carriedMeals()
+  local best = {}
+  for bag = 0, ns.GetModule("Merchant").LAST_BAG do
+    for slot = 1, ns.PlainNumber(C_Container.GetContainerNumSlots(bag)) or 0 do noteCarried(best, bag, slot) end
+  end
+  return best
+end
+
+-- The kinds whose best carried item is at least TR.MEAL_GAP levels under yours, with that level.
+local function farUnder(best, level)
+  local out = {}
+  for kind, at in pairs(best) do
+    if level - at >= TR.MEAL_GAP then out[kind] = at end
+  end
+  return out
+end
+
+-- Notes a remembered merchant item as the pick for its kind when it beats what you carry (far: kind -> that level),
+-- you can use it, and it beats the pick so far (picks: kind -> { level, name, entry }).
+local function notePick(picks, far, level, id, entry)
+  local kind = mealKind(id)
+  local at, name = itemLevel(id)
+  local floor = kind and far[kind]
+  if not (floor and at and name) or at <= floor or at > level or at <= (picks[kind] and picks[kind].level or -1) then return end
+  picks[kind] = { level = at, name = name, entry = entry }
+end
+
+-- The best food and water the merchants you know sell (vendor memory) for each kind in far.
+local function mealPicks(far, level)
+  local picks = {}
+  for id, list in pairs(ns.GetModule("VendorMemory").Store().items) do
+    if list[1] then notePick(picks, far, level, id, list[1]) end
+  end
+  return picks
+end
+
+-- The line's words for the kinds picked: one kind's level, or both.
+local function mealText(shown, far)
+  if #shown == 2 then return ns.Format(L["Your water is for level {water}, your food for level {food}"], far) end
+  return ns.Format(TR.MEAL_TEXT[shown[1]], { level = far[shown[1]] })
+end
+
+-- The reason for the kinds a merchant you know sells better of: where to buy under it; its figure grows when a better
+-- one becomes known.
+local function mealLine(far, picks)
+  local shown, wheres, figure = {}, {}, 0
+  for _, kind in ipairs(TR.MEAL_ORDER) do
+    local p = picks[kind]
+    if p then
+      shown[#shown + 1], figure = kind, figure + p.level
+      wheres[#wheres + 1] = ns.Format(L["{item} at {merchant}"], { item = p.name, merchant = ns.GetModule("VendorMemory").Text(p.entry) })
+    end
+  end
+  if #shown > 0 then return { text = mealText(shown, far), where = table.concat(wheres, "; "), figure = figure } end
+end
+
+-- Food or water far under your level, when a merchant you know sells a better one you can use.
+local function mealReason()
+  local level = ns.PlainNumber(ns.Client.Call("UnitLevel", "player"))
+  if not (level and bagsReadable()) then return nil end
+  local far = farUnder(carriedMeals(), level)
+  if next(far) == nil then return nil end
+  return mealLine(far, mealPicks(far, level))
+end
+
+-- A profession at its cap ----------------------------------------------------------------------------
+
+-- Your skills at their cap, as { name, rank }: the skill list's lines (C_SkillInfo, WoW Forever's), headers and hidden
+-- values left out. A collapsed header hides its lines, and they are not opened here.
+local function skillsAtCap()
+  local out = {}
+  for i = 1, ns.PlainNumber((ns.CallIf(C_SkillInfo, "GetNumSkillLines"))) or 0 do
+    local info = ns.PlainTable(ns.CallIf(C_SkillInfo, "GetSkillLineInfo", i))
+    local name, rank, top = info and ns.PlainText(info.name), info and ns.PlainNumber(info.rank), info and ns.PlainNumber(info.maxRank)
+    if name and rank and top and info.isHeader == false and top > 0 and rank >= top then out[#out + 1] = { name = name, rank = rank } end
+  end
+  return out
+end
+
+-- The skills at their cap whose next step a trainer you visited teaches (trainer memory), as "Tailoring 150", and the
+-- first one's step.
+local function cappedWithStep(SR, level)
+  local capped, first = {}, nil
+  for _, skill in ipairs(skillsAtCap()) do
+    local step = SR.NextStep(skill.name, skill.rank, level)
+    if step then capped[#capped + 1], first = skill.name .. " " .. skill.rank, first or step end
+  end
+  return capped, first
+end
+
+-- A profession at its cap, and a trainer you know teaches the next step (while trainer memory is on).
+local function craftReason()
+  local SR, level = running("SpellRanks"), ns.PlainNumber(ns.Client.Call("UnitLevel", "player"))
+  if not (SR and SR.settings.trainerMemory and level) then return nil end
+  local list, step = cappedWithStep(SR, level)
+  if #list == 0 then return nil end
+  local where = SR.Where(step)
+  return { text = ns.Format(L["At the skill cap: {names}"], { names = names(list) }), figure = #list,
+    where = where and ns.Format(L["A trainer you know teaches the next step: {where}"], { where = where }) }
+end
+
+-- The reasons in the order they are listed; past TR.MOST the later ones drop. Running out of ammo stops you
+-- fighting, so it follows worn gear; food and water follow Keep stocked; a profession's cap comes last, as you can
+-- play on without it.
+TR.REASONS = { trainerReason, sellReason, durabilityReason, ammoReason, stockReason, mealReason, auctionReason, mailReason,
+  questReason, craftReason }
 
 -- Whether the reason in place `slot` stays off the card: set aside at a figure it hasn't grown past. A reason that went
 -- away or grew forgets it was set aside, so it comes back.
@@ -383,9 +581,10 @@ local function onControlLost()
   end))
 end
 
--- A fight started: the card goes (it would cover the screen).
+-- A fight started: the card goes (it would cover the screen), and the ammo forecast notes the count.
 local function onFight()
   if TR.card then TR.card:Hide() end
+  ammoFightStarted()
 end
 
 -- The events after which a reason may have changed.

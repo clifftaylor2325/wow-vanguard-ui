@@ -1844,6 +1844,13 @@ function C_Item.GetItemInfoInstant(key)
   if not item then return end
   return id, item.type or "Miscellaneous", item.subType or "Junk", item.equipLoc or "", item.icon, item.classID or 15, item.subClassID or 0
 end
+-- The spell an item casts when used (world.items[id].spell, a world.spells id): its name and id; nothing for an item
+-- without one (ItemDocumentation.lua's GetItemSpell, forever and live).
+function C_Item.GetItemSpell(key)
+  local _, item = itemOf(key)
+  local spellID = item and item.spell
+  if spellID then return (world.spells[spellID] or {}).name, spellID end
+end
 -- How many of an item are in the bags.
 function C_Item.GetItemCount(key)
   local id = itemOf(key)
@@ -1927,7 +1934,8 @@ C_PlayerInfo = C_PlayerInfo or {}
 function C_PlayerInfo.CanUseItem(id) local _, item = itemOf(id) return not (item and item.unusable) end
 -- Equipped items: icon, count and durability of a slot.
 function GetInventoryItemTexture(_, slot) local it = world.inventory[slot] return it and (world.items[it.itemID] or {}).icon end
-function GetInventoryItemCount(_, slot) return world.inventory[slot] and 1 or 0 end
+-- How many a slot holds: its count (the ammo slot's arrows), else 1 for anything worn.
+function GetInventoryItemCount(_, slot) local it = world.inventory[slot] return it and (it.count or 1) or 0 end
 function GetInventoryItemDurability(slot) local it = world.inventory[slot] if not it then return nil end return it.durability or 100, it.maxDurability or 100 end
 
 -- Merchants: world.merchant = { items = { { name, icon, price, stack, left, link, itemID } }, repair = cost },
@@ -1959,13 +1967,15 @@ C_MerchantFrame = {
   IsMerchantItemRefundable = function(i) local it = world.merchant and world.merchant.items[i] if it == nil or it.refundable == nil then return true end return it.refundable end,
 }
 
--- Trainers: world.trainer = { services = { { name, cost, available, icon, level, rank, category } } }.
+-- Trainers: world.trainer = { services = { { name, cost, available, icon, level, rank, category, skill, skillRank } } }.
 world.trainer = nil
 -- The trainer API, read from world.trainer. GetTrainerServiceInfo answers in the client's order: name, kind, icon,
 -- required level, rank text, category (Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua:469; the kind's words stay
 -- a guess).
 function GetNumTrainerServices() return world.trainer and #world.trainer.services or 0 end
 function GetTrainerServiceInfo(i) local s = world.trainer and world.trainer.services[i] if not s then return nil end return s.name, s.available ~= false and "available" or "unavailable", s.icon, s.level, s.rank, s.category or "" end
+-- The skill a service asks for, its rank and whether it asks for one (Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua:637).
+function GetTrainerServiceSkillReq(i) local s = world.trainer and world.trainer.services[i] or {} return s.skill, s.skillRank, s.skill ~= nil end
 function GetTrainerServiceCost(i) local s = world.trainer and world.trainer.services[i] return s and s.cost or 0 end
 function BuyTrainerService(i) world.trained = world.trained or {} table.insert(world.trained, i) world.money = world.money - GetTrainerServiceCost(i) end
 
@@ -3303,8 +3313,17 @@ end
 -- Skills ------------------------------------------------------------------------------------------
 -- world.skills[skillID] = { name, rank, maxRank }: the skills you know, as C_SkillInfo.GetSkillLineInfoByID
 -- gives them (SkillInfoDocumentation.lua, SkillLineAttributes); an unknown skill answers rank 0.
-world.skills = {}
+-- world.skillLines = the skill list in order, { name, rank, maxRank, isHeader }, as GetNumSkillLines and
+-- GetSkillLineInfo(index) give it (forever's SkillInfoDocumentation.lua).
+world.skills, world.skillLines = {}, {}
 C_SkillInfo = C_SkillInfo or {}
+-- How many lines the skill list shows.
+function C_SkillInfo.GetNumSkillLines() return #world.skillLines end
+-- A line of the skill list, as SkillLineAttributes; nil past the end.
+function C_SkillInfo.GetSkillLineInfo(index)
+  local s = world.skillLines[index]
+  return s and { name = s.name or "", isHeader = s.isHeader == true, isCollapsed = false, rank = s.rank or 0, maxRank = s.maxRank or 0 }
+end
 -- The SkillLineAttributes of a skill line (the fields Vanguard reads).
 function C_SkillInfo.GetSkillLineInfoByID(skillID)
   local s = world.skills[skillID] or {}

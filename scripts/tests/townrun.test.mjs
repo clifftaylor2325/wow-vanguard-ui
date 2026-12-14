@@ -346,3 +346,232 @@ it("H77-3: a card that waited its turn and has no reason left by then stays away
   addon.slash("town");
   expect(card(addon).lines, "asked: the card says so").toEqual(["Nothing calls you to town right now."]);
 });
+
+// The ammo forecast ------------------------------------------------------------------------------
+
+// Puts `n` arrows in the ammo slot (slot 0).
+const arrows = (addon, n) => addon.eval(`__wfgWorld.inventory[0] = { itemID = 2512, count = ${n} }`);
+// A fight of `seconds` that starts with `from` arrows and ends with `to`.
+function fight(addon, seconds, from, to) {
+  arrows(addon, from);
+  addon.world.combat(true);
+  addon.advance(seconds);
+  arrows(addon, to);
+  addon.world.combat(false);
+  addon.advance(0.5);
+}
+// The ammo reason's text, or undefined.
+const ammoLine = (addon) => reasons(addon).find((r) => /ammo/i.test(r));
+
+it("the ammo forecast waits for enough shots and minutes of fighting, then says the minutes left in steps of 5 under 15", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  fight(addon, 100, 500, 450);
+  arrows(addon, 10);
+  expect(ammoLine(addon), "50 shots in 100 s: too few to say").toBeUndefined();
+  fight(addon, 100, 450, 300);
+  expect(addon.eval("local a = ns.GetModule('TownRun').ammo return { a.shots, a.seconds }"), "200 shots in 200 s of fighting").toEqual([200, 200]);
+  arrows(addon, 600);
+  expect(ammoLine(addon), "a shot a second: 600 last 10 minutes").toBe("Ammo for about 10 minutes of fighting");
+  arrows(addon, 470);
+  expect(ammoLine(addon), "7.8 minutes: rounded to 10").toBe("Ammo for about 10 minutes of fighting");
+  arrows(addon, 20);
+  expect(ammoLine(addon), "under a minute and a half: still 5, never 0 while any is left").toBe("Ammo for about 5 minutes of fighting");
+  arrows(addon, 900);
+  expect(ammoLine(addon), "15 minutes or more: no reason").toBeUndefined();
+  arrows(addon, 0);
+  expect(ammoLine(addon), "none left").toBe("Out of ammo");
+});
+
+it("the ammo forecast counts only fights that start with ammo and leaves out a fight whose count rose", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  fight(addon, 300, 0, 0);
+  fight(addon, 300, 100, 400);
+  expect(addon.eval("local a = ns.GetModule('TownRun').ammo return { a.shots, a.seconds }"), "nothing tallied").toEqual([0, 0]);
+  addon.eval("__wfgWorld.inventory[0] = nil");
+  expect(ammoLine(addon), "no ammo slot read").toBeUndefined();
+});
+
+it("the ammo forecast is WoW Forever's: Retail carries no ammo", () => {
+  const addon = loggedIn("", { client: RETAIL_CLIENT });
+  fight(addon, 300, 500, 200);
+  expect(addon.eval("return ns.GetModule('TownRun').ammo.shots"), "no shots counted").toBe(0);
+  addon.eval("local a = ns.GetModule('TownRun').ammo a.shots, a.seconds = 300, 300");
+  expect(ammoLine(addon), "no reason even with a tally").toBeUndefined();
+});
+
+it("Not for this reason: the ammo forecast set aside comes back as the minutes fall", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  fight(addon, 200, 500, 300);
+  arrows(addon, 600);
+  addon.slash("town");
+  setAside(addon, "Ammo for about 10 minutes of fighting");
+  expect([ammoLine(addon), block(addon, "town").shown], "off the card and the count").toEqual([undefined, false]);
+  arrows(addon, 500);
+  expect(ammoLine(addon), "8 minutes rounds to 10 again: still aside").toBeUndefined();
+  arrows(addon, 200);
+  expect(ammoLine(addon), "fewer minutes: back").toBe("Ammo for about 5 minutes of fighting");
+});
+
+// Food and water far under your level ------------------------------------------------------------
+
+// A level-30 mage carrying Refreshing Spring Water (level 1) and TEST-ONLY Bread (level 1), and a remembered innkeeper
+// selling TEST-ONLY Juice (water, level 25); Drink and Food are the spells the client names.
+const MEALS = `
+  __wfgWorld.units.player.level = 30
+  __wfgWorld.spells[430] = { name = "Drink" } __wfgWorld.spells[433] = { name = "Food" }
+  __wfgWorld.items[159].spell = 430
+  __wfgWorld.items[9201] = { name = "TEST-ONLY Bread", classID = 0, subClassID = 5, spell = 433 }
+  __wfgWorld.items[9202] = { name = "TEST-ONLY Juice", classID = 0, subClassID = 5, spell = 430, reqLevel = 25 }
+  __wfgWorld.bags[0][1] = { itemID = 159, count = 10 }
+  __wfgWorld.bags[0][2] = { itemID = 9201, count = 10 }
+  __wfgWorld.bags[0][3] = { itemID = 2589, count = 1 }
+  local store = ns.GetModule("VendorMemory").Store()
+  store.items[9202] = { { n = "TEST-ONLY Innkeeper", z = "Stormwind City", t = 1 } }
+`;
+// A logged-in character with MEALS.
+function hungry(extra = "") {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  addon.eval(MEALS + extra);
+  return addon;
+}
+// The food and water reason, or undefined.
+const mealLine = (addon) => reasons(addon).find((r) => r.startsWith("Your "));
+
+it("water far under your level is a reason when a merchant you know sells a better one, named with where", () => {
+  const addon = hungry();
+  expect(mealLine(addon), "the water and the innkeeper; the bread has nothing better known").toBe(
+    "Your water is for level 1 | TEST-ONLY Juice at TEST-ONLY Innkeeper (Stormwind City)");
+  addon.eval(`__wfgWorld.items[9203] = { name = "TEST-ONLY Pie", classID = 0, subClassID = 5, spell = 433, reqLevel = 15 }
+    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", t = 2 } }`);
+  expect(mealLine(addon), "food too: both levels, both places").toBe(
+    "Your water is for level 1, your food for level 1 | TEST-ONLY Juice at TEST-ONLY Innkeeper (Stormwind City); TEST-ONLY Pie at TEST-ONLY Baker");
+  addon.eval("__wfgWorld.bags[0][1] = nil");
+  expect(mealLine(addon), "no water carried: the food alone").toBe("Your food is for level 1 | TEST-ONLY Pie at TEST-ONLY Baker");
+});
+
+it("food and water: the gap is 15 levels, and the merchant's item must beat yours and be one you can use", () => {
+  const addon = hungry("__wfgWorld.items[9202].reqLevel = 5");
+  addon.eval("__wfgWorld.units.player.level = 15");
+  expect(mealLine(addon), "14 levels under: no reason").toBeUndefined();
+  addon.eval("__wfgWorld.units.player.level = 16");
+  expect(mealLine(addon), "15 levels under: a reason").toBe("Your water is for level 1 | TEST-ONLY Juice at TEST-ONLY Innkeeper (Stormwind City)");
+  addon.eval("__wfgWorld.items[9202].reqLevel = 20");
+  expect(mealLine(addon), "the merchant's is above your level: none").toBeUndefined();
+  addon.eval("__wfgWorld.units.player.level = 30 __wfgWorld.items[159].reqLevel = 25");
+  expect(mealLine(addon), "what you carry is as good: none").toBeUndefined();
+});
+
+it("food and water: items the client has not cached are skipped, and an item that is not food or drink never counts", () => {
+  const addon = hungry();
+  addon.eval("__info = C_Item.GetItemInfo C_Item.GetItemInfo = function(id) if id == 9202 then return nil end return __info(id) end");
+  expect(mealLine(addon), "the merchant's water not cached: none").toBeUndefined();
+  addon.eval("C_Item.GetItemInfo = __info __wfgWorld.items[9202] = nil");
+  expect(mealLine(addon), "not known to the client at all: none").toBeUndefined();
+  addon.eval(`__wfgWorld.items[9202] = { name = "TEST-ONLY Juice", classID = 0, subClassID = 5, reqLevel = 25 }`);
+  expect(mealLine(addon), "food and drink that casts no Drink: none").toBeUndefined();
+  addon.eval("C_Container = nil");
+  expect(mealLine(addon), "no bag reads: none").toBeUndefined();
+});
+
+it("Not for this reason: food and water set aside come back when a merchant you know sells a better one", () => {
+  const addon = hungry();
+  addon.slash("town");
+  setAside(addon, "Your water is for level 1");
+  expect(mealLine(addon), "aside").toBeUndefined();
+  addon.eval(`__wfgWorld.items[9204] = { name = "TEST-ONLY Dew", classID = 0, subClassID = 5, spell = 430, reqLevel = 28 }
+    ns.GetModule("VendorMemory").Store().items[9204] = { { n = "TEST-ONLY Vendor", t = 3 } }`);
+  expect(mealLine(addon), "a better one known: back").toBe("Your water is for level 1 | TEST-ONLY Dew at TEST-ONLY Vendor");
+});
+
+// A profession at its cap ----------------------------------------------------------------------
+
+// Tailoring at its cap of 75 under a header, and a remembered tailoring trainer whose Journeyman step asks for 50.
+const CRAFT = `
+  __wfgWorld.skillLines = { { name = "Professions", isHeader = true }, { name = "Tailoring", rank = 75, maxRank = 75 },
+    { name = "Swords", rank = 300, maxRank = 300 } }
+  VanguardDB.trainers = { MAGE = { count = 1, list = {
+    ["Tailoring\\1\\1Alliance\\150"] = { name = "Tailoring", level = 10, cost = 500, prof = true, skill = "Tailoring", skillRank = 50,
+      trainer = "TEST-ONLY Tailor", zone = "Stormwind City", t = 3, faction = "Alliance" } } } }
+`;
+// The profession reason, or undefined.
+const craftLine = (addon) => reasons(addon).find((r) => r.startsWith("At the skill cap"));
+// Changes the Journeyman record's fields (a Lua table body).
+const step = (addon, fields) => addon.eval(`local s = VanguardDB.trainers.MAGE.list["Tailoring\\1\\1Alliance\\150"] for k, v in pairs({ ${fields} }) do s[k] = v end`);
+
+it("a profession at its cap is a reason when a trainer you know teaches the step that lifts it", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  addon.eval(CRAFT);
+  expect(craftLine(addon), "Tailoring at 75, and its trainer").toBe("At the skill cap: Tailoring 75 | A trainer you know teaches the next step: TEST-ONLY Tailor, Stormwind City");
+  addon.eval(`__wfgWorld.skillLines[4] = { name = "Mining", rank = 75, maxRank = 75 }
+    VanguardDB.trainers.MAGE.list.mine = { name = "Journeyman Mining", level = 10, prof = true, skill = "Mining", skillRank = 50, t = 1 }`);
+  expect(craftLine(addon), "two at the cap: both named, the first one's trainer").toBe("At the skill cap: Tailoring 75, Mining 75 | A trainer you know teaches the next step: TEST-ONLY Tailor, Stormwind City");
+  addon.eval("__wfgWorld.skillLines[2].rank = 74 VanguardDB.trainers.MAGE.list.mine.trainer = nil");
+  expect(craftLine(addon), "Tailoring under its cap; Mining's step with no trainer kept").toBe("At the skill cap: Mining 75");
+});
+
+it("a profession at its cap: no reason for a step you have, one past the next, one above your level, a recipe, another side's or one kept before skill ranks were", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  addon.eval(CRAFT);
+  addon.eval("__wfgWorld.skillLines[2].rank, __wfgWorld.skillLines[2].maxRank = 150, 150");
+  expect(craftLine(addon), "Journeyman (asks 50) at a cap of 150: already had").toBeUndefined();
+  step(addon, "skillRank = 200");
+  expect(craftLine(addon), "Artisan (asks 200) at a cap of 150: not yet").toBeUndefined();
+  step(addon, "skillRank = 125, level = 61");
+  expect(craftLine(addon), "Expert above your level").toBeUndefined();
+  step(addon, 'level = 20, name = "TEST-ONLY Linen Bolt"');
+  expect(craftLine(addon), "a recipe that asks for Tailoring 125").toBeUndefined();
+  step(addon, 'name = "Expert Tailoring", faction = "Horde"');
+  expect(craftLine(addon), "another side's trainer").toBeUndefined();
+  step(addon, 'faction = "Alliance", skillRank = false');
+  expect(craftLine(addon), "a record with no skill rank").toBeUndefined();
+  step(addon, "skillRank = 125");
+  expect(craftLine(addon), "Expert Tailoring, by its name").toBe("At the skill cap: Tailoring 150 | A trainer you know teaches the next step: TEST-ONLY Tailor, Stormwind City");
+  addon.eval("ns.Settings('SpellRanks').trainerMemory = false");
+  expect(craftLine(addon), "trainer memory off").toBeUndefined();
+});
+
+it("Not for this reason: a profession's cap set aside comes back when another reaches its cap", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  addon.eval(CRAFT);
+  addon.slash("town");
+  setAside(addon, "At the skill cap: Tailoring 75");
+  expect(craftLine(addon), "aside").toBeUndefined();
+  addon.eval(`__wfgWorld.skillLines[4] = { name = "Mining", rank = 75, maxRank = 75 }
+    VanguardDB.trainers.MAGE.list.mine = { name = "Mining", level = 10, prof = true, skill = "Mining", skillRank = 50, t = 1 }`);
+  expect(craftLine(addon), "a second: back").toBe("At the skill cap: Tailoring 75, Mining 75 | A trainer you know teaches the next step: TEST-ONLY Tailor, Stormwind City");
+});
+
+it("trainer memory keeps a profession trainer's steps apart by the skill rank they ask for", () => {
+  const addon = loggedIn(`Enum.TrainerType = { General = 0, Tradeskills = 2, Pet = 3 } C_Trainer = { GetTrainerType = function() return 2 end }`, { savedVariables: SAVED });
+  addon.world.setUnit("npc", { name: "TEST-ONLY Tailor" });
+  addon.eval(`__wfgWorld.trainer = { services = {
+    { name = "Tailoring", level = 10, skill = "Tailoring", skillRank = 50 }, { name = "Tailoring", level = 20, skill = "Tailoring", skillRank = 125 },
+    { name = "TEST-ONLY Linen Bolt", level = 5 } } }`);
+  addon.fire("TRAINER_SHOW");
+  addon.advance(0.5);
+  const kept = addon.eval(`local out = {} for _, s in pairs(VanguardDB.trainers.MAGE.list) do out[#out + 1] = s.name .. " " .. tostring(s.skillRank) .. " " .. tostring(s.prof) end table.sort(out) return out`);
+  expect(kept, "both steps, with what they ask; the recipe asks for nothing").toEqual(["TEST-ONLY Linen Bolt nil true", "Tailoring 125 true", "Tailoring 50 true"]);
+});
+
+it("the reasons rank ammo after worn gear, food and water after Keep stocked, and a profession's cap last, so it drops first", () => {
+  const addon = busy();
+  addon.eval(`local list = VanguardDB.trainers.MAGE.list ${CRAFT} for k, v in pairs(list) do VanguardDB.trainers.MAGE.list[k] = v end`);
+  fight(addon, 200, 500, 300);
+  arrows(addon, 600);
+  expect(reasons(addon).slice(2, 5), "ammo after durability").toEqual(["Durability 20%", "Ammo for about 10 minutes of fighting", "Keep stocked: 1 short | Refreshing Spring Water"]);
+  expect([reasons(addon).length, craftLine(addon)], "seven at most: the cap and the quests drop").toEqual([7, undefined]);
+  addon.eval("ns.GetModule('TownRun').MOST = 10");
+  expect(reasons(addon).at(-1), "with room, the cap comes last").toBe("At the skill cap: Tailoring 75 | A trainer you know teaches the next step: TEST-ONLY Tailor, Stormwind City");
+});
+
+it("the food, water and profession lines fit the card, with every string a third longer", () => {
+  const addon = createAddon({ savedVariables: SETUP_DONE + SAVED, textFit: true });
+  addon.login();
+  addon.eval(MEALS + CRAFT);
+  addon.eval(`__wfgWorld.items[9203] = { name = "TEST-ONLY Pie", classID = 0, subClassID = 5, spell = 433, reqLevel = 15 }
+    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", z = "Elwynn Forest", s = "Goldshire", t = 2 } }`);
+  addon.advance(0.5);
+  addon.slash("town");
+  expect(card(addon).lines.length, "both reasons and where each points").toBe(4);
+  expect(addon.textFit("Vanguard_TownRun"), "nothing cut, spilling or over a cross").toEqual([]);
+});

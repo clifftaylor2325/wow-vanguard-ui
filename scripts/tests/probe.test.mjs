@@ -221,7 +221,7 @@ it("/vg probe fight: an unarmed fight records nothing", () => {
 it("/vg probe: anything else prints the usage", () => {
   const addon = loggedIn();
   addon.slash("probe now");
-  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\|\|party\|\|trade\]/), "the usage line").toBe(true);
+  expect(chatHas(addon, /Usage: \/vg probe \[chat\|\|fight\|\|last\|\|legacy\|\|party\|\|trade\|\|inspect\]/), "the usage line").toBe(true);
 });
 
 // TEST-ONLY quest reads and a log with two quests, one selected.
@@ -539,4 +539,94 @@ it("/vg probe trade reads both sides of an open trade, the money, the partner an
   expect(chatHas(addon, /Trade probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.trade\./), "the tally").toBe(true);
   addon.slash("probe");
   expect(addon.eval("return VanguardDB.probe.trade[1]"), "a later /vg probe keeps it").toBe("Vanguard trade probe");
+// A report line by its start, without the indent.
+const lineAt = (text, label) => lineOf(text, label).trim();
+
+// The inspect calls Forever's own unit menu uses and its API docs don't list (UnitPopupSharedButtonMixins.lua), as
+// TEST-ONLY stand-ins: party2 is out of inspect range, and each call is noted in __calls.
+const INSPECT_ENV = `
+  __calls = {}
+  CanInspect = function(unit) return true end
+  CheckInteractDistance = function(unit, i) return unit ~= "party2" end
+  NotifyInspect = function(unit) __calls[#__calls + 1] = "notify " .. unit end
+  ClearInspectPlayer = function() __calls[#__calls + 1] = "clear" end
+  GetInventoryItemLink = function(unit, slot)
+    if slot == 1 then return "|Hitem:100|h[TEST-ONLY Cap]|h" end
+    if slot == 2 then return __wfgWorld.secret("x") end
+    if slot == 3 then error("TEST-ONLY link") end
+  end
+`;
+// A logged-in character in a party of party1 and party2, with the inspect calls.
+function partied(extra = "") {
+  const addon = loggedIn(INSPECT_ENV + extra);
+  addon.world.setUnit("party1", { name: "TEST-ONLY Thane" });
+  addon.world.setUnit("party2", { name: "TEST-ONLY Far" });
+  return addon;
+}
+
+it("/vg probe inspect asks each member's reads, inspects the one in reach, waits for its answer, and keeps the report", () => {
+  const addon = partied();
+  addon.slash("probe inspect");
+  expect(addon.eval("return __calls"), "only party1 is in reach").toEqual(["notify party1"]);
+  addon.slash("probe inspect");
+  expect(chatHas(addon, /The inspect probe is already running\./), "one run at a time").toBe(true);
+  addon.fire("INSPECT_READY", "TEST-ONLY-GUID-someone else");
+  expect(addon.eval("return ns.Probe.inspecting ~= nil"), "another player's answer: still waiting").toBe(true);
+  addon.advance(0.4);
+  addon.fire("INSPECT_READY", "TEST-ONLY-GUID-TEST-ONLY Thane");
+  addon.advance(3);
+  const text = reportText(addon);
+  expect(text.split("\n")[0], "the copy box holds the inspect report").toBe("Vanguard inspect probe");
+  expect(lineAt(text, "CheckInteractDistance(party2,1)"), "party2's range").toMatch(/present, boolean false/);
+  expect(lineAt(text, "party1 links before"), "a link, a hidden one and an error").toBe("party1 links before: 1 of 19 slots (1 hidden, 1 errors)");
+  expect(lineAt(text, "party1 INSPECT_READY"), "the answer, for the member asked").toBe("party1 INSPECT_READY: after 0.4 s, player same");
+  expect(lineAt(text, "party1 links after"), "the links after").toMatch(/1 of 19 slots/);
+  expect(addon.eval("return __calls"), "cleared at the end").toEqual(["notify party1", "clear"]);
+  expect(chatHas(addon, /Inspect probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.inspect\./), "the tally").toBe(true);
+  expect(addon.eval("return VanguardDB.probe.inspect[1]"), "kept").toBe("Vanguard inspect probe");
+});
+
+it("/vg probe inspect: a member that doesn't answer is waited for 3 s, and an answer with a hidden GUID counts", () => {
+  const addon = partied("CheckInteractDistance = function() return true end");
+  addon.slash("probe inspect");
+  addon.advance(3.1);
+  expect(addon.eval("return __calls"), "party1's wait ran out: party2 next").toEqual(["notify party1", "notify party2"]);
+  addon.eval("ns.Probe.InspectReady('INSPECT_READY', __wfgWorld.secret('g'))");
+  const text = reportText(addon);
+  expect(lineAt(text, "party1 INSPECT_READY"), "no answer").toBe("party1 INSPECT_READY: none in 3 s");
+  expect(lineAt(text, "party2 INSPECT_READY"), "a hidden GUID still answers").toMatch(/player hidden$/);
+});
+
+it("/vg probe inspect: a fight that starts while one waits stops the run after that member", () => {
+  const addon = partied("CheckInteractDistance = function() return true end");
+  addon.slash("probe inspect");
+  setCombat(addon, true);
+  addon.advance(3.1);
+  const text = reportText(addon);
+  expect(lineAt(text, "party1 INSPECT_READY"), "party1's wait ran out").toBe("party1 INSPECT_READY: none in 3 s");
+  expect(text.includes("stopped: a fight started"), "party2 left out").toBe(true);
+  expect(addon.eval("return __calls"), "party2 never asked").toEqual(["notify party1", "clear"]);
+});
+
+it("/vg probe inspect waits for the fight's end, needs a party and a timer, and with the calls missing says so and asks nothing", () => {
+  const alone = loggedIn(INSPECT_ENV);
+  alone.slash("probe inspect");
+  expect([chatHas(alone, /The inspect probe needs a party: join one and type it again\./), alone.eval("return #__calls")], "not in a party").toEqual([true, 0]);
+  const fighting = partied();
+  setCombat(fighting, true);
+  fighting.slash("probe inspect");
+  expect([chatHas(fighting, /The inspect probe waits until the fight is over\. Type it again after it\./), fighting.eval("return #__calls")], "in a fight").toEqual([true, 0]);
+  const timeless = partied();
+  timeless.eval("C_Timer = nil");
+  timeless.slash("probe inspect");
+  expect(chatHas(timeless, /The inspect probe needs the game's timer, which this client lacks\./), "no timer").toBe(true);
+  const bare = loggedIn();
+  bare.world.setUnit("party1", { name: "TEST-ONLY Thane" });
+  bare.eval("GetInventoryItemLink = nil");
+  bare.slash("probe inspect");
+  const text = reportText(bare);
+  expect([lineAt(text, "NotifyInspect"), lineAt(text, "CanInspect(party1)"), lineAt(text, "party1 links before")], "each missing call named").toEqual([
+    "NotifyInspect: missing", "CanInspect(party1): missing", "party1 links before: GetInventoryItemLink missing"]);
+  expect(bare.eval("return ns.Probe.inspecting == nil"), "nothing to wait for: done at once").toBe(true);
+  expect(bare.eval("ns.Probe.InspectReady('INSPECT_READY', 'x') return #ns.errors"), "an answer with no run is ignored").toBe(0);
 });

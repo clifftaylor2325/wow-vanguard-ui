@@ -19,6 +19,7 @@ ns.TestMode.Watch({
   { "6.6", GROUPS, L["pull a mob in a party with the Group threat panel on"] },
   { "24.1", GROUPS, L["walk into a dungeon with Instance prep's dungeon card on"] },
   { "33.1164", GROUPS, L["type /vg probe party in a dungeon group"], whole = true },
+  { "33.1223", GROUPS, L["type /vg probe inspect in a party"], whole = true },
   { "8.1", QUESTS, L["talk to a quest giver"] },
   { "8.3", QUESTS, L["open the quest log"] },
   { "8.4", QUESTS, L["watch more quests than the tracker has room for"] },
