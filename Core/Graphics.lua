@@ -215,7 +215,7 @@ local function finish()
   local r = run
   run = nil
   r.ticker:Cancel()
-  if #r.fps == 0 then return ns.Chat(L["Frame rate check: no readings (none are taken in combat). Try again out of combat."]) end
+  if #r.fps == 0 then return ns.Chat(L["Frame rate check: no readings (none are taken in a fight). Try again after it."]) end
   report(average(r.fps), #r.fps)
 end
 
@@ -356,7 +356,7 @@ end
 function G.Apply()
   local last, set = G.last, setter()
   if not last then return ns.Chat(L["Run /vg graphics first: apply sets what the check suggests."]) end
-  if ns.InCombat() then return ns.Chat(L["Settings don't change in combat: try /vg graphics apply after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Settings can't change in a fight. Try /vg graphics apply again after it."]) end
   if not set then return ns.Chat(L["This client can't change its settings."]) end
   local undo = undoTable()
   keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
@@ -377,7 +377,7 @@ end
 function G.FitScreen()
   local key = G.FitChoice()
   if not key then return end
-  if ns.InCombat() then return ns.Chat(L["Sizes don't change in combat: press Fit my screen again after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Sizes can't change in a fight. Press Fit my screen again after it."]) end
   local undo, sizes = undoTable(), screenSizes(ns.Setup)
   keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
   ns.Setup.ApplyScreen(key)
@@ -399,7 +399,7 @@ function G.Undo()
   local notes, set = clientNotes(), setter()
   adoptProfileUndo()
   if type(notes.graphicsUndo) ~= "table" or not set then return ns.Chat(L["Nothing to undo: /vg graphics apply hasn't changed anything."]) end
-  if ns.InCombat() then return ns.Chat(L["Settings don't change in combat: try /vg graphics undo after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Settings can't change in a fight. Try /vg graphics undo again after it."]) end
   restore(set, notes.graphicsUndo)
   notes.graphicsUndo = nil
   ns.Chat(L["Your graphics settings and UI scale are back as they were. If apply changed Vanguard's sizes, the backup profile it named in chat has the old ones."])
@@ -417,7 +417,7 @@ end
 -- /vg graphics: starts a check (not in combat), or ends the one under way early with what it has.
 function G.Check()
   if run then return finish() end
-  if ns.InCombat() then return ns.Chat(L["The check waits for the end of the fight: try /vg graphics again then."]) end
+  if ns.InCombat() then return ns.Chat(L["The check can't run in a fight. Try /vg graphics again after it."]) end
   if not (C_Timer and C_Timer.NewTicker) then return ns.Chat(L["This client has no timers to measure with."]) end
   run = { fps = {}, ticks = 0 }
   run.ticker = C_Timer.NewTicker(1, ns.Guard("timer graphics check", tick))

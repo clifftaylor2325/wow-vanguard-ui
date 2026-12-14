@@ -1036,6 +1036,6 @@ end
 ns.On("PLAYER_REGEN_DISABLED", function()
   if unlocked then
     ns.Lock()
-    ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
+    ns.Chat(L["Frames locked for the fight. Try /vg unlock again after it."])
   end
 end)

@@ -64,7 +64,7 @@ Everything Vanguard puts on screen to tell you something goes through one lane: 
 
 ## Lines that open
 
-The "/vg ..." words in Vanguard's own chat lines are links in the accent colour: "/vg > Modules" (an options page's name, and a row after another ">") opens that page, and a bare command ("(/vg town)") runs as if typed. Only a bare command is linked: one word after "/vg", a command on this client, ending the line or standing before ")", ".", "," or ";" (so "/vg errors resume" and a placeholder such as `<phrase>` stay plain text, and no link carries an argument). The words of another player that a line quotes (a chat watch alert on the session's list) are never linked. A click in a fight says "That waits for the end of the fight." and runs when it ends.
+The "/vg ..." words in Vanguard's own chat lines are links in the accent colour: "/vg > Modules" (an options page's name, and a row after another ">") opens that page, and a bare command ("(/vg town)") runs as if typed. Only a bare command is linked: one word after "/vg", a command on this client, ending the line or standing before ")", ".", "," or ";" (so "/vg errors resume" and a placeholder such as `<phrase>` stay plain text, and no link carries an argument). The words of another player that a line quotes (a chat watch alert on the session's list) are never linked. A click in a fight says "That waits until the fight is over." and runs when it ends.
 
 ## What's new
 

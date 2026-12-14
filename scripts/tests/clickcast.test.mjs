@@ -415,7 +415,7 @@ it("sharing: export, import, copy to another spec, and the combat notice", () =>
   addon.world.combat(true);
   addon.eval(`${CC}.Add("BUTTON5", "menu")`);
   addon.eval('ns.Options.Refresh() ns.Options.ShowTab("Click casting")');
-  expect(addon.texts("In combat: changes are kept and apply when the fight ends.").length).toBe(1);
+  expect(addon.texts("In a fight: changes are kept and apply after it.").length).toBe(1);
   expect(addon.eval(`return ${CC}.frames[1]:GetAttribute("type5")`)).toBe(null);
   addon.click(cell(addon, "alt-BUTTON3"));
   addon.world.combat(false);
@@ -919,7 +919,7 @@ it("H17-2-2: the Click casting page shows its combat notice as soon as a fight s
   const addon = priest();
   addon.eval('ns.Options.Show("clickcast")');
   // How many times the page shows the combat notice.
-  const notice = () => addon.texts("In combat: changes are kept and apply when the fight ends.").length;
+  const notice = () => addon.texts("In a fight: changes are kept and apply after it.").length;
   expect(notice(), "out of a fight the page shows no notice").toBe(0);
   addon.world.combat(true);
   expect(notice(), "the fight's start puts it up").toBe(1);

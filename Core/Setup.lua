@@ -1484,7 +1484,7 @@ end
 function S.Defer()
   if waiting then return end
   waiting = true
-  ns.Chat(L["Setup opens when combat ends."])
+  ns.Chat(L["Setup waits until the fight is over."])
   ns.OutOfCombat(function() waiting = false; S.Open() end)
 end
 

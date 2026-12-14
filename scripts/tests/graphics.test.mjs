@@ -110,8 +110,8 @@ it("/vg graphics: no readings in combat, the fight refused, no timers, and an ea
   addon.eval("__wfgStub.inCombat = true");
   addon.clearChat();
   addon.advance(5, 1);
-  expect(lines(addon), "every tick in combat").toEqual(["Frame rate check: no readings (none are taken in combat). Try again out of combat."]);
-  expect(said(addon, "graphics"), "not started in a fight").toEqual(["The check waits for the end of the fight: try /vg graphics again then."]);
+  expect(lines(addon), "every tick in combat").toEqual(["Frame rate check: no readings (none are taken in a fight). Try again after it."]);
+  expect(said(addon, "graphics"), "not started in a fight").toEqual(["The check can't run in a fight. Try /vg graphics again after it."]);
   addon.eval("__wfgStub.inCombat = false");
   said(addon, "graphics");
   addon.advance(2, 1);
@@ -119,7 +119,7 @@ it("/vg graphics: no readings in combat, the fight refused, no timers, and an ea
   const bare = loggedIn(GFX_ENV + "C_Timer = nil");
   expect(said(bare, "graphics"), "no timers").toEqual(["This client has no timers to measure with."]);
   const blind = loggedIn(GFX_ENV + "GetFramerate = nil");
-  expect(check(blind), "no frame rate counter: no readings").toEqual(["Frame rate check: no readings (none are taken in combat). Try again out of combat."]);
+  expect(check(blind), "no frame rate counter: no readings").toEqual(["Frame rate check: no readings (none are taken in a fight). Try again after it."]);
 });
 
 // Some settings as the client holds them now.
@@ -252,7 +252,7 @@ it("/vg graphics apply: what it can't do, it says", () => {
   check(addon);
   expect(said(addon, "graphics apply").pop(), "already right, small screen: nothing but what it kept").toBe("Set Graphics Quality as it was. /vg graphics undo puts your settings back.");
   addon.eval("__wfgStub.inCombat = true");
-  expect([said(addon, "graphics apply"), said(addon, "graphics undo")], "nothing in combat").toEqual([["Settings don't change in combat: try /vg graphics apply after the fight."], ["Settings don't change in combat: try /vg graphics undo after the fight."]]);
+  expect([said(addon, "graphics apply"), said(addon, "graphics undo")], "nothing in combat").toEqual([["Settings can't change in a fight. Try /vg graphics apply again after it."], ["Settings can't change in a fight. Try /vg graphics undo again after it."]]);
   addon.eval("__wfgStub.inCombat = false C_CVar.SetCVar = nil SetCVar = nil");
   expect([said(addon, "graphics apply"), said(addon, "graphics undo")], "no way to set").toEqual([["This client can't change its settings."], ["Nothing to undo: /vg graphics apply hasn't changed anything."]]);
 });
@@ -286,7 +286,7 @@ const fitScreen = (addon) => {
 it("Fit my screen: refused in a fight; out of it sets setup's sizes for the screen through setup's apply, and Undo graphics puts the UI scale back", () => {
   const addon = loggedIn(GFX_ENV + TABLE_ENV);
   addon.eval("__wfgStub.inCombat = true");
-  expect(fitScreen(addon), "refused in a fight, as the graphics buttons are").toEqual(["Sizes don't change in combat: press Fit my screen again after the fight."]);
+  expect(fitScreen(addon), "refused in a fight, as the graphics buttons are").toEqual(["Sizes can't change in a fight. Press Fit my screen again after it."]);
   expect(cvars(addon, ["uiScale"]), "nothing set").toEqual(["0.9"]);
   addon.eval("__wfgStub.inCombat = false ns.Settings('ActionBars').size = 44");
   expect(fitScreen(addon), "the profile backed up as setup backs it up, then what was set").toEqual([

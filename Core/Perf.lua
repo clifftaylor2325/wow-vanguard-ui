@@ -292,7 +292,7 @@ end
 -- The memory run's result, as two chat lines: the readings, then what the clean readings (else the low point) say.
 local function memReport(r, now, liveEnd)
   local kb, secs = r.kb, math.max(1, now - r.at)
-  if #kb < 2 then return ns.Chat(L["Vanguard's memory: too few readings (the game's counter is not read in combat)."]) end
+  if #kb < 2 then return ns.Chat(L["Vanguard's memory: too few readings (the game's counter is not read in a fight)."]) end
   local grew = kb[#kb] - kb[1]
   ns.Chat(string.format("Vanguard's memory over %d s: %.2f MB to %.2f MB (%+.0f KB, %+.1f KB/s), low %.2f, high %.2f MB.",
     secs, kb[1] / 1024, kb[#kb] / 1024, grew, grew / secs, lowest(kb, 1, #kb) / 1024, math.max(unpack(kb)) / 1024))
@@ -375,7 +375,7 @@ function P.MemCommand()
   if not (C_Timer and C_Timer.NewTicker) then return ns.Chat(L["This client has no timers to measure with."]) end
   local live = P.LiveMemory()
   local kb = live or P.Memory()
-  local unreadable = ns.InCombat() and L["Vanguard's memory can't be read in combat; try again out of combat."]
+  local unreadable = ns.InCombat() and L["Vanguard's memory can't be read in a fight. Try again after it."]
   if not kb then return ns.Chat(unreadable or L["Vanguard's memory can't be read on this client."]) end
   startRun(kb, live)
   ns.Chat(string.format("Measuring Vanguard's memory for %d s (a reading every %d s). Stand still out of combat; /vg mem again ends it early.", P.MEM_EVERY * P.MEM_TICKS, P.MEM_EVERY))

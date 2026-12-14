@@ -193,7 +193,7 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 ### 1.2 First login opens the setup wizard
 
 - Do: at character select open AddOns and tick Vanguard, then log in on an account that has never run it (or delete both `WTF/Account/<account>/SavedVariables/Vanguard.lua` and the character's `WTF/Account/<account>/<realm>/<character>/SavedVariables/Vanguard.lua` first; deleting only the account's file is the settings-loss check in 4.7).
-- Expect: the setup wizard opens by itself with the caption `Step 1 of 9 · Layout` and Keep my current layout picked; the layout for your role says `your role`. If you log in during combat it waits and says `Setup opens when combat ends.`
+- Expect: the setup wizard opens by itself with the caption `Step 1 of 9 · Layout` and Keep my current layout picked; the layout for your role says `your role`. If you log in during combat it waits and says `Setup waits until the fight is over.`
 - If it fails, paste: the Report block.
 
 ### 1.2a Closing early, Skip, and a new character
@@ -406,7 +406,7 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 ### 3.3 Combat while unlocked
 
 - Do: type `/vg unlock`, then start a fight with a mob. During the fight type `/vg unlock` again, and after it ends once more, then type `/vg lock` so the frames are locked again.
-- Expect: `Locked for combat. /vg unlock again afterwards.` and the handles gone when the fight starts; during the fight `/vg unlock` prints `In combat. Try again once combat ends.`; after the fight `/vg unlock` works again.
+- Expect: `Frames locked for the fight. Try /vg unlock again after it.` and the handles gone when the fight starts; during the fight `/vg unlock` prints `Not in a fight: try again after it.`; after the fight `/vg unlock` works again.
 - If it fails, paste: the chat lines and `/vg errors`.
 
 ### 3.4 Edit Mode
@@ -1862,7 +1862,7 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 ### 14.10b Reset moved windows, and five more windows to drag
 
 - Do: open the character pane and the mailbox, open a letter, and drag the pane and the letter away. `/vg` → Game windows → **Reset window positions** with both still open. Drag them away again, start a fight, click Reset, and leave combat. Then open the clock (the strip's time, or the minimap clock), chat channels (`/chatconfig` → Channels, or the social window's Chat Channels), Options → Game settings (Escape → Options), chat settings (right-click a chat tab → Settings) and guild control (guild window → Guild Control, if you can), and drag each.
-- Expect: Reset puts the open character pane where the game opens it and the letter back beside the mailbox at once, with no `/reload`. In the fight the chat says "Moved windows go back once the fight ends." and nothing moves; after the fight both go back, with no `/vg errors`. The clock and chat channels drag by their title bar; game settings, chat settings and guild control drag by an empty spot along their top edge, and every button, tab and box in all five still takes its click. After a Reset, open and close the collections window and the spellbook in a fight: no "blocked" message. [Needs in game: the letter's spot after Reset, that no button in the five new windows lost its click, and that Reset's call to the game's window layout leaves no blocked action later.]
+- Expect: Reset puts the open character pane where the game opens it and the letter back beside the mailbox at once, with no `/reload`. In the fight the chat says "Moved windows go back after the fight." and nothing moves; after the fight both go back, with no `/vg errors`. The clock and chat channels drag by their title bar; game settings, chat settings and guild control drag by an empty spot along their top edge, and every button, tab and box in all five still takes its click. After a Reset, open and close the collections window and the spellbook in a fight: no "blocked" message. [Needs in game: the letter's spot after Reset, that no button in the five new windows lost its click, and that Reset's call to the game's window layout leaves no blocked action later.]
 - If it fails, paste: which window, a screenshot after Reset, and `/vg errors`.
 
 ### 14.11 Breath and fatigue bars
@@ -2227,7 +2227,7 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 ### 21.2 In combat
 
 - Do: pull a mob, then type `/vg preset Tank` and answer Apply.
-- Expect: chat says `Presets can't be applied in combat: try again after the fight.` and nothing changes, after the fight too.
+- Expect: chat says `Presets can't be applied in a fight. Try again after it.` and nothing changes, after the fight too.
 - If it fails, paste: the chat lines and `/vg errors`.
 
 ### 21.3 Another addon
@@ -4091,7 +4091,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 ### 33.247 Click casting notice appears as a fight starts (Forever)
 
 - Do: Open Options on the Click casting page and leave it open, then get pulled into a fight (attack a mob) without clicking anything.
-- Expect: the line over the grid changes to "In combat: changes are kept and apply when the fight ends." as the fight starts, and back to the bindings line when it ends.
+- Expect: the line over the grid changes to "In a fight: changes are kept and apply after it." as the fight starts, and back to the bindings line when it ends.
 - If it fails, paste: /vg errors
 
 ### 33.248 Reload offer's Tab ring (Forever)
@@ -7565,7 +7565,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.923 The addons button says so when a fight stops unlock (H48-1-2; WoW Forever and Retail)
 
 - Do: Start a fight (a training dummy) and right-click the addons button. [Client: Forever and Retail.]
-- Expect: A chat line says In combat. Try again once combat ends.; nothing unlocks.
+- Expect: A chat line says Not in a fight: try again after it.; nothing unlocks.
 - If it fails, paste: the chat lines, and /vg errors
 
 ### 33.924 The settings backup holds what a module recorded after it was switched off and on (H48-4-1; WoW Forever and Retail)
@@ -8741,7 +8741,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1128 Nothing buys in a fight or by itself (WoW Forever and Retail) [B6]
 
 - Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
-- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
+- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy in a fight. Try again after it." and ends the offer. A busy house ("press again in a moment") keeps the offer.
 - If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
 
 ### 33.1129 The herb pouch and keyring as cards in the bag (WoW Forever)
@@ -8975,7 +8975,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1167 Lines that open (WoW Forever)
 
 - Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line that names a command in brackets, and click the command. Click one during a fight. Then type `/vg whatsnew`.
-- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits for the end of the fight." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
+- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits until the fight is over." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
 - If it fails, paste: a screenshot of the chat lines, what the click did, and `/vg errors`.
 
 ### 33.1168 What you play (WoW Forever)
@@ -9113,7 +9113,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1198 Fit my screen under General → Layout (WoW Forever and Retail)
 
 - Do: note your UI scale (Options → Graphics → UI Scale). Open `/vg` > General > Layout and find **Fit my screen** under Graphics. Press it once in a fight, then out of the fight. Read chat and look at your frames, then press **Undo graphics**. On a screen with no preset of its own (a 1280 x 1024 or 1366 x 768 monitor), if you have one, try it there too.
-- Expect: in the fight chat says "Sizes don't change in combat: press Fit my screen again after the fight." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
+- Expect: in the fight chat says "Sizes can't change in a fight. Press Fit my screen again after it." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
 - If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
 
 ### 33.1199 Window size slider under Game windows (WoW Forever and Retail)

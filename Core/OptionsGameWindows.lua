@@ -40,7 +40,7 @@ end
 local function resetWindowPlaces()
   local forgot = ns.GetModule("Windows").ResetMoves()
   O.PlaceWindow()
-  if forgot > 0 and ns.InCombat() then ns.Chat(L["Moved windows go back once the fight ends."]) end
+  if forgot > 0 and ns.InCombat() then ns.Chat(L["Moved windows go back after the fight."]) end
 end
 
 -- The game window switches, each set under its label.
@@ -80,7 +80,7 @@ local function windowRows()
   return append(rows, { { "subhead", L["Moving"] }, check(L["Drag game windows by their title bar (reload)"], reloadSetting("Windows", "movable")),
     { "button", L["Reset window positions"], resetWindowPlaces },
     { "slider", L["Window size"], windowSizes(), O.LiveMethod("Windows", "size", "SizeChanged") },
-    { "text", L["The character, spellbook, talent, social, group finder, collections and achievement windows, together. A fight waits for its end."],
+    { "text", L["The character, spellbook, talent, social, group finder, collections and achievement windows, together. A change in a fight applies after it."],
       "note" } })
 end
 

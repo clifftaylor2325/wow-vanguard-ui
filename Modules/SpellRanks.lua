@@ -72,7 +72,7 @@ end
 
 -- /vg ranks swap: every older rank on the bars becomes the newest, out of combat.
 function SR.Swap()
-  if ns.InCombat() then return ns.Chat(L["Bars can't change in combat. Try again after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Bars can't change in a fight. Try again after it."]) end
   local done = 0
   for _, s in ipairs(SR.Stale()) do
     if ns.PlaceSpell(s.slot, s.to) then done = done + 1 end

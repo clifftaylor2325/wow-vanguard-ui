@@ -95,7 +95,7 @@ end
 
 -- Applies a preset's string like /vg import does, once the player has said yes; refused in combat.
 local function apply(preset)
-  if ns.InCombat() then return ns.Chat(L["Presets can't be applied in combat: try again after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Presets can't be applied in a fight. Try again after it."]) end
   local ok = ns.StartImport(preset.text, function() end, ns.ImportDone)
   if not ok then ns.Chat(L["Import failed: an import is still running."]) end
 end
@@ -112,7 +112,7 @@ end
 -- (Import all, which backs the profile up first); refused in combat.
 ---@param preset table
 function ns.AskPreset(preset)
-  if ns.InCombat() then return ns.Chat(L["Presets can't be applied in combat: try again after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Presets can't be applied in a fight. Try again after it."]) end
   -- Safe try's Import all: the preset whole, as before.
   local opts = { progress = quiet, failed = readFailed, importAll = function() apply(preset) end }
   if not ns.SafeTry.Open(preset.text, preset.name, opts) then ns.Chat(L["Import failed: an import is still running."]) end

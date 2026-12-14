@@ -631,7 +631,7 @@ end
 -- elsewhere ReloadUI() still works; on Forever, say how to reload by hand.
 local function reloadByHand()
   if ns.IsForever() or type(ReloadUI) ~= "function" then
-    ns.Chat(L["Type /reload in chat to apply the change (the game only lets addons reload out of combat)."])
+    ns.Chat(L["Type /reload in chat to apply the change (the game lets addons reload only outside a fight)."])
     return
   end
   ReloadUI()

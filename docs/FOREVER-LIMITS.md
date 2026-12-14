@@ -22,7 +22,7 @@ In instanced combat and boss encounters the game can hide values from addons: he
 In a fight the game locks the frames that cast or target when clicked (action bars, unit and raid frames and others) against changes from addons. This is the combat lockdown. Vanguard never changes one of those frames in a fight; it keeps most changes and makes them when the fight ends.
 
 - **Options.** A module you switch on or off in a fight says "Applies after the fight" beside its name until the fight ends. A new raid frame size, sorting or group layout picked in a fight is applied when it ends.
-- **Moving frames.** Move mode locks as a fight starts, and chat says "Locked for combat. /vg unlock again afterwards."
+- **Moving frames.** Move mode locks as a fight starts, and chat says "Frames locked for the fight. Try /vg unlock again after it."
 - **Game windows.** A window you moved that holds secure buttons opens where the game puts it during a fight and goes back to your spot when the fight ends.
 - **Things that won't start in a fight.** Some actions are refused rather than queued, and chat says why: key setup won't apply or put back keys, and a click on durability, free bag slots or gold in the minimap strip opens nothing until the fight is over.
 - **The game menu.** In a fight the game doesn't let an addon close one of its windows, so after you click the Vanguard button the game menu stays up until you press Escape.

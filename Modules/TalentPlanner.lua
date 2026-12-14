@@ -748,7 +748,7 @@ local function hasStaged(tree) return ask("C_Traits", "ConfigHasStagedChanges", 
 -- Buys the next n planned ranks (all the points you have when n is nil) in the plan's order and applies
 -- what was bought. Nothing in combat, without points, or with nothing planned to buy; chat says which.
 function TP.SpendPlanned(n)
-  if ns.InCombat() then return ns.Chat(L["Talents can't be changed in combat."]) end
+  if ns.InCombat() then return ns.Chat(L["Talents can't change in a fight. Try again after it."]) end
   local tree = TP.ReadTree()
   if not tree then return ns.Chat(L["Talent planner: no talent tree to spend in."]) end
   if hasStaged(tree) then return ns.Chat(L["Talent planner: the talents window has picks you haven't applied; apply or undo them first."]) end

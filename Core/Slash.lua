@@ -141,7 +141,7 @@ local function unlockCommand()
   if ns.Unlock() then
     chat(L["Unlocked: drag the handles. /vg lock when done."])
   else
-    chat(L["In combat. Try again once combat ends."])
+    chat(L["Not in a fight: try again after it."])
   end
 end
 

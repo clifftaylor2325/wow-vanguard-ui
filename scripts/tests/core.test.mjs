@@ -452,7 +452,7 @@ it("/vg mem: says why it can't measure (no counter, no timers, in combat)", () =
   expect(memSaid(noTimers), "no timers").toEqual(["This client has no timers to measure with."]);
   const fight = loggedIn(MEM_ENV);
   fight.eval("__wfgStub.inCombat = true");
-  expect(memSaid(fight), "in combat the game's counter is not read").toEqual(["Vanguard's memory can't be read in combat; try again out of combat."]);
+  expect(memSaid(fight), "in combat the game's counter is not read").toEqual(["Vanguard's memory can't be read in a fight. Try again after it."]);
   expect([said(fight, "perf")[0], fight.eval("return __reads")], "/vg perf leaves the counter alone in combat too").toEqual(["CPU off (/vg perf cpu turns the game's profiling on)  ·  memory: not read in combat", 0]);
 });
 it("/vg mem: a minute of readings; a rising low point means kept memory, a wobble is garbage", () => {
@@ -506,7 +506,7 @@ it("/vg mem: asked again it ends early; readings missed in combat leave too few 
   said(addon, "mem");
   addon.eval("__wfgStub.inCombat = true");
   addon.advance(60, 5);
-  expect(Array.from(addon.chat()).pop().replace(/^.*Vanguard:\S*\s/, ""), "a fight skips every reading").toBe("Vanguard's memory: too few readings (the game's counter is not read in combat).");
+  expect(Array.from(addon.chat()).pop().replace(/^.*Vanguard:\S*\s/, ""), "a fight skips every reading").toBe("Vanguard's memory: too few readings (the game's counter is not read in a fight).");
   addon.eval("__wfgStub.inCombat = false __reads = 0 __mem = { 1000, 1100, 1200 }");
   said(addon, "mem");
   addon.advance(10, 5);
