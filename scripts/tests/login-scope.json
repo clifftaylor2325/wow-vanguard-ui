@@ -16,6 +16,7 @@
     "scripts/tests/auctionbuy.test.mjs": [],
     "scripts/tests/auctioncrafting.test.mjs": [],
     "scripts/tests/auctionledger.test.mjs": [],
+    "scripts/tests/auctionloop.test.mjs": [],
     "scripts/tests/auctionowned.test.mjs": [],
     "scripts/tests/auctionpost.test.mjs": [],
     "scripts/tests/auctionrestock.test.mjs": [

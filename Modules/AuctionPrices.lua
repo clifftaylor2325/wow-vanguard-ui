@@ -412,6 +412,24 @@ function AP.Market(itemID)
   return value, value and p.t
 end
 
+-- An item's cheapest price when it was last seen (by a scan or a search) and when; nil when never priced here.
+function AP.Seen(itemID)
+  local p = AP.House().prices[itemID]
+  if p then return p.min, p.t end
+end
+
+-- An item's low on each of the last AP.DAYS days (by AP.Day), oldest first and today last, false for a day without
+-- one; and whether any day has one.
+function AP.DayLows(itemID, now)
+  local p, today, out, any = AP.House().prices[itemID], AP.Day(now or AP.Now()), {}, false
+  local days = p and type(p.days) == "table" and p.days or {}
+  for i = 1, AP.DAYS do
+    local low = days[today - AP.DAYS + i]
+    out[i], any = low or false, any or low ~= nil
+  end
+  return out, any
+end
+
 -- How long ago a time was, in the computer's days: "today", "yesterday", "3 days ago".
 function AP.Ago(t)
   local days = AP.LocalDay(AP.Now()) - AP.LocalDay(t)

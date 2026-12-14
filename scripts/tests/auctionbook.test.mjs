@@ -106,11 +106,11 @@ it("by day: each day is a section header with its sales after the cut and its re
   note(addon, "sold", "TEST-ONLY Blade", 1, 4000, 200, 60);
   note(addon, "expired", "Strange Dust", 5, "nil", "nil", 30);
   expect(rows(addon), "today, yesterday, 2 days ago; each sale after its cut").toEqual([
-    ["#TODAY", "x 21", "57s 0c"],
+    ["#TODAY · SOLD 2 OF 3", "x 21", "57s 0c"],
     ["Strange Dust", "Expired", "x 5", "", "today"],
     ["TEST-ONLY Blade", "Sold", "x 1", "38s 0c", "today"],
     ["Strange Dust", "Sold", "x 20", "19s 0c", "today"],
-    ["#YESTERDAY", "x 10", "9s 50c"],
+    ["#YESTERDAY · SOLD 1 OF 1", "x 10", "9s 50c"],
     ["Linen Cloth", "Sold", "x 10", "9s 50c", "yesterday"],
     ["#2 DAYS AGO", "", ""],
     ["TEST-ONLY Blade", "Cancelled", "x 1", "", "2 days ago"],
@@ -132,8 +132,8 @@ it("by item: each item is a section header in name order with its sales after th
   note(addon, "sold", "Strange Dust", 20, 2000, 100, 120);
   note(addon, "sold", "TEST-ONLY Blade", 1, 4000, 200, 60);
   addon.eval(`${HELPER}.bookView = "item" ${HELPER}.PaintBook()`);
-  expect(rows(addon).map((r) => r[0]), "Strange Dust, then the blade").toEqual(["#STRANGE DUST", "Strange Dust", "#TEST-ONLY BLADE", "TEST-ONLY Blade", "TEST-ONLY Blade"]);
-  expect(rows(addon)[2], "the blade's two sales after their cuts").toEqual(["#TEST-ONLY BLADE", "x 2", "77s 90c"]);
+  expect(rows(addon).map((r) => r[0]), "Strange Dust, then the blade").toEqual(["#STRANGE DUST · SOLD 1 OF 1", "Strange Dust", "#TEST-ONLY BLADE · SOLD 2 OF 2", "TEST-ONLY Blade", "TEST-ONLY Blade"]);
+  expect(rows(addon)[2], "the blade's two sales after their cuts").toEqual(["#TEST-ONLY BLADE · SOLD 2 OF 2", "x 2", "77s 90c"]);
 });
 
 it("the view choice starts on the card's text edge, with the heading and the table (Cliff's Ledger, 0.9.16: it stood 64 in)", () => {
@@ -149,19 +149,19 @@ it("the view choice switches between the days and the items", () => {
   expect(addon.eval(`local v = ${choice} return v.segments ~= nil`), "two segments").toBe(true);
   addon.eval(`local v = ${choice} v.segments[2]:GetScript("OnClick")(v.segments[2])`);
   expect(addon.eval(`return ${HELPER}.bookView`), "by item").toBe("item");
-  expect(rows(addon)[0][0]).toBe("#STRANGE DUST");
+  expect(rows(addon)[0][0]).toBe("#STRANGE DUST · SOLD 1 OF 1");
 });
 
 it("a sale seen at the house and again in the mail counts once, the mail's price and cut standing, and the mail's sender is no part of knowing it", () => {
   const addon = atLedger(`__wfgWorld.ah.owned = { { auctionID = 504, itemKey = { itemID = 9999 }, status = 1, quantity = 1, buyoutAmount = 4000 } }`);
   addon.fire("OWNED_AUCTIONS_UPDATED");
   expect(records(addon), "the house's sold row: a sale before any cut is known").toEqual([["sold", "TEST-ONLY Blade", 1, 4000, false, true, false]]);
-  expect(rows(addon)[0], "its day sold it whole until its mail is read").toEqual(["#TODAY", "x 1", "40s 0c"]);
+  expect(rows(addon)[0], "its day sold it whole until its mail is read").toEqual(["#TODAY · SOLD 1 OF 1", "x 1", "40s 0c"]);
   addon.eval("__now = __now + 180");
   mailbox(addon, [sale("TEST-ONLY Blade", 4000, 1, 200)]);
   addon.fire("MAIL_INBOX_UPDATE");
   expect(records(addon), "minutes later the mail joins the one record: its cut is kept").toEqual([["sold", "TEST-ONLY Blade", 1, 4000, 200, true, true]]);
-  expect(rows(addon)[0], "after the cut").toEqual(["#TODAY", "x 1", "38s 0c"]);
+  expect(rows(addon)[0], "after the cut").toEqual(["#TODAY · SOLD 1 OF 1", "x 1", "38s 0c"]);
   expect(footer(addon).startsWith("Sold 1, 38s 0c after the cut"), "the total follows").toBe(true);
   expect(errors(addon)).toBe(0);
 });

@@ -537,13 +537,13 @@ end
 
 -- Browse results: their prices feed the price store (any browse, the game's too); the search page's query in flight
 -- takes them as its rows (AH.TakeSearch); the list entry in flight takes its row unless the answer isn't about it (the fallback timer ends that entry); an
--- item opened in the game's list is done.
+-- item opened in the game's list, or a Refresh prices question (Modules/AuctionRefresh.lua), is done.
 function AH.OnBrowse()
   local results = C_AuctionHouse.GetBrowseResults()
   AH.PriceBrowse(results)
   if AH.TakeSearch(results) then return end
   local s = AH.pending
-  if not (s and (s.entry or s.open)) then return end
+  if not (s and (s.entry or s.open or s.refresh)) then return end
   if s.entry and not concerns(s.entry, results) then return end
   if s.entry then AH.TakeBrowse(s.entry, results) end
   AH.Done()

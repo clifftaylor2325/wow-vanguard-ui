@@ -548,7 +548,7 @@ it("undercut check marks the undercut auction and Cancel is per click", () => {
   expect([ownedRow(addon, 1), ownedRow(addon, 2), ownedRow(addon, 3), ownedRow(addon, 4)[0]], "the dust is undercut (1s 20c against your 1s 50c), the blade isn't; the sold blade shows as sold").toEqual([[true, "Strange Dust", "1s 50c", true], [true, "TEST-ONLY Blade", "40s 0c", false], [true, "TEST-ONLY Blade", "sold · 40s 0c", false], false]);
   expect(isTok(addon, addon.eval(`return ${OWNED_CARD}.table.rows[1].flag.__vertexColor`), "bad"), "the mark is red").toBe(true);
   addon.hover(`${OWNED_CARD}.table.rows[1].cancel`);
-  expect(addon.eval("local out = {} for i, l in ipairs(GameTooltip.__lines) do out[i] = l.text end return out"), "what cancelling costs").toEqual(["Cancel this auction", "Costs 1s 0c"]);
+  expect(addon.eval("local out = {} for i, l in ipairs(GameTooltip.__lines) do out[i] = l.text end return out"), "what is ahead of it and what cancelling costs").toEqual(["Cancel this auction", "Ahead of you: 7 units in one listing, 30c under yours", "Costs 1s 0c"]);
   addon.hover(null);
   addon.click(`${OWNED_CARD}.table.rows[1].cancel`);
   expect(restrictedLog(addon), "a cancel that costs asks first (H19-9-1)").toEqual([]);

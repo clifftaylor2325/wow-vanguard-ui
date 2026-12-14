@@ -1,6 +1,7 @@
 -- Auction workbench, the Posting page, the bench (Modules/AuctionWorkbench.lua is the host it sits on, Modules/AuctionSell.lua
--- the sale and the post): the page that lays the Sell card at the left, the bag view (Modules/AuctionBags.lua) in the
--- middle and the listings up now over your auctions at the right, and the card's form, which follows the game's status for the item (design D6):
+-- the sale and the post): the page that lays the Sell card at the left and, at the right under a switch, the bag list
+-- (Modules/AuctionBags.lua), the listings up now and your auctions as views; and the card's form, which follows the game's
+-- status for the item (design D6):
 --   * A commodity is a Quantity and a unit Price; one press of Post lists all of it.
 --   * An item is How many identical auctions (the game's own count, GetAvailablePostCount), a buyout price each and an
 --     optional bid; one press of Post lists them all as a multisell, and the card shows its progress.
@@ -27,17 +28,45 @@ AH.POST_Y = AH.FORM_Y - (AH.FORM_ROWS + 1) * AH.FORM_ROW - 42
 
 -- The page ----------------------------------------------------------------------------------------
 
--- The Posting page (h tall, w wide): the Sell card in a column on the left, the bag view beside it; on the
--- right, the listings up now (with Your history) above your auctions.
+-- The views beside the Sell card, one at a time under a switch: the bag list (Price the bag, the view the page opens on), the
+-- listings up now for the item on the card (with Your history), and your auctions.
+AH.VIEWS = { { "bags", L["Bags"] }, { "up", L["Up now"] }, { "owned", L["Your auctions"] } }
+AH.benchView = "bags"
+
+-- A view's column on the page's right side: under the switch's row, to the side's foot.
+local function viewColumn(side)
+  local c = CreateFrame("Frame", nil, side)
+  c:SetPoint("TOPLEFT", 0, -AH.VIEW_ROW)
+  c:SetPoint("BOTTOMRIGHT", 0, 0)
+  return c
+end
+
+-- Shows the view picked (a key of AH.VIEWS) and hides the others.
+function AH.ShowView(key)
+  AH.benchView = key
+  for k, c in pairs(AH.views) do c:SetShown(k == key) end
+  AH.viewSwitch:Refresh()
+end
+
+-- The right side of the Posting page: the switch on its own row, on the cards' left edge, and the three views under it,
+-- each card h tall.
+function AH.BuildViews(side, h)
+  AH.views = { bags = viewColumn(side), up = viewColumn(side), owned = viewColumn(side) }
+  AH.BuildBags(AH.views.bags, h)
+  AH.BuildUp(AH.views.up, h)
+  AH.BuildOwned(AH.views.owned, -AH.PAD, h)
+  AH.viewSwitch = W.LeadChoice(side, AH.VIEWS, function() return AH.benchView end, AH.ShowView, 320)
+  AH.viewSwitch:SetPoint("TOPLEFT", AH.PAD, -AH.PAD)
+  AH.ShowView(AH.benchView)
+end
+
+-- The Posting page (h tall, w wide), laid out around the run: the Sell card (the offer) in a column on the left, and on the
+-- right the bag list, the listings up now and your auctions as views.
 function AH.BuildBench(h, w)
   local f = AH.NewPage("Vanguard_AuctionSelling")
   local cardH = h - 2 * AH.PAD
-  local upH = AH.UpHeight(cardH)
   AH.BuildSell(AH.Column(f, "LEFT", AH.WIDTH), cardH)
-  AH.BuildBags(AH.MiddleColumn(f), cardH)
-  local side = AH.Column(f, "RIGHT", w - AH.WIDTH - AH.BAGS_W)
-  AH.BuildUp(side, upH)
-  AH.BuildOwned(side, -(2 * AH.PAD + upH), cardH - upH - AH.PAD)
+  AH.BuildViews(AH.Column(f, "RIGHT", w - AH.WIDTH), AH.ViewHeight(cardH))
   return f
 end
 
@@ -54,9 +83,9 @@ local function lastSale(s)
   end
 end
 
--- The cheapest listing now for the sale s, from the price check.
+-- The price to beat now for the sale s, from the price check: the cheapest listing, or past the bait (AH.PastBait).
 local function cheapestNow(s)
-  return s.cheapest
+  return s.beat or s.cheapest
 end
 
 -- The market value of the sale's item at the last scan of this house, and when it was seen.
@@ -88,6 +117,8 @@ end
 AH.SOURCE_TEXT = {
   -- The cheapest listing now.
   cheapest = function() return L["Cheapest now"] end,
+  -- The cheapest lot with real quantity in it, past bait under it.
+  bait = function(units) return ns.Format(L["Cheapest real lot, {count} bait units skipped"], { count = units }) end,
   -- The last scan's market value, and how long ago it was seen.
   market = function(_, at) return ns.Format(L["market, {ago}"], { ago = AP.Ago(at) }) end,
   -- The lowest price of the last 7 days.
@@ -101,6 +132,7 @@ AH.SOURCE_TEXT = {
 function AH.SourceText(s)
   if not s or s.unit or not (s.searched or s.unanswered) then return "" end
   local kind, price, at = AH.PriceSource(s)
+  if s.searched and kind == "cheapest" and s.bait then return AH.SOURCE_TEXT.bait(s.bait) end
   return s.searched and kind and AH.SOURCE_TEXT[kind](price, at) or L["No price known"]
 end
 
@@ -191,11 +223,80 @@ local function paintReceipt(c, s)
   for i, line in ipairs(c.receipt) do line:SetText(texts[i]) end
 end
 
+-- The seven-day strip ------------------------------------------------------------------------------
+
+-- The strip's bars: how wide, the air between them and the tallest (the strip is as tall as the card's bottom buttons).
+AH.STRIP_BAR, AH.STRIP_GAP = 6, 2
+
+-- A day of the strip in words, by how many days before today it is: "today", "yesterday", "3 days ago".
+local function dayWords(back)
+  if back == 0 then return L["today"] end
+  return back == 1 and L["yesterday"] or ns.Format(L["{count} days ago"], { count = back })
+end
+
+-- The strip's tooltip: the item's low on each of the last seven days, newest first.
+local function stripTip(strip)
+  local lows = AP.DayLows(strip.id)
+  GameTooltip:SetOwner(strip, "ANCHOR_RIGHT")
+  GameTooltip:SetText(L["Lowest price each day (UTC days)"])
+  for i = #lows, 1, -1 do
+    GameTooltip:AddDoubleLine(dayWords(#lows - i), lows[i] and AP.Money(lows[i]) or L["not seen"], T.RGB("text2"))
+  end
+  GameTooltip:Show()
+end
+
+-- A bar of the strip: as tall as its day's low is of the week's highest low (a sliver at least), hidden for a day without one.
+local function paintBar(bar, low, top)
+  bar:SetShown(low ~= false)
+  if low then bar:SetHeight(math.max(2, math.floor(low / top * T.CONTROL_H))) end
+end
+
+-- The highest low of the days that have one (1 at least, to divide by).
+local function topOf(lows)
+  local top = 1
+  for _, low in ipairs(lows) do top = math.max(top, low or 0) end
+  return top
+end
+
+-- The strip for the sale s: the item's lows of the last seven days as bars, today's in the accent; hidden without a sale
+-- or with no low kept.
+function AH.PaintStrip(c, s)
+  local lows, any = AP.DayLows(s and s.id or 0)
+  c.strip:SetShown(s ~= nil and any)
+  c.strip.id = s and s.id
+  local top = topOf(lows)
+  for i, bar in ipairs(c.strip.bars) do paintBar(bar, lows[i], top) end
+end
+
+-- The strip at the card's bottom right, beside the run's buttons: seven bars on one baseline, oldest at the left; the
+-- mouse over it shows each day's low.
+local function buildStrip(c)
+  local strip = CreateFrame("Frame", nil, c)
+  strip:SetSize(AP.DAYS * (AH.STRIP_BAR + AH.STRIP_GAP) - AH.STRIP_GAP, T.CONTROL_H)
+  strip:SetPoint("BOTTOMRIGHT", 0, 0)
+  strip.bars = {}
+  for i = 1, AP.DAYS do
+    strip.bars[i] = W.Flat(strip, "ARTWORK", i == AP.DAYS and "accent" or "text2")
+    strip.bars[i]:SetWidth(AH.STRIP_BAR)
+    strip.bars[i]:SetPoint("BOTTOMLEFT", (i - 1) * (AH.STRIP_BAR + AH.STRIP_GAP), 0)
+  end
+  return strip
+end
+
+-- The strip built, its tooltip hooked.
+local function stripParts(c)
+  c.strip = buildStrip(c)
+  c.strip:EnableMouse(true)
+  c.strip:SetScript("OnEnter", ns.Guard("price strip tip", stripTip))
+  c.strip:SetScript("OnLeave", ns.Guard("price strip tip", function() GameTooltip:Hide() end))
+end
+
 -- The form for the sale s (or nil): its boxes, the receipt, the undercut rule and the length (both may change in the
 -- options window), the count line, and Stop while there is a sale.
 function AH.PaintForm(c, s)
   paintBoxes(c, s)
   paintReceipt(c, s)
+  AH.PaintStrip(c, s)
   c.undercut:Refresh()
   c.length:Refresh()
   c.status:SetText(statusText(s))
@@ -250,9 +351,10 @@ local function receiptRows(c)
   for i = 1, 3 do c.receipt[i] = AH.FittedLine(c, y - (i - 1) * AH.RECEIPT_ROW) end
 end
 
--- The card's form: the boxes, the length and the receipt.
+-- The card's form: the boxes, the length, the receipt and the seven-day strip.
 function AH.BuildForm(c)
   sellForm(c)
   lengthRow(c)
   receiptRows(c)
+  stripParts(c)
 end

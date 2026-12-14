@@ -49,8 +49,8 @@ function atBench(extra = "") {
 
 // The offers the bags make now, as "id x offered".
 const offers = (addon) => addon.eval(`local out = {} for i, o in ipairs(${HELPER}.BagQueue()) do out[i] = o.id .. "x" .. o.offer end return out`);
-// The bag view's cells: [name, "x count" or what the run made of it].
-const rows = (addon) => addon.eval(`local out = {} for i, c in ipairs(${BAGS_CARD}.grid.cells) do if c:IsShown() then local e = c.item out[#out + 1] = { ${HELPER}.ItemName(e.id), e.state == "queued" and ("x " .. e.offer) or e.state } end end return out`);
+// The bag list's rows: [name, "x count" or what the run made of it].
+const rows = (addon) => addon.eval(`local out = {} for i, c in ipairs(${BAGS_CARD}.table.rows) do if c:IsShown() then local e = c.item out[#out + 1] = { ${HELPER}.ItemName(e.id), e.state == "queued" and ("x " .. e.offer) or e.state } end end return out`);
 // The caught errors' texts, so far.
 const errors = (addon) => {
   const list = addon.eval("local out = {} for i, e in ipairs(ns.errors) do out[i] = e.text end return out");
@@ -74,7 +74,7 @@ it("the bag view lists the offers with their counts, and a click puts the item o
   const addon = atBench();
   expect(rows(addon)[0], "the largest stored total first: three blades").toEqual(["TEST-ONLY Blade", "x 3"]);
   expect(addon.eval(`return ${BAGS_CARD}.count:GetText()`), "the heading counts the offers").toBe(String(offers(addon).length));
-  addon.click(`${BAGS_CARD}.grid.cells[2]`);
+  addon.click(`${BAGS_CARD}.table.rows[2]`);
   expect(addon.eval(`local s = ${HELPER}.sell return { s.id, s.qty, s.commodity }`), "the linen is on the card with all 45").toEqual([2589, 45, true]);
   expect(addon.eval(`return ${HELPER}.run == nil`), "no run was started by a click").toBe(true);
 });
@@ -93,23 +93,24 @@ const MANY = `__wfgWorld.bagSizes[4] = 60
     __wfgWorld.bags[4][i] = { itemID = 7000 + i, count = 1 }
   end`;
 
-it("the wheel over the bag view scrolls it a row at a time, and never past its first or last row", () => {
+it("the wheel over the bag list scrolls it a row at a time, and never past its first or last row", () => {
   const addon = atBench(MANY);
-  // The item in the view's first cell.
-  const first = () => addon.eval(`return ${BAGS_CARD}.grid.cells[1].item.id`);
-  // The view's scroll offset, in rows.
-  const offset = () => addon.eval(`return ${BAGS_CARD}.grid.offset`);
-  // One turn of the wheel over the view (negative: down).
-  const wheel = (delta) => addon.eval(`local g = ${BAGS_CARD}.grid g.__scripts.OnMouseWheel(g, ${delta})`);
+  const TABLE = `${BAGS_CARD}.table`;
+  // The item in the list's first row.
+  const first = () => addon.eval(`return ${TABLE}.rows[1].item.id`);
+  // The list's scroll offset, in rows.
+  const offset = () => addon.eval(`return ${TABLE}.offset`);
+  // One turn of the wheel over the list (negative: down).
+  const wheel = (delta) => addon.eval(`local t = ${TABLE} t.__scripts.OnMouseWheel(t, ${delta})`);
   const top = first();
   wheel(-1);
   expect(offset(), "down one row").toBe(1);
-  expect(first(), "the first cell shows the fourth offer").toBe(addon.eval(`return ${HELPER}.BagQueue()[4].id`));
+  expect(first(), "the first row shows the second offer").toBe(addon.eval(`return ${HELPER}.BagQueue()[2].id`));
   wheel(1);
   wheel(1);
   expect([offset(), first()], "up past the top stays on the first row").toEqual([0, top]);
-  for (let i = 0; i < 40; i += 1) wheel(-1);
-  const last = addon.eval(`local g = ${BAGS_CARD}.grid return math.ceil(#g.items / 3) - g.rows`);
+  for (let i = 0; i < 80; i += 1) wheel(-1);
+  const last = addon.eval(`local t = ${TABLE} return #t.items - #t.rows`);
   expect(offset(), "down past the end stops on the last row").toBe(last);
   expect(errors(addon)).toEqual([]);
 });
@@ -122,12 +123,12 @@ it("the Not for sale list shows in the bag view's place, is saved for the accoun
   addon.click(`${BAGS_CARD}.toggle`);
   expect([addon.eval(`return ${BAGS_CARD}.toggle.text:GetText()`), rows(addon).map((r) => r[0])], "the list in the view's place, sorted by item ID, no count or mark").toEqual(["Bags", ["TEST-ONLY Skipped Gem", "TEST-ONLY Blade"]]);
   expect(addon.eval("return VanguardDB.ah.notForSale[9999] == true and VanguardDB.ah.notForSale[2222] == true"), "kept for the account").toBe(true);
-  addon.hover(`${BAGS_CARD}.grid.cells[2]`);
+  addon.hover(`${BAGS_CARD}.table.rows[2]`);
   expect(addon.eval("return { GameTooltip:IsShown(), GameTooltip.__lines and #GameTooltip.__lines or 0 }")[0], "a tooltip names the entry").toBe(true);
-  addon.click(`${BAGS_CARD}.grid.cells[2]`);
-  expect(addon.eval(`return { ${HELPER}.IsNotForSale(9999), ${HELPER}.IsNotForSale(2222), ${BAGS_CARD}.grid.cells[2]:IsShown() }`), "a click removes the blade: it is offered again; the gem stays").toEqual([false, true, false]);
-  addon.click(`${BAGS_CARD}.grid.cells[1]`);
-  expect(addon.eval(`return ${BAGS_CARD}.status:GetText()`), "an empty list says so").toBe("Nothing is on the Not for sale list.");
+  addon.click(`${BAGS_CARD}.table.rows[2]`);
+  expect(addon.eval(`return { ${HELPER}.IsNotForSale(9999), ${HELPER}.IsNotForSale(2222), ${BAGS_CARD}.table.rows[2]:IsShown() }`), "a click removes the blade: it is offered again; the gem stays").toEqual([false, true, false]);
+  addon.click(`${BAGS_CARD}.table.rows[1]`);
+  expect(addon.eval(`return ${BAGS_CARD}.table.status:GetText()`), "an empty list says so").toBe("Nothing is on the Not for sale list.");
   addon.click(`${BAGS_CARD}.toggle`);
   expect(rows(addon).map((r) => r[0]), "back to the bags, with both again").toContain("TEST-ONLY Skipped Gem");
 });
