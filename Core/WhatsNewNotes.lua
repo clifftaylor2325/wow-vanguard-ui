@@ -24,6 +24,29 @@ ns.WHATS_NEW = {
         row = "Posts that fit you first" },
       { text = "It can chime for a new post that fits you.", page = "chat", row = "Chime when a post fits you", off = true },
     } },
+    { module = "Other", label = "Town and memory", items = {
+      { text = "Town run counts what waits for you in town on the info strip, and its card lists why (/vg town)." },
+      { text = "Best use tells you on a tooltip whether to auction, sell, keep or wear an item." },
+      { text = "Train what I use, at a class trainer, learns only the spells you use and the ones new to you." },
+    } },
+    { module = "Other", label = "Help and setup", items = {
+      { text = "Check my setup, on the Common problems tab, lists what looks wrong with a fix for each (/vg fix)." },
+      { text = "Safe try lets you try a preset or a pasted profile for 10 minutes before you keep it." },
+      { text = "Take a postcard and Clean UI shot take screenshots without your UI, or without names and gold." },
+    } },
+    { module = "Other", label = "One voice", items = {
+      { text = "Cards and toasts share one notice spot, wait out a fight, and /vg notices lists this session's." },
+      { text = "The /vg commands in Vanguard's chat lines are links: a click runs them." },
+    } },
+    { module = "AuctionHelper", label = "Auction house", items = {
+      { text = "Posting prices your whole bag, Refresh prices asks for the latest, and a run walks the ticked rows." },
+      { text = "The house opens on a Front desk of sales, undercuts and what your bags would fetch." },
+      { text = "Search rows compare with the usual price, and a named list becomes a shopping trip (Buy next)." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "/vg errors opens the bug log from earlier sessions when nothing was caught in this one." },
+      { text = "Town run's trainer line clears once you've trained, and a postcard leaves the game's windows clean." },
+    } },
   } },
   { version = "1.0.1", groups = {
     { module = "Bags", label = "Bags", items = {

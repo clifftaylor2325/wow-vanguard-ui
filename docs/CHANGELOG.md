@@ -6,9 +6,9 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 1.1.0
 
-<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149 -->
+<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149, steps 33.1159 to 33.1192 -->
 
-Help where you need it: a tab of common problems that points to their fixes, a way to ask what any part of the screen is, a list of your recent setting changes with Undo, a raid ready list, and a group board that puts the groups that fit you first.
+Help where you need it: a tab of common problems that points to their fixes, a way to ask what any part of the screen is, a list of your recent setting changes with Undo, a raid ready list, and a group board that puts the groups that fit you first. Vanguard also remembers more for you (a town run, the best use of an item, the spells you use), setup gets a check-up and a safe way to try a preset, notices speak with one voice, and the auction house gets a posting loop and a front desk.
 
 ### Options (1.1.0)
 
@@ -23,6 +23,41 @@ Help where you need it: a tab of common problems that points to their fixes, a w
 ### Group board (1.1.0)
 
 - On WoW Forever the posts that fit your level and role go to the top, the dungeons you hold quests for first, with an accent bar and a tooltip that says why (**Posts that fit you first**). **Chime when a post fits you** *(off)* plays a sound and shows a toast for each new post that fits.
+
+### Town and memory (1.1.0)
+
+- **Town run**: "Town N" on the info strip counts what waits for you in town (grays to sell, stock you are short of, finished quests, mail, spells at a trainer), and its card lists each reason. The card shows after you log in, as you enter a city or an inn and as a flight starts; `/vg town` opens it.
+- **Best use** adds one line to item tooltips and loot rolls: auction it, sell it to a merchant, keep it for your stock list, or wear it.
+- **Train what I use**, under a class trainer's window, learns the ranks of the spells on your bars and the spells new to you, and leaves ranks you never placed.
+- The options search also finds items your characters carry, what merchants you visited sell and quests you turned in, and a profession's crafting panel shows its cheapest next skill point.
+
+### Help and setup (1.1.0)
+
+- **Check my setup**, on the Common problems tab, lists what looks wrong (frames that overlap or sit off the screen, bar buttons with no key), each with its fix.
+- **Safe try**: a preset or a pasted profile string lists what it would change, and **Try for 10 min** puts it all back by itself, through a reload, unless you press Keep.
+- **Take a postcard** takes a screenshot of the world with a slim caption, and **Clean UI shot** one of your UI with names, chat and gold left blank.
+- `/vg import` takes any Vanguard string (click casting, talents, stat weights or a profile) and opens the import it belongs to.
+
+### One voice (1.1.0)
+
+- Vanguard's cards and toasts take turns in one notice spot you can move (the Notices handle in `/vg unlock`) and wait out a fight; **How much Vanguard tells you** turns them down, and `/vg notices` lists this session's.
+- The `/vg` commands in Vanguard's chat lines and in What's new are links: a click runs the command or opens its page.
+- **What you play** (General → Layout) is the role that setup, click casting's starter layouts, Gear upgrades and the group board start from.
+
+### Auction house (1.1.0)
+
+- Posting's Bags list prices every sellable thing in your bags, with a ledger note on each; tick what to sell, **Refresh prices** asks the house for the latest, and a Posting run walks only the ticked rows.
+- The suggested price skips a tiny bait listing under the rest, Your auctions says how many units are ahead of yours, and the Sell card shows seven days of lows.
+- Search rows say how a price compares with the usual one, and with **Usable only** a gear search shows the slot and how much better each piece is than yours. A search can be pinned, an item shift-clicked or dragged onto a list, a named list priced as a shopping trip and bought with **Buy next**, and after one buy the next close listing takes one press (**Keep buying**).
+- The house opens on a **Front desk**: what sold or came back since your last visit, undercuts, what your bags would fetch and what to restock, each with its button. `/vg ah ledger` opens the auction ledger anywhere.
+
+### Fixes (1.1.0)
+
+- With nothing caught this session, `/vg errors` opens the bug log from earlier sessions.
+- Pointing at a bag on the bag bar, or at a bank bag slot, no longer raises a Lua error from Best use.
+- Town run's trainer line clears once you've trained: skills like Dual Wield or Mail, and later ranks of talents you didn't take, no longer keep it up. It counts your sell list only while **Offer to sell your sell list** is on.
+- **Take a postcard** fades your UI out of the shot instead of hiding it, so the game's own windows stay clean afterwards, and the notice spot sits below the quest arrow.
+- After a fight Edit Mode's handles come back, a folded quest tracker stops sorting and ticking, and a raid tile no longer redraws when nothing about its player changed.
 
 ## 1.0.1
 
