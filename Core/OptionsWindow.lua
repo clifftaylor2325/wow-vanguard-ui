@@ -541,10 +541,11 @@ function O.WatchHover(w, row)
   local function tell(over)
     for _, fn in ipairs(O.ROW_HOVER) do fn(row, over) end
   end
-  local left = ns.Guard("row hover", function() tell(ns.IsTrue(w:IsMouseOver())) end)
+  -- A leave of the row or one of its controls: still over the row is still there.
+  local function left() tell(ns.IsTrue(w:IsMouseOver())) end
   w:HookScript("OnEnter", ns.Guard("row hover", function() tell(true) end))
-  w:HookScript("OnLeave", left)
-  for _, child in ipairs({ w:GetChildren() }) do child:HookScript("OnLeave", left) end
+  w:HookScript("OnLeave", ns.Guard("row hover", left))
+  for _, child in ipairs({ w:GetChildren() }) do child:HookScript("OnLeave", ns.Guard("row hover", left)) end
   w:HookScript("OnHide", ns.Guard("row hover", function() tell(false) end))
 end
 
