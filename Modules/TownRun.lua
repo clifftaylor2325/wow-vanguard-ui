@@ -80,9 +80,10 @@ local function trainerReason()
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }) }
 end
 
--- Your grays as rows the merchant prices ({ id, count }), less those on your sell list (counted with it).
-local function junkRows(MC)
-  local rows, listed = {}, MC.SellList()
+-- Your grays as rows the merchant prices ({ id, count }), less those on your sell list when a merchant offers it (counted
+-- with it then).
+local function junkRows(MC, offered)
+  local rows, listed = {}, offered and MC.SellList() or {}
   for _, at in ipairs(MC.Junk()) do
     local info = ns.PlainTable(C_Container.GetContainerItemInfo(at[1], at[2]))
     local id = info and ns.PlainNumber(info.itemID)
@@ -96,11 +97,13 @@ local function bagsReadable()
   return type(C_Container) == "table" and type(C_Container.GetContainerNumSlots) == "function" and type(C_Container.GetContainerItemInfo) == "function"
 end
 
--- What your grays and sell list fetch at a merchant, in copper.
+-- What your grays and sell list fetch at a merchant, in copper: the sell list only while merchants offer it (Merchant
+-- helpers on, with Offer to sell your sell list), as nothing sells it otherwise.
 local function sellWorth()
   local MC = ns.GetModule("Merchant")
   if not bagsReadable() then return 0 end
-  return MC.Worth(MC.Listed()) + MC.Worth(junkRows(MC))
+  local offered = running("Merchant") ~= nil and MC.settings.listSell == true
+  return (offered and MC.Worth(MC.Listed()) or 0) + MC.Worth(junkRows(MC, offered))
 end
 
 -- Full bags, or anything to sell: free slots and what your grays and sell list fetch.
@@ -252,10 +255,11 @@ local function buildCard()
 end
 
 -- The lane's turn for the card: painted from the reasons as they are now and shown for a while; nothing once the
--- module stopped meanwhile.
-local function showCard()
+-- module stopped meanwhile, or when the reasons went while it waited and nobody asked for it (`asked`).
+local function showCard(asked)
   if not TR.scope:Running() then return false end
   TR.Refresh()
+  if TR.Count() == 0 and not asked then return false end
   TR.Paint()
   T.FadeIn(TR.card)
   ns.AutoHide(TR.card, TR.STAY)
@@ -269,7 +273,7 @@ function TR.Show(always)
   TR.Refresh()
   if not (TR.card and TR.scope:Running()) or ns.InCombat() or (TR.Count() == 0 and not always) then return end
   ns.Notices.Post({ key = "townrun", frame = TR.card, asked = always == true, title = L["Town run"], link = "run:town",
-    text = ns.Format(L["{count} reason(s)"], { count = TR.Count() }), show = showCard })
+    text = ns.Format(L["{count} reason(s)"], { count = TR.Count() }), show = showCard, args = { n = 1, always == true } })
 end
 
 -- The info strip's click on the count: the card, or away with it.

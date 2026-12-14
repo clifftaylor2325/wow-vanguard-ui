@@ -23,10 +23,11 @@ QT.items, QT.shown = {}, {}
 
 -- Building -------------------------------------------------------------------------------------
 
--- Folds the tracker away to its header (or opens it again): what the header's chevron does.
+-- Folds the tracker away to its header (or opens it again): what the header's chevron does. The once-a-second sort
+-- stops while folded and starts again when opened (QT.ApplyOrder redraws).
 function QT.Fold(collapsed)
   QT.collapsed = collapsed
-  QT.Refresh()
+  QT.ApplyOrder()
 end
 
 -- "QUESTS", the quest count after it and a fold chevron (a W.SectionHeader), and a brass line under them.
@@ -479,7 +480,7 @@ end
 local function redraw(f)
   local quests, timed = QT.Quests()
   local all = QT.Rows(quests)
-  QT.TickTimers(timed)
+  QT.TickTimers(timed and not QT.collapsed)
   f.count:SetText(#quests > 0 and tostring(#quests) or "")
   f.header:SetCollapsed(QT.collapsed)
   f.blocks.Reset()

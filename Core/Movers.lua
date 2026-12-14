@@ -580,11 +580,21 @@ T.OnChanged(function()
   if editModeNote and editModeNote:IsShown() then fitEditNote(editModeNote) end
 end)
 
+-- Edit Mode's handles once the fight is over, while Edit Mode is still open then: a fight that started with it open
+-- hid them, and one under way when it opened kept them from showing (H75-j-1).
+local function editHandlesAfterFight()
+  ns.AfterCombat(function()
+    local edit = _G.EditModeManagerFrame
+    if edit and edit:IsShown() then ns.EditModeOpened(edit) end
+  end, "edit mode handles")
+end
+
 -- Edit Mode opened: Vanguard's handles show too (without the grid: the game
 -- draws its own), with the note (as tall as its text needs at this text size, in the window's strata just above
--- it), unless that's switched off.
+-- it), unless that's switched off; opened in a fight, they show once it is over.
 function ns.EditModeOpened(edit)
   if not unlocked and ns.MoverOptions().editMode then editUnlocked = ns.UnlockForEditMode() end
+  if not unlocked and ns.MoverOptions().editMode and ns.InCombat() then editHandlesAfterFight() end
   local note = editNote(edit)
   note.editOpen = true
   note:SetFrameStrata(edit:GetFrameStrata())
@@ -1034,10 +1044,11 @@ end
 
 -- Entering combat locks: dragging can't move protected frames mid-fight.
 ns.On("PLAYER_REGEN_DISABLED", function()
-  if unlocked then
-    ns.Lock()
-    ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
-    local locked = not ns.Unlocked()
-    ns.AfterCombat(function() ns.Witness("3.3", locked, "the frames were still unlocked after the fight began") end, "test mode 3.3")
-  end
+  if not unlocked then return end
+  local fromEditMode = editUnlocked
+  ns.Lock()
+  local locked = not ns.Unlocked()
+  ns.AfterCombat(function() ns.Witness("3.3", locked, "the frames were still unlocked after the fight began") end, "test mode 3.3")
+  if fromEditMode then return editHandlesAfterFight() end
+  ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
 end)
