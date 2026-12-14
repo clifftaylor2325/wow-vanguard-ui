@@ -159,6 +159,9 @@
       "check-up: bar buttons that hold something but have no key are counted, and the fix only opens key setup's page"
     ],
     "scripts/tests/chrome.test.mjs": [],
+    "scripts/tests/clickcast-drill.test.mjs": [
+      "your keys: a click cast shows on its key with a mark, a key with two jobs is marked as a clash, and the list says both"
+    ],
     "scripts/tests/clickcast-groups.test.mjs": [],
     "scripts/tests/clickcast-notice.test.mjs": [],
     "scripts/tests/clickcast-presets.test.mjs": [],

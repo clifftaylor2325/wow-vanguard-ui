@@ -139,6 +139,9 @@ local function paint(b, s)
   paintPower(b, s)
 end
 
+-- Paints sample s on tile b (the drill, Modules/ClickCastDrill.lua, paints a changed copy of a sample with it).
+RP.Paint = paint
+
 -- Layout -----------------------------------------------------------------------------------
 
 -- Where tile k (counting from 0) sits from the grid's bottom left: groups of five as
@@ -201,14 +204,17 @@ local function fit(n)
   RP.frame:SetPoint(point, RF.holder, point)
 end
 
--- Draws the preview for RP.size players; tiles past them hide.
+-- Draws the preview for RP.size players; tiles past them hide. RP.drawn holds the samples in tile order (tile k shows
+-- RP.drawn[k]), and RP.OnDrawn, when set (the drill), hears of every drawing.
 local function draw()
   local n = RP.size
   fit(n)
   local z = RF.Zones(RF.settings.width, RF.settings.height, RF.Scale(n) * RF.LookScale(n))
-  for k, s in ipairs(roster(n)) do lay(k - 1, s, z) end
+  RP.drawn = roster(n)
+  for k, s in ipairs(RP.drawn) do lay(k - 1, s, z) end
   for i = n + 1, #RP.tiles do RP.tiles[i]:Hide() end
   RP.frame:Show()
+  if RP.OnDrawn then RP.OnDrawn() end
 end
 
 -- Turning it on and off ---------------------------------------------------------------------
@@ -254,10 +260,11 @@ local function blocked()
 end
 
 -- Turns the preview off: the sample frames hidden, refit() fits the real grid, then a chat line saying so
--- (said, when given: one that says why).
+-- (said, when given: one that says why). RP.OnStopped, when set (the drill), hears of it first.
 local function stop(said, refit)
   if RP.size == 0 then return end
   RP.size = 0
+  if RP.OnStopped then RP.OnStopped() end
   RP.frame:Hide()
   restoreOptions()
   refit()

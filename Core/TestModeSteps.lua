@@ -20,6 +20,7 @@ ns.TestMode.Watch({
   { "24.1", GROUPS, L["walk into a dungeon with Instance prep's dungeon card on"] },
   { "33.1164", GROUPS, L["type /vg probe party in a dungeon group"], whole = true },
   { "33.1223", GROUPS, L["type /vg probe inspect in a party"], whole = true },
+  { "33.1225", GROUPS, L["play a click-cast drill to the end (Click casting → Drill on the raid preview)"] },
   { "8.1", QUESTS, L["talk to a quest giver"] },
   { "8.3", QUESTS, L["open the quest log"] },
   { "8.4", QUESTS, L["watch more quests than the tracker has room for"] },
@@ -60,4 +61,5 @@ ns.TestMode.Watch({
   { "33.1170", TOOLS, L["let a Safe try run out, or press Put back"] },
   { "33.1171", TOOLS, L["take a postcard (General → Layout)"] },
   { "33.1218", TOOLS, L["go away (/afk) and have someone whisper you"] },
+  { "33.1226", TOOLS, L["open Your keys (Action bars) with a click cast on a hover key"] },
 })

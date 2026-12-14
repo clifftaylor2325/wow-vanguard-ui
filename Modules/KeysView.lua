@@ -142,7 +142,7 @@ end
 
 -- An entry for a key on something else: the game's name for the command, or the command itself.
 local function gameEntry(chord, command)
-  return { chord = chord, place = _G["BINDING_NAME_" .. command] or command }
+  return { chord = chord, place = _G["BINDING_NAME_" .. command] or command, command = command }
 end
 
 -- What a chord is bound to now: an entry { chord, place, name, icon }, or nil when the key is free.
@@ -221,13 +221,58 @@ function KV.AllKeys()
   return out
 end
 
--- The tab's bound keys as entries, in the picture's order.
+-- Click casts on the picture -------------------------------------------------------------------------------
+
+-- Whether Vanguard's click casts are what the raid frames run now: the module on, the game's own click bindings not
+-- in use.
+local function castsOn()
+  return ns.ModuleEnabled("ClickCast") and not ns.GetModule("ClickCast").UsesGame()
+end
+
+-- The click-casting key a chord of the picture stands for: mouse buttons 3 to 5 in click casting's spelling
+-- ("SHIFT-BUTTON3" -> "shift-BUTTON3"), a hover key as it is while this client runs hover keys; nil otherwise.
+local function castKey(chord, CC)
+  local mods, n = chord:match("^(.-)BUTTON([3-5])$")
+  if mods then return mods:lower() .. "BUTTON" .. n end
+  return CC.SnippetsOn() and chord or nil
+end
+
+-- The click cast a chord of the picture runs over the raid frames (Modules/ClickCast.lua): its binding, or nil.
+---@param chord string
+---@return table|nil
+function KV.ClickCast(chord)
+  if not castsOn() then return nil end
+  local CC = ns.GetModule("ClickCast")
+  local key = castKey(chord, CC)
+  return key and CC.Binding(key) or nil
+end
+
+-- A word on where one of Vanguard's own keys works, by its command, or nil: the Posting run's keys (Modules/AuctionKeys.lua)
+-- act only at the auction house during a run.
+---@param command string|nil
+---@return string|nil
+function KV.KeyNote(command)
+  local AH = ns.GetModule("AuctionHelper")
+  for _, key in ipairs(AH and AH.KEY_BUTTONS or {}) do
+    if command == "CLICK " .. key.frame .. ":LeftButton" then return L["Only at the auction house, while a Posting run is on."] end
+  end
+end
+
+-- What a chord does, for the list: its entry with the click cast on it (entry.cast), a click cast's own entry when the
+-- key does nothing else, or nil when it is free.
+local function listEntry(chord)
+  local entry, cast = KV.Lookup(chord), KV.ClickCast(chord)
+  if entry then entry.cast = cast end
+  return entry or (cast and { chord = chord, cast = cast }) or nil
+end
+
+-- The tab's bound keys as entries, in the picture's order, click casts included.
 ---@param tab table one of KV.TABS
 ---@return table[]
 function KV.List(tab)
   local out = {}
   for _, key in ipairs(KV.AllKeys()) do
-    out[#out + 1] = KV.Lookup(KV.Chord(tab, key))
+    out[#out + 1] = listEntry(KV.Chord(tab, key))
   end
   return out
 end

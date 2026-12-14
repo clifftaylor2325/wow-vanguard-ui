@@ -786,6 +786,9 @@ local function tileBinding(key)
   return { key = key, action = own }
 end
 
+-- Shared with the drill (Modules/ClickCastDrill.lua), whose tiles answer a click as the Try it tile does.
+CC.TileBinding = tileBinding
+
 -- The note after a line whose binding Vanguard knows does nothing (as /vg binds says it), else "".
 local function wontRunNote(b)
   local why = CC.WontRun(b)
@@ -1197,8 +1200,13 @@ local function openYourKeys()
   O.ShowTab(L["Your keys"])
 end
 
--- The page's rows: the grid and its tools, the hover keys (and the way to all your keys), the test tile, sharing,
--- the unit-frame switch.
+-- Starts the click-cast drill on the raid preview (Modules/ClickCastDrill.lua, which loads after this file).
+local function startDrill()
+  ns.ClickCastDrill.Start()
+end
+
+-- The page's rows: the grid and its tools, the hover keys (and the way to all your keys), the test tile and the drill,
+-- sharing, the unit-frame switch.
 local ROWS = {
   { "header", L["Click casting"] },
   { "text", title },
@@ -1209,6 +1217,7 @@ local ROWS = {
   { "button", L["See all your keys"], openYourKeys },
   { "header", L["Try it"] },
   { "bindtest" },
+  { "button", L["Drill on the raid preview"], startDrill },
   { "header", L["Share"] },
   { "bindshare" },
   { "check", L["Also on player, target and focus (reload)"], O.ReloadSetting("ClickCast", "unitFrames") },
