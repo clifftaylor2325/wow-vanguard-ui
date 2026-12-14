@@ -320,6 +320,7 @@ it("the card keeps clear of the quest arrow: under it when the lane's spot would
   addon.eval("Vanguard_TownRun:Hide() __arrow:Hide()");
   addon.slash("town");
   expect(hung(addon), "no arrow on screen: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
+});
 
 it("H77-2: the sell list counts only while a merchant offers it; a gray on the list counts as a gray otherwise", () => {
   const addon = busy();
