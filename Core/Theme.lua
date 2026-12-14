@@ -309,8 +309,10 @@ local DEFAULTS = {
   barTexture = "vanguard",
   -- The surface over floating windows' fills (Core/PanelTexture.lua): "flat", a built-in or a shared background's name.
   panelTexture = "flat",
-  -- Soft shadows under HUD frames (unit frames, bars, minimap); floating windows always have one.
+  -- Soft shadows under HUD frames (unit frames, bars, minimap).
   hudShadow = false,
+  -- The soft shadow round floating windows, dialogs, menus and cards; off leaves only their crisp edge over bright ground.
+  windowShadow = true,
   -- Reaction colors off the red-green axis (#235, General -> Look; on reload).
   colorAssist = false,
   -- Safer colours also come on while the game's own colour-blind mode is on (read once, so on a reload).
@@ -1091,19 +1093,24 @@ end
 
 -- How far a shadow reaches past its frame. It sits evenly around the frame:
 -- a drop left an uncovered sliver under the frame (the ring has no middle),
--- so the shadow looked detached below it.
+-- so the shadow looked detached below it. Its strength falls from above instead (T.SHADOW).
 local SHADOW_SIZE = 10
+
+-- A floating frame's shadow is lit from above (Cliff, 12-14: an even ring read as a grey rim over snow): at `top` of
+-- the texture's strength along its top edge and top corners, `bottom` along its bottom ones, and its sides running from
+-- one to the other, so it falls mostly below and beside the frame.
+T.SHADOW = { top = 0.25, bottom = 0.75 }
 
 -- The eight pieces of a shadow: texcoords (left, right, top, bottom) in
 -- Media/Textures/Shadow, anchors { piece point, frame point }, and which
 -- side stretches (w: along the height, h: along the width; corners are square).
 local SHADOW_PIECES = {
-  { tc = { 0, 0.25, 0, 0.25 }, at = { { "BOTTOMRIGHT", "TOPLEFT" } } },
-  { tc = { 0.75, 1, 0, 0.25 }, at = { { "BOTTOMLEFT", "TOPRIGHT" } } },
-  { tc = { 0, 0.25, 0.75, 1 }, at = { { "TOPRIGHT", "BOTTOMLEFT" } } },
-  { tc = { 0.75, 1, 0.75, 1 }, at = { { "TOPLEFT", "BOTTOMRIGHT" } } },
-  { tc = { 0.25, 0.75, 0, 0.25 }, at = { { "BOTTOMLEFT", "TOPLEFT" }, { "BOTTOMRIGHT", "TOPRIGHT" } }, h = true },
-  { tc = { 0.25, 0.75, 0.75, 1 }, at = { { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }, h = true },
+  { tc = { 0, 0.25, 0, 0.25 }, at = { { "BOTTOMRIGHT", "TOPLEFT" } }, light = "top" },
+  { tc = { 0.75, 1, 0, 0.25 }, at = { { "BOTTOMLEFT", "TOPRIGHT" } }, light = "top" },
+  { tc = { 0, 0.25, 0.75, 1 }, at = { { "TOPRIGHT", "BOTTOMLEFT" } }, light = "bottom" },
+  { tc = { 0.75, 1, 0.75, 1 }, at = { { "TOPLEFT", "BOTTOMRIGHT" } }, light = "bottom" },
+  { tc = { 0.25, 0.75, 0, 0.25 }, at = { { "BOTTOMLEFT", "TOPLEFT" }, { "BOTTOMRIGHT", "TOPRIGHT" } }, h = true, light = "top" },
+  { tc = { 0.25, 0.75, 0.75, 1 }, at = { { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }, h = true, light = "bottom" },
   { tc = { 0, 0.25, 0.25, 0.75 }, at = { { "TOPRIGHT", "TOPLEFT" }, { "BOTTOMRIGHT", "BOTTOMLEFT" } }, w = true },
   { tc = { 0.75, 1, 0.25, 0.75 }, at = { { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" } }, w = true },
 }
@@ -1128,6 +1135,14 @@ function corner.placeRing(frame, t)
   if not piece.h then t:SetWidth(size) end
 end
 
+-- Lights a shadow texture from above (T.SHADOW): `light` "top" or "bottom" takes that side's strength, nil (a side
+-- piece, or a sliced ring's one texture) runs from the top's strength down to the bottom's (VERTICAL runs bottom to top).
+function corner.lightRing(t, light)
+  local lo = light == "top" and T.SHADOW.top or T.SHADOW.bottom
+  local hi = light == "bottom" and T.SHADOW.bottom or T.SHADOW.top
+  t:SetGradient("VERTICAL", CreateColor(1, 1, 1, lo), CreateColor(1, 1, 1, hi))
+end
+
 -- One piece of a nine-slice ring around frame: look = { texture, size, layer, sublevel }.
 -- Pixel-snapped and a whole number of pixels thick, so every side meets the
 -- frame's edge exactly at any UI scale.
@@ -1135,6 +1150,7 @@ local function ringPiece(frame, piece, look)
   local t = T.Snap(frame:CreateTexture(nil, look.layer, nil, look.sublevel))
   t:SetTexture(T.Texture(look.texture))
   t:SetTexCoord(unpack(piece.tc))
+  if look.lit then corner.lightRing(t, piece.light) end
   corner.ringOf[t] = { look = look, piece = piece }
   corner.placeRing(frame, t)
   return t
@@ -1162,6 +1178,7 @@ local function sliced(frame, look, t)
   if not t.SetTextureSliceMargins then return t:Hide() end
   t:SetTexture(T.Texture(look.texture))
   t:SetTextureSliceMargins(T.SLICE_MARGIN, T.SLICE_MARGIN, T.SLICE_MARGIN, T.SLICE_MARGIN)
+  if look.lit then corner.lightRing(t) end
   placeSliced(t, frame, look.size, look.pad)
   corner.ringOf[t] = { look = look }
   slicedRing[t] = true
@@ -1185,8 +1202,10 @@ end
 
 -- A soft shadow around frame (or around its panel, `pad` units out), behind everything else on it:
 -- SHADOW_SIZE units, or `size` when it is a number (a slot's is smaller).
+-- A floating frame's (size not a number) is lit from above; a slot's and the chat panel's stay even.
 local function shadow(frame, size, pad)
-  return ring(frame, { texture = "Shadow", size = type(size) == "number" and size or SHADOW_SIZE, layer = "BACKGROUND", sublevel = -8, pad = pad })
+  local sized = type(size) == "number"
+  return ring(frame, { texture = "Shadow", size = sized and size or SHADOW_SIZE, layer = "BACKGROUND", sublevel = -8, pad = pad, lit = not sized })
 end
 
 -- A glow ring around frame (hidden until T.ShowGlow), size units wide.
@@ -1385,6 +1404,11 @@ local function cornerPieces(frame, art, layer, sublevel)
   return set
 end
 
+-- Lights a lit shadow's corner wedges as the ring's corner beside each (T.SHADOW), once.
+function corner.lightWedges(set)
+  for point, t in pairs(set) do corner.lightRing(t, point:find("TOP") and "top" or "bottom") end
+end
+
 -- Makes a frame's rounded-corner parts, once it is first painted rounded: the border arcs where
 -- it has edges, the fill's quarter discs and left and right strips where it has a background, and the shadow's
 -- wedges outside the arcs where it has a shadow (on the shadow's layer, under the fill).
@@ -1394,6 +1418,7 @@ local function roundParts(frame, p)
   p.roundFill = p.bg and cornerPieces(frame, T.CORNER_ART.rounded.fill, "BACKGROUND") or nil
   p.roundSides = p.bg and { solid(frame, "BACKGROUND", nil, "fill"), solid(frame, "BACKGROUND", nil, "fill") } or nil
   p.roundShadow = p.shadow and cornerPieces(frame, T.CORNER_ART.rounded.wedge, "BACKGROUND", -8) or nil
+  if p.roundShadow and corner.ringOf[p.shadow[1]].look.lit then corner.lightWedges(p.roundShadow) end
 end
 
 -- Places a set of corner pieces, each a square its corner's size at its corner, `out` past frame; a square corner's
@@ -1949,13 +1974,31 @@ end
 -- shown plate leaves each edge as the paint left it; an edge's own shown state is never read back, since the client
 -- can hold it secret, and a secret passed to SetShown from addon code raises. A bare plate hides its shaped corner
 -- pieces too (the fill's and the border's), keeping only the hairline's (paintRound shows them again when it places them).
-function corner.showPlate(p, shown)
+function corner.showPlate(p, shown, shadowShown)
   if p.bg then p.bg:SetShown(shown) end
-  for _, t in pairs(p.shadow or NO_PARTS) do t:SetShown(shown) end
+  corner.showShadow(p, shown and shadowShown)
   if shown then return end
   for _, key in ipairs(corner.PLATE_PIECES) do
     for _, t in pairs(p[key] or NO_PARTS) do t:Hide() end
   end
+end
+
+-- Shows a painted frame's shadow ring, or hides it with its rounded corners' wedges (placed and shown by paintRound,
+-- which runs first on a repaint, so a shown ring keeps the wedges its corners want).
+function corner.showShadow(p, shown)
+  for _, t in pairs(p.shadow or NO_PARTS) do t:SetShown(shown) end
+  if shown then return end
+  for _, t in pairs(p.roundShadow or NO_PARTS) do t:Hide() end
+end
+
+-- Whether a painted frame's shadow shows: a floating frame's (opts.shadow true and not the HUD's, which T.HudPanel
+-- marks noSurface) follows "Shadows around windows"; a menu's (its soft edge, T.Menu) always shows, since that shadow is
+-- all that parts it from the window it opened over; a slot's, the chat panel's and the HUD's sized or switched shadows
+-- always show, since their own settings made them.
+function corner.shadowShown(entry)
+  local o = entry.opts
+  local floating = o.shadow == true and not o.noSurface and o.border ~= "softEdge"
+  return not floating or T.Settings().windowShadow ~= false
 end
 
 -- The parts of a painted frame's plate a bare frame hides: its edges and its shaped corners' fill, side strips,
@@ -1987,7 +2030,7 @@ local function repaint(frame, entry)
   corner.paintLines(frame, entry, geo, hair)
   paintTrim(frame, entry)
   for _, fill in ipairs(entry.fills or NO_PARTS) do repaintFill(frame, fill, entry.opts.pad, geo) end
-  corner.showPlate(p, not entry.bare)
+  corner.showPlate(p, not entry.bare, corner.shadowShown(entry))
   if entry.paint then entry.paint(entry, frame) end
 end
 

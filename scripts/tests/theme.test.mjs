@@ -1093,6 +1093,7 @@ it("nine-slice rings (#236): off by default; /vg nineslice draws each shadow and
   const on = loggedIn("", { savedVariables: "VanguardDB = { profiles = { Default = { theme = { sliceRings = true } } } }" });
   const ten = px(on, 10), pixel = on.eval("return ns.Theme.Pixel(UIParent)");
   expect(ringOf(on, 'ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true })', "Shadow"), "on: one texture, 16-pixel margins, 10 units out on every side").toEqual([1, [16, 16, 16, 16], -ten, ten]);
+  expect(on.eval("local g for _, w in ipairs(__wfgStub.frames) do if (w.__texture or ''):find('Shadow$') and w.__gradient then g = w.__gradient end end return { g[1], g[2][4], g[3][4] }"), "lit from above: strong at its bottom, faint at its top").toEqual(["VERTICAL", 0.75, 0.25]);
   on.eval('__g = CreateFrame("Frame", nil, UIParent) __glow = ns.Theme.Glow(__g, 6) ns.Theme.SizeGlow(__glow, __g, 2) ns.Theme.ShowGlow(__glow, true)');
   expect([ringOf(on, "__g", "Glow"), on.eval("return __glow[1]:IsShown()")], "a glow is one texture too, sized to whole pixels and shown").toEqual([[1, [16, 16, 16, 16], -2 * pixel, 2 * pixel], true]);
   on.eval('__old = CreateFrame("Frame", nil, UIParent) local real = __old.CreateTexture __old.CreateTexture = function(...) local t = real(...) t.SetTextureSliceMargins = false return t end ns.Theme.Panel(__old, { shadow = true })');
@@ -2273,4 +2274,47 @@ it("theme: onAccent names the better of void and text on the accent", () => {
   expect(addon.eval(`return ns.Theme.OnAccent()`), "brass: void").toBe("void");
   addon.slash("accent 203070");
   expect(addon.eval(`return ns.Theme.OnAccent()`), "a dark blue: text").toBe("text");
+});
+
+it("Shadows around windows: off hides a floating panel's shadow ring and corner wedges at once; slots, menus and the HUD keep theirs", () => {
+  const addon = loggedIn(CLICK_LUA + `ns.Theme.Settings().hudShadow = true ns.Theme.Settings().corners = "rounded"
+    __win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true })
+    __hud = ns.Theme.HudPanel(CreateFrame("Frame", nil, UIParent))
+    __slot = ns.Theme.Slot(CreateFrame("Frame", nil, UIParent))
+    __menu = ns.Theme.Menu(CreateFrame("Frame", nil, UIParent))`);
+  // Shown shadow ring pieces and shown corner wedges on a frame.
+  const shadows = (name) => addon.eval(`local ring, wedges = 0, 0
+    for _, w in ipairs(__wfgStub.frames) do
+      if w.__parent == ${name} and w.__texture and w:IsShown() then
+        if w.__texture:find("Shadow") then ring = ring + 1 elseif w.__texture:find("CornerWedge") then wedges = wedges + 1 end
+      end
+    end
+    return { ring, wedges }`);
+  expect(addon.eval("return ns.Theme.Settings().windowShadow"), "on by default").toBe(true);
+  expect(shadows("__win"), "a window wears its eight-piece ring and four wedges").toEqual([8, 4]);
+  addon.eval('ns.Options.Show("general")');
+  expect(addon.eval('return __click("Shadows around windows") and ns.Theme.Settings().windowShadow'), "the switch turns it off").toBe(false);
+  expect(addon.eval("return Vanguard_Options.reload:IsShown()"), "at once, no reload").toBe(false);
+  expect([shadows("__win"), shadows("Vanguard_Options")], "the window and the options window lose ring and wedges").toEqual([[0, 0], [0, 0]]);
+  expect([shadows("__hud")[0], shadows("__slot")[0], shadows("__menu")[0]], "the HUD's shadow (Soft shadows under frames), a slot's and a menu's (all that parts it from the window under it) stay").toEqual([8, 8, 8]);
+  addon.eval('__click("Shadows around windows")');
+  expect(shadows("__win"), "on again, ring and wedges come back").toEqual([8, 4]);
+  // Each shadow texture's gradient alpha at its bottom and top, by texture name and tex coord.
+  const light = (name) => addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do
+      if w.__parent == ${name} and w.__texture and (w.__texture:find("Shadow") or w.__texture:find("CornerWedge")) then
+        local g, tc = w.__gradient, w.__texCoord
+        out[#out + 1] = { w.__texture:match("[^\\\\]+$"), tc[1], tc[3], g and g[2][4] or false, g and g[3][4] or false }
+      end
+    end
+    return out`);
+  const lit = light("__win");
+  // One window texture's [bottom, top] gradient alpha, by its art and the left and top of its tex coord.
+  const pick = (art, l, t) => lit.find((e) => e[0] === art && e[1] === l && e[2] === t).slice(3);
+  expect([pick("Shadow", 0.25, 0), pick("Shadow", 0, 0), pick("Shadow", 0.25, 0.75), pick("Shadow", 0, 0.75)], "lit from above: top edge and corner faint, bottom ones strong").toEqual([[0.25, 0.25], [0.25, 0.25], [0.75, 0.75], [0.75, 0.75]]);
+  expect(pick("Shadow", 0, 0.25), "the sides run from strong at the bottom to faint at the top, meeting the corners").toEqual([0.75, 0.25]);
+  expect(lit.filter((e) => e[0] === "CornerWedge").map((e) => e[3]).sort(), "the rounded corners' wedges match the ring beside them").toEqual([0.25, 0.25, 0.75, 0.75]);
+  expect(light("__slot").every((e) => e[3] === false), "a slot's small shadow stays even").toBe(true);
+  const off = loggedIn('__win = ns.Theme.Panel(CreateFrame("Frame", nil, UIParent), { shadow = true })', { savedVariables: "VanguardDB.profiles = { Default = { theme = { windowShadow = false } } }" });
+  expect(off.eval("local n = 0 for _, w in ipairs(__wfgStub.frames) do if w.__parent == __win and w.__texture and w.__texture:find('Shadow') and w:IsShown() then n = n + 1 end end return n"), "saved off, a window is drawn without one").toBe(0);
 });

@@ -2232,6 +2232,7 @@ L["Setup walks through layout, screen and look again; it starts on Keep, so it c
 L["Setup was undone: the profile as it was is back."] = "設定已撤銷：設定檔已恢復原樣。"
 L["Shadow"] = "暗影"
 L["Shadowfang Keep"] = "影牙城堡"
+L["Shadows around windows"] = "視窗周圍的陰影"
 L["Shaman totems above the player frame (reload)"] = "玩家框架上方的薩滿圖騰（重新載入）"
 L["Shaman totems above the player frame, and druid mana in forms under it. Needs Unit frames."] = "玩家框架上方的薩滿圖騰，以及其下方德魯伊變形時的法力。需要單位框架。"
 L["Shape"] = "形狀"

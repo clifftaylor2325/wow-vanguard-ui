@@ -667,13 +667,14 @@ local function sizeRows()
   }
 end
 
--- General, bars: texture, smoothing and shadows under the HUD.
+-- General, bars: texture, smoothing, shadows under the HUD and round windows.
 local function barRows()
   return {
     { "header", L["Bars"] },
     O.ReloadRow({ "cycle", L["Bar texture"], T.SharedChoices("statusbar", BAR_TEXTURES), previewedSetting("barTexture") }),
     check(L["Smooth health and power bars"], function() return T.Settings().smoothBars end, function(v) T.Settings().smoothBars = v end, T.DEFAULTS.smoothBars),
     check(L["Soft shadows under frames (reload)"], themeSetting("hudShadow")),
+    check(L["Shadows around windows"], liveThemeSetting("windowShadow")),
   }
 end
 
