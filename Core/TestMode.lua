@@ -350,10 +350,10 @@ end
 function TM.Text()
   local b = buildRecord(TM.Store())
   local lines = resultLines(b.steps)
-  addReadings(lines, b.readings)
-  addSelfTest(lines, b.selftest)
   local head = { "### Vanguard test mode v1 ###", ns.Format("Build {version} · {client}", { version = ns.AddonVersion(), client = b.client }),
     ns.Format("{seen} of {all} watched steps seen on this build.", { seen = #lines, all = #TM.STEPS }) }
+  addReadings(lines, b.readings)
+  addSelfTest(lines, b.selftest)
   for i = #head, 1, -1 do table.insert(lines, 1, head[i]) end
   return ns.Literal(table.concat(lines, "\n"))
 end

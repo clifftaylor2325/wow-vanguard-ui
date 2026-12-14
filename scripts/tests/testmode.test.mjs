@@ -268,7 +268,10 @@ it("the self-test opens every options page and tab once, checks what it drew, an
   expect(chatHas(addon, /Self-test done: \d+ pages and tabs checked, \d+ problem\(s\)\./)).toBe(true);
   expect(addon.eval("return { ns.Options.current, Vanguard_Options:IsShown() }"), "back on the Test mode tab").toEqual(["feedback", true]);
   expect(entry(addon, "2.1")).toMatchObject({ seen: test.views, problems: test.views });
-  expect(addon.eval("return ns.TestMode.Text()")).toContain(`selftest  at=2026-12-14T20:01:00  views=${test.views}  problems=20`);
+  const text = addon.eval("return ns.TestMode.Text()");
+  expect(text).toContain(`selftest  at=2026-12-14T20:01:00  views=${test.views}  problems=20`);
+  const stepLines = text.split("\n").filter((l) => /^\d+(?:\.\d+)+[a-z]? {2}/.test(l)).length;
+  expect(Number(/(\d+) of \d+ watched steps seen/.exec(text)[1]), "the seen count counts step lines, not the self-test's").toBe(stepLines);
 });
 
 it("the self-test waits out a fight, runs once at a time, and needs Test mode on", () => {
