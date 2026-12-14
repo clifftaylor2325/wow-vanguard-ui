@@ -189,6 +189,12 @@ local function checking()
   return false
 end
 
+-- Whether this visit's Check undercuts has answered: your auctions came in and every price check has been read (the
+-- undercut marks are then the whole story).
+function AH.CheckAnswered()
+  return AH.checked == true and AH.checkedItems ~= nil and not checking()
+end
+
 -- Seconds a cancel sent by Cancel next undercut counts as on its way. Past them with the auction still
 -- listed, the game dropped or refused it, and the auction is offered again.
 AH.CANCEL_WAIT = 5

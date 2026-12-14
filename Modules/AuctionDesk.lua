@@ -3,12 +3,12 @@
 -- fast as before. One line for each job that is waiting, each with the button that starts it:
 --   * what sold and what came back unsold since your last visit (the ledger's records since the house last closed on
 --     this realm and faction: AL.Book().visit), and Ledger;
---   * your auctions: how many are undercut once Check undercuts has run this visit (Show), else how many were up when
---     last seen (this session's list, else the ledger's), with Check undercuts;
+--   * your auctions: how many are undercut once this visit's Check undercuts has answered (Show; "checking" while it
+--     runs), else how many were up when last seen (this session's list, else the ledger's), with Check undercuts;
 --   * what your bags would bring after the house's cut (the Posting page's bag list, ticked rows) and how many came back
 --     unsold, with Price the bag;
 --   * what Restock is short of (Instance prep's buy rows), with Restock;
---   * this visit's deals and price alerts, with Show.
+--   * this visit's deals and this session's price alerts, with Show.
 -- A line with nothing to say is left out; with none, one line says nothing is waiting. Front desk on the search's
 -- heading line brings the desk back after a search.
 --
@@ -51,14 +51,14 @@ local function up(a)
   return a.status ~= "sold" and a.status ~= "expired"
 end
 
--- Your auctions: how many are up and how many of them are undercut, from this session's list, else (none read yet) how
--- many the ledger saw up when last seen.
+-- Your auctions: how many are up and how many of them are undercut, from this session's list, else (none read yet: no
+-- list has come in for a check) how many the ledger saw up when last seen.
 function AH.OwnedCounts()
   local total, undercut = 0, 0
   for _, a in ipairs(AH.owned) do
     if up(a) then total, undercut = total + 1, undercut + (a.undercut and 1 or 0) end
   end
-  if #AH.owned == 0 then for _ in pairs(AL.Book().open) do total = total + 1 end end
+  if #AH.owned == 0 and not AH.checkedItems then for _ in pairs(AL.Book().open) do total = total + 1 end end
   return total, undercut
 end
 
@@ -72,7 +72,7 @@ function AH.BagCounts()
   return #rows, select(2, AH.Receipt(sum)), back
 end
 
--- How many price alerts rang this session.
+-- How many price alerts rang this session (an item alerts once a session for each drop in its price).
 function AH.AlertCount()
   local count = 0
   for _ in pairs(AH.alerted) do count = count + 1 end
@@ -113,11 +113,12 @@ function AH.DeskCheck()
   AH.CheckUndercuts()
 end
 
--- The deals entry while there are deals, else the first item a price alert rang for, in the game's list.
+-- The deals entry while there are deals, else the alerted item first by item ID, in the game's list.
 function AH.DeskFound()
   if AH.settings.deals and AH.DealCount() > 0 then return AH.PickEntry(AH.DEALS) end
-  local id = next(AH.alerted)
-  if id then AH.OpenInGame(C_AuctionHouse.MakeItemKey(id)) end
+  local first
+  for id in pairs(AH.alerted) do first = math.min(first or id, id) end
+  if first then AH.OpenInGame(C_AuctionHouse.MakeItemKey(first)) end
 end
 
 -- Since your last visit: what sold and what came back, with Ledger.
@@ -128,9 +129,11 @@ local function soldLine()
   if #parts > 0 then return { text = joined(parts), button = L["Ledger"], press = ledgerPage } end
 end
 
--- Your auctions: the undercut ones once checked this visit (Show), else how many were up, with Check undercuts.
+-- Your auctions: the undercut ones once this visit's check has answered (Show), "checking" while it runs, else how many
+-- were up, with Check undercuts.
 local function ownedLine()
   local total, undercut = AH.OwnedCounts()
+  if AH.checked and not AH.CheckAnswered() then return { text = L["Checking your auctions..."], button = L["Show"], press = ownedView } end
   if AH.checked and total > 0 then
     local text = undercut > 0 and L["Undercut: {count} of your {total} auctions"] or L["None of your {total} auctions is undercut"]
     return { text = ns.Format(text, { count = undercut, total = total }), button = L["Show"], press = ownedView }
@@ -154,7 +157,7 @@ local function restockLine()
   if short > 0 then return { text = ns.Format(L["Restock: {count} short"], { count = short }), button = L["Restock"], press = AH.Restock } end
 end
 
--- This visit's deals and price alerts, with Show.
+-- This visit's deals and this session's price alerts, with Show.
 local function foundLine()
   local deals, alerts, parts = AH.settings.deals and AH.DealCount() or 0, AH.AlertCount(), {}
   if deals > 0 then parts[1] = ns.Format(L["Deals: {count}"], { count = deals }) end
@@ -254,7 +257,7 @@ function AH.ShowSearchOrDesk(f, st)
   f.desk:SetShown(st == nil)
   f.table:SetShown(st ~= nil)
   f.toDesk:SetShown(st ~= nil)
-  AH.PaintDesk()
+  AH.DeskChanged()
 end
 
 AH.OnClose(AH.StampVisit)

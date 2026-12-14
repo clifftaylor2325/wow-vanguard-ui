@@ -137,6 +137,25 @@ it("checked with nothing undercut, the line says so", () => {
   expect(lines(addon)).toEqual([["None of your 2 auctions is undercut", "Show"]]);
 });
 
+it("while the check runs the line says so; an empty list after it counts none, whatever the ledger last saw", () => {
+  const addon = atHouse();
+  addon.eval(`${LEDGER}.Book().open[777] = { id = 10940, name = "Strange Dust", qty = 2, unit = 100, t = __now } ${HELPER}.PaintDesk()`);
+  press(addon, "Check undercuts");
+  addon.click(`${HELPER}.tabs[1]`);
+  addon.update(0.1);
+  expect(lines(addon), "asked, not answered").toEqual([["Checking your auctions...", "Show"]]);
+  addon.fire("OWNED_AUCTIONS_UPDATED");
+  addon.update(0.1);
+  expect(lines(addon), "the house says none are up: the ledger's stale one is not counted").toEqual([]);
+});
+
+it("an empty ledger that keeps the last visit is not pruned away", () => {
+  const addon = atHouse();
+  comeBack(addon, 60);
+  addon.eval(`${LEDGER}.Prune(__now)`);
+  expect(addon.eval(`return ${LEDGER}.Book().visit`), "stamped at the close, kept by the prune").toBe(addon.eval("return __now - 60"));
+});
+
 it("the bags: how many things to sell and what they bring after the cut, what came back, and Price the bag", () => {
   const addon = atHouse(`__carry(10940, 20) __carry(9999, 1)`);
   addon.eval(`local AP = ns.AuctionPrices AP.Record(10940, 100, 50) AP.Record(9999, 5000, 1)
@@ -162,13 +181,14 @@ it("Restock: how many items you are short of, and Restock makes the list and sea
 
 it("deals and price alerts: counted, Show opens Deals, and with only alerts the first alerted item in the game's list", () => {
   const addon = atHouse();
-  addon.eval(`local AH = ${HELPER} AH.alerted[9999] = 400 AH.DeskChanged()`);
+  addon.eval(`local AH = ${HELPER} AH.alerted[9999] = 400 AH.alerted[10940] = 90 AH.DeskChanged()`);
   addon.update(0);
-  expect(lines(addon), "an alert, no deals").toEqual([["Price alerts: 1", "Show"]]);
+  expect(lines(addon), "alerts, no deals").toEqual([["Price alerts: 2", "Show"]]);
   press(addon, "Show");
-  expect(sent(addon)[0], "the alerted item searched first, for the game's list").toBe("SearchForItemKeys:9999");
+  expect(sent(addon)[0], "the alerted item first by ID searched first, for the game's list").toBe("SearchForItemKeys:9999");
   addon.eval(`local AH = ${HELPER} AH.ShowPage(AH.LISTS) AH.deals[10940] = { id = 10940, key = C_AuctionHouse.MakeItemKey(10940), price = 130, ref = 400, basis = "TEST-ONLY", off = 60, found = __now } AH.PaintShop()`);
-  expect(lines(addon)).toEqual([["Deals: 1 · Price alerts: 1", "Show"]]);
+  addon.update(0);
+  expect(lines(addon)).toEqual([["Deals: 1 · Price alerts: 2", "Show"]]);
   press(addon, "Show");
   expect(addon.eval(`return VanguardDB.ah.list == ${HELPER}.DEALS`), "the Deals entry").toBe(true);
 });
@@ -222,6 +242,10 @@ it("the window says what its views are for when empty, follows the ledger while 
   expect(addon.eval(`return ${WIN}.table.status:GetText()`)).toBe("Nothing in the ledger yet. Sales and purchases are noted from the mail, and a deposit when a post goes up.");
   addon.eval(`${LEDGER}.Note({ kind = "bought", id = 10940, name = "Strange Dust", qty = 2, amount = 300, t = __now })`);
   expect(winRows(addon).map((r) => r[0]), "painted as the ledger changed").toEqual(["STRANGE DUST", "Strange Dust"]);
+  view(addon, 3);
+  addon.eval(`__wfgWorld.ah.owned = { { auctionID = 601, itemKey = { itemID = 10940, itemLevel = 0, itemSuffix = 0 }, status = 0, quantity = 4, buyoutAmount = 150 } }`);
+  addon.fire("OWNED_AUCTIONS_UPDATED");
+  expect(winRows(addon).map((r) => r[0]), "painted as your auctions list came in").toEqual(["Strange Dust"]);
   expect(addon.eval(`for _, n in ipairs(UISpecialFrames) do if n == "${WIN}" then return true end end return false`), "Escape closes it").toBe(true);
   addon.eval(`${HELPER}.ToggleLedger()`);
   expect(addon.eval(`return ${WIN}:IsShown()`), "a second toggle puts it away").toBe(false);

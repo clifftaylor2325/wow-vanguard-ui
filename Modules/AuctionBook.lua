@@ -26,8 +26,8 @@ local AL = ns.AuctionLedger
 local AB = {}
 ns.AuctionBook = AB
 
--- The view the page opens on ("day" or "item"), and the line it has under the table.
-AH.bookView, AB.summary = "day", ""
+-- The view the page opens on ("day" or "item").
+AH.bookView = "day"
 
 -- Numbers ---------------------------------------------------------------------------------------
 
@@ -292,8 +292,8 @@ AB.WINDOW_VIEWS = { AB.VIEWS[1], AB.VIEWS[2], { "up", L["Up when last seen"] } }
 AB.WINDOW_W, AB.WINDOW_H, AB.WINDOW_TOP, AB.windowView = 560, 440, 36, "day"
 AB.WINDOW_STRATA = "HIGH"
 
--- The window's place: over the HUD, dragged anywhere by its body, kept on the screen (not saved: it opens in the middle
--- each session).
+-- The window's place: over the HUD, dragged anywhere by its title strip (the card below takes the mouse for its rows), kept
+-- on the screen (not saved: it opens in the middle each session).
 local function movable(f)
   f:SetFrameStrata(AB.WINDOW_STRATA)
   f:SetMovable(true)

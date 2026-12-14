@@ -9076,7 +9076,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1187 The auction ledger away from the house (WoW Forever)
 
-- Do: away from the auction house, type `/vg ah ledger`. Switch **By day**, **By item** and **Up when last seen**. Drag the window by its body, press Escape. Open it again from `/vg` > Town and gear > Auction house > **Open the ledger**, and (with the info strip's auction sales on) by clicking "AH +..." on the strip, once in a fight.
+- Do: away from the auction house, type `/vg ah ledger`. Switch **By day**, **By item** and **Up when last seen**. Drag the window by its title, press Escape. Open it again from `/vg` > Town and gear > Auction house > **Open the ledger**, and (with the info strip's auction sales on) by clicking "AH +..." on the strip, once in a fight.
 - Expect: an "Auction ledger" window with the same rows as the Ledger page; Up when last seen lists your auctions as last seen at the house (how many, price each, when first seen up) and counts them with what they ask in all. It moves with the drag, Escape and the close button put it away, and it opens in a fight. Nothing in it sends, buys or cancels.
 - If it fails, paste: a screenshot of the window, the step id and `/vg errors`.
 

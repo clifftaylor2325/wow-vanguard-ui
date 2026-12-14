@@ -471,6 +471,7 @@ L["Check undercuts lists your auctions and marks the ones someone asks less for.
 L["Check your auctions for undercuts again after each post and cancel"] = "등록이나 취소 후마다 내 경매의 최저가를 다시 확인"
 L["Checking this computer and your frame rate for {seconds} s: stand where you usually play (a city is slower than the open world). /vg graphics again ends it early."] = "{seconds}초 동안 이 컴퓨터와 프레임 속도를 확인합니다. 평소 플레이하는 곳에 서 계세요 (도시가 야외보다 느립니다). /vg graphics를 다시 입력하면 일찍 끝납니다."
 L["Checking what it sells for..."] = "판매 가격 확인 중..."
+L["Checking your auctions..."] = "내 경매 확인 중..."
 L["Checklist"] = "점검 목록"
 L["Checklist on a ready check"] = "준비 확인 시 체크리스트"
 L["Checklist when you enter a dungeon or raid (only when something is low)"] = "던전이나 공격대 입장 시 체크리스트 (부족한 것이 있을 때만)"

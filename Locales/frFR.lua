@@ -471,6 +471,7 @@ L["Check undercuts lists your auctions and marks the ones someone asks less for.
 L["Check your auctions for undercuts again after each post and cancel"] = "Revérifier les sous-enchères après chaque mise en vente et annulation"
 L["Checking this computer and your frame rate for {seconds} s: stand where you usually play (a city is slower than the open world). /vg graphics again ends it early."] = "Vérification de cet ordinateur et de votre fréquence d’images pendant {seconds} s : placez-vous là où vous jouez d’habitude (une ville est plus lente que le monde ouvert). /vg graphics à nouveau l’arrête plus tôt."
 L["Checking what it sells for..."] = "Recherche du prix de vente…"
+L["Checking your auctions..."] = "Vérification de vos enchères..."
 L["Checklist"] = "Liste de contrôle"
 L["Checklist on a ready check"] = "Liste de contrôle lors d’un appel"
 L["Checklist when you enter a dungeon or raid (only when something is low)"] = "Liste de contrôle en entrant dans un donjon ou un raid (seulement s’il manque quelque chose)"

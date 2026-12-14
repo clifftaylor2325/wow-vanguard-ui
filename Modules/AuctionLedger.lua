@@ -214,13 +214,14 @@ local function eventRecord(kind, auctionID, a, amount)
 end
 
 -- Your auctions list came in (OWNED_AUCTIONS_UPDATED): a sold row is a sale, and each auction up
--- is remembered, for the events that name only its ID.
+-- is remembered, for the events that name only its ID (the ledger's window, on Up when last seen, follows).
 function AL.OnOwned()
   local open = AL.Book().open
   for _, a in ipairs(AH.ReadOwned()) do
     local auctionID = a.id
     if a.status == "sold" then AL.Sold(auctionID, a) else open[auctionID] = openOf(a, open[auctionID]) end
   end
+  AH.PaintBook()
 end
 
 -- The records an auction event cannot join (as a set): those read from a mail only, before moment. A mail
@@ -373,10 +374,11 @@ local function pruneBook(book, now)
   for id, a in pairs(book.open) do
     if fresh(a, now - AL.OPEN_AGE) then notAhead(a, now) else book.open[id] = nil end
   end
-  return #records == 0 and next(book.open) == nil
+  return #records == 0 and next(book.open) == nil and book.visit == nil
 end
 
--- Prunes every realm and faction's ledger; one left empty (or not a ledger) is forgotten.
+-- Prunes every realm and faction's ledger; one left empty (or not a ledger) is forgotten, unless it keeps the Front desk's
+-- last visit.
 function AL.Prune(now)
   local books = ns.Fill(AP.Store(), { ledgers = {} }).ledgers
   for key, book in pairs(books) do
