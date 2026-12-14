@@ -131,7 +131,8 @@ end
 
 -- The other player's gold in the trade, or nil when the client lacks the call or hides it.
 function FT.TheirGold()
-  return type(GetTargetTradeMoney) == "function" and ns.PlainNumber(GetTargetTradeMoney()) or nil
+  local read = _G[FT.SIDES.target.money]
+  return type(read) == "function" and ns.PlainNumber(read()) or nil
 end
 
 -- Some trade gold changed: the game may say so for your own side too, so the mark starts only when theirs moved.
