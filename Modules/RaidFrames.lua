@@ -784,9 +784,9 @@ local function bigGridHeight()
 end
 
 -- The lowest a big raid's grid stands under the Standards HUD layout, whose player banner reaches higher than the
--- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 160 tall),
+-- other layouts' frames and stands inside the grid's columns: the banner's top (Core/HudLayout.lua: 196 up, 192 tall),
 -- its name plate over it (Modules/UnitFrameBanners.lua BN.PLATE: 7 + 18) and a 5 unit gap.
-RF.STANDARDS_FLOOR = 386
+RF.STANDARDS_FLOOR = 418
 
 -- The big-raid spot's y on a canvas `height` high: RF.SPOT_BIG's, or lower on a canvas where a 40 player grid from
 -- there would reach the Main tanks column (never below RF.BIG_FLOOR_Y).
