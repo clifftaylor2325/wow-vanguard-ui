@@ -326,6 +326,7 @@ it("H77-1: a passive the trainer lists as learned stops waiting for this charact
     for _, s in ipairs({ { name = "TEST-ONLY Old", rank = "Rank 1" }, { name = "TEST-ONLY Talent", rank = "Rank 2" }, { name = "TEST-ONLY New", rank = "Rank 1" }, { name = "TEST-ONLY New", rank = "Rank 2" } }) do
       s.level, s.prof, s.faction = 4, false, "Alliance" SR.Remember("MAGE", s)
     end`);
+  // The services waiting at level 60, as "name rank", sorted.
   const waiting = () => addon.eval("local out = {} for i, s in ipairs(ns.GetModule('SpellRanks').Waiting(60)) do out[i] = s.name .. ' ' .. s.rank end table.sort(out) return out");
   expect(waiting(), "a talent's Rank 2 never waits; New's Rank 2 does, its Rank 1 being taught too").toEqual(["TEST-ONLY New Rank 1", "TEST-ONLY New Rank 2", "TEST-ONLY Old Rank 1"]);
   visit(addon);

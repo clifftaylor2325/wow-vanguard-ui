@@ -951,6 +951,7 @@ it("quest tracker: nearest first, collapsing, too many quests, and switched off"
   const addon = loggedIn(UNITS_ENV + TRACK_ENV, { savedVariables: "VanguardDB.profiles = { Default = { QuestTracker = { order = 'nearest' } } }" });
   addon.eval("__wfgStub.advance(1.25)");
   expect(tracker(addon).blocks.map((b) => b[0]), "nearest first; a distance the client hides goes last").toEqual(["[12] TEST-ONLY Letter", "[8] TEST-ONLY Wolves", "[3] TEST-ONLY Far"]);
+  // Whether the once-a-second nearest-first sort is on.
   const sorting = () => addon.eval("return ns.ticker.vgJobs['quest tracker sort'] ~= nil");
   expect(sorting(), "nearest first sorts once a second").toBe(true);
   addon.click("Vanguard_QuestTrackerFrame.header");

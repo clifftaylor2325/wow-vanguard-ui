@@ -64,6 +64,7 @@ it("retail mythic+: a running key tops the tracker: its name and level, the time
 it("retail mythic+: a folded tracker stops the key's once-a-second redraw, and opening it starts it again", () => {
   const addon = retail(SEASON + STAGE);
   startKey(addon);
+  // Whether the key's once-a-second redraw is on.
   const ticking = () => addon.eval("return ns.ticker.vgJobs['mythic plus timer'] ~= nil");
   expect(ticking(), "a running key ticks").toBe(true);
   addon.eval("ns.GetModule('QuestTracker').Fold(true)");
