@@ -9098,6 +9098,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Slate and brass is picked to begin with (or neither, naming your theme, if you picked another under General → Look). Classic look turns the windows to dark leather and bronze at once and the line under it says the round minimap shows after the reload; after Done's reload the minimap is round. All set lists "Theme variant: Classic look" (and "Theme variant: Slate and brass" the second time); Undo setup puts the theme you had back. Nothing on the Look step overlaps or runs past the window, at Larger text too.
 - If it fails, paste: a screenshot of the Look step, the step id and `/vg errors`.
 
+### 33.1202 Just the HUD in setup
+
+- Do: make a test profile (Profiles → New) and use it. Type `/vg setup`. On the Layout step read the line over **Everything** and **Just the HUD**, pick **Just the HUD** and press Next. Look at the screen, then press Next to All set and read its list. Press **Undo setup** and answer Yes, then take the reload. Run `/vg setup` once more, pick **Just the HUD**, go on to Done and take the reload, then open `/vg` → Modules.
+- Expect: after Next the chat, bags, minimap, quest tracker, game window skins and tooltips are the game's own (some only after the reload); unit frames, cast bars, raid frames, action bars and nameplates stay Vanguard's. All set lists "Start with: Just the HUD", and Undo setup brings every switched-off module back (the live ones at once, the rest after the reload). After the second run the Modules page shows the Unit frames, Raid frames and Action bars areas, Nameplates, Change history, What's this? and Postcard on, and every other module off. Nothing on the Layout step overlaps, at Larger text too.
+- If it fails, paste: a screenshot of the Layout step and of the Modules page, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
