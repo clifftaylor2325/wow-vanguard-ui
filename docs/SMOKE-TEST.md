@@ -9086,6 +9086,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
 - If it fails, paste: the step id, which button you hovered and `/vg errors`.
 
+### 33.1200 Noticed offers a switch once (WoW Forever and Retail)
+
+- Do: on the Town and gear page switch **Repair with your own gold at a merchant** off. Get a little wear, then at three merchants press the game's **Repair all** button by hand. Read the card. Press **Show me**, then come back to the card's line with `/vg notices` and press **Turn it on** from General → Notices → Noticed. Then `/vg changes` and Undo the line. Repair by hand three more times.
+- Expect: after the third repair a "Vanguard noticed" card in the notice lane: "You repaired by hand 3 times." and "Vanguard can repair as a merchant's window opens.", with **Turn it on** and **Show me**. Show me opens the options at the repair switch. Turn it on switches it on and chat says "Repair at merchants: on. Undo puts it back (/vg changes)."; Undo puts it back off. No second card for repairs, ever, and no more than one card of any kind a session. Nothing is offered in a fight (it waits for the end). Text fits the card in English and in one long translation.
+- If it fails, paste: a screenshot of the card, the chat lines, the step id and `/vg errors`.
+
+### 33.1201 Noticed counts a declined duel, not a forfeit (WoW Forever and Retail)
+
+- Do: with Quiet the game's **Decline duels** off, have a friend challenge you four times and press **Decline** each time; another day, accept one and forfeit it.
+- Expect: the fourth decline brings "You declined 4 duels." (once, and only if no other card came this session); an accepted duel you forfeit does not count. Nothing declines by itself until you turn it on.
+- If it fails, paste: the step id, the chat lines and `/vg errors`.
+
+### 33.1202 Move in from another UI (WoW Forever and Retail)
+
+- Do: with another unit frame or minimap addon loaded beside Vanguard (or the game's own frames on a character set up that way), press **Move in** under General → Layout. Point at the old target frame; roll the mouse wheel up and down; click it; press **Target**. Read the panel, press **Put back**, then pick it again with **Next frame** and place it again. Do the same for the minimap and chat. Press **Done**. `/reload`.
+- Expect: an accent outline follows the pointer round the smallest frame of the old UI under it, never round Vanguard's own frames; the wheel takes the frame round it and back. **This is my...** lists only Vanguard's pieces you have. Vanguard's target frame lands centred on the old one, scaled to fit inside it; the minimap the same; chat lines up by its bottom left at its own size. Put back returns it exactly. The old frames stay where they were, untouched. Done ends it and chat says "Moved in: N frame(s)..." with the AddOns list hint; after the reload Vanguard's frames are where you put them. A fight ends it at once. Nothing is clicked through to the old UI while pointing.
+- If it fails, paste: a screenshot of the screen with the panel, the chat lines, the step id and `/vg errors`.
+
+### 33.1203 Point back lights a setting's frames (WoW Forever and Retail)
+
+- Do: open `/vg`, go to the Modules page and hover the Minimap, Unit frames and Merchant rows; then the Map page's minimap rows; close the window with the mouse over a row. Start a fight with the window open and hover a row.
+- Expect: hovering Minimap outlines the minimap in the accent colour; Unit frames outlines each unit frame on screen; Merchant lights nothing. Leaving a row, closing the window and the fight put the outlines away, and none light in a fight. Nothing changes.
+- If it fails, paste: a screenshot with the outline, the step id and `/vg errors`.
+
+### 33.1204 Trade probe (WoW Forever)
+
+- Do: open a trade with someone (a friend or your other character), each put one item in and some copper, then type `/vg probe trade` before you accept or cancel. Press Ctrl+C in the copy box and paste it in the thread.
+- Expect: a copy box headed "Vanguard trade probe" with "trade window open: true", a line per slot and side, both money reads, the partner's name and the COD switch; chat says "Trade probe done: ...". Nothing in the trade changes.
+- If it fails, paste: the copy box text, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

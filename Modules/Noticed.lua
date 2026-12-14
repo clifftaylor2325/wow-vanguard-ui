@@ -257,22 +257,24 @@ end
 
 -- The General page: the Noticed list ---------------------------------------------------------------
 
+-- Why a Turn on button is greyed: its switch is on.
+local function alreadyOn()
+  return L["It's on."]
+end
+
 -- One offered watch's rows: what Vanguard saw, and its Turn on button (greyed once the switch is on).
 local function offerRows(w)
   return {
     { "text", NO.DidText(w) .. " " .. w.can, "note" },
     { "button", ns.Format(L["Turn on: {name}"], { name = w.name }), function() NO.TurnOn(w.key) end,
-      function() return not NO.IsOn(w) end, why = function() return L["It's on."] end },
+      function() return not NO.IsOn(w) end, why = alreadyOn },
   }
 end
 
 -- Under the Notices card: what Noticed does, its switch, and every offer it made, taken or not.
 local function noticedRows()
-  local rows = {
-    { "subhead", L["Noticed"] },
-    { "text", L["When Vanguard sees you do by hand a job it can do, it offers that switch once. It only counts, never acts, and offers nothing in a fight."], "note" },
-    O.ModuleRow("Noticed"),
-  }
+  local words = L["When Vanguard sees you do by hand a job it can do, it offers that switch once. It only counts, never acts, and offers nothing in a fight."]
+  local rows = { { "subhead", L["Noticed"] }, { "text", words, "note" }, O.ModuleRow("Noticed") }
   for _, w in ipairs(NO.WATCHES) do
     for _, row in ipairs(NO.Store().offered[w.key] and offerRows(w) or {}) do rows[#rows + 1] = row end
   end

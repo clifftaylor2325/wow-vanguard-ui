@@ -514,6 +514,12 @@
       "the spell panel opens on the meter's side away from the screen's middle, else on the other side above the action bars"
     ],
     "scripts/tests/motion.test.mjs": [],
+    "scripts/tests/movein.test.mjs": [
+      "move in: Put back returns the piece to where it was; Next frame points again; Done says what moved",
+      "move in: Vanguard's own frames and frames too small to pick are passed over",
+      "move in: a click asks This is my..., and a chip puts that piece on the old frame's centre at its size"
+    ],
+    "scripts/tests/noticed.test.mjs": [],
     "scripts/tests/notices.test.mjs": [],
     "scripts/tests/officerloot.test.mjs": [],
     "scripts/tests/options.test.mjs": [
@@ -533,6 +539,7 @@
       "tag marks: a green check on a mob you tagged, a grey X and a grey plate bar on another player's, none on an untouched one",
       "the Nameplates and Unit frames pages switch the tag marks and the grey bar"
     ],
+    "scripts/tests/pointback.test.mjs": [],
     "scripts/tests/postcard.test.mjs": [],
     "scripts/tests/prep.test.mjs": [
       "H50-N1 prep: an item that loads before the card exists is no error, and one the client still has no name for keeps the row's stand-in",

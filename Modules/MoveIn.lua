@@ -358,7 +358,8 @@ function MI.Ended()
   local moved = MI.moved
   MI.phase, MI.hit, MI.base, MI.picked, MI.moved, MI.own = nil, nil, nil, nil, 0, nil
   if moved == 0 then return end
-  ns.Chat(ns.Format(L["Moved in: {count} frame(s). Your old ones are untouched: switch their addon off in the game's AddOns list when you're happy (/vg unlock moves any frame again)."], { count = moved }))
+  local words = L["Moved in: {count} frame(s). Your old ones are untouched: switch their addon off in the AddOns list when you're happy."]
+  ns.Chat(ns.Format(words, { count = moved }))
 end
 
 -- Module entry point (Core/Modules.lua): the pointing's ticker, and a fight ends the run.
