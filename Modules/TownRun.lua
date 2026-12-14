@@ -40,8 +40,9 @@ TR.aside = {}
 
 -- Helpers ------------------------------------------------------------------------------------
 
--- A count's words: the first form for one, the second for any other number; values fills the rest of both.
-local function counted(n, one, many, values)
+-- A count's words: the first form for one, the second for any other number; values fills the rest of both (the
+-- Level-up card words its counts the same way).
+function TR.Counted(n, one, many, values)
   local filled = { count = n }
   for k, v in pairs(values or {}) do filled[k] = v end
   return ns.Format(n == 1 and one or many, filled)
@@ -58,8 +59,8 @@ local function running(name)
   if m and ns.ModuleLive(name) and m.settings then return m end
 end
 
--- The first TR.NAMES names, then "and N more".
-local function names(list)
+-- The first TR.NAMES names, then "and N more" (the Level-up card caps its lists the same way).
+function TR.Names(list)
   local shown = table.concat({ unpack(list, 1, math.min(#list, TR.NAMES)) }, ", ")
   if #list <= TR.NAMES then return shown end
   return ns.Format(L["{names} and {count} more"], { names = shown, count = #list - TR.NAMES })
@@ -67,31 +68,15 @@ end
 
 -- The reasons ---------------------------------------------------------------------------------
 
--- What a list of trainer services costs in all.
-local function costOf(list)
-  local sum = 0
-  for _, s in ipairs(list) do sum = sum + (s.cost or 0) end
-  return sum
-end
-
--- The service seen most lately, for "the trainer you used".
-local function latest(list)
-  local best = list[1]
-  for _, s in ipairs(list) do
-    if (s.t or 0) > (best.t or 0) then best = s end
-  end
-  return best
-end
-
 -- Spells you can learn now and don't know, from trainer memory (on WoW Forever, while it remembers).
 local function trainerReason()
   local SR, level = running("SpellRanks"), ns.PlainNumber(ns.Client.Call("UnitLevel", "player"))
   if not (SR and SR.settings.trainerMemory and level) then return nil end
   local list = SR.Waiting(level)
   if #list == 0 then return nil end
-  local where = SR.Where(latest(list))
+  local where = SR.Where(SR.Latest(list))
   local one, many = L["1 spell waiting at your trainer · {money}"], L["{count} spells waiting at your trainer · {money}"]
-  return { text = counted(#list, one, many, { money = money(costOf(list)) }),
+  return { text = TR.Counted(#list, one, many, { money = money(SR.Cost(list)) }),
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }), figure = #list }
 end
 
@@ -128,7 +113,7 @@ local function sellReason()
   if worth == 0 and not full then return nil end
   if not full then return { text = ns.Format(L["{money} to sell: your grays and sell list"], { money = money(worth) }), figure = worth } end
   local one, many = L["Bags: 1 slot free · {money} to sell"], L["Bags: {count} slots free · {money} to sell"]
-  local text = counted(free, one, many, { money = money(worth) })
+  local text = TR.Counted(free, one, many, { money = money(worth) })
   return { text = text, figure = TR.SLOT_WEIGHT * (TR.FULL + 1 - free) + worth }
 end
 
@@ -153,7 +138,7 @@ local function stockReason()
   local ER = running("Errands")
   local short = ER and ER.settings.stock and shortItems(ER) or {}
   if #short == 0 then return nil end
-  return { text = ns.Format(L["Keep stocked: {count} short"], { count = #short }), where = names(short), figure = #short }
+  return { text = ns.Format(L["Keep stocked: {count} short"], { count = #short }), where = TR.Names(short), figure = #short }
 end
 
 -- Your auctions that ended and whose mail waits: told of by the auction house and not yet read from the inbox,
@@ -173,7 +158,7 @@ local function auctionReason()
   local n = running("AuctionHelper") and endedAuctions()
   if not n or n.sold + n.back == 0 then return nil end
   local one, many = L["1 auction ended: {sold} sold, {back} came back"], L["{count} auctions ended: {sold} sold, {back} came back"]
-  return { text = counted(n.sold + n.back, one, many, n), figure = n.sold + n.back }
+  return { text = TR.Counted(n.sold + n.back, one, many, n), figure = n.sold + n.back }
 end
 
 -- Mail waiting: the game says only that some waits, so the line has no count.
@@ -196,7 +181,7 @@ end
 local function questReason()
   local n = readyQuests()
   if n == 0 then return nil end
-  return { text = counted(n, L["1 quest ready to turn in"], L["{count} quests ready to turn in"]), figure = n }
+  return { text = TR.Counted(n, L["1 quest ready to turn in"], L["{count} quests ready to turn in"]), figure = n }
 end
 
 -- The reasons in the order they are listed.
@@ -240,7 +225,7 @@ end
 
 -- The count as the card's title and the notice list say it: "1 reason", "3 reasons".
 function TR.CountText()
-  return counted(TR.Count(), L["1 reason"], L["{count} reasons"])
+  return TR.Counted(TR.Count(), L["1 reason"], L["{count} reasons"])
 end
 
 -- The card --------------------------------------------------------------------------------------

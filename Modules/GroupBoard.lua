@@ -346,6 +346,17 @@ function GB.Shown()
   return GB.filter == "role" and needsFirst(out) or GB.FitOrder(out)
 end
 
+-- How many posts on the board name a dungeon (its name in GB.DUNGEONS), within the setting's minutes; none while the
+-- board is off (the Level-up card counts them for the dungeons a level brings into range).
+function GB.PostsFor(name)
+  if not GB.Active() then return 0 end
+  local n, limit = 0, GB.settings.minutes * 60
+  for _, e in ipairs(GB.entries) do
+    if e.dungeon and e.dungeon.name == name and GetTime() - e.time < limit then n = n + 1 end
+  end
+  return n
+end
+
 -- The whisper ---------------------------------------------------------------------------------
 
 -- "Level 24 Mage", as much of it as the client says plainly.

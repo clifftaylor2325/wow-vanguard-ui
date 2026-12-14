@@ -501,6 +501,7 @@
       "levelling: a supply running low is said once, and again only after it recovered",
       "levelling: supplies already low at login are not warned of, and a fight waits"
     ],
+    "scripts/tests/levelup.test.mjs": [],
     "scripts/tests/lifecycle-2e.test.mjs": [],
     "scripts/tests/mailtools.test.mjs": [],
     "scripts/tests/masque.test.mjs": [

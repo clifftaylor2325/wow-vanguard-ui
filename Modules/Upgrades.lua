@@ -298,8 +298,8 @@ local function bothHands()
   return mh and oh and mh + oh - pairLevel(), empty, GetInventoryItemLink("player", UP.MAIN_HAND)
 end
 
--- Whether you can wear the item (the client's answers, where it has them).
-local function usable(link)
+-- Whether you can wear the item, by link or id (the client's answers, where it has them); the Level-up card asks too.
+function UP.CanWear(link)
   if C_Item.IsEquippableItem and not C_Item.IsEquippableItem(link) then return false end
   local can = C_PlayerInfo and C_PlayerInfo.CanUseItem
   return type(can) ~= "function" or can((C_Item.GetItemInfoInstant(link))) ~= false
@@ -441,7 +441,7 @@ function UP.Compare(link)
   if not canCompare() then return nil end
   local loc = select(4, C_Item.GetItemInfoInstant(link))
   local slots = UP.SLOTS[loc]
-  if not slots or not usable(link) then return nil end
+  if not slots or not UP.CanWear(link) then return nil end
   local old, new, empty, worn = scores(link, loc, slots)
   if empty then return nil, true end
   if not old then return nil, false, worn end
@@ -473,7 +473,7 @@ function UP.Undecided(link)
   if UP.settings == nil or type(link) ~= "string" or not canCompare() then return false end
   local loc = select(4, C_Item.GetItemInfoInstant(link))
   local slots = UP.SLOTS[loc]
-  if not slots or not usable(link) then return false end
+  if not slots or not UP.CanWear(link) then return false end
   if UP.OFF_HAND_ONLY[loc] and twoHanderAlone() then return false end
   local old, new, empty = scores(link, loc, slots)
   return not empty and not (old and new)

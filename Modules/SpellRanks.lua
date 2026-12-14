@@ -287,6 +287,22 @@ function SR.Waiting(level)
   return out
 end
 
+-- What a list of trainer services costs in all (Town run's trainer line, the Level-up card).
+function SR.Cost(list)
+  local sum = 0
+  for _, s in ipairs(list) do sum = sum + (s.cost or 0) end
+  return sum
+end
+
+-- The service in a list seen most lately, for "the trainer you used".
+function SR.Latest(list)
+  local best = list[1]
+  for _, s in ipairs(list) do
+    if (s.t or 0) > (best.t or 0) then best = s end
+  end
+  return best
+end
+
 -- Says the upcoming services after fromLevel, up to SR.LINES of them; header first.
 local function sayUpcoming(fromLevel, header)
   local list = SR.Upcoming(fromLevel)

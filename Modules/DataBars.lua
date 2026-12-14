@@ -336,7 +336,18 @@ function DB.OnXPChange()
   DB.PairKill()
 end
 
--- The tooltip's lines as { left, right }: what is left in the level, how far through, rested, kills.
+-- The XP tooltip's closing lines: the XP waiting in finished quests, and what training at the next level costs (the
+-- Level-up card's line, from trainer memory; WoW Forever).
+local function laterLines(lines, xp)
+  local waiting = DB.QuestXP()
+  if waiting > 0 then lines[#lines + 1] = { L["XP in finished quests"], DB.Short(waiting) } end
+  local LU = ns.GetModule("LevelUpCard")
+  local training = LU and LU.TrainingLine(xp.level)
+  if training then lines[#lines + 1] = training end
+  return lines
+end
+
+-- The tooltip's lines as { left, right }: what is left in the level, how far through, rested, kills, then the closing lines (laterLines).
 function DB.XPLines(xp)
   local lines = { { L["To next level"], DB.Short(xp.max - xp.cur) }, { L["Through this level"], math.floor(xp.cur / xp.max * 100) .. "%" } }
   if xp.rested > 0 then
@@ -345,9 +356,7 @@ function DB.XPLines(xp)
   if DB.killXP then
     lines[#lines + 1] = { L["Kills to level"], ns.Format(L["about {count} ({xp} XP each)"], { count = math.ceil((xp.max - xp.cur) / DB.killXP), xp = DB.killXP }) }
   end
-  local waiting = DB.QuestXP()
-  if waiting > 0 then lines[#lines + 1] = { L["XP in finished quests"], DB.Short(waiting) } end
-  return lines
+  return laterLines(lines, xp)
 end
 
 -- The honor tooltip's lines as { left, right } (Retail, at the cap): what is left in the honor level, how far through.

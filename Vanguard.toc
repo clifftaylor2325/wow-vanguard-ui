@@ -293,6 +293,7 @@ Modules/UpgradeWizard.lua
 Modules/VendorMemory.lua
 Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/TownRun.lua
+Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
 Modules/Nameplates.lua
 Modules/Situations.lua

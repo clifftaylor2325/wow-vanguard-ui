@@ -29,6 +29,7 @@ ns.TestMode.Watch({
   { "33.1162", TOWN, L["press Train what I use at your class trainer"] },
   { "22.1", TOWN, L["learn a new rank of a spell on your bars"] },
   { "33.1160", TOWN, L["open the Town run card (Town on the info strip)"] },
+  { "33.1213", TOWN, L["gain a level, in a fight or out of one"] },
   { "33.1161", TOWN, L["point at an item that has a Best use line"] },
   { "33.1192", TOWN, L["point at a bag on the bag bar with Best use on"] },
   { "9.4", AUCTION, L["open the Search, Posting or Ledger page at the auction house"] },
