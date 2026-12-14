@@ -153,6 +153,8 @@ Vanguard shares its own fonts through LibSharedMedia as "Vanguard Fira Sans" and
 | `auraTimer` | 11 (8 - 14) | SemiBold | OUTLINE | The timer on larger aura icons. |
 | `auraTimerSmall` | 10 (7 - 13) | SemiBold | OUTLINE | The timer on smaller aura icons. |
 | `chat` | 12 (8 - 16) | Medium | - | Chat windows ("Medium"). |
+| `awayTitle` | 22 (15 - 29) | SemiBold | - | The AFK screen's away board title, "While you were away", read from across the room. Not a title role: it keeps the body face. |
+| `away` | 18 (13 - 23) | Medium | - | The away board's rows, its "and N more" line and its hidden-chat note (other players' words among them, so never a title role's face). |
 
 Sizes that are not roles, all inside the code-quality rule because they are scaled with `T.ScaledSize` and set on the game's font objects: chat's Small/Medium/Large (10/12/14, `Modules/Chat.lua`), the tooltip fonts (header 14 SemiBold, body 12, small 11, `Modules/Tooltips.lua`), the game's quest tracker fonts (header 13 SemiBold, lines 12, `Modules/MenuStrip.lua`) and the game's HUD text objects at their own sizes (the error line 16, the zone name 32, the subzone 26, the PvP line 22 and the scrolling combat text 64, all SemiBold, `Modules/HudText.lua`).
 
@@ -366,6 +368,7 @@ Vanguard moves little and quietly. Every fade goes through the theme (`T.FadeIn`
 | Chat watch toast (a phrase, or an auction price alert) shows, then goes after 8 s or a click; held in a fight until it ends (the newest only) | fade in / fade out | 0.12 s | 0.12 s | Reduce motion |
 | Town run card (Town and gear, on by default; Modules/TownRun.lua): shows at login, in a city or an inn, on a flight and on a click of the info strip's count, goes after 30 s, on its close button or the next click; never shown in a fight (a fight hides it at once) | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight | Reduce motion (at once); its module switch |
 | Noticed card (General, on by default; Modules/Noticed.lua): shows once in the notice lane when Vanguard has seen you do a job by hand that one of its switches does, goes after 30 s, on its close button, Turn it on or Show me; held through a fight by the lane | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight | Reduce motion (at once); its module switch |
+| Level-up card (Town and gear, WoW Forever, on by default; Modules/LevelUpCard.lua): shows a couple of seconds after a level (a level gained in a fight waits for its end, through the notice lane) and from the notice list's Show, goes after 30 s or on its close button | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight | Reduce motion (at once); its module switch |
 | Gained ribbon (Bars and bags, on by default; Modules/BagRibbon.lua): a burst of loot listed beside the bag a second after it ends, then gone `BG.HAUL.ribbonFor` (3 s) later; never shown in a fight | fade in / fade out (`T.FadeIn`, `T.FadeOut`) | 0.12 s | none in a fight (the burst is dropped unseen) | Reduce motion (at once); its switch |
 | Cast bar ends | flash: the bar fills, green for a finished cast, red with the reason (Interrupted, Failed) | held while it fades | held while it fades | Reduce motion (the bar hides at once) |
 | Cast bar ends, then | fade out | 0.35 s | 0.15 s | Reduce motion |

@@ -175,6 +175,7 @@ Modules/Waypoints.lua
 Modules/Probe.lua
 Modules/ProbeParty.lua
 Modules/ProbeTrade.lua
+Modules/ProbeInspect.lua
 Modules/MinimapButtons.lua
 Modules/Chat.lua
 Modules/ChatExtras.lua
@@ -204,6 +205,7 @@ Modules/Errands.lua
 Modules/ErrandsBoats.lua
 Modules/ErrandsStock.lua
 Modules/ErrandsTrainUse.lua
+Modules/ErrandsBank.lua
 Modules/InstancePrep.lua
 Modules/InstancePrepBuffs.lua
 Modules/InstancePrepRaid.lua
@@ -263,6 +265,7 @@ Modules/AuctionRun.lua
 Modules/AuctionKeys.lua
 Modules/AuctionOwned.lua
 Modules/AuctionDeals.lua
+Modules/AuctionFinds.lua
 Modules/AuctionUpgrades.lua
 Modules/AuctionAlerts.lua
 Modules/AuctionAPI.lua
@@ -283,6 +286,7 @@ Modules/MailTools.lua
 Modules/OfficerLoot.lua
 Modules/GameAlerts.lua
 Modules/AfkScreen.lua
+Modules/AfkBoard.lua
 Modules/DataBars.lua
 Modules/Tooltips.lua
 Modules/Inventory.lua
@@ -293,7 +297,9 @@ Modules/UpgradeWizard.lua
 Modules/VendorMemory.lua
 Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/TownRun.lua
+Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
+Modules/FairTrade.lua
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua

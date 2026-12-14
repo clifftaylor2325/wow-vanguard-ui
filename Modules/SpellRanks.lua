@@ -6,7 +6,9 @@
 --   * Trainer memory: what each trainer you visit teaches and at what level,
 --     remembered per class for the whole account, read only from what the
 --     trainer's window shows. /vg trainers next lists what comes in the next
---     few levels and where to learn it; a level-up says the same.
+--     few levels and where to learn it; a level-up says the same. A profession
+--     trainer's services keep the skill rank they ask for, so Town run can tell
+--     which one lifts a profession's cap (SR.NextStep).
 -- No rank or level numbers are shipped; everything comes from your spellbook
 -- and the trainers you opened. Nothing is read or changed in combat, and a
 -- name, rank or level the client hides is skipped.
@@ -146,23 +148,37 @@ local function service(i, where)
     trainer = where[1], zone = where[2], sub = where[3], faction = where[4], t = ns.PlainNumber(ns.Client.Call("time")) or 0 }
 end
 
--- A record of the same service kept before sides were (its key ends in no side) gives way to the sided one.
-local function retireUnsided(c, s)
-  if not s.faction then return end
-  local old = s.name .. "\1" .. (s.rank or "")
-  if c.list[old] then
-    c.list[old] = nil
+-- The skill a profession trainer's service asks for and at what rank ("Tailoring", 125), as the game's trainer window
+-- reads them (GetTrainerServiceSkillReq; Blizzard_TrainerUI.lua); nil for either the client hides or doesn't give.
+local function skillReq(i)
+  local skill, rank = ns.Client.Call("GetTrainerServiceSkillReq", i)
+  return ns.PlainText(skill), ns.PlainNumber(rank)
+end
+
+-- Drops the record under a key, when there is one.
+local function retire(c, key)
+  if c.list[key] then
+    c.list[key] = nil
     c.count = c.count - 1
   end
 end
 
--- Keeps a service for this class and side (a new one only below the cap; each side's copy counts).
+-- Records of the same service kept under an older key give way to this one: from before sides were kept (no side),
+-- and a profession step's from before its skill rank was (no rank asked).
+local function retireOlder(c, s)
+  local base = s.name .. "\1" .. (s.rank or "")
+  if s.faction then retire(c, base) end
+  if s.skillRank then retire(c, base .. "\1" .. (s.faction or "")) end
+end
+
+-- Keeps a service for this class and side (a new one only below the cap; each side's copy counts). A profession's
+-- steps (Journeyman, Expert) share a name and have no rank number, so the skill rank they ask for keeps them apart.
 function SR.Remember(token, s)
   local store = SR.Store()
   local c = store[token] or { count = 0, list = {} }
   store[token] = c
-  retireUnsided(c, s)
-  local key = s.name .. "\1" .. (s.rank or "") .. "\1" .. (s.faction or "")
+  retireOlder(c, s)
+  local key = s.name .. "\1" .. (s.rank or "") .. "\1" .. (s.faction or "") .. (s.skillRank and "\1" .. s.skillRank or "")
   if c.list[key] == nil then
     if c.count >= SR.MAX_SERVICES then return end
     c.count = c.count + 1
@@ -207,6 +223,7 @@ function SR.Record()
   if not where[1] then return end
   for i = 1, ns.PlainNumber(ns.Client.Call("GetNumTrainerServices")) or 0 do
     local s = service(i, where)
+    if s and prof then s.skill, s.skillRank = skillReq(i) end
     if s then s.prof = prof SR.Remember(token, s) else markLearned(i) end
   end
 end
@@ -285,6 +302,43 @@ function SR.Waiting(level)
   end
   table.sort(out, byLevel)
   return out
+end
+
+-- What a list of trainer services costs in all (Town run's trainer line, the Level-up card).
+function SR.Cost(list)
+  local sum = 0
+  for _, s in ipairs(list) do sum = sum + (s.cost or 0) end
+  return sum
+end
+
+-- The service in a list seen most lately, for "the trainer you used".
+function SR.Latest(list)
+  local best = list[1]
+  for _, s in ipairs(list) do
+    if (s.t or 0) > (best.t or 0) then best = s end
+  end
+  return best
+end
+
+-- The size of a profession step: each one (Apprentice, Journeyman, Expert, Artisan) raises the skill's cap by it.
+SR.STEP = 75
+
+-- Whether a remembered service is the step that lifts a profession's cap past maxRank: a profession trainer's, named
+-- for the skill (the name holds it, "Tailoring" or "Journeyman Tailoring"), asking for that skill at a rank within
+-- the last step under the cap (a step you already have asks for less), and at a level you have.
+local function liftsCap(s, skill, maxRank, level)
+  local asks = s.prof == true and s.skill == skill and s.skillRank
+  return asks and asks <= maxRank and asks > maxRank - SR.STEP and s.level <= level and s.name:find(skill, 1, true) ~= nil
+end
+
+-- The remembered service that lifts a profession's cap (skill: its name; maxRank: its cap now) at your level, the one
+-- seen last; nil when no trainer you visited teaches it, or none says what it asks for (a visit before this was kept).
+function SR.NextStep(skill, maxRank, level)
+  local c, side, found = SR.Store()[classToken() or ""], factionNow(), nil
+  for _, s in pairs(c and c.list or {}) do
+    if liftsCap(s, skill, maxRank, level) and ownSide(s, side) and (not found or (s.t or 0) > (found.t or 0)) then found = s end
+  end
+  return found
 end
 
 -- Says the upcoming services after fromLevel, up to SR.LINES of them; header first.

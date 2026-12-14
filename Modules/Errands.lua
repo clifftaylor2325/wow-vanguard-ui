@@ -4,6 +4,7 @@
 --   * keep stocked: a list of items and how many to carry (/vg stock), each
 --     character's own; a merchant who sells them tops you up, a stack at a
 --     time, while you can pay;
+--   * bank run: at the bank, a button takes what your lists are short of from the bank (Modules/ErrandsBank.lua);
 --   * flight timer: each flight's time is saved by route, and the next flight
 --     on that route shows a bar counting down to landing;
 --   * boat timer (off until switched on): the same for boats and zeppelins, in
@@ -724,22 +725,25 @@ function ER.Enable(settings, scope)
   scope:On("MERCHANT_CLOSED", onMerchantClosed)
   watchFlights(settings.flightTimer)
   if settings.boatTimer then ER.WatchBoats() end
+  ER.WatchBank(scope)
 end
 
 -- Hides what the module drew on the game's trainer window and its own bars and window (the ones that exist).
 local function hideDrawn()
-  for _, key in ipairs({ "trainButton", "useButton", "bar", "boatBar" }) do
+  for _, key in ipairs({ "trainButton", "useButton", "bar", "boatBar", "bankButton", "putBackButton" }) do
     if ER[key] then ER[key]:Hide() end
   end
   if ER.StockWindow.frame then ER.StockWindow.frame:Hide() end
 end
 
--- Switched off: the Train all and Train what I use buttons on the game's trainer window, the timer bars and the Keep stocked window are
--- hidden, a run in progress (a purchase run, a flight, a ride) is forgotten, and the module reads as off (no
--- settings: the stock window refuses to open), as after a login with it off. The hooks go inert with the scope.
+-- Switched off: the Train all and Train what I use buttons on the game's trainer window, Bank run and Put back under
+-- the bank, the timer bars and the Keep stocked window are hidden, a run in progress (a purchase run, a bank run, a
+-- flight, a ride) is forgotten, and the module reads as off (no settings: the stock window refuses to open), as after
+-- a login with it off. The hooks go inert with the scope.
 function ER.Disable()
   ER.stocking, ER.flight, ER.boat, ER.training = nil, nil, nil, nil
   ER.merchantOpen, ER.trainerOpen = false, false
+  ER.bankRun, ER.lastRun, ER.bankOpen = nil, nil, false
   hideDrawn()
   ER.settings = nil
 end
