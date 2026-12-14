@@ -312,6 +312,8 @@ function SR.Latest(list)
     if (s.t or 0) > (best.t or 0) then best = s end
   end
   return best
+end
+
 -- The size of a profession step: each one (Apprentice, Journeyman, Expert, Artisan) raises the skill's cap by it.
 SR.STEP = 75
 

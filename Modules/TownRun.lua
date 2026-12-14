@@ -375,7 +375,7 @@ local function craftReason()
   local list, step = cappedWithStep(SR, level)
   if #list == 0 then return nil end
   local where = SR.Where(step)
-  return { text = ns.Format(L["At the skill cap: {names}"], { names = names(list) }), figure = #list,
+  return { text = ns.Format(L["At the skill cap: {names}"], { names = TR.Names(list) }), figure = #list,
     where = where and ns.Format(L["A trainer you know teaches the next step: {where}"], { where = where }) }
 end
 

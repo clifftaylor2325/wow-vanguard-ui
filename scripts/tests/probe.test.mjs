@@ -539,6 +539,8 @@ it("/vg probe trade reads both sides of an open trade, the money, the partner an
   expect(chatHas(addon, /Trade probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.trade\./), "the tally").toBe(true);
   addon.slash("probe");
   expect(addon.eval("return VanguardDB.probe.trade[1]"), "a later /vg probe keeps it").toBe("Vanguard trade probe");
+});
+
 // A report line by its start, without the indent.
 const lineAt = (text, label) => lineOf(text, label).trim();
 
