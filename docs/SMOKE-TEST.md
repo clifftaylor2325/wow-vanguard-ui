@@ -9086,6 +9086,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
 - If it fails, paste: the step id, which button you hovered and `/vg errors`.
 
+### 33.1210 Fit my screen under General → Layout (WoW Forever and Retail)
+
+- Do: note your UI scale (Options → Graphics → UI Scale). Open `/vg` > General > Layout and find **Fit my screen** under Graphics. Press it once in a fight, then out of the fight. Read chat and look at your frames, then press **Undo graphics**. On a screen with no preset of its own (a 1280 x 1024 or 1366 x 768 monitor), if you have one, try it there too.
+- Expect: in the fight chat says "Sizes don't change in combat: press Fit my screen again after the fight." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
+- If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

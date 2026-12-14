@@ -276,3 +276,33 @@ it("/vg graphics apply: a refused Graphics Quality is named, and an unreadable s
   said(addon, "graphics undo");
   expect(cvars(addon, ["graphicsShadowQuality", "uiScale"]), "the readable one back, the other as apply left it").toEqual(["4", "0.8"]);
 });
+
+// Fit my screen (General → Layout, under Graphics): Fit my screen's lines, pressed through its function.
+const fitScreen = (addon) => {
+  addon.clearChat();
+  addon.eval("ns.Graphics.FitScreen()");
+  return lines(addon);
+};
+it("Fit my screen: refused in a fight; out of it sets setup's sizes for the screen through setup's apply, and Undo graphics puts the UI scale back", () => {
+  const addon = loggedIn(GFX_ENV + TABLE_ENV);
+  addon.eval("__wfgStub.inCombat = true");
+  expect(fitScreen(addon), "refused in a fight, as the graphics buttons are").toEqual(["Sizes don't change in combat: press Fit my screen again after the fight."]);
+  expect(cvars(addon, ["uiScale"]), "nothing set").toEqual(["0.9"]);
+  addon.eval("__wfgStub.inCombat = false ns.Settings('ActionBars').size = 44");
+  expect(fitScreen(addon), "the profile backed up as setup backs it up, then what was set").toEqual([
+    "Profile Default as it was is saved as profile Default backup.",
+    "Set the 1080p sizes (UI scale 80%). Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes.",
+  ]);
+  expect([cvars(addon, ["uiScale"])[0], addon.eval("return ns.Settings('ActionBars').size"), addon.eval("return ns.Graphics.CanUndo()")], "the 1080p preset's UI scale and buttons, and a record to undo").toEqual(["0.8", 38, true]);
+  said(addon, "graphics undo");
+  expect(cvars(addon, ["uiScale", "useUiScale"]), "Undo graphics puts the UI scale back").toEqual(["0.9", "1"]);
+});
+it("Fit my screen: Fit on a narrow screen with no preset, and nothing to do on a small screen the layout fits", () => {
+  const addon = loggedIn(GFX_ENV + TABLE_ENV);
+  addon.eval("__wfgStub.setScreen(1365, 768)");
+  expect([addon.eval("return ns.Graphics.CanFit()"), fitScreen(addon)], "no preset and no Fit: nothing to set, nothing said").toEqual([false, []]);
+  addon.eval("__wfgStub.setScreen(1229, 768)");
+  const scale = addon.eval("return ns.Setup.FitScale()");
+  expect([addon.eval("return ns.Graphics.FitChoice()"), fitScreen(addon).pop()], "Fit, with its scale").toEqual(["fit", `Set Fit my screen (UI scale ${Math.floor(scale * 100 + 0.5)}%). Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes.`]);
+  expect(Number(cvars(addon, ["uiScale"])[0]), "the fit scale").toBeCloseTo(scale, 5);
+});
