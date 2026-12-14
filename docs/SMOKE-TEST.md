@@ -9314,10 +9314,10 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a copy box headed "Vanguard inspect probe" with, for each party member, whether it exists and is connected, CanInspect, CheckInteractDistance and how many equipped slots give a link; then, for each member in reach, NotifyInspect, whether INSPECT_READY came back and after how long, and the links after it; then ClearInspectPlayer; and a chat line with the tally. Typed in a fight or alone it says why and asks nothing. This step only gathers what the client answers for Best use's party verdict; any answer passes.
 - If it fails, paste: the chat line and `/vg errors`.
 
-### 33.1224 Shadows around windows (WoW Forever and Retail)
+### 33.1224 Window shadows lit from above, and Shadows around windows (WoW Forever and Retail)
 
 - Do: stand somewhere bright (snow in Winterspring, or open sky) and open your bags, the options window and the quest arrow card. Then under General → Bars untick **Shadows around windows**, and tick it again.
-- Expect: ticked (the default), each window has a soft dark shadow round it, a grey halo over the snow. Unticked, at once and with no reload offer, the halo is gone from every Vanguard window, dialog, menu and card and from the skinned game windows, rounded corners included, leaving only the thin dark edge; the HUD's frames, item slots, the chat panel and a dropdown's open menu (try the Corners dropdown under General → Look) keep their look. Ticked again, the shadows come back.
+- Expect: ticked (the default), each window has a soft dark shadow that falls mostly below it and to its sides, with only a faint one along its top edge, so over the snow the window looks lifted rather than ringed by a grey band (rounded corners show no darker spot). Unticked, at once and with no reload offer, the halo is gone from every Vanguard window, dialog, menu and card and from the skinned game windows, rounded corners included, leaving only the thin dark edge; the HUD's frames, item slots, the chat panel and a dropdown's open menu (try the Corners dropdown under General → Look) keep their look. Ticked again, the shadows come back. Then type `/vg nineslice`, `/reload`, and look again: the same faint top and strong bottom, smooth all round with no bands or patches at the corners (then `/vg nineslice off` and `/reload`).
 - If it fails, paste: a screenshot over bright ground with the switch off, the step id and `/vg errors`.
 
 ## 34. Retail
