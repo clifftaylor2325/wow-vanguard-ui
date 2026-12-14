@@ -675,3 +675,24 @@ it("text fits: the prep wizard's Use suggested button is as wide as its label at
     expect(cut.map(line), `${locale}: the label is whole`).toEqual([]);
   }
 });
+
+it("text fits: Bank run and Put back under the bank, and the Vendor finds rows at the auction house, every string a third longer", () => {
+  const addon = createAddon({ savedVariables: `${SETUP_DONE}\nVanguardCharDB = { stockList = { [2589] = 20 } }`, textFit: true });
+  addon.eval(`Enum.BankType = { Character = 0, Account = 2 }
+    C_Bank = { FetchPurchasedBankTabData = function() return { { ID = 6 } } end }
+    __wfgWorld.bagSizes[6], __wfgWorld.bags[6] = 8, { [1] = { itemID = 2589, count = 30 } }
+    __wfgWorld.items[2589].stack = 40
+    BankFrame = CreateFrame("Frame", "BankFrame", UIParent) BankFrame:SetSize(400, 400) BankFrame:SetPoint("CENTER")
+    VanguardDB.vendors = { count = 1, items = { [2589] = { { n = "Ada", z = "Goldshire", t = 1, l = true, p = 5, si = 1 } } } }`);
+  addon.login();
+  addon.fire("BANKFRAME_OPENED");
+  addon.click("ns.GetModule('Errands').bankButton");
+  addon.advance(1, 0.1);
+  const findings = addon.textFit("BankFrame");
+  addon.world.openAuctionHouse();
+  addon.update(0);
+  addon.eval("ns.AuctionPrices.Record(2589, 60, ns.AuctionPrices.Now()) local AH = ns.GetModule('AuctionHelper') AH.PickEntry(AH.FINDS)");
+  findings.push(...addon.textFit("Vanguard_AuctionShopping"));
+  expect(addon.eval("return ns.GetModule('Errands').putBackButton:IsShown()"), "both buttons are up").toBe(true);
+  expectFits("bank run and vendor finds", findings);
+});

@@ -139,6 +139,9 @@ local function needs()
   return total, ranks
 end
 
+-- The queue's reagent needs, for the bank run (Modules/ErrandsBank.lua).
+CQ.Needs = needs
+
 -- The reagents still short of what the queue needs: { id, short } in item order.
 function CQ.Short()
   local out = {}

@@ -73,10 +73,13 @@ local function placeHead(t, i, col, x)
   h:Show()
 end
 
--- A row's cell i at its column: in the column's text role and color, kept to its side.
+-- A row's cell i at its column: in the column's text role and color, kept to its side. A column marked `fit` (a text
+-- the game supplies, which can run long: a merchant and where) keeps its text to its width on one line, cut short.
 local function placeCell(t, r, i, col)
   local fs, x = T.Text(r.cells[i], col.role or "small", col.color or "text"), t.xs[i]
   fs:ClearAllPoints()
+  fs:SetWidth(col.fit and t.widths[i] - T.SPACE.tight or 0)
+  fs:SetWordWrap(col.fit ~= true)
   if col.side == "RIGHT" then fs:SetPoint("RIGHT", r, "RIGHT", -(x + 2), 0) else fs:SetPoint("LEFT", r, "RIGHT", 2 - x - t.widths[i], 0) end
   r.cells[col.key] = fs
   fs:Show()

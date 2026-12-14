@@ -201,3 +201,28 @@ it("/vg vendors reads clear in any case, as the other /vg words are read", () =>
   addon.slash("vendors Clear");
   expect([chatHas(addon, /Forgot every merchant\.$/), addon.eval("return VanguardDB.vendors == nil")], "Clear forgets them").toEqual([true, true]);
 });
+
+// The price and stock fields remembered for an item, as [price of one, last seen in stock] (false for none).
+const stockOf = (addon, id) => addon.eval(`local e = VanguardDB.vendors.items[${id}][1] return { e.p or false, e.si or false }`);
+
+it("a limited-stock item's price of one and when it was last seen in stock are remembered; unlimited items get neither", () => {
+  const addon = loggedIn(VENDOR_ENV);
+  visit(addon, '"Thomas Miller"', '{ { itemID = 4540, name = "TEST-ONLY Bread", left = 3, price = 50, stack = 5 }, { itemID = 159, name = "TEST-ONLY Water", price = 20 } }');
+  expect([stockOf(addon, 4540), stockOf(addon, 159)], "10 copper each for bread, seen in stock now; water nothing").toEqual([[10, 1000], [false, false]]);
+  addon.eval("__now = 5000");
+  visit(addon, '"Thomas Miller"', '{ { itemID = 4540, name = "TEST-ONLY Bread", left = 0, price = 60, stack = 5 } }');
+  expect([stockOf(addon, 4540), addon.eval("return VanguardDB.vendors.items[4540][1].t")], "sold out: the new price, still last in stock at 1000, seen at 5000").toEqual([[12, 1000], 5000]);
+  visit(addon, '"Thomas Miller"', '{ { itemID = 4540, name = "TEST-ONLY Bread", left = 2, price = 60, stack = 5, extended = true } }');
+  expect(stockOf(addon, 4540), "priced in more than gold: no price, in stock now").toEqual([false, 5000]);
+});
+
+it("the old merchant call gives the price and stock where the modern table is missing, and the item cap still holds", () => {
+  const addon = loggedIn(VENDOR_ENV);
+  addon.eval("C_MerchantFrame = nil ns.GetModule('VendorMemory').MAX_ITEMS = 2");
+  visit(addon, '"Thomas Miller"', '{ { itemID = 4540, name = "TEST-ONLY Bread", left = 1, price = 30, stack = 3 }, { itemID = 159, name = "TEST-ONLY Water", left = 4, price = 7, extended = true } }');
+  expect([stockOf(addon, 4540), stockOf(addon, 159)], "bread 10 each in stock; water priced in more than gold").toEqual([[10, 1000], [false, 1000]]);
+  addon.eval("__now = 2000");
+  visit(addon, '"Ada"', '{ { itemID = 2589, name = "Linen Cloth", left = 5, price = 40 } }');
+  expect(addon.eval("local n = 0 for _ in pairs(VanguardDB.vendors.items) do n = n + 1 end return { n, VanguardDB.vendors.count }"), "past the cap: pruned to its share").toEqual([1, 1]);
+  expect(stockOf(addon, 2589), "the newest kept, with its price").toEqual([40, 2000]);
+});

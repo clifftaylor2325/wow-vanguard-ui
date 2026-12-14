@@ -9218,6 +9218,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
 - If it fails, paste: the step id, Copy my results and `/vg perf`.
 
+### 33.1215 Bank run at the bank (WoW Forever)
+
+- Do: with Errands on, put an item on Keep stocked (`/vg stock <shift-click> 20`) and keep 5 of it in your bags and a stack of 30 in the bank. Open the bank. Hover **Bank run** under the bank window's left edge, press it, and look at your bags and chat. Then queue a craft whose reagents sit in the bank (Craft queue on) and press it again. Fill your bags to one free slot and try with two items short.
+- Expect: the button sits under the bank window, its label whole. Its tooltip lists "15 × <item>" under "Takes from the bank:". A press moves exactly 15 into a free bag slot (the bank keeps 15 on one stack) and chat says "Bank run took 15 × <item>." With nothing short the button is greyed and its tooltip says why; with the bags full the run stops after the first stack with "Bank run stopped: your bags are full." Closing the bank during a run stops it with "the bank closed". Nothing moves in a fight ("Bank run can't start in a fight. Try again after it.").
+- If it fails, paste: a screenshot of the bank and the button, the step id and `/vg errors`.
+
+### 33.1216 Bank run: Put back and your other characters (WoW Forever)
+
+- Do: after 33.1215, with the bank still open, hover **Put back** beside Bank run and press it. Then with an item short that the bank lacks but another character of yours carries (log in on it once first so Vanguard reads its bags), hover Bank run.
+- Expect: Put back's tooltip lists what goes back; a press puts each item back in the bank (on its old stack when it has room, else in a free bank slot), chat says "Put back in the bank: ...", and Put back goes away. Bank run's tooltip ends with "<name> holds <count> more <item>." for what the bank can't cover, and the same line follows a run in chat.
+- If it fails, paste: a screenshot of the tooltip, the step id and `/vg errors`.
+
+### 33.1217 Vendor finds on the auction house's Lists pane (WoW Forever)
+
+- Do: with Vendor memory on, visit two or three merchants that sell something in limited stock (a recipe, a pattern, a rare reagent), then go to the auction house, run a scan or search those items so you have prices for them, and click **Vendor finds** under Deals in the Lists pane. Hover a row and click it.
+- Expect: before any such merchant, the entry says "None yet: it fills as you visit merchants with items in limited stock that sell for more here." After, each row shows the item, its margin in green (what one brings after the house's 5 % cut, less the merchant's price), the merchant's price, the merchant and where, and when you last saw it in stock ("today", "3 days ago", "not seen" when it was always sold out), the best margin first; nothing whose price after the cut is no better than the merchant's. The tooltip says the merchant's price, your price and what it brings after the cut. A click shows the item in the game's list. Switching Deals off under Town and gear takes the entry away too.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

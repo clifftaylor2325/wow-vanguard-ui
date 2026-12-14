@@ -203,6 +203,7 @@ Modules/Errands.lua
 Modules/ErrandsBoats.lua
 Modules/ErrandsStock.lua
 Modules/ErrandsTrainUse.lua
+Modules/ErrandsBank.lua
 Modules/InstancePrep.lua
 Modules/InstancePrepBuffs.lua
 Modules/InstancePrepRaid.lua
@@ -262,6 +263,7 @@ Modules/AuctionRun.lua
 Modules/AuctionKeys.lua
 Modules/AuctionOwned.lua
 Modules/AuctionDeals.lua
+Modules/AuctionFinds.lua
 Modules/AuctionUpgrades.lua
 Modules/AuctionAlerts.lua
 Modules/AuctionAPI.lua
