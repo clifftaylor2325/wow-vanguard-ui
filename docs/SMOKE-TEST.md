@@ -9080,7 +9080,13 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: an "Auction ledger" window with the same rows as the Ledger page; Up when last seen lists your auctions as last seen at the house (how many, price each, when first seen up) and counts them with what they ask in all. It moves with the drag, Escape and the close button put it away, and it opens in a fight. Nothing in it sends, buys or cancels.
 - If it fails, paste: a screenshot of the window, the step id and `/vg errors`.
 
-### 33.1192 Bigger Standards banners (WoW Forever and Retail)
+### 33.1192 Best use line over bag-bar buttons and bag slots (WoW Forever)
+
+- Do: with Best use on, `/reload`, then hover each bag on the bag bar (and the bank's bag slots, with the bank open), then an item in each bag, a soulbound item and an empty slot. Type `/vg errors`.
+- Expect: no "tooltip lines" error from Best use (before the fix the bag-bar bags gave "C_Item.DoesItemExist(emptiableItemLocation)" each time). A bag item still shows its Best use line, and a soulbound copy still shows none.
+- If it fails, paste: the step id, which button you hovered and `/vg errors`.
+
+### 33.1193 Bigger Standards banners (WoW Forever and Retail)
 
 - Do: `/vg` → General → HUD layout → Where the frames stand: Standards. Target a mob with a long name and buffs, with a pet out and a focus that has a target; put a raid target icon on your target; enter a fight.
 - Expect: your banner and your target's are bigger than before (46 x 192, was 40 x 160): taller by a fifth, a little wider, and standing a little further out so they stay clear of the cooldown row between them; the pet, focus, focus target and target of target banners keep their size, the focus target its spot, the others closer together: four units apart, two neighbours' crossbars meeting on one small diamond, none touching the big banner beside it. A big raid's grid stands over your banner's name plate. The plate, crossbar, tassels, header band, hem lines, stud and tip sit on the banner as before; the target's buffs and threat stand over the plate, the raid target icon beside its outer end, your in-combat badge beside its inner end; the debuff row under your target's banner and the target's cast bar to its right stay clear of each other. [Needs in-game check: the taller banners clear of anything above them (party frames, the raid frames' top) on a 1080p and a 1440p screen; whether a fifth is the right amount.]
