@@ -175,6 +175,7 @@ function AH.RingAlerts()
   local key = C_AuctionHouse.MakeItemKey(list[1].id)
   local title, line, price = toastText(list)
   ns.GetModule("ChatWatch").Notify(title, line, price, function() showAlerted(key) end, "price alerts")
+  AH.DeskChanged()
 end
 
 -- Every price the store records is checked against the alerts (only while the house is open).

@@ -23,7 +23,13 @@ local function clearPricesRow()
     why = O.NeedsModule("AuctionHelper") }
 end
 
--- The auction helper's scan, deals, upgrades and crafting rows, and the button that forgets the prices.
+-- The Open the ledger button: the ledger's window, away from the house; on while the auction helper is.
+local function ledgerRow()
+  return { "button", L["Open the ledger"], function() ns.GetModule("AuctionHelper").ToggleLedger() end,
+    function() return ns.GetModule("AuctionHelper").settings ~= nil end, why = O.NeedsModule("AuctionHelper") }
+end
+
+-- The auction helper's scan, deals, upgrades and crafting rows, the button that forgets the prices, and the ledger's window.
 local function auctionScanRows()
   return {
     { "subhead", L["Scans and lists"] },
@@ -32,6 +38,8 @@ local function auctionScanRows()
     check(L["Upgrades list"], liveMethod("AuctionHelper", "upgrades", "PaintUpgrades")),
     check(L["Crafting costs and profit"], liveMethod("AuctionHelper", "crafting", "PaintCrafting")),
     clearPricesRow(),
+    { "subhead", L["Ledger"] },
+    ledgerRow(),
   }
 end
 

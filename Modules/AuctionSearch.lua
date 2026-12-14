@@ -534,7 +534,8 @@ local function searchColumns(t, st)
   if st and st.sort and not AH.HasColumn(columns, st.sort) then st.sort, st.reverse = nil, false end
 end
 
--- The search on the card: its columns, rows, status, sort mark, category and Usable only switch.
+-- The search on the card: its columns, rows, status, sort mark, category and Usable only switch; the Front desk in the
+-- table's place while nothing is searched.
 function AH.PaintSearch()
   local f, st = AH.shopCard.finder, AH.search
   searchColumns(f.table, st)
@@ -543,6 +544,7 @@ function AH.PaintSearch()
   f.table:SetSort(st and st.sort, st and st.reverse)
   f.category:Refresh()
   f.usable:Refresh()
+  AH.ShowSearchOrDesk(f, st)
 end
 
 -- What the card shows with no list picked: the search page (its table is the card's search table).
@@ -609,7 +611,7 @@ local function resultsTable(f)
 end
 
 -- The search page on the card c (a frame over its body, hidden until the card shows the search): the heading line,
--- the bar and the results under it.
+-- the bar and the results under it, or the Front desk in their place until something is searched (Modules/AuctionDesk.lua).
 function AH.BuildSearch(c)
   local f = CreateFrame("Frame", nil, c.body)
   f:SetAllPoints()
@@ -619,6 +621,7 @@ function AH.BuildSearch(c)
   searchBar(f)
   resultsTable(f)
   headingLine(f)
+  AH.BuildDesk(f)
   f:Hide()
 end
 

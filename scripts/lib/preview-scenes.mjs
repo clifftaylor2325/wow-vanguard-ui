@@ -538,6 +538,38 @@ export const SCENES = [
       ns.AuctionPrices.RecordSeen(2589, 9)
       __wfgStub.update(0.01)
       AH.PaintShop()` },
+  { name: "vanguard-auction-desk", caption: "The auction house opening on the Front desk under the search bar: what sold and came back since the last visit, your auctions undercut, what the bags would bring, Restock short and the deals and price alerts found, each line with its button (TEST-ONLY items, records and listings)",
+    lua: `time = function() return 1790000000 end
+      local W = __wfgWorld
+      W.items[10940] = { name = "Strange Dust", icon = "TEST-ONLY-DUST", commodity = true }
+      W.items[9999] = { name = "TEST-ONLY Blade of the Hunt", icon = "TEST-ONLY-BLADE" }
+      W.bags[0][1] = { itemID = 10940, count = 20 }
+      W.bags[0][2] = { itemID = 9999, count = 1 }
+      local AP, AL = ns.AuctionPrices, ns.AuctionLedger
+      AP.Record(10940, 110, 200) AP.Record(9999, 45000, 1)
+      AL.Book().visit = 1790000000 - 86400
+      AL.Note({ kind = "sold", id = 10940, name = "Strange Dust", qty = 20, amount = 2400, cut = 120, t = 1790000000 - 3600 })
+      AL.Note({ kind = "sold", id = 9999, name = "TEST-ONLY Blade of the Hunt", qty = 1, amount = 45000, cut = 2250, t = 1790000000 - 3000 })
+      AL.Note({ kind = "expired", id = 9999, name = "TEST-ONLY Blade of the Hunt", qty = 1, t = 1790000000 - 2000 })
+      ns.GetModule("Errands").StockList()[10940] = 40
+      W.openAuctionHouse()
+      __wfgStub.update(0)
+      local AH = ns.GetModule("AuctionHelper")
+      AH.owned = { { id = 1, key = { itemID = 10940 }, buyout = 150, qty = 20, unit = 150, undercut = true, status = "active" }, { id = 2, key = { itemID = 9999 }, buyout = 45000, qty = 1, unit = 45000, status = "active" } }
+      AH.checked = true
+      AH.deals[10940] = { id = 10940, key = { itemID = 10940 }, price = 60, ref = 120, basis = "Prior 6-day low", off = 50, found = 1790000000 }
+      AH.alerted[9999] = 40000
+      AH.PaintShop()` },
+  { name: "vanguard-ledger-window", caption: "The auction ledger away from the house (/vg ah ledger): the same table as the Ledger page, here on Up when last seen, your auctions as the ledger last saw them (TEST-ONLY records)",
+    lua: `time = function() return 1790000000 end
+      local AL = ns.AuctionLedger
+      AL.Note({ kind = "sold", id = 10940, name = "Strange Dust", qty = 20, amount = 2400, cut = 120, t = 1790000000 - 3600 })
+      AL.Book().open[11] = { id = 10940, name = "Strange Dust", qty = 20, unit = 125, t = 1790000000 - 600 }
+      AL.Book().open[12] = { id = 9999, name = "TEST-ONLY Blade of the Hunt", qty = 1, unit = 45000, t = 1790000000 - 2 * 86400 }
+      local AH = ns.GetModule("AuctionHelper")
+      AH.ToggleLedger()
+      local v = ns.AuctionBook.window.table:GetParent().view
+      v.segments[3]:GetScript("OnClick")(v.segments[3])` },
   { name: "vanguard-auction-selling", caption: "The auction house's Posting tab: the sell card with a stack of dust (one field a row), Up now with the dust's listings (yours flagged), and your auctions with one undercut, its buttons on the heading line (TEST-ONLY items and listings)",
     lua: `time = function() return 1790000000 end
       local house = ns.AuctionPrices.House()
