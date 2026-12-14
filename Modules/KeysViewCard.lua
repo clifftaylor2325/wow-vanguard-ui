@@ -167,14 +167,17 @@ function KV.CapColor(entry)
   return entry and (entry.icon and "text" or "accentText") or "muted"
 end
 
+-- The click-cast mark on a key: how far in from its sides, how far up from its foot, and how tall (units).
+KV.CAST_MARK = { inset = 3, lift = 2, height = 2 }
+
 -- A key's click-cast mark, made the first time: a short bar along its foot.
 local function castMark(cap)
   if cap.castMark then return cap.castMark end
-  local mark = T.Snap(cap:CreateTexture(nil, "OVERLAY"))
+  local mark, size = T.Snap(cap:CreateTexture(nil, "OVERLAY")), KV.CAST_MARK
   mark:SetTexture(T.WHITE)
-  mark:SetPoint("BOTTOMLEFT", 3, 2)
-  mark:SetPoint("BOTTOMRIGHT", -3, 2)
-  mark:SetHeight(2)
+  mark:SetPoint("BOTTOMLEFT", size.inset, size.lift)
+  mark:SetPoint("BOTTOMRIGHT", -size.inset, size.lift)
+  mark:SetHeight(size.height)
   cap.castMark = mark
   return mark
 end

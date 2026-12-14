@@ -786,6 +786,9 @@ local function tileBinding(key)
   return { key = key, action = own }
 end
 
+-- Shared with the drill (Modules/ClickCastDrill.lua), whose tiles answer a click as the Try it tile does.
+CC.TileBinding = tileBinding
+
 -- The note after a line whose binding Vanguard knows does nothing (as /vg binds says it), else "".
 local function wontRunNote(b)
   local why = CC.WontRun(b)

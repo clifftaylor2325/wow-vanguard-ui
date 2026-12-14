@@ -18,8 +18,9 @@ local RP = ns.RaidPreview
 local RF = ns.GetModule("RaidFrames")
 
 -- Rounds in a drill, the wait after a right answer before the next round (s), how many slowest bindings the end
--- lists, the card's width, and how hurt a hurt player is (a share of health, in hundredths, low to high).
-local CD = { ROUNDS = 15, NEXT = 0.6, SLOWEST = 3, WIDTH = 320, HURT = { 25, 60 }, covers = {} }
+-- lists, the card's width, how hurt a hurt player is (a share of health, in hundredths, low to high), the preview
+-- size the drill turns on (a party), and how many frame levels a cover sits over its tile.
+local CD = { ROUNDS = 15, NEXT = 0.6, SLOWEST = 3, WIDTH = 320, HURT = { 25, 60 }, PARTY = 5, COVER_LEVEL = 20, covers = {} }
 ns.ClickCastDrill = CD
 
 -- The random pick (tests set their own).
@@ -38,8 +39,9 @@ CD.CURES = ns.ClientData({
     -- Purify, Purify Disease (priest); Nature's Cure, Remove Corruption (druid); Cleanse, Cleanse Toxins (paladin).
     [527] = { "Magic", "Disease" }, [213634] = { "Disease" }, [88423] = { "Magic", "Curse", "Poison" }, [2782] = { "Curse", "Poison" },
     [4987] = { "Magic", "Poison", "Disease" }, [213644] = { "Poison", "Disease" },
-    -- Purify Spirit, Cleanse Spirit (shaman); Remove Curse (mage).
-    [77130] = { "Magic", "Curse" }, [51886] = { "Curse" }, [475] = { "Curse" },
+    -- Purify Spirit, Cleanse Spirit (shaman); Remove Curse (mage); Detox (Mistweaver, Brewmaster); Naturalize, Expunge (evoker).
+    [77130] = { "Magic", "Curse" }, [51886] = { "Curse" }, [475] = { "Curse" }, [115450] = { "Magic", "Poison", "Disease" },
+    [218164] = { "Poison", "Disease" }, [360823] = { "Magic", "Poison" }, [365585] = { "Poison" },
   },
 })
 
@@ -77,11 +79,16 @@ local function cureNames()
   return out
 end
 
+-- Whether the raid frames run a binding: not one the game won't run, nor a hover key on a client that runs none.
+local function runs(b)
+  return not CC.WontRun(b) and (CC.MouseParts(b.key) ~= nil or CC.SnippetsOn())
+end
+
 -- The round kinds a binding answers: { "heal" } for a heal, the types a cure takes off, none for the rest (a target,
--- the menu, a buff, a macro) or for a binding the game won't run.
+-- the menu, a buff, a macro) or for a binding the frames won't run.
 local function kindsOf(b, names)
   local spell = bindingSpell(b)
-  if not spell or CC.WontRun(b) then return {} end
+  if not spell or not runs(b) then return {} end
   if names.heals[spell] then return { "heal" } end
   return names.cures[spell] or {}
 end
@@ -188,11 +195,15 @@ local function buildCard()
   return card
 end
 
--- Sizes the card to its lines and puts it over the preview's top left, where the tiles stay in sight.
+-- The card's lines, top to bottom (the gaps between them are T.SPACE.tight each).
+CD.LINES = { "title", "progress", "ask", "result", "hint" }
+
+-- Sizes the card to its lines (the pad over them, between them and the buttons, and under the buttons) and puts it
+-- over the preview's top left, where the tiles stay in sight.
 local function placeCard(card)
-  local text = card.title:GetStringHeight() + card.progress:GetStringHeight() + card.ask:GetStringHeight()
-    + card.result:GetStringHeight() + card.hint:GetStringHeight()
-  card:SetHeight(text + 4 * T.SPACE.tight + 3 * T.SPACE.pad + T.CONTROL_H)
+  local height = (#CD.LINES - 1) * T.SPACE.tight + 3 * T.SPACE.pad + T.CONTROL_H
+  for _, key in ipairs(CD.LINES) do height = height + card[key]:GetStringHeight() end
+  card:SetHeight(height)
   card:ClearAllPoints()
   card:SetPoint("BOTTOMLEFT", RP.frame, "TOPLEFT", 0, T.SPACE.gap)
 end
@@ -228,7 +239,7 @@ local function cover(k)
   if CD.covers[k] then return CD.covers[k] end
   local c = CreateFrame("Button", nil, RP.tiles[k])
   c:SetAllPoints()
-  c:SetFrameLevel(RP.tiles[k]:GetFrameLevel() + 20)
+  c:SetFrameLevel(RP.tiles[k]:GetFrameLevel() + CD.COVER_LEVEL)
   c.k, c.ring = k, T.CueRing(c, "drill")
   ring(c, nil)
   wireCover(c)
@@ -390,7 +401,7 @@ function CD.Press(k, key)
   local run = CD.run
   if not (run and run.task and not run.waiting and key) then return end
   if k ~= run.task.tile then return elsewhere(run) end
-  local b = CC.Binding(key)
+  local b = CC.TileBinding(key)
   if CD.Fits(b, run.task.kind, run.names) then return right(run, b) end
   wrong(run, key, b)
 end
@@ -409,7 +420,7 @@ end
 -- when the preview shows.
 local function needPreview(run)
   if RP.size > 0 then return true end
-  RP.Set(5)
+  RP.Set(CD.PARTY)
   run.ownPreview = RP.size > 0
   return run.ownPreview
 end
@@ -456,14 +467,23 @@ function CD.Stop()
   if run.ownPreview and RP.size > 0 then RP.Stop() end
 end
 
--- The preview drew itself again (a raid frame setting, a new size): the covers follow the tiles, and the round's
--- player is painted again, or moved when the new preview no longer has them.
+-- The round's player again after the preview drew itself anew: the same tile when its new sample can take the round,
+-- else another; the round is not counted again, its clock starts over on a new tile, and the card names who is on it.
+local function retask(run)
+  if not canTake(run.task.tile) then run.task.tile, run.task.started = pickTile(nil), GetTime() end
+  paintTask(run.task)
+  showRound(run)
+end
+
+-- The preview drew itself again (a raid frame setting, a new size): the covers follow the tiles and the round follows
+-- its player (between rounds the next round paints itself). A size the drill didn't pick is the player's preview, so
+-- Stop leaves it on.
 local function redrawn()
   local run = CD.run
   if not run then return end
+  if RP.size ~= CD.PARTY then run.ownPreview = false end
   coverTiles(true)
-  if not (run.task and canTake(run.task.tile)) then return run.task and nextRound(run) end
-  paintTask(run.task)
+  if run.task and not run.waiting then retask(run) end
 end
 
 RP.OnDrawn = redrawn

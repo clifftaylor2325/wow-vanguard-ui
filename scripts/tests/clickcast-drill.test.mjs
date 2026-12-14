@@ -127,9 +127,33 @@ it("a fight or the preview ending stops the drill; a preview already on stays on
   addon.world.combat(false);
 });
 
+it("a redraw keeps the round on a player who can take it and names them; one in the pause after a right answer counts no round", () => {
+  const addon = drillPriest();
+  addon.eval(`${CD}.Start()`);
+  addon.eval('ns.GetModule("RaidFrames").settings.sortByRole = true ns.RaidPreview.Refresh()');
+  expect(addon.eval("return ns.RaidPreview.drawn[1][1]"), "sorted by role, tile 1 is still the tank").toBe("Aldren");
+  addon.eval('ns.RaidPreview.drawn[1][5] = "Dead" ns.RaidPreview.Refresh()');
+  expect(task(addon), "the round moves off a player who can't take it, same kind").toEqual({ tile: 2, kind: "heal" });
+  expect(card(addon)).toMatchObject({ progress: "Round 1 of 15", ask: "Brielle is hurt." });
+  addon.eval('ns.RaidPreview.drawn[1][5] = nil');
+  clickTile(addon, 2, "MiddleButton");
+  addon.eval("ns.RaidPreview.Refresh()");
+  addon.update(0.7);
+  expect(card(addon).progress, "a redraw in the pause doesn't use up a round").toMatch(/^Round 2 of 15/);
+  addon.slash("preview 25");
+  addon.eval(`${CD}.Stop()`);
+  expect(addon.eval("return ns.RaidPreview.size"), "a size you picked during the drill stays after Stop").toBe(25);
+});
+
+it("on a client that runs no hover keys, a heal only on a hover key gives no round", () => {
+  const addon = drillPriest();
+  addon.eval(`${CC}.Clear() ${CC}.Add("SHIFT-Q", "spell", "Renew", 139) ${CC}.SnippetsOn = function() return false end ${CD}.Start()`);
+  expect(said(addon, "The drill needs a heal or a cure on a click or hover key. Bind one on this page first.")).toBe(true);
+});
+
 it("the drill says why it can't start: no heal or cure bound, the game's click bindings, click casting off", () => {
   const addon = drillPriest();
-  addon.eval(`${CC}.Clear() ${CC}.Add("BUTTON1", "target") ${CD}.Start()`);
+  addon.eval(`${CC}.Clear() ${CC}.Add("BUTTON2", "spell", "Power Word: Fortitude", 1243) ${CD}.Start()`);
   expect(said(addon, "The drill needs a heal or a cure on a click or hover key. Bind one on this page first."), "nothing to drill").toBe(true);
   expect(addon.eval("return ns.RaidPreview.size"), "and no preview comes up").toBe(0);
   addon.eval(`${CC}.Add("BUTTON3", "spell", "Flash Heal", 2061) ${CC}.UsesGame = function() return true end ${CD}.Start()`);
