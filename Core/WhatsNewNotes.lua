@@ -43,6 +43,9 @@ ns.WHATS_NEW = {
       { text = "The house opens on a Front desk of sales, undercuts and what your bags would fetch." },
       { text = "Search rows compare with the usual price, and a named list becomes a shopping trip (Buy next)." },
     } },
+    { module = "Other", label = "Look", items = {
+      { text = "With the Standards HUD, your banner and your target's are a fifth taller and a little wider." },
+    } },
     { module = "Other", label = "Fixes", items = {
       { text = "/vg errors opens the bug log from earlier sessions when nothing was caught in this one." },
       { text = "Town run's trainer line clears once you've trained, and a postcard leaves the game's windows clean." },

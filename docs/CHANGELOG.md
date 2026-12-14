@@ -6,7 +6,7 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 1.1.0
 
-<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149, steps 33.1159 to 33.1192 -->
+<!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149, steps 33.1159 to 33.1193 -->
 
 Help where you need it: a tab of common problems that points to their fixes, a way to ask what any part of the screen is, a list of your recent setting changes with Undo, a raid ready list, and a group board that puts the groups that fit you first. Vanguard also remembers more for you (a town run, the best use of an item, the spells you use), setup gets a check-up and a safe way to try a preset, notices speak with one voice, and the auction house gets a posting loop and a front desk.
 
@@ -50,6 +50,10 @@ Help where you need it: a tab of common problems that points to their fixes, a w
 - The suggested price skips a tiny bait listing under the rest, Your auctions says how many units are ahead of yours, and the Sell card shows seven days of lows.
 - Search rows say how a price compares with the usual one, and with **Usable only** a gear search shows the slot and how much better each piece is than yours. A search can be pinned, an item shift-clicked or dragged onto a list, a named list priced as a shopping trip and bought with **Buy next**, and after one buy the next close listing takes one press (**Keep buying**).
 - The house opens on a **Front desk**: what sold or came back since your last visit, undercuts, what your bags would fetch and what to restock, each with its button. `/vg ah ledger` opens the auction ledger anywhere.
+
+### Look (1.1.0)
+
+- With the Standards HUD, your banner and your target's are a fifth taller and a little wider, still clear of the Cooldown Manager's row.
 
 ### Fixes (1.1.0)
 
