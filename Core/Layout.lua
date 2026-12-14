@@ -1,4 +1,4 @@
--- Screen geometry for movers, as pure functions (no frames): which screen
+-- Screen geometry for movers, as pure functions (no frames, but L.FrameRect, which reads one): which screen
 -- edge a rect is nearest, and snapping to nearby edges. A position saved
 -- against the nearest edge keeps its distance from that edge when the
 -- resolution or UI scale changes.
@@ -13,6 +13,17 @@ L.SNAP_DISTANCE = 8
 -- the stacked bottom action bars, and above the player cast bar for the
 -- Healing layout (Core/Setup.lua).
 L.GAP = 6
+
+-- A frame's rect in UIParent's units ({ left, bottom, w, h }), or nil while the client can't say, hides it or gives a
+-- secret (Move in, Point back).
+function L.FrameRect(f)
+  local P = ns.PlainNumber
+  local left, bottom, w, h = P(f:GetLeft()), P(f:GetBottom()), P(f:GetWidth()), P(f:GetHeight())
+  local s, ui = P(f:GetEffectiveScale()), P(UIParent:GetEffectiveScale()) or 1
+  if not (left and bottom and w and h and s) or ui == 0 then return nil end
+  local k = s / ui
+  return { left = left * k, bottom = bottom * k, w = w * k, h = h * k }
+end
 
 -- Rounds to the nearest whole pixel.
 local function round(v)

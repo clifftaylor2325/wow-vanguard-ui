@@ -18,6 +18,7 @@ local HELP = {
   { "reset <frame|all>", L["put a frame (or every frame) back at its default spot"] },
   { "frames", L["list the movable frames"] },
   { "what", L["point at anything on screen to see what it is and open its settings (Escape ends)"] },
+  { "movein", L["point at each piece of your old UI and Vanguard's piece takes its spot and size (Escape ends)"] },
   { "postcard [ui]", L["a clean picture with a caption; ui keeps your UI with chat, gold and names hidden"] },
   { "changes [undo [n]]", L["the settings you changed in this profile, newest first; undo puts back the newest (or line n)"] },
   { "grid [size|on|off]", L["the unlock-mode grid; snap on|off   snapping while dragging"] },
@@ -49,7 +50,7 @@ local HELP = {
   { "filter [on|off|tab|hide|add|remove <word>|clear]", L["Chat filter: gold selling, boosting, recruiting and repeat lines go to a Filtered tab (or are hidden)"] },
   { "history [on|off|whispers|nowhispers|clear]", L["Chat history: your chat comes back after a reload or the next login (off until switched on)"] },
   { "quests [history [n]]", L["open or close Vanguard's quest log (the game's quest log key does too); history lists the latest quests any of your characters turned in"] },
-  { "probe [chat|fight|last|legacy|party]", L["one run out of combat asks the client the open questions (saved quest flag, threat secrecy, group listing, secure paging, realm format, secret predicates, restrictions, navigation, quest and map reads, party health and marks, bar defaults) and opens a copy box; in a fight it takes only the party, mark and boss reads; fight takes the secrecy reads in the next fight; last reopens the saved report; legacy lists what the client has for the Legacy window (read only); party asks what your party's mana, drinks, range and quests read as (run it in a dungeon group between pulls)"] },
+  { "probe [chat|fight|last|legacy|party|trade]", L["one run out of combat asks the client the open questions (saved quest flag, threat secrecy, group listing, secure paging, realm format, secret predicates, restrictions, navigation, quest and map reads, party health and marks, bar defaults) and opens a copy box; in a fight it takes only the party, mark and boss reads; fight takes the secrecy reads in the next fight; last reopens the saved report; legacy lists what the client has for the Legacy window (read only); party asks what your party's mana, drinks, range and quests read as (run it in a dungeon group between pulls); trade asks what a trade window's items, money and partner read as (run it with a trade open)"] },
   { "guide probe", L["what this client returns for the reads a levelling guide would use (chat only; changes nothing)"] },
   { "questdata [questID]", L["what the client says about a quest (or the quests an open NPC offers and those you track), and whether it flags quests new in WoW Forever"] },
   { "lfg [probe]", L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] },
@@ -988,6 +989,8 @@ local COMMANDS = {
   frames = framesCommand,
   -- /vg what: point at anything on screen to see what it is (Modules/WhatsThis.lua)
   what = function() ns.GetModule("WhatsThis").Toggle() end,
+  -- /vg movein: Vanguard's pieces into your old UI's places (Modules/MoveIn.lua)
+  movein = function() ns.GetModule("MoveIn").Start() end,
   -- /vg changes [undo [n]]: the change history (Modules/ChangeHistory.lua)
   changes = function(rest) ns.GetModule("ChangeHistory").Command(rest or "") end,
   -- /vg postcard [ui]: a clean picture with a caption (Modules/Postcard.lua)

@@ -173,6 +173,19 @@ function O.ModuleHit(name)
   return (collect(function(row) return setsModule(row, name) end))[1]
 end
 
+-- The row that sets one setting of a module (its getter tagged with that module and key), as a search hit, or nil when
+-- no page has it (Noticed's Show me, Modules/Noticed.lua).
+---@param name string
+---@param key string
+---@return table|nil
+function O.SettingHit(name, key)
+  return (collect(function(row)
+    local get = O.GetterOf(row)
+    local module, setting = O.SettingOf(get)
+    return get ~= nil and module == name and setting == key
+  end))[1]
+end
+
 -- Hit lines ------------------------------------------------------------------------------------
 
 -- A line's caption (left): in a slot of its own, on one line, shrunk to fit it (a long translation would be cut).

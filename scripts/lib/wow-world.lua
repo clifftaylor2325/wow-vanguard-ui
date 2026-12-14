@@ -1278,9 +1278,11 @@ function HideSummonConfirmationDialogs()
 end
 -- Whether the player may take a summon now (the game's Accept waits on it); a test sets world.cannotTeleport.
 function PlayerCanTeleport() return world.cannotTeleport ~= true end
--- Accepting a resurrection and cancelling a duel, recorded.
+-- Accepting a resurrection and cancelling a duel (the DUEL_REQUESTED prompt's Decline), recorded.
 function AcceptResurrect() world.resurrectAccepted = true end
 function CancelDuel() world.duelCancelled = true end
+-- Accepting a duel, recorded (GameDialogDefs.lua, the DUEL_REQUESTED prompt's Accept).
+function AcceptDuel() world.duelAccepted = true end
 
 -- Changing the world: units ----------------------------------------------------------------
 
@@ -2235,6 +2237,16 @@ end
 -- The regions under the mouse, the topmost first (warcraft.wiki.gg, API GetMouseFoci: a ScriptRegion[] on every
 -- client, WoW Forever included; empty over the world or off the screen): world.mouseFoci, none by default.
 function GetMouseFoci() return world.mouseFoci or {} end
+
+-- The frame made after `current` (the first with none), skipping textures and font strings, nil after the last
+-- (warcraft.wiki.gg, API EnumerateFrames: every frame that is not forbidden, on every client, WoW Forever included).
+function EnumerateFrames(current)
+  local i = current and current.__id or 0
+  for j = i + 1, #stub.frames do
+    local w = stub.frames[j]
+    if w.__kind ~= "Texture" and w.__kind ~= "FontString" and w.CreateTexture and not w:IsForbidden() then return w end
+  end
+end
 
 C_CooldownViewer = {
   -- Whether the Cooldown Manager exists (a test sets world.cooldownViewer).

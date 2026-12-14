@@ -175,4 +175,7 @@ read_globals = {
   "NamePlateDriverFrame", "SetUnitCursorTexture", "UnitNameplateShowsWidgetsOnly",
   -- A3-4 Tooltips: a player's guild and rank on the unit tooltip, and your own equipped item level.
   "GetGuildInfo", "GetAverageItemLevel",
+  -- Move in (Modules/MoveIn.lua): every frame that is not forbidden, to find the old UI's frame under the mouse.
+  -- Noticed (Modules/Noticed.lua): accepting a duel, which ends the request a decline would answer.
+  "EnumerateFrames", "AcceptDuel",
 }

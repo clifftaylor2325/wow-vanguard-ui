@@ -15,6 +15,10 @@ local L = ns.L
 local T = ns.Theme
 
 local O = {}
+
+-- Functions told when the mouse enters or leaves an options row, fn(row, over) (over false also when the row hides
+-- under the mouse): Point back (Modules/PointBack.lua) lights the row's frames.
+O.ROW_HOVER = {}
 ns.Options = O
 
 
@@ -609,6 +613,16 @@ local function whatsThisRows()
   }
 end
 
+-- General, part three's Move in (Modules/MoveIn.lua): what it does and its button, greyed while it is off.
+local function moveInRows()
+  return {
+    { "subhead", L["Move in"] },
+    { "text", L["Coming from another UI? Point at each piece of it and Vanguard's piece takes that spot and size (/vg movein)."] },
+    { "button", L["Move in"], function() ns.GetModule("MoveIn").Start() end,
+      function() return ns.ModuleLive("MoveIn") end, why = O.NeedsModule("MoveIn") },
+  }
+end
+
 -- Whether Postcard's buttons work: while its module runs.
 local function postcardLive()
   return ns.ModuleLive("Postcard")
@@ -626,7 +640,7 @@ local function postcardRows()
   }
 end
 
--- General, part three: moving frames, What's this?, Postcard, then the graphics check, each under its label.
+-- General, part three: moving frames, What's this?, Move in, Postcard, then the graphics check, each under its label.
 local function layoutRows()
   return append(append(setupRows(), {
     { "subhead", L["Moving frames"] },
@@ -636,7 +650,7 @@ local function layoutRows()
     check(L["Snap to other frames"], moverOption("snap")),
     check(L["Handles in the game's Edit Mode too"], moverOption("editMode")),
     { "text", L["While moving frames, right-click one to anchor it to the screen or to another frame's side, for its exact offsets, scale and opacity, or to match its width or height to another frame's."] },
-  }), append(append(whatsThisRows(), postcardRows()), ns.Graphics.Rows()))
+  }), append(append(append(whatsThisRows(), moveInRows()), postcardRows()), ns.Graphics.Rows()))
 end
 
 -- General, part four: one frame's scale, opacity and size.

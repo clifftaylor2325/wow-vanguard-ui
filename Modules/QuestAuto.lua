@@ -177,7 +177,8 @@ local function acceptLine()
   return ns.Format(L["Accepted: {quest} (shared by {name})"], { quest = title(), name = ns.QuestParts.Plain(ns.CallIf(_G, "UnitName", ns.QuestParts.GiverUnit())) })
 end
 
--- Accepts the offered quest (or acknowledges one the game accepted already, said at once).
+-- Accepts the offered quest (or acknowledges one the game accepted already, said at once). QA.accepting is true while
+-- automation's own AcceptQuest runs, so Noticed (Modules/Noticed.lua) doesn't count it as one by hand.
 function QA.Accept()
   local line = acceptLine()
   if ns.CallIf(_G, "QuestGetAutoAccept") == true then
@@ -185,7 +186,9 @@ function QA.Accept()
     return ns.Chat(line)
   end
   awaitAccept(line)
+  QA.accepting = true
   ns.CallIf(_G, "AcceptQuest")
+  QA.accepting = false
 end
 
 -- Hands in a finished quest's items (the reward page comes next).
