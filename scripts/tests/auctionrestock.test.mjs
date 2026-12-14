@@ -214,3 +214,31 @@ it("the prep card's title keeps the room up to the X when Buy list is not offere
   const card = `${PREP}.card`;
   expect(off.eval(`local c = ${card} return { c.buy:IsShown(), math.abs(c.title:GetRight() - (c.close:GetLeft() - ns.Theme.SPACE.gap)) < 1 }`), "no Buy list: the title may run to the X").toEqual([false, true]);
 });
+
+it("a shopping trip on a list of your own: Wanted in the Filters dialog, the row prices that many, the heading adds them up", () => {
+  const addon = mage({ extra: POWDER });
+  addon.eval(`local AH = ${HELPER} AH.NewList("TEST-ONLY Trip") AH.AddEntry("17020", "TEST-ONLY Trip") AH.EditFilters("TEST-ONLY Trip", 1)`);
+  expect(addon.eval("return Vanguard_AuctionFilters.want:GetText()"), "no wanted count yet").toBe("");
+  addon.type("Vanguard_AuctionFilters.want", "20");
+  addon.click("Vanguard_AuctionFilters.save");
+  expect([addon.eval(`local e = VanguardDB.ah.lists["TEST-ONLY Trip"][1] return { e.term, e.want }`), shopRow(addon, 1)[3]], "saved on the entry; the row says how many before its search").toEqual([[17020, 20], "need 20"]);
+  addon.click(`${HELPER}.shopCard.search`);
+  browse(addon, 17020);
+  addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 17020);
+  expect([shopRow(addon, 1).slice(2), progress(addon)], "the cheapest 20 priced as Restock's are; the trip's total by the heading").toEqual([["2g 52s 0c", "20 for"], "Trip 2g 52s 0c"]);
+  addon.eval(`${HELPER}.EditFilters("TEST-ONLY Trip", 1)`);
+  expect(addon.eval("return Vanguard_AuctionFilters.want:GetText()"), "the dialog shows it again").toBe("20");
+  addon.type("Vanguard_AuctionFilters.want", "0");
+  addon.click("Vanguard_AuctionFilters.save");
+  expect(addon.eval(`return VanguardDB.ah.lists["TEST-ONLY Trip"][1]`), "a count that is not a whole number from 1 takes it off: a plain entry again").toBe(17020);
+});
+
+it("the trip's total says so far while a wanted row waits, and nothing with no row priced or none wanted", () => {
+  const addon = mage();
+  // The trip line with the first row's found answer set to found.
+  const trip = (found) => addon.eval(`local AH = ${HELPER} local a, b, c = { term = 1, want = 2 }, { term = 2, want = 3 }, 3
+    AH.found = { [a] = ${found}, [c] = { got = 1, total = 99 } }
+    return AH.TripText({ a, b, c })`);
+  expect([trip("{ got = 2, total = 250 }"), trip("false"), trip("nil")], "one priced, one waiting; then one with nothing up; then none priced").toEqual(["Trip 2s 50c so far", "", ""]);
+  expect(addon.eval(`local AH = ${HELPER} local a = { term = 1, want = 2 } AH.found = { [a] = { got = 2, total = 250 } } return AH.TripText({ a, { term = 2, want = 4 } })`), "a row not searched yet is waiting too").toBe("Trip 2s 50c so far");
+});

@@ -1,6 +1,6 @@
 -- Auction helper, buying (Modules/AuctionHelper.lua holds the pages and the search queue; Modules/AuctionShop.lua the
 -- listings view; Modules/AuctionDeals.lua and Modules/AuctionRestock.lua the rows and the list that start a buy): B6 of the
--- workbench plan (docs/design/AUCTION-HOUSE.md, D4). Buyout only, never a bid, and two presses for everything:
+-- workbench plan (docs/design/AUCTION-HOUSE.md, D4). Buyout only, never a bid, and two presses for a first buy:
 --   * Press one picks. A listing's Buy (an item, in the listings view) or Buy on a deal, or Buy next on the Restock list,
 --     puts an offer on the strip at the foot of the Shopping card: "Buy 8 x Item for 1g 20s?". A commodity cannot be
 --     bought from a pick alone, as the game wants a quote first: its Buy (the quantity box in the commodity's listings,
@@ -13,8 +13,13 @@
 --     has run out, and a quote more than 5 % over what the listings came to (the game's own limit,
 --     Blizzard_AuctionHouseBuyDialog.lua), are refused with a sentence and fresh results. A fight refuses every press.
 --     Nothing buys from a timer, an event or a key binding: the events here only show an offer, a quote or an answer.
---   * Buy next walks the Restock list, one item per press: it picks the next item still short that this walk has not
---     offered, searches it through the queue and offers its cheapest listing within the entry's max price.
+--   * Buy next walks the shopping list shown, one item per press: on Restock the next item still short, on any other list
+--     the next entry (at its wanted count) that this walk has not offered; it searches it through the queue and offers
+--     its cheapest listing within the entry's max price.
+--   * Keep buying: once an item sold one by one is bought from its open listings, its listings are read again and the
+--     cheapest you can buy is put on the strip, named ("Keep buying: 1 x Item for 4s?"), and one press (Confirm, after a
+--     short dwell) buys it. It stops at a listing dearer per unit than the first by more than AH.KEEP_RISE, at Cancel,
+--     Back or another item, a fight, a commodity, and when the house closes. The event only shows the offer; the press buys.
 --
 -- Standing rules here: every search goes through AH.Queue; every price and count goes through ns.PlainNumber before
 -- arithmetic; the restricted calls (PlaceBid, StartCommoditiesPurchase) and ConfirmCommoditiesPurchase run only inside
@@ -33,10 +38,17 @@ AH.BUY_H = T.CONTROL_H + T.SPACE.tight
 -- How far over what the listings came to a commodity's quote may be (Blizzard_AuctionHouseBuyDialog.lua's
 -- MAXIMUM_PREVIEW_PRICE_DIFFERENTIAL), and the seconds a press waits for the house's word.
 AH.BUY_RISE, AH.BUY_WAIT = 1.05, 10
--- The offer in hand: { key, itemID, commodity, quantity, unit, total, preview, cap, auctionID, buyout, from, phase }, its phase
--- "ready" (a commodity found, to ask the price of), "quoting", "confirm" (its total shown) or "sending". The last
--- sentence the strip says with no offer, and the items this Buy next walk has already offered.
-AH.buy, AH.buyNote, AH.buyWalk = nil, nil, {}
+-- The offer in hand: { key, itemID, commodity, quantity, unit, total, preview, cap, auctionID, buyout, from, phase, again,
+-- readyAt }, its phase "ready" (a commodity found, to ask the price of), "quoting", "confirm" (its total shown) or
+-- "sending" (`again` for Keep buying's one-press offer, which takes no press before readyAt). The last sentence the strip
+-- says with no offer, the items this Buy next walk has already offered, and the item Keep buying is on ({ itemID, unit:
+-- the first one's price per unit }).
+AH.buy, AH.buyNote, AH.buyWalk, AH.keepBuying = nil, nil, {}, nil
+-- Keep buying: how long its offer waits before a press takes it (a double press never buys a listing you have not seen),
+-- and how much dearer per unit than the first one bought a further one may be before it stops.
+AH.KEEP_DWELL, AH.KEEP_RISE = 0.5, 1.1
+-- What the strip says over Keep buying's offer.
+local AGAIN_LINE = L["Keep buying: {count} x {item} for {total}? One press buys it."]
 -- What the strip says in each phase, and which of its controls show.
 local PHASE_LINES = { ready = L["{count} x {item} for about {total}. Buy asks the house for its price."],
   quoting = L["Asking the auction house for a price..."], confirm = L["Buy {count} x {item} for {total}?"], sending = L["Buying..."] }
@@ -178,14 +190,19 @@ function AH.BuySearching()
   return false
 end
 
+-- The offer of an item listing l in the open listings v, to confirm.
+local function listingOffer(v, l)
+  return { key = v.key, itemID = v.key.itemID, quantity = l.qty, unit = l.price, total = l.buyout, preview = l.buyout, auctionID = l.id,
+    buyout = l.buyout, cap = v.maxPrice, phase = "confirm", from = "view" }
+end
+
 -- The first press, on an item listing row of the open listings: its offer on the strip, to confirm.
 function AH.BuyListing(l)
   local v = AH.view
   if not (v and l and l.id) or l.mine or AH.BuyBusy() then return end
   local why = inFight()
   if why then return say(why) end
-  AH.SetOffer({ key = v.key, itemID = v.key.itemID, quantity = l.qty, unit = l.price, total = l.buyout, preview = l.buyout, auctionID = l.id,
-    buyout = l.buyout, cap = v.maxPrice, phase = "confirm", from = "view" })
+  AH.SetOffer(listingOffer(v, l))
 end
 
 -- The first press, on a deal's row: the item's listings searched, and the cheapest within the price the deal was found at
@@ -316,7 +333,7 @@ end
 -- a busy house keeps it for another press.
 function AH.PressConfirm()
   local o = AH.buy
-  if not (o and o.phase == "confirm") then return end
+  if not (o and o.phase == "confirm") or (o.again and GetTime() < o.readyAt) then return end
   local why = inFight() or confirmRefusal(o)
   if why then return refuse(o, why, true) end
   local wait = busy()
@@ -327,11 +344,21 @@ function AH.PressConfirm()
   AH.PaintShop()
 end
 
--- The offer in hand bought (the game's word): chat says it, the results are read again, and the searches held go on.
+-- An item bought from its open listings puts Keep buying on that item (kept with the first one's price per unit while it
+-- goes on); anything else (a commodity, a deal, Buy next) ends it.
+local function keepOn(o)
+  local keep = AH.keepBuying
+  if o.commodity or o.from ~= "view" then AH.keepBuying = nil return end
+  if not (keep and keep.itemID == o.itemID) then AH.keepBuying = { itemID = o.itemID, unit = o.unit } end
+end
+
+-- The offer in hand bought (the game's word): chat says it, Keep buying follows it, the results are read again (and its
+-- next listing offered, AH.OfferAgain), and the searches held go on.
 local function bought(o)
   local values = { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }
   ns.Chat(ns.Format(L["Bought {count} x {item} for {total}."], values))
   AH.buy, AH.buyNote = nil, nil
+  keepOn(o)
   AH.RefreshAfterBuy(o)
   AH.Next()
   AH.PaintShop()
@@ -364,10 +391,12 @@ function AH.OnShowError(code)
   AH.OnBuyFailed(ns.Format(L["the auction house sent error {value}"], { value = name }))
 end
 
--- The strip's Cancel, and a view that closes or opens another: the offer given up (a quote cancelled), unless it was sent.
+-- The strip's Cancel, and a view that closes or opens another: the offer given up (a quote cancelled), unless it was sent;
+-- Cancel on Keep buying's offer ends Keep buying.
 function AH.CancelBuy()
   local o = AH.buy
   if not o or o.phase == "sending" then return end
+  if o.again then AH.keepBuying = nil end
   drop(o)
   AH.buyNote = nil
   AH.PaintShop()
@@ -380,8 +409,11 @@ function AH.LeaveBuy()
   if o and o.commodity and QUOTED[o.phase] then AH.CancelBuy() end
 end
 
--- A view of listings changes (Back, another item): its offer is given up, and the sentence before it is forgotten.
-function AH.DropBuy(from)
+-- A view of listings changes (Back, another item, or the same item read again after a buy, itemID): its offer is given up,
+-- and the sentence before it is forgotten. Keep buying goes on only for the same item.
+function AH.DropBuy(from, itemID)
+  local keep = AH.keepBuying
+  if keep and keep.itemID ~= itemID then AH.keepBuying = nil end
   AH.buyNote = nil
   if AH.buy and AH.buy.from == from then AH.CancelBuy() end
 end
@@ -391,15 +423,40 @@ function AH.StartQuantity(itemID)
   AH.shopCard.buy.qty:SetText(tostring(AH.BuyStart(itemID)))
 end
 
--- Buy next ---------------------------------------------------------------------------------------------------
+-- Keep buying -------------------------------------------------------------------------------------------------
 
--- The next item still short that this walk has not offered, as { id, need } (nil when there is none).
-local function nextShort()
-  local PR = ns.GetModule("InstancePrep")
-  for _, r in ipairs(PR and PR.BuyRows() or {}) do
-    if not AH.buyWalk[r.id] then return r end
+-- The cheapest listing in the open listings that you can buy: one with an auction ID that is not yours.
+local function cheapestBuyable(v)
+  local best
+  for _, l in ipairs(v.rows) do
+    if l.id and not l.mine and (not best or l.price < best.price) then best = l end
   end
+  return best
 end
+
+-- Why Keep buying stops at a listing: none left you can buy, or dearer per unit than AH.KEEP_RISE times the first one.
+local function keepRefusal(keep, l)
+  if not l then return L["Keep buying: nothing more of it is up that you can buy."] end
+  local dearer = L["Keep buying stopped: the next one costs more each than the first, so its Buy takes two presses again."]
+  if l.price > keep.unit * AH.KEEP_RISE then return dearer end
+end
+
+-- The listings of the item Keep buying is on came in (the house's answer, never a press): its cheapest that you can buy
+-- goes on the strip for one press, named there, the press taken only after AH.KEEP_DWELL; nothing in a fight or while
+-- an offer is in hand. Nothing left, or a dearer one, ends Keep buying with a sentence.
+function AH.OfferAgain(v)
+  local keep = AH.keepBuying
+  if not (keep and v and v.key.itemID == keep.itemID and v.commodity == false) or AH.buy or ns.InCombat() then return end
+  local l = cheapestBuyable(v)
+  local why = keepRefusal(keep, l)
+  if why then AH.keepBuying = nil return say(why) end
+  local o = listingOffer(v, l)
+  o.again, o.readyAt = true, GetTime() + AH.KEEP_DWELL
+  AH.SetOffer(o)
+  C_Timer.After(AH.KEEP_DWELL, ns.Guard("keep buying dwell", AH.PaintShop))
+end
+
+-- Buy next ---------------------------------------------------------------------------------------------------
 
 -- The max price the Restock list's entry for an item sets (nil for none).
 local function restockCap(itemID)
@@ -409,17 +466,56 @@ local function restockCap(itemID)
   end
 end
 
--- Buy next: the next item still short searched and its cheapest listing within the entry's max price offered; each press
--- takes one item, and an offer in hand is given up for the next. With nothing short, the walk ends.
+-- The Restock list's walk: what Instance prep and Keep stocked say is short now, each with its entry's max price.
+local function restockTrip()
+  local PR, out = ns.GetModule("InstancePrep"), {}
+  for i, r in ipairs(PR and PR.BuyRows() or {}) do out[i] = { key = C_AuctionHouse.MakeItemKey(r.id), need = r.need, cap = restockCap(r.id) } end
+  return out
+end
+
+-- A list entry's place on the walk: its item (an item ID's own, else the one its name's search found) at its wanted
+-- count (else 1) and its max price; nil while a name has not been searched.
+local function entryTrip(entry)
+  local term, f = AH.Term(entry)
+  local found = AH.found[entry]
+  local key = type(term) == "number" and C_AuctionHouse.MakeItemKey(term) or (found and found.key)
+  if key then return { key = key, need = f and f.want or 1, cap = f and f.maxPrice } end
+end
+
+-- The items a Buy next walk takes on the list shown, in order, each { key, need, cap }: on Restock what is short now,
+-- on any other list its entries (AH.ShoppingTrip, so another feature can hand a walk its own items in this shape).
+function AH.ShoppingTrip()
+  if AH.ListKey() == AH.RESTOCK then return restockTrip() end
+  local list, out = AH.ListByName(AH.ListInUse() or ""), {}
+  for _, entry in ipairs(list or {}) do out[#out + 1] = entryTrip(entry) end
+  return out
+end
+
+-- The next item on the walk that it has not offered (nil when there is none).
+local function nextOnTrip()
+  for _, r in ipairs(AH.ShoppingTrip()) do
+    if not AH.buyWalk[r.key.itemID] then return r end
+  end
+end
+
+-- What the strip says when the walk has offered everything: on Restock that nothing is short, else that the list is done.
+local function tripDone()
+  if AH.ListKey() == AH.RESTOCK then return L["Nothing left to buy: nothing on the list is short."] end
+  return L["Nothing left to buy: every item on the list has been offered."]
+end
+
+-- Buy next: the next item on the list searched and its cheapest listing within the entry's max price offered (a
+-- commodity at its wanted count); each press takes one item, and an offer in hand is given up for the next. Once every
+-- item has been offered the walk ends, and the next press starts it again.
 function AH.BuyNext()
   local why = inFight()
   if why then return say(why) end
   if AH.BuyBusy() or AH.BuySearching() then return end
   AH.CancelBuy()
-  local row = nextShort()
-  if not row then AH.buyWalk = {} return say(L["Nothing left to buy: nothing on the list is short."]) end
-  AH.buyWalk[row.id] = true
-  searchOffer({ key = C_AuctionHouse.MakeItemKey(row.id), cap = restockCap(row.id), quantity = row.need, from = "next" })
+  local row = nextOnTrip()
+  if not row then AH.buyWalk = {} return say(tripDone()) end
+  AH.buyWalk[row.key.itemID] = true
+  searchOffer({ key = row.key, cap = row.cap, quantity = row.need, from = "next" })
 end
 
 -- The Restock list made again (or Buy next run out of items): the walk starts over.
@@ -432,7 +528,8 @@ end
 -- What the strip says: the offer's sentence for its phase, else the sentence left by the last press, else (over a commodity's
 -- listings) the caption of the quantity box.
 local function lineOf(o)
-  if o then return ns.Format(PHASE_LINES[o.phase], { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }), "text" end
+  local line = o and (o.again and o.phase == "confirm" and AGAIN_LINE or PHASE_LINES[o.phase])
+  if o then return ns.Format(line, { count = o.quantity, item = (AH.KeyLook(o.key)), total = AP.Money(o.total) }), "text" end
   if AH.buyNote then return AH.buyNote, "warn" end
   local v = AH.view
   return v and v.commodity and #v.rows > 0 and L["Quantity"] or "", "text2"
@@ -453,6 +550,7 @@ function AH.PaintBuy()
   T.Color(s.line, color):SetText(text)
   local open = v and v.commodity and #v.rows > 0 and { "go", "qty" }
   showControls(s, o and PHASE_CONTROLS[o.phase] or open or {})
+  s.confirm:SetEnabled(not (o and o.again and GetTime() < o.readyAt))
 end
 
 -- A button on the strip, T.CONTROL_H high and as wide as its label needs.
@@ -536,5 +634,5 @@ function AH.ListenBuy(on)
   on("AUCTION_HOUSE_SHOW_ERROR", function(_, code) AH.OnShowError(code) end)
 end
 
--- The house closed: the offer, the sentence and the walk are the old visit's.
-AH.OnClose(function() AH.buy, AH.buyNote, AH.buyWalk = nil, nil, {} end)
+-- The house closed: the offer, the sentence, the walk and Keep buying are the old visit's.
+AH.OnClose(function() AH.buy, AH.buyNote, AH.buyWalk, AH.keepBuying = nil, nil, {}, nil end)

@@ -9044,6 +9044,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: one bar per day with a low, today's in the accent, the tooltip listing each day's low or "not seen". Ledger headers read "Name · sold X of Y · deposits Z". Search rows keep the suffix whole and cut the front of the name if they must ("Celestial Si… of the Bear"), in the quality's colour. The scan line says "Scanned 1 day ago", not "1 days".
 - If it fails, paste: a screenshot of each, the step id and `/vg errors`.
 
+### 33.1179 Search rows that say more: Usual, Slot and Gain, Usable only (WoW Forever)
+
+- Do: open the auction house → **Search**. Search "Linen" in All categories. Then pick Armor, tick **Usable only** and search a level range near yours. Click the **Slot** and **Gain** headings.
+- Expect: the Linen rows show Lvl, iLvl, Price, Up and **Usual** ("-20 %" in the good colour when under the usual price, blank when there is none). The gear search shows only what you can use, and its columns become Lvl, iLvl, **Slot**, **Gain** ("+12 %", "empty slot", blank when not better) and Price; both headings sort. Nothing is cut or overlaps, in English and in one long translation if you can.
+- If it fails, paste: a screenshot of each table, the step id and `/vg errors`.
+
+### 33.1180 List actions menu, pins, shift-click and drag (WoW Forever)
+
+- Do: on Search, search "Linen" in a level range and press **Pin**. Search something else, then click the pinned entry in the Lists pane. Open a named list and use **List actions** (Rename, Copy, Export). With the list showing and no chat box open, shift-click an item in your bags; then drag another item onto the card. Pick Search and shift-click a bag item. Open the chat box and shift-click once more. Right-click the pin.
+- Expect: the pin appears under Search named "Linen 10-20" and runs that search again. List actions offers only what works on the entry shown. The shift-clicked and dragged items are added to the list ("Added ... to ..."), the dragged one goes back to your bag. On Search the shift-clicked item's name is searched. With the chat box open the link goes into chat and Vanguard takes nothing. Right-click says "Unpinned ...". Nothing is whispered or said to anyone.
+- If it fails, paste: a screenshot of the pane and the card, the chat lines, the step id and `/vg errors`.
+
+### 33.1181 Shopping trip and Buy next on a named list (WoW Forever)
+
+- Do: make a list of three cheap items, right-click each → **Filters...** and set **Wanted** (for example 5, 10, 2). Press **Search list**. Then press **Buy next** three times, confirming one buy (or Cancel if you'd rather not spend).
+- Expect: while it searches the heading counts "1 of 3"; then it reads "Trip 1g 20s" (what the wanted counts cost at the cheapest listings). Each Buy next offers the next item at its wanted count on the strip, with two presses to buy; after the last, "Nothing left to buy: every item on the list has been offered.", and the next press starts again.
+- If it fails, paste: a screenshot of the card and the strip, the chat lines, the step id and `/vg errors`.
+
+### 33.1182 Keep buying an item, one press each (WoW Forever)
+
+- Do: find a cheap non-commodity item (gear or a pet, not cloth or dust) with three or more listings at close prices. Open its listings, press **Buy** on the cheapest and **Confirm**. Read the strip. Press **Confirm** once more. Then try with an item whose next listing is much dearer.
+- Expect: after the first buy the strip offers "Keep buying: 1 x ... for ...? One press buys it." and one **Confirm** buys the next listing (a fast double click buys only one). When the next one costs more than 10 % more each, the strip says "Keep buying stopped: ..." and a Buy takes two presses again. Cancel, leaving the listings or a fight ends it. Nothing buys without your press.
+- If it fails, paste: a screenshot of the strip, the chat lines, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

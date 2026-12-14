@@ -9,9 +9,11 @@ import { createAddon } from "../lib/lua-harness.mjs";
 import { SETUP_DONE } from "./helpers.mjs";
 
 const HELPER = "ns.GetModule('AuctionHelper')";
-// The cloak's name as its row shows it: the name column is too narrow for "TEST-ONLY Cloak of the Bear", so the item's own
-// name is cut and its suffix, the part that tells one cloak from another, is kept whole.
-const CLOAK_ROW = "TE… of the Bear";
+// The cloak's name as its row shows it among gear (the slot and gain columns): the name column is too narrow for "TEST-ONLY
+// Cloak of the Bear", so the item's own name is cut and its suffix, the part that tells one cloak from another, is kept
+// whole. Among other items (Up and Usual, narrower) the whole name fits.
+const CLOAK_FULL = "TEST-ONLY Cloak of the Bear";
+const CLOAK_ROW = `${CLOAK_FULL.slice(0, 8)}… of the Bear`;
 const FINDER = `${HELPER}.shopCard.finder`;
 const TABLE = `${FINDER}.table`;
 const LISTS = `${HELPER}.shopCard.body.table`;
@@ -24,8 +26,8 @@ const ENV = `
   time = function() return __now end
   local W = __wfgWorld
   W.items[10940] = { name = "Strange Dust", icon = "TEST-ONLY-DUST", commodity = true }
-  W.items[20001] = { name = "TEST-ONLY Cloak", icon = "TEST-ONLY-CLOAK", equipment = true, reqLevel = 28, suffixes = { [-5] = "of the Bear" } }
-  W.items[20002] = { name = "TEST-ONLY Sword", icon = "TEST-ONLY-SWORD", equipment = true, reqLevel = 40 }
+  W.items[20001] = { name = "TEST-ONLY Cloak", icon = "TEST-ONLY-CLOAK", equipment = true, reqLevel = 28, suffixes = { [-5] = "of the Bear" }, equipLoc = "INVTYPE_CLOAK" }
+  W.items[20002] = { name = "TEST-ONLY Sword", icon = "TEST-ONLY-SWORD", equipment = true, reqLevel = 40, equipLoc = "INVTYPE_WEAPON" }
   W.items[20003] = { name = "TEST-ONLY Late", icon = "TEST-ONLY-LATE", pending = true }
   W.items[20004] = { name = "TEST-ONLY Shield", icon = "TEST-ONLY-SHIELD", equipment = true }
   AuctionCategories = {
@@ -46,22 +48,23 @@ function atHouse(rows = "HOUSE", pageSize = 500, extra = "") {
   addon.update(0);
   return addon;
 }
-// The queries sent, as "fn:what" (a browse's text, else a key's item).
-const sent = (addon) => addon.eval(`local out = {}
+// The queries sent, as "fn:what" (a browse's text, else a key's item); an empty list as [].
+const sent = (addon) => [].concat(addon.eval(`local out = {}
   for i, q in ipairs(__wfgWorld.ah.queries) do
     local a = q.args[1]
     out[i] = q.fn .. ":" .. tostring(type(a) == "table" and (a.searchString or a.itemID or (a[1] and a[1].itemID)) or "")
   end
-  return out`);
+  return out`)).filter((q) => typeof q === "string");
 // Types a name in the bar and presses Search, then lets the house answer (the next tick).
 function search(addon, name = "") {
   addon.type(`${FINDER}.name`, name);
   addon.click(`${FINDER}.go`);
   addon.update(0.01);
 }
-// Result row i of the search table: [shown, name, level, item level, price, up, stored].
-const row = (addon, i) => addon.eval(`local r = ${TABLE}.rows[${i}]
-  return { r:IsShown(), r.name:GetText() or false, r.cells.level:GetText(), r.cells.ilvl:GetText(), r.cells.price:GetText(), r.cells.qty:GetText(), r.cells.stored:GetText() }`);
+// Result row i of the search table: [shown, name, level, item level, price, up (the slot on gear), against the usual price
+// (the gain on gear)].
+const row = (addon, i) => addon.eval(`local r = ${TABLE}.rows[${i}] local c = r.cells
+  return { r:IsShown(), r.name:GetText() or false, c.level:GetText(), c.ilvl:GetText(), c.price:GetText(), (c.qty or c.slot):GetText(), (c.usual or c.gain):GetText() }`);
 // The table's footer line and status line.
 const foot = (addon) => addon.eval(`return ${TABLE}.foot:GetText()`);
 const status = (addon) => addon.eval(`return ${TABLE}.status:GetText()`);
@@ -78,7 +81,7 @@ it("a name search goes out through the queue as the game's browse query and show
   expect(sent(addon), "one browse query, with the text").toEqual(["SendBrowseQuery:Dust"]);
   const query = addon.eval("local q = __wfgWorld.ah.queries[1].args[1] return { q.searchString, q.minLevel == nil, q.maxLevel == nil, #q.filters, #q.itemClassFilters, q.sorts[1].sortOrder, q.sorts[1].reverseSort }");
   expect(query, "no level range, no category, cheapest first").toEqual(["Dust", true, true, 0, 0, 0, false]);
-  expect(row(addon, 1), "the commodity: its lowest price and how many are up, and the price the answer itself stored").toEqual([true, "Strange Dust", "", "", "12s 50c", "240", "12s 50c (today)"]);
+  expect(row(addon, 1), "the commodity: its lowest price and how many are up; no usual price before today").toEqual([true, "Strange Dust", "", "", "12s 50c", "240", ""]);
   expect([row(addon, 4)[0], row(addon, 5)[0], foot(addon), status(addon)], "four rows, all of the answer").toEqual([true, false, "4 found", ""]);
   expect(addon.eval("return { __wfgWorld.ah.reads, #__wfgWorld.ah.replicate, ns.GetModule('AuctionHelper').scan == nil }"), "no scan was made or asked for").toEqual([0, 0, true]);
   expect(sent(addon).some((q) => q.startsWith("ReplicateItems")), "no replicate request").toBe(false);
@@ -224,7 +227,7 @@ it("gear: the full suffixed name, the required level, the item level; an item th
   search(addon, "");
   addon.eval("ns.AuctionPrices.House().prices = {}");
   addon.eval(`${HELPER}.PaintShop()`);
-  expect(row(addon, 1), "the cloak: its suffix in the name, level 28, item level 31").toEqual([true, CLOAK_ROW, "28", "31", "9g 0s 0c", "2", ""]);
+  expect(row(addon, 1), "the cloak: its suffix in the name, level 28, item level 31, its slot, and a slot you wear nothing in").toEqual([true, CLOAK_ROW, "28", "31", "9g 0s 0c", "Back", "empty slot"]);
   expect(row(addon, 2).slice(1, 5), "a sword: its level and item level").toEqual(["TEST-ONLY Sword", "40", "45", "4g 0s 0c"]);
   expect(row(addon, 3).slice(1, 4), "an item the game gave no level: blank").toEqual(["TEST-ONLY Shield", "", "12"]);
   expect(row(addon, 4).slice(1, 5), "an item the client has not loaded: its number, no levels but the key's").toEqual(["item 20003", "", "5", "5c"]);
@@ -247,22 +250,22 @@ it("a heading click sorts the rows loaded, and the footer says the sort covers t
   // The first four row names.
   const names = () => [1, 2, 3, 4].map((i) => row(addon, i)[1]);
   addon.eval(`${TABLE}.heads[2]:GetScript("OnClick")(${TABLE}.heads[2])`);
-  expect([names(), foot(addon)], "by item level (head 2): lowest first (the dust has none), and what it covers").toEqual([["Strange Dust", "TEST-ONLY Shield", CLOAK_ROW, "TEST-ONLY Sword"], "Sorted by Item level: the 4 rows loaded, not the whole house"]);
+  expect([names(), foot(addon)], "by item level (head 2): lowest first (the dust has none), and what it covers").toEqual([["Strange Dust", "TEST-ONLY Shield", CLOAK_FULL, "TEST-ONLY Sword"], "Sorted by Item level: the 4 rows loaded, not the whole house"]);
   expect(addon.eval(`return { ${TABLE}.sort, ${TABLE}.reverse }`), "the table marks it").toEqual(["ilvl", false]);
   addon.eval(`${TABLE}.heads[2]:GetScript("OnClick")(${TABLE}.heads[2])`);
   expect(names()[0], "again: highest first").toBe("TEST-ONLY Sword");
   addon.eval(`${TABLE}.heads[1]:GetScript("OnClick")(${TABLE}.heads[1])`);
-  expect(names(), "by required level (head 1): none (0) first, then 28, 40").toEqual(["Strange Dust", "TEST-ONLY Shield", CLOAK_ROW, "TEST-ONLY Sword"]);
+  expect(names(), "by required level (head 1): none (0) first, then 28, 40").toEqual(["Strange Dust", "TEST-ONLY Shield", CLOAK_FULL, "TEST-ONLY Sword"]);
   addon.eval(`${TABLE}.heads[3]:GetScript("OnClick")(${TABLE}.heads[3])`);
   expect([names()[0], foot(addon)], "by price: the cheapest first").toEqual(["TEST-ONLY Shield", "Sorted by Price: the 4 rows loaded, not the whole house"]);
   addon.eval(`${TABLE}.heads[4]:GetScript("OnClick")(${TABLE}.heads[4])`);
   expect(names()[0], "by how many are up: the fewest first").toBe("TEST-ONLY Sword");
   addon.eval(`${TABLE}.heads[5]:GetScript("OnClick")(${TABLE}.heads[5])`);
-  expect(foot(addon), "by stored price").toBe("Sorted by Stored: the 4 rows loaded, not the whole house");
+  expect(foot(addon), "by the usual price").toBe("Sorted by Against the usual price: the 4 rows loaded, not the whole house");
   addon.eval(`${TABLE}.onNear()`);
   addon.update(1.1);
   addon.update(0.01);
-  expect([addon.eval(`return #${HELPER}.search.rows`), foot(addon)], "the next page is sorted in with the rest, and the whole house is covered").toEqual([5, "Sorted by Stored: all 5 rows"]);
+  expect([addon.eval(`return #${HELPER}.search.rows`), foot(addon)], "the next page is sorted in with the rest, and the whole house is covered").toEqual([5, "Sorted by Against the usual price: all 5 rows"]);
 });
 
 it("a sort asked for when there is no search, or by a column it does not know, does nothing", () => {
@@ -273,15 +276,20 @@ it("a sort asked for when there is no search, or by a column it does not know, d
   expect([addon.eval(`return ${HELPER}.search.sort`), addon.eval("return #ns.errors")], "no sort set, no error").toEqual([null, 0]);
 });
 
-it("a stored price shows with its age; an item never priced shows none", () => {
+it("Usual says how a row's price stands against the item's usual one: the 7-day market's middle, else the low before today", () => {
   const addon = atHouse();
   search(addon, "");
-  addon.eval(`local AP, house = ns.AuctionPrices, ns.AuctionPrices.House()
-    house.prices[20001].t = __now - 3 * 86400
-    house.prices[20002].t = __now - 86400
+  addon.eval(`local house, today = ns.AuctionPrices.House(), ns.AuctionPrices.Day(__now)
+    house.prices[10940].markets = { [today - 1] = 2500, [today - 2] = 2500 }
+    local sword = house.prices[20002]
+    sword.days = sword.days or {}
+    sword.days[today - 3] = 32000
     house.prices[20004] = nil
     ${HELPER}.PaintShop()`);
-  expect([row(addon, 1)[6], row(addon, 2)[6], row(addon, 3)[6], row(addon, 4)[6]], "today, 3 d, 1 d, none (an item never priced)").toEqual(["12s 50c (today)", "9g 0s 0c (3 d)", "4g 0s 0c (1 d)", ""]);
+  expect([1, 2, 3, 4].map((i) => row(addon, i)[6]), "the dust half its market; the cloak priced only today; the sword a quarter over its low; the shield never priced").toEqual(["-50 %", "", "+25 %", ""]);
+  // Whether row i's Usual cell is in the good colour.
+  const tint = (i) => isTok(addon, addon.frame(`${TABLE}.rows[${i}].cells.usual`).textColor, "good");
+  expect([tint(1), tint(3)], "under the usual price in the good colour, over it plain").toEqual([true, false]);
 });
 
 it("an item's tooltip shows on a row's hover, with the suffix in its link, and goes with the mouse", () => {
@@ -303,7 +311,7 @@ it("a click on a row opens the item's listings (the right button does nothing); 
   expect(sent(addon).at(-1), "left: the listings of the row's key are searched").toBe("SendSearchQuery:10940");
   addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
   addon.click(`${HELPER}.shopCard.view.back`);
-  expect([row(addon, 2)[1], addon.eval(`return ${HELPER}.shopCard.view:IsShown()`)], "back: the rows are as they were").toEqual([CLOAK_ROW, false]);
+  expect([row(addon, 2)[1], addon.eval(`return ${HELPER}.shopCard.view:IsShown()`)], "back: the rows are as they were").toEqual([CLOAK_FULL, false]);
 });
 
 it("a new search forgets the old rows; closing the house forgets the search; the search is picked by its entry", () => {
@@ -320,6 +328,132 @@ it("a new search forgets the old rows; closing the house forgets the search; the
   expect(addon.eval(`return ${TABLE}.offset`), "a new search starts at the top").toBe(0);
   addon.world.closeAuctionHouse();
   expect(addon.eval(`return ${HELPER}.search == nil`), "closing forgets it").toBe(true);
+});
+
+// Rows that say more, the List menu, pins and items brought in ---------------------------------------------
+
+it("Usable only adds the game's usable filter to the next search, and a pick of the switch sends nothing by itself", () => {
+  const addon = atHouse();
+  addon.click(`${FINDER}.usable`);
+  expect([addon.eval(`return ${HELPER}.searchUsable`), sent(addon)], "on; nothing sent yet").toEqual([true, []]);
+  pickCategory(addon, 4);
+  search(addon, "Cloak");
+  expect(addon.eval("local q = __wfgWorld.ah.queries[1].args[1] return q.filters"), "the category's implicit filter, then Enum.AuctionHouseFilter.UsableOnly").toEqual([7, 2]);
+});
+
+it("a search that finds only gear trades Up and Usual for the slot and the gain; a sort on a column the rows no longer have is dropped", () => {
+  const addon = atHouse();
+  search(addon, "");
+  addon.eval(`${HELPER}.SortSearch("usual")`);
+  expect(addon.eval(`local out = {} for i, h in ipairs(${TABLE}.heads) do out[i] = h:IsShown() and h.text:GetText() or false end return out`), "mixed rows: Up and Usual").toEqual(["Lvl", "iLvl", "Price", "Up", "Usual"]);
+  addon.update(1.1);
+  search(addon, "x");
+  addon.eval(`__wfgWorld.ah.browseAll = { HOUSE[2], HOUSE[3] } ${HELPER}.StartSearch()`);
+  addon.update(1.1);
+  addon.update(0.01);
+  expect(addon.eval(`local out = {} for i, h in ipairs(${TABLE}.heads) do out[i] = h:IsShown() and h.text:GetText() or false end return out`), "only gear: the slot and the gain").toEqual(["Lvl", "iLvl", "Slot", "Gain", "Price"]);
+  expect([row(addon, 1).slice(5), row(addon, 2).slice(5)], "the cloak's slot and the sword's, each filling a slot you wear nothing in").toEqual([["Back", "empty slot"], ["One-Hand", "empty slot"]]);
+  addon.eval(`${HELPER}.SortSearch("slot")`);
+  expect([row(addon, 1)[1], foot(addon)], "by slot: Back before One-Hand").toEqual([CLOAK_ROW, "Sorted by Slot: all 2 rows"]);
+  addon.eval(`${HELPER}.SortSearch("gain")`);
+  expect(foot(addon), "by gain, named in full").toBe("Sorted by Gain over what you wear: all 2 rows");
+});
+
+it("a gear row's gain is the per cent Gear upgrades gives over what you wear: in the good colour when it is one, blank when it can't judge", () => {
+  const addon = atHouse();
+  search(addon, "");
+  addon.eval(`${HELPER}.search.rows = { ${HELPER}.search.rows[2] }`);
+  // The Gain cell when Upgrades compares the row as pct better (empty: nothing worn there).
+  const gain = (pct, empty) => addon.eval(`local UP = ns.GetModule("Upgrades") UP.Compare = function() return ${pct}, ${empty} end
+    ${HELPER}.PaintShop()
+    local fs = ${TABLE}.rows[1].cells.gain return { fs:GetText(), fs.__textColor }`);
+  const [up, down, none] = [gain(12.4, false), gain(-5, false), gain("nil", false)];
+  expect([up[0], down[0], none[0]], "+12 %, -5 %, blank").toEqual(["+12 %", "-5 %", ""]);
+  expect([isTok(addon, up[1], "good"), isTok(addon, down[1], "text2")], "a gain in the good colour, a loss plain").toEqual([true, true]);
+  addon.eval(`ns.GetModule("Upgrades").settings = nil ${HELPER}.PaintShop()`);
+  expect(row(addon, 1)[6], "Gear upgrades off: blank").toBe("");
+});
+
+it("the List menu offers only what works now, keeps its caption after a pick, and runs the pick", () => {
+  const addon = atHouse();
+  addon.click(`${HELPER}.pane.actions`);
+  const items = addon.eval("local out = {} for _, b in ipairs(Vanguard_Menu.items) do if b:IsShown() then out[#out + 1] = b.text:GetText() end end return out");
+  expect([addon.eval(`return ${HELPER}.pane.actions.text:GetText()`), items], "no list: New list and Import").toEqual(["List actions", ["New list", "Import"]]);
+  addon.click("Vanguard_Menu.items[1]");
+  expect([addon.frame("Vanguard_TextDialog").visible, addon.eval(`return ${HELPER}.pane.actions.text:GetText()`)], "New list asks for a name; the caption stays").toEqual([true, "List actions"]);
+});
+
+it("Pin keeps the search on the bar in the Lists pane under Search: a click runs it again, the same one pins once, the right button unpins", () => {
+  const addon = atHouse();
+  addon.type(`${FINDER}.name`, "Cloak");
+  addon.type(`${FINDER}.minLevel`, "20");
+  addon.click(`${FINDER}.usable`);
+  addon.click(`${FINDER}.pin`);
+  // The Lists pane entries' names, in order.
+  const names = () => addon.eval(`local out = {} for i, e in ipairs(${HELPER}.PaneEntries()) do out[i] = e.name end return out`);
+  expect([names().slice(0, 2), chatHas(addon, /Pinned Cloak 20-999 in the Lists pane/)], "under Search, named by its text and levels").toEqual([["Search", "Cloak 20-999"], true]);
+  addon.click(`${FINDER}.pin`);
+  expect([names().length, chatHas(addon, /Cloak 20-999 is pinned already\./)], "pinned once: Search, the pin, Deals and Upgrades").toEqual([4, true]);
+  addon.type(`${FINDER}.name`, "");
+  addon.type(`${FINDER}.minLevel`, "");
+  addon.eval(`${HELPER}.searchUsable = false`);
+  pickCategory(addon, 2);
+  addon.click(`${FINDER}.pin`);
+  expect(names()[2], "a pin with no text is named by its category").toBe("Weapons");
+  addon.click(`${HELPER}.pane.rows[2]`);
+  const q = addon.eval("local q = __wfgWorld.ah.queries[#__wfgWorld.ah.queries].args[1] return { q.searchString, q.minLevel, #q.itemClassFilters, q.filters[1] }");
+  expect([q, addon.eval(`return { ${FINDER}.name:GetText(), ${HELPER}.searchUsable, ${HELPER}.ListKey() == nil }`)], "a click: the pin on the bar and searched").toEqual([["Cloak", 20, 0, 2], ["Cloak", true, true]]);
+  addon.click(`${HELPER}.pane.rows[2]`, "RightButton");
+  expect([names().slice(1, 3), chatHas(addon, /Unpinned Cloak 20-999\./)], "unpinned").toEqual([["Weapons", "Deals"], true]);
+  expect(addon.eval("return #VanguardDB.ah.pins"), "kept for the account").toBe(1);
+});
+
+it("at most ten pins; an unpin of a place with no pin does nothing", () => {
+  const addon = atHouse();
+  for (let i = 1; i <= 11; i++) {
+    addon.type(`${FINDER}.name`, `TEST-ONLY ${i}`);
+    addon.click(`${FINDER}.pin`);
+  }
+  addon.eval(`${HELPER}.Unpin(40) ${HELPER}.RunPin(40)`);
+  expect([addon.eval("return #VanguardDB.ah.pins"), chatHas(addon, /at most 10 pinned searches/), addon.eval("return #ns.errors")], "ten, said; no error").toEqual([10, true, 0]);
+});
+
+// An item link as the game writes one.
+const SWORD_LINK = "|cffffffff|Hitem:20002::::::::|h[TEST-ONLY Sword]|h|r";
+
+it("an item shift-clicked while the Search page shows is searched by name; with a chat box open it stays chat's", () => {
+  const addon = atHouse();
+  addon.eval(`__wfgWorld.chatBox = "ChatFrame1EditBox" ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  expect([sent(addon), addon.eval("return #__wfgWorld.chatInserts")], "chat open: into chat, nothing searched").toEqual([[], 1]);
+  addon.eval(`__wfgWorld.chatBox = nil ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  expect([sent(addon), addon.eval(`return ${FINDER}.name:GetText()`)], "no chat box: the sword's name searched").toEqual([["SendBrowseQuery:TEST-ONLY Sword"], "TEST-ONLY Sword"]);
+  addon.eval(`GetCurrentKeyBoardFocus = function() return AuctionHouseFrame end ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  addon.update(1.1);
+  expect(sent(addon).length, "another box has the typing: not taken").toBe(1);
+  addon.eval(`GetCurrentKeyBoardFocus = function() return ${FINDER}.name end ChatFrameUtil.InsertLink("[TEST-ONLY Note]")`);
+  addon.update(1.1);
+  expect(sent(addon).length, "no item in the text: not taken").toBe(1);
+});
+
+it("an item shift-clicked onto a shopping list is added to it; on the Posting page it is not taken", () => {
+  const addon = atHouse();
+  addon.eval(`${HELPER}.NewList("TEST-ONLY Mats") ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  expect([addon.eval(`return VanguardDB.ah.lists["TEST-ONLY Mats"]`), chatHas(addon, /Added TEST-ONLY Sword to TEST-ONLY Mats\./)], "added by its item ID").toEqual([[20002], true]);
+  addon.eval(`__wfgStub.click(${HELPER}.tabs[2]) ChatFrameUtil.InsertLink("${SWORD_LINK}")`);
+  expect(addon.eval(`return #VanguardDB.ah.lists["TEST-ONLY Mats"]`), "Posting: nothing added").toBe(1);
+});
+
+it("an item dropped on the Lists pane, the card or a row comes to the page; anything else on the cursor stays", () => {
+  const addon = atHouse();
+  // Drops the cursor on the frame at path; true when the cursor is empty after.
+  const drop = (path) => addon.eval(`local f = ${path} f:GetScript("OnReceiveDrag")(f) return __wfgWorld.cursor == nil`);
+  addon.eval(`__wfgWorld.cursor = { type = "spell", id = 133 }`);
+  expect([drop(`${HELPER}.pane`), sent(addon)], "a spell: left on the cursor").toEqual([false, []]);
+  addon.eval(`__wfgWorld.cursor = { type = "item", id = 20002, link = "${SWORD_LINK}" }`);
+  expect([drop(`${HELPER}.pane.rows[1]`), sent(addon)], "the sword on a pane row: back to its bag, searched").toEqual([true, ["SendBrowseQuery:TEST-ONLY Sword"]]);
+  addon.eval(`${HELPER}.NewList("TEST-ONLY Mats") __wfgWorld.cursor = { type = "item", id = 20002, link = "${SWORD_LINK}" }`);
+  drop(`${HELPER}.shopCard.body.table.rows[1]`);
+  expect(addon.eval(`return VanguardDB.ah.lists["TEST-ONLY Mats"]`), "on a list's row: added").toEqual([20002]);
 });
 
 it("a list name that no longer exists in the store opens the search, not an empty list", () => {

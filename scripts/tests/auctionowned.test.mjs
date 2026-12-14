@@ -57,7 +57,7 @@ const sent = (addon) => addon.eval(`local out = {}
   end
   return out`);
 // The pane's action buttons that work now, by their text.
-const actions = (addon) => addon.eval(`local out = {} for _, b in ipairs(${HELPER}.pane.actions) do if b:IsEnabled() then out[#out + 1] = b.text:GetText() end end return out`);
+const actions = (addon) => addon.eval(`local out = {} for i, c in ipairs(${HELPER}.ActionChoices()) do out[i] = c[2] end return out`);
 // Picks an entry in the pane by its key (a list's name, or AH.RECENT, AH.DEALS...), as a click on its row does.
 const pick = (addon, key) => addon.eval(`${HELPER}.PickEntry(${key})`);
 // Opens the filter dialog of shop row i from its right-click menu.

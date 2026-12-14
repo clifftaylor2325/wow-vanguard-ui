@@ -52,7 +52,7 @@ AH.weightsUsed = false
 -- Judging ------------------------------------------------------------------------------------
 
 -- A slot's name: the game's string for the equip location, else ours.
-local function slotName(loc)
+function AH.SlotName(loc)
   if type(loc) ~= "string" then return "" end
   return _G[loc] or AH.SLOT_NAMES[loc] or ""
 end
@@ -68,7 +68,7 @@ function AH.Upgrade(link, price, found)
   local id, _, _, loc = C_Item.GetItemInfoInstant(link)
   local slots = UP.SLOTS[loc]
   return { link = link, id = id, key = C_AuctionHouse.MakeItemKey(id), price = price, pct = pct, empty = empty == true,
-    slot = slotName(loc), fill = slots and slots[1] or 0, score = empty and (UP.Score(link, (UP.Current())) or 0) or nil, found = found }
+    slot = AH.SlotName(loc), fill = slots and slots[1] or 0, score = empty and (UP.Score(link, (UP.Current())) or 0) or nil, found = found }
 end
 
 -- The most bonus IDs a key reads; a count above it is no real link's, and the tail is kept whole.

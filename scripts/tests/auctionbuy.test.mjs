@@ -80,7 +80,7 @@ it("an item listing: Buy picks it (no call), the confirm names item, quantity an
   expect([calls(addon), strip(addon)], "one press: an offer to confirm, no purchase call").toEqual([[], ["Buy 1 x TEST-ONLY Blade for 4s 0c?", false, true, true, false, "2"]]);
   press(addon, `${STRIP}.confirm`);
   expect(calls(addon), "two presses: PlaceBid at the buyout, from a click").toEqual([["PlaceBid", true, 501, 400]]);
-  expect([bought(addon), chatHas(addon, /Bought 1 x TEST-ONLY Blade for 4s 0c\./), strip(addon)[0]], "the house sold it; chat says so; the strip is clear").toEqual([[["PlaceBid", 501, 400, false]], true, ""]);
+  expect([bought(addon), chatHas(addon, /Bought 1 x TEST-ONLY Blade for 4s 0c\./), strip(addon)[0]], "the house sold it; chat says so; the next blade costs more each, so Keep buying says it stops").toEqual([[["PlaceBid", 501, 400, false]], true, "Keep buying stopped: the next one costs more each than the first, so its Buy takes two presses again."]);
 });
 
 it("a stack is bought whole, its total shown, and the results are searched again after the buy", () => {
@@ -471,10 +471,109 @@ it("Buy next with nothing short searches nothing and says so", () => {
   expect([queries(addon).length, chatHas(addon, /Nothing left to buy/)], "no search; the sentence").toEqual([before, true]);
 });
 
-it("Buy next shows on the Restock list only", () => {
+it("Buy next shows on any shopping list, not on the search", () => {
   const addon = atRestock();
+  addon.eval(`${HELPER}.NewList("TEST-ONLY Trip")`);
+  expect(addon.eval(`return ${HELPER}.shopCard.buyNext:IsShown()`), "on a list of your own").toBe(true);
   addon.eval(`${HELPER}.PickEntry(${HELPER}.SEARCH)`);
   expect(addon.eval(`return ${HELPER}.shopCard.buyNext:IsShown()`), "not on the search").toBe(false);
+});
+
+// A list of your own, TEST-ONLY Trip: 5 Strange Dust wanted (a max price of 1s 50c), a blade by its ID, and a name not searched yet.
+function atTrip() {
+  const addon = atHouse();
+  addon.eval(`local AH = ${HELPER} AH.NewList("TEST-ONLY Trip")
+    VanguardDB.ah.lists["TEST-ONLY Trip"] = { { term = 10940, want = 5, maxPrice = 150 }, 9999, "TEST-ONLY Unsearched" }
+    AH.PickEntry("TEST-ONLY Trip")`);
+  addon.advance(2);
+  return addon;
+}
+
+it("Buy next on any list walks its entries in order: a commodity at its wanted count within its max price, an item's cheapest listing, a name not searched skipped", () => {
+  const addon = atTrip();
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  addon.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 10940);
+  expect([strip(addon)[0], calls(addon)], "5 dust, the wanted count, at the cheapest five (5 at 1s 0c each; 1s 20c is under the cap too)").toEqual(["5 x Strange Dust for about 5s 0c. Buy asks the house for its price.", []]);
+  addon.advance(2);
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  addon.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  expect(strip(addon)[0], "then the blade's cheapest listing that is not yours").toBe("Buy 1 x TEST-ONLY Blade for 4s 0c?");
+  addon.advance(2);
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  expect([strip(addon)[0], calls(addon)], "the name was never searched: nothing left, said for a list of your own").toEqual(["Nothing left to buy: every item on the list has been offered.", []]);
+});
+
+it("picking another entry starts the walk over", () => {
+  const addon = atTrip();
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  expect(addon.eval(`return next(${HELPER}.buyWalk) ~= nil`), "the walk has offered the dust").toBe(true);
+  addon.eval(`${HELPER}.PickEntry(${HELPER}.SEARCH) ${HELPER}.PickEntry("TEST-ONLY Trip")`);
+  expect(addon.eval(`return next(${HELPER}.buyWalk) == nil`), "forgotten").toBe(true);
+});
+
+// Keep buying ---------------------------------------------------------------------------------------------
+
+// The blade with a fourth listing at 4s 20c, close to the cheapest 4s 0c.
+const FOURTH = `local function blade(id, buyout, qty) return { auctionID = id, buyoutAmount = buyout, quantity = qty, timeLeft = 2, containsOwnerItem = false } end
+  table.insert(__wfgWorld.ah.items[9999], blade(504, 420, 1))`;
+// Buys the cheapest blade (two presses), then lets the house answer the listings read again (a tenth of a second at a
+// time, so the test sees Keep buying's offer as it comes up).
+function firstBlade(addon) {
+  openView(addon, 9999, false);
+  press(addon, `${VIEW}.table.rows[2].buy`);
+  press(addon, `${STRIP}.confirm`);
+  for (let i = 0; i < 30 && addon.eval(`return ${HELPER}.buy == nil`); i++) addon.update(0.1);
+}
+
+it("Keep buying: after a blade bought from its listings, the next cheapest is named on the strip and one press, after a short pause, buys it", () => {
+  const addon = atHouse(FOURTH);
+  firstBlade(addon);
+  expect([strip(addon).slice(0, 4), addon.eval(`return ${STRIP}.confirm:IsEnabled()`)], "the next one named, Confirm shown but not yet on").toEqual([["Keep buying: 1 x TEST-ONLY Blade for 4s 20c? One press buys it.", false, true, true], false]);
+  addon.eval(`${HELPER}.PressConfirm()`);
+  expect(calls(addon).length, "a press during the pause buys nothing").toBe(1);
+  addon.advance(0.6);
+  expect(addon.eval(`return ${STRIP}.confirm:IsEnabled()`), "on after the pause").toBe(true);
+  press(addon, `${STRIP}.confirm`);
+  expect([calls(addon), chatHas(addon, /Bought 1 x TEST-ONLY Blade for 4s 20c\./)], "one press: PlaceBid at that listing's buyout, from a click").toEqual([[["PlaceBid", true, 501, 400], ["PlaceBid", true, 504, 420]], true]);
+  for (let i = 0; i < 30 && addon.eval(`return ${HELPER}.keepBuying ~= nil`); i++) addon.update(0.1);
+  expect([strip(addon)[0], addon.eval(`return ${HELPER}.keepBuying == nil`)], "the last is 4s 50c each, over a tenth more than the first: it stops").toEqual(["Keep buying stopped: the next one costs more each than the first, so its Buy takes two presses again.", true]);
+});
+
+it("Keep buying ends at Cancel, at Back and at another item, and offers nothing in a fight", () => {
+  const addon = atHouse(FOURTH);
+  firstBlade(addon);
+  press(addon, `${STRIP}.cancel`);
+  addon.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  expect([strip(addon)[0], addon.eval(`return ${HELPER}.keepBuying == nil`)], "Cancel: off, and the listings read again offer nothing").toEqual(["", true]);
+  for (const leave of [`${VIEW}.back`, null]) {
+    const again = atHouse(FOURTH);
+    firstBlade(again);
+    if (leave) press(again, leave);
+    else again.eval(`${HELPER}.OpenListings(C_AuctionHouse.MakeItemKey(10940))`);
+    expect(again.eval(`return { ${HELPER}.keepBuying == nil, ${HELPER}.buy == nil }`), `${leave ? "Back" : "another item"}: off, the offer gone`).toEqual([true, true]);
+  }
+  const fight = atHouse(FOURTH);
+  openView(fight, 9999, false);
+  press(fight, `${VIEW}.table.rows[2].buy`);
+  setCombat(fight, true);
+  fight.eval(`${HELPER}.buy.phase = "sending"`);
+  fight.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 501);
+  fight.advance(3);
+  expect(fight.eval(`return ${HELPER}.buy == nil`), "a fight: no offer is put up").toBe(true);
+});
+
+it("Keep buying is only for an item from its listings: a commodity, a deal or Buy next turns it off", () => {
+  const addon = atRestock(FOURTH);
+  openView(addon, 10941, true);
+  press(addon, `${STRIP}.go`);
+  press(addon, `${STRIP}.confirm`);
+  addon.advance(2);
+  expect(addon.eval(`return ${HELPER}.keepBuying == nil`), "a commodity bought: nothing kept").toBe(true);
+  press(addon, `${HELPER}.shopCard.buyNext`);
+  addon.advance(2);
+  addon.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID: 9999 });
+  press(addon, `${STRIP}.confirm`);
+  expect([calls(addon).at(-1)[0], addon.eval(`return ${HELPER}.keepBuying == nil`)], "a blade bought from Buy next: nothing kept").toEqual(["PlaceBid", true]);
 });
 
 // Combat, events and timers --------------------------------------------------------------------------------
