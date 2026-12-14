@@ -180,7 +180,19 @@ local function petTrainer()
   return trainerIs("Pet")
 end
 
--- The open trainer's services, remembered (not in combat, not a pet trainer's; only when the class and the trainer's name can be read).
+-- A service the trainer lists as learned marks its remembered record learned, so a spell the spellbook never lists (a
+-- passive: Dual Wield, Mail) stops counting as waiting once the trainer has seen you know it.
+local function markLearned(token, i, faction)
+  local name, kind = ns.Client.Call("GetTrainerServiceInfo", i)
+  name = ns.PlainText(name)
+  if ns.PlainText(kind) ~= "used" or not name then return end
+  local c = SR.Store()[token]
+  local s = c and c.list[name .. "\1" .. (rankText(i) or "") .. "\1" .. (faction or "")]
+  if s then s.learned = true end
+end
+
+-- The open trainer's services, remembered (not in combat, not a pet trainer's; only when the class and the trainer's name
+-- can be read); one it lists as learned is marked so.
 function SR.Record()
   local token = classToken()
   if not settings().trainerMemory or ns.InCombat() or not token or petTrainer() then return end
@@ -188,7 +200,7 @@ function SR.Record()
   if not where[1] then return end
   for i = 1, ns.PlainNumber(ns.Client.Call("GetNumTrainerServices")) or 0 do
     local s = service(i, where)
-    if s then s.prof = prof SR.Remember(token, s) end
+    if s then s.prof = prof SR.Remember(token, s) else markLearned(token, i, where[4]) end
   end
 end
 
@@ -233,12 +245,14 @@ local function rankNumber(s)
   return s.rank and tonumber(s.rank:match("%d+")) or nil
 end
 
--- Whether the spellbook already holds a service: its spell at that rank or higher (an unranked one by its name).
-local function known(s)
-  local spell = ns.ClickCastSpells.Spell(s.name)
-  if not spell then return false end
-  local rank = rankNumber(s)
-  return rank == nil or (spell.maxRank or 0) >= rank
+-- Whether a remembered service still waits for you: not marked learned by a trainer, not in the spellbook at that rank
+-- or higher, and, for a later rank, of a spell you hold an earlier rank of (a talent's later ranks wait for the talent,
+-- never for a trip to town; a passive the spellbook never lists waits until a trainer lists it as learned).
+local function waiting(s)
+  if s.learned then return false end
+  local spell, rank = ns.ClickCastSpells.Spell(s.name), rankNumber(s)
+  if not spell then return rank == nil or rank <= 1 end
+  return rank ~= nil and (spell.maxRank or 0) < rank
 end
 
 -- The remembered services you can learn at `level` and don't know yet, lowest level first: neither another side's
@@ -247,7 +261,7 @@ end
 function SR.Waiting(level)
   local c, out, side = SR.Store()[classToken() or ""], {}, factionNow()
   for _, s in pairs(c and c.list or {}) do
-    if s.level <= level and s.prof == false and ownSide(s, side) and not known(s) then out[#out + 1] = s end
+    if s.level <= level and s.prof == false and ownSide(s, side) and waiting(s) then out[#out + 1] = s end
   end
   table.sort(out, byLevel)
   return out

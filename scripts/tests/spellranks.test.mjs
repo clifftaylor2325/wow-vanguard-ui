@@ -318,3 +318,20 @@ it("a profession trainer's services are kept marked as recipes, which Town run's
   expect(addon.eval("local out = {} for _, s in pairs(VanguardDB.trainers.MAGE.list) do out[#out + 1] = s.prof == true end return out"), "both marked").toEqual([true, true]);
   expect(addon.eval("return #ns.GetModule('SpellRanks').Waiting(60)"), "none waiting").toBe(0);
 });
+
+it("H77-1: a passive the trainer lists as learned, and a later rank of a spell you never had, stop waiting", () => {
+  const addon = mage();
+  addon.eval(TRAINER + `__wfgWorld.units.player.level = 60
+    local SR = ns.GetModule("SpellRanks")
+    for _, s in ipairs({ { name = "TEST-ONLY Old", rank = "Rank 1" }, { name = "TEST-ONLY Talent", rank = "Rank 2" }, { name = "TEST-ONLY New", rank = "Rank 1" } }) do
+      s.level, s.prof, s.faction = 4, false, "Alliance" SR.Remember("MAGE", s)
+    end`);
+  const waiting = () => addon.eval("local out = {} for i, s in ipairs(ns.GetModule('SpellRanks').Waiting(60)) do out[i] = s.name .. ' ' .. s.rank end table.sort(out) return out");
+  expect(waiting(), "a talent's Rank 2 with no rank known never waits").toEqual(["TEST-ONLY New Rank 1", "TEST-ONLY Old Rank 1"]);
+  visit(addon);
+  expect(addon.eval("return VanguardDB.trainers.MAGE.list['TEST-ONLY Old\\1Rank 1\\1Alliance'].learned"), "the trainer lists Old as used: marked").toBe(true);
+  expect(waiting(), "Old (a passive the spellbook never lists) waits no more; Fireball 3, of a spell with no rank known, never did (Frostbolt is known)").toEqual(["TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1"]);
+  addon.world.learn(400, { name: "TEST-ONLY Fireball", rank: 2 });
+  addon.advance(0.5);
+  expect(waiting(), "Fireball known at rank 2: its rank 3 waits").toEqual(["TEST-ONLY Fireball Rank 3", "TEST-ONLY Frostbolt Rank 4", "TEST-ONLY New Rank 1"]);
+});
