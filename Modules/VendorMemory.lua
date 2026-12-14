@@ -16,7 +16,9 @@ local VM = ns.Module("VendorMemory", { defaults = { tooltip = true, remember = t
 -- Merchants kept per item; items kept, and the share of them a prune keeps (2000 -> 1800).
 VM.PER_ITEM, VM.MAX_ITEMS, VM.KEEP = 3, 2000, 0.9
 
--- The account-wide store: VanguardDB.vendors = { items = { [itemID] = { entry, ... } }, count = items }.
+-- The account-wide store: VanguardDB.vendors = { items = { [itemID] = { entry, ... } }, count = items }, an entry
+-- { n = merchant, z = zone, s = subzone, t = when seen, l = limited stock, p = the price of one (limited stock only,
+-- older entries have none), si = when last seen in stock (limited stock only) }.
 function VM.Store()
   VanguardDB.vendors = ns.Fill(type(VanguardDB.vendors) == "table" and VanguardDB.vendors or {}, { items = {}, count = 0 })
   return VanguardDB.vendors
@@ -35,14 +37,32 @@ local function zoneNow()
   return zone, sub ~= zone and sub or nil
 end
 
--- Whether merchant item i is in limited stock: a count left (-1 is unlimited), from the
--- modern table, else the old call's fifth return (as Errands reads it).
-local function limited(i)
+-- The price of one of an item in copper, from a merchant's price for a purchase of `stack`; nil for a price in more than
+-- gold (honor, badges, other items: an extended cost) or none the client gives.
+local function unitPrice(price, stack, extended)
+  price = ns.PlainNumber(price)
+  if extended or not price or price <= 0 then return nil end
+  return price / math.max(ns.PlainNumber(stack) or 1, 1)
+end
+
+-- Merchant item i's count left (-1 is unlimited; nil when hidden) and the price of one: the modern table, else the
+-- old call (as Errands reads them).
+local function stockAndPrice(i)
   local api = C_MerchantFrame and C_MerchantFrame.GetItemInfo
   local info = type(api) == "function" and api(i) or nil
-  local left = type(info) == "table" and info.numAvailable or select(5, ns.Client.Call("GetMerchantItemInfo", i))
-  left = ns.PlainNumber(left)
-  return left ~= nil and left >= 0
+  if type(info) == "table" then return ns.PlainNumber(info.numAvailable), unitPrice(info.price, info.stackCount, ns.IsTrue(info.hasExtendedCost)) end
+  local _, _, price, stack, left, _, _, extended = ns.Client.Call("GetMerchantItemInfo", i)
+  return ns.PlainNumber(left), unitPrice(price, stack, ns.IsTrue(extended))
+end
+
+-- What is remembered of merchant item i's stock: for a limited-stock item (a count left), l, the price of one (p) and,
+-- while some is left, now as the time last seen in stock (si). An unlimited item gets none of them.
+local function stockFields(entry, i, now)
+  local left, price = stockAndPrice(i)
+  if left == nil or left < 0 then return entry end
+  entry.l, entry.p = true, price
+  if left > 0 then entry.si = now end
+  return entry
 end
 
 -- Merchant item i's item ID (the client's call, else the ID in its link), or nil.
@@ -55,13 +75,24 @@ end
 
 -- Remembering --------------------------------------------------------------------------------
 
+-- Takes that merchant's older entry (same name and zone) off the list; a limited item seen sold out now keeps the time
+-- it was last seen in stock.
+local function dropOld(list, entry)
+  for i, e in ipairs(list) do
+    if e.n == entry.n and e.z == entry.z then
+      if entry.l then entry.si = entry.si or e.si end
+      return table.remove(list, i)
+    end
+  end
+end
+
 -- Notes that entry's merchant sells itemID: it goes first (replacing that merchant's older
 -- entry, same name and zone), and past VM.PER_ITEM the oldest goes. A new item past VM.MAX_ITEMS prunes.
 function VM.Remember(itemID, entry)
   local store = VM.Store()
   local list = store.items[itemID]
   if not list then list = {} store.items[itemID] = list store.count = store.count + 1 end
-  for i, e in ipairs(list) do if e.n == entry.n and e.z == entry.z then table.remove(list, i) break end end
+  dropOld(list, entry)
   table.insert(list, 1, entry)
   list[VM.PER_ITEM + 1] = nil
   if store.count > VM.MAX_ITEMS then VM.Prune() end
@@ -80,7 +111,7 @@ function VM.Record()
   local zone, sub = zoneNow()
   for i = 1, ns.PlainNumber(ns.Client.Call("GetMerchantNumItems")) or 0 do
     local id = itemAt(i)
-    if id then VM.Remember(id, { n = name, z = zone, s = sub, l = limited(i) or nil, t = now }) end
+    if id then VM.Remember(id, stockFields({ n = name, z = zone, s = sub, t = now }, i, now)) end
   end
 end
 

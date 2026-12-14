@@ -9259,23 +9259,25 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: with **Remember what trainers teach** on, visit your class trainer, then hover the XP bar before your next level. Hover it again at a level your trainer teaches nothing new at.
 - Expect: the tooltip ends with "Training at level N+1" and the cost of the spells the trainer first teaches at that level that you don't know; at a level with none, no such line.
 - If it fails, paste: a screenshot of the tooltip, `/vg trainers next`, the step id and `/vg errors`.
-### 33.1221 Town run's ammo forecast (WoW Forever)
 
-- Do: on a hunter with Town run on, log in with a few hundred arrows or bullets in the ammo slot and fight for a while (at least 100 shots over three minutes of fighting in all). Then look at Town on the info strip and type `/vg town` as the ammo runs down; set the ammo line aside with its cross and keep shooting. Then `/reload`.
-- Expect: no ammo line until enough shots and minutes are in. Then, with under about 15 minutes of fighting left at your pace, the card lists "Ammo for about N minutes of fighting" (N in steps of 5), and "Out of ammo" with none; with more ammo than that, no line. Set aside, it comes back when the minutes drop to the next step. After the reload the forecast starts again (no line until enough fighting). Say whether N felt right for how you play.
-- If it fails, paste: a screenshot of the card, how much ammo you had, and `/vg errors`.
+### 33.1215 Bank run at the bank (WoW Forever)
 
-### 33.1222 Town run: food or water far under your level, and a profession at its cap (WoW Forever)
+- Do: with Errands on, put an item on Keep stocked (`/vg stock <shift-click> 20`) and keep 5 of it in your bags and a stack of 30 in the bank. Open the bank. Hover **Bank run** under the bank window's left edge, press it, and look at your bags and chat. Then queue a craft whose reagents sit in the bank (Craft queue on) and press it again. Fill your bags to one free slot and try with two items short.
+- Expect: the button sits under the bank window, its label whole. Its tooltip lists "15 × <item>" under "Takes from the bank:". A press moves exactly 15 into a free bag slot (the bank keeps 15 on one stack) and chat says "Bank run took 15 × <item>." With nothing short the button is greyed and its tooltip says why; with the bags full the run stops after the first stack with "Bank run stopped: your bags are full." Closing the bank during a run stops it with "the bank closed". Nothing moves in a fight ("Bank run can't start in a fight. Try again after it.").
+- If it fails, paste: a screenshot of the bank and the button, the step id and `/vg errors`.
 
-- Do: on a character 15 or more levels above the water (or food) in its bags, visit a merchant that sells a better one you can use (an innkeeper or a food vendor) with Vendor memory on, then leave and type `/vg town`. Then, with Remember what trainers teach on, take a profession to its cap (75 at Apprentice, 150 at Journeyman), visit its trainer once (don't learn the next step), and type `/vg town` again.
-- Expect: "Your water is for level N" (or food, or both levels on one line), and under it the better item with the merchant and the place. For the profession: "At the skill cap: Tailoring 75" (your profession and its cap) and under it "A trainer you know teaches the next step:" with the trainer and the place. Learn the step and both lines leave; carry better water and the first one leaves. Each line's cross sets it aside.
-- If it fails, paste: a screenshot of the card, the item or skill and its level, and `/vg errors`.
+### 33.1216 Bank run: Put back and your other characters (WoW Forever)
 
-### 33.1223 `/vg probe inspect` in a party (WoW Forever)
+- Do: after 33.1215, with the bank still open, hover **Put back** beside Bank run and press it. Then with an item short that the bank lacks but another character of yours carries (log in on it once first so Vanguard reads its bags), hover Bank run.
+- Expect: Put back's tooltip lists what goes back; a press puts each item back in the bank (on its old stack when it has room, else in a free bank slot), chat says "Put back in the bank: ...", and Put back goes away. Bank run's tooltip ends with "<name> holds <count> more <item>." for what the bank can't cover, and the same line follows a run in chat.
+- If it fails, paste: a screenshot of the tooltip, the step id and `/vg errors`.
 
-- Do: in a party, out of combat, with a member standing next to you and one far away (a dungeon group between pulls if you can, else in the open world), type `/vg probe inspect`; wait a few seconds, press Ctrl+C in the copy box and paste the text to Claude.
-- Expect: a copy box headed "Vanguard inspect probe" with, for each party member, whether it exists and is connected, CanInspect, CheckInteractDistance and how many equipped slots give a link; then, for each member in reach, NotifyInspect, whether INSPECT_READY came back and after how long, and the links after it; then ClearInspectPlayer; and a chat line with the tally. Typed in a fight or alone it says why and asks nothing. This step only gathers what the client answers for Best use's party verdict; any answer passes.
-- If it fails, paste: the chat line and `/vg errors`.
+### 33.1217 Vendor finds on the auction house's Lists pane (WoW Forever)
+
+- Do: with Vendor memory on, visit two or three merchants that sell something in limited stock (a recipe, a pattern, a rare reagent), then go to the auction house, run a scan or search those items so you have prices for them, and click **Vendor finds** under Deals in the Lists pane. Hover a row and click it.
+- Expect: before any such merchant, the entry says "None yet: it fills as you visit merchants with items in limited stock that sell for more here." After, each row shows the item, its margin in green (what one brings after the house's 5 % cut, less the merchant's price), the merchant's price, the merchant and where, and when you last saw it in stock ("today", "3 days ago", "not seen" when it was always sold out), the best margin first; nothing whose price after the cut is no better than the merchant's. The tooltip says the merchant's price, your price and what it brings after the cut. A click shows the item in the game's list. Switching Deals off under Town and gear takes the entry away too.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ### 33.1218 The away board on the AFK screen (WoW Forever and Retail)
 
 - Do: with Chat watch watching a phrase people say in a channel you tick, type `/afk` in a town (not in a dungeon). From another character or a friend, whisper yourself twice, then once more from a third name; let a watched line, and on WoW Forever a group post for your level, come by; if you can, have an auction sell. Look at the screen from a few steps away, then move. Type `/afk` again with General → Look → **Away board** off.
@@ -9293,6 +9295,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: in a trade, have the other player take out or swap an item, and then change their gold. Watch the line for ten seconds after each.
 - Expect: "Changed just now" in the warning colour under the line at once, counting up "Changed 2 s ago" and so on, gone after five seconds; it starts over at each change of theirs. Your own changes add no mark. A new trade starts with none.
 - If it fails, paste: a screenshot of the trade window, the step id and `/vg errors`.
+
+### 33.1221 Town run's ammo forecast (WoW Forever)
+
+- Do: on a hunter with Town run on, log in with a few hundred arrows or bullets in the ammo slot and fight for a while (at least 100 shots over three minutes of fighting in all). Then look at Town on the info strip and type `/vg town` as the ammo runs down; set the ammo line aside with its cross and keep shooting. Then `/reload`.
+- Expect: no ammo line until enough shots and minutes are in. Then, with under about 15 minutes of fighting left at your pace, the card lists "Ammo for about N minutes of fighting" (N in steps of 5), and "Out of ammo" with none; with more ammo than that, no line. Set aside, it comes back when the minutes drop to the next step. After the reload the forecast starts again (no line until enough fighting). Say whether N felt right for how you play.
+- If it fails, paste: a screenshot of the card, how much ammo you had, and `/vg errors`.
+
+### 33.1222 Town run: food or water far under your level, and a profession at its cap (WoW Forever)
+
+- Do: on a character 15 or more levels above the water (or food) in its bags, visit a merchant that sells a better one you can use (an innkeeper or a food vendor) with Vendor memory on, then leave and type `/vg town`. Then, with Remember what trainers teach on, take a profession to its cap (75 at Apprentice, 150 at Journeyman), visit its trainer once (don't learn the next step), and type `/vg town` again.
+- Expect: "Your water is for level N" (or food, or both levels on one line), and under it the better item with the merchant and the place. For the profession: "At the skill cap: Tailoring 75" (your profession and its cap) and under it "A trainer you know teaches the next step:" with the trainer and the place. Learn the step and both lines leave; carry better water and the first one leaves. Each line's cross sets it aside.
+- If it fails, paste: a screenshot of the card, the item or skill and its level, and `/vg errors`.
+
+### 33.1223 `/vg probe inspect` in a party (WoW Forever)
+
+- Do: in a party, out of combat, with a member standing next to you and one far away (a dungeon group between pulls if you can, else in the open world), type `/vg probe inspect`; wait a few seconds, press Ctrl+C in the copy box and paste the text to Claude.
+- Expect: a copy box headed "Vanguard inspect probe" with, for each party member, whether it exists and is connected, CanInspect, CheckInteractDistance and how many equipped slots give a link; then, for each member in reach, NotifyInspect, whether INSPECT_READY came back and after how long, and the links after it; then ClearInspectPlayer; and a chat line with the tally. Typed in a fight or alone it says why and asks nothing. This step only gathers what the client answers for Best use's party verdict; any answer passes.
+- If it fails, paste: the chat line and `/vg errors`.
 
 ## 34. Retail
 

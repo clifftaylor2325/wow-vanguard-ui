@@ -402,7 +402,7 @@ it("Pin keeps the search on the bar in the Lists pane under Search: a click runs
   const names = () => addon.eval(`local out = {} for i, e in ipairs(${HELPER}.PaneEntries()) do out[i] = e.name end return out`);
   expect([names().slice(0, 2), chatHas(addon, /Pinned Cloak 20-999 in the Lists pane/)], "under Search, named by its text and levels").toEqual([["Search", "Cloak 20-999"], true]);
   addon.click(`${FINDER}.pin`);
-  expect([names().length, chatHas(addon, /Cloak 20-999 is pinned already\./)], "pinned once: Search, the pin, Deals and Upgrades").toEqual([4, true]);
+  expect([names().length, chatHas(addon, /Cloak 20-999 is pinned already\./)], "pinned once: Search, the pin, Deals, Vendor finds and Upgrades").toEqual([5, true]);
   addon.type(`${FINDER}.name`, "");
   addon.type(`${FINDER}.minLevel`, "");
   addon.eval(`${HELPER}.searchUsable = false`);
