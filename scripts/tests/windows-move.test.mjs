@@ -477,7 +477,7 @@ it("H-04 Reset in a fight waits until it ends, says so, and then puts everything
   setCombat(addon, true);
   addon.clearChat();
   clickReset(addon);
-  expect(chatHas(addon, /Moved windows go back once the fight ends\./), "it says when").toBe(true);
+  expect(chatHas(addon, /Moved windows go back after the fight\./), "it says when").toBe(true);
   expect([saved(addon), corner(addon, "CharacterFrame")], "places forgotten, but nothing moved in the fight").toEqual([{}, [500, 700]]);
   addon.clearChat();
   clickReset(addon);

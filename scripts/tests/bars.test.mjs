@@ -955,7 +955,7 @@ it("keybind mode: out of combat only, ends when a fight starts; from the options
   addon.fire("PLAYER_REGEN_DISABLED");
   expect(addon.eval("return Vanguard_KeybindMode:IsShown()"), "a fight ends it").toBe(false);
   addon.slash("keybind");
-  expect([addon.eval("return Vanguard_KeybindMode:IsShown()"), chatHas(addon, /Keybind mode waits until you're out of combat\.$/)], "and it can't start in one").toEqual([false, true]);
+  expect([addon.eval("return Vanguard_KeybindMode:IsShown()"), chatHas(addon, /Keybind mode waits until the fight is over\.$/)], "and it can't start in one").toEqual([false, true]);
   expect(addon.eval("return ns.GetModule('ActionBars').BindKey(Vanguard_Bar1Button2, 'TEST-ONLY-K')"), "no binding changes in combat").toBe(false);
   addon.key("Vanguard_KeybindMode", "Q");
   setCombat(addon, false);

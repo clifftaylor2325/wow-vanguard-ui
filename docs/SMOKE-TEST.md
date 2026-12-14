@@ -7787,7 +7787,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.960 Say a fight-queued start waits for the fight, a failed start needs an off and on (H54-61; WoW Forever and Retail)
 
 - Do: switch Meter on under /vg > Modules while in a fight (a training dummy), type /vg meter in the fight, then leave combat. [Client: Forever and Retail.]
-- Expect: chat says Vanguard's meter starts when the fight ends, and the meter panel appears when the fight is over with no reload; the same for /vg weights wizard with Gear upgrades.
+- Expect: chat says Vanguard's meter waits until the fight is over, and the meter panel appears when the fight is over with no reload; the same for /vg weights wizard with Gear upgrades.
 - If it fails, paste: the chat line and /vg errors
 
 ### 33.961 The open options window re-reads its rows after a typed command (H55-1; WoW Forever and Retail)

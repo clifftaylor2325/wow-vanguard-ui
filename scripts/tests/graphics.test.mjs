@@ -288,11 +288,13 @@ it("Fit my screen: refused in a fight; out of it sets setup's sizes for the scre
   addon.eval("__wfgStub.inCombat = true");
   expect(fitScreen(addon), "refused in a fight, as the graphics buttons are").toEqual(["Sizes can't change in a fight. Press Fit my screen again after it."]);
   expect(cvars(addon, ["uiScale"]), "nothing set").toEqual(["0.9"]);
-  addon.eval("__wfgStub.inCombat = false ns.Settings('ActionBars').size = 44");
-  expect(fitScreen(addon), "the profile backed up as setup backs it up, then what was set").toEqual([
+  addon.eval("__wfgStub.inCombat = false ns.Settings('ActionBars').size = 44 ns.Settings('RaidFrames').width = 999");
+  expect(fitScreen(addon), "the profile backed up as setup backs it up, then what was set, and that the new raid tile size waits for a reload").toEqual([
     "Profile Default as it was is saved as profile Default backup.",
     "Set the 1080p sizes (UI scale 80%). Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes.",
+    "The new raid tile size shows after a reload.",
   ]);
+  expect(addon.eval("return ns.Settings('RaidFrames').width ~= 999"), "the preset's raid tile width").toBe(true);
   expect([cvars(addon, ["uiScale"])[0], addon.eval("return ns.Settings('ActionBars').size"), addon.eval("return ns.Graphics.CanUndo()")], "the 1080p preset's UI scale and buttons, and a record to undo").toEqual(["0.8", 38, true]);
   said(addon, "graphics undo");
   expect(cvars(addon, ["uiScale", "useUiScale"]), "Undo graphics puts the UI scale back").toEqual(["0.9", "1"]);

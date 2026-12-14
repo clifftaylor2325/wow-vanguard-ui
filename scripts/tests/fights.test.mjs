@@ -264,7 +264,7 @@ it("/vg recap sends the line to a channel on your command, out of combat only", 
   expect([sent(addon).length, chatHas(addon, /Send the recap to say, party, raid, instance or guild\./)], "an unknown channel sends nothing").toEqual([2, true]);
   addon.world.combat(true);
   addon.slash("recap guild");
-  expect([sent(addon).length, chatHas(addon, /Not in combat: the game's damage meter is hidden/)], "nothing is sent in combat").toEqual([2, true]);
+  expect([sent(addon).length, chatHas(addon, /Not in a fight: the game's damage meter is hidden/)], "nothing is sent in combat").toEqual([2, true]);
 });
 
 it("a client without the extra meters recaps nothing and raises no error", () => {

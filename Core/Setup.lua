@@ -374,20 +374,23 @@ local function switchOff(name)
   state.switchedOff[#state.switchedOff + 1] = name
 end
 
+-- Undo setup, and Everything picked after Just the HUD: switches back on the modules the start choice switched off, so
+-- the live ones come back at once, and forgets them.
+local function putModulesBack()
+  for _, name in ipairs(state.switchedOff) do ns.SetModuleEnabled(name, true) end
+  state.switchedOff = {}
+end
+
 -- Applies the start choice: Just the HUD switches off every module outside the HUD that is on and that nothing staying
--- on requires; Everything changes nothing (a module switched off before stays off).
+-- on requires; Everything puts back what an earlier Just the HUD in this run switched off (a module switched off before
+-- setup stays off).
 function S.ApplyStart(key)
-  if key ~= "hud" then return end
+  if key ~= "hud" then return putModulesBack() end
   local off = outsideHud()
   local needed = neededBy(off)
   for _, name in ipairs(off) do
     if ns.GetModule(name) and ns.ModuleEnabled(name) and not needed[name] then switchOff(name) end
   end
-end
-
--- Undo setup: switches back on the modules the start choice switched off, so the live ones come back at once.
-local function putModulesBack()
-  for _, name in ipairs(state.switchedOff) do ns.SetModuleEnabled(name, true) end
 end
 
 -- Your role: your answer to What you play (Core/Role.lua), else the specialization's where the client has them, else

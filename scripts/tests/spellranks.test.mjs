@@ -59,7 +59,7 @@ it("/vg ranks swap puts the newest rank on each button, out of combat, and the n
   addon.advance(0.25);
   setCombat(addon, true);
   addon.slash("ranks swap");
-  expect([chatHas(addon, /Bars can't change in combat/), slots(addon, [3, 14])], "not in combat").toEqual([true, [100, 101]]);
+  expect([chatHas(addon, /Bars can't change in a fight/), slots(addon, [3, 14])], "not in combat").toEqual([true, [100, 101]]);
   setCombat(addon, false);
   addon.slash("ranks swap");
   expect([chatHas(addon, /Put the newest rank on 2 button\(s\)\./), slots(addon, [3, 14]), addon.eval("return GetCursorInfo()")], "both swapped, cursor empty").toEqual([true, [102, 102], null]);

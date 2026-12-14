@@ -719,11 +719,11 @@ it("raid preview: a real group or combat ends it; it won't start in a group, in 
   addon.eval("__grouped = false");
   addon.slash("preview 25");
   addon.fire("PLAYER_REGEN_DISABLED");
-  expect([shownTiles(addon), chatHas(addon, /Vanguard:\S*\sRaid frames preview off: combat started\.$/)], "combat ends it").toEqual([0, true]);
+  expect([shownTiles(addon), chatHas(addon, /Vanguard:\S*\sRaid frames preview off: a fight began\.$/)], "combat ends it").toEqual([0, true]);
   expect(addon.eval("return { ns.MoverPoint('raid') }"), "and the real grid isn't re-anchored at that edge, before the lockdown").toEqual(["BOTTOMLEFT", "BOTTOM", -500, 344 + RISE.frames]);
   setCombat(addon, true);
   addon.slash("preview 10");
-  expect([shownTiles(addon), chatHas(addon, /Vanguard:\S*\sIn combat\. Try the preview again once combat ends\.$/)], "and it won't start in combat").toEqual([0, true]);
+  expect([shownTiles(addon), chatHas(addon, /Vanguard:\S*\sThe preview can't start in a fight\. Try again after it\.$/)], "and it won't start in combat").toEqual([0, true]);
   setCombat(addon, false);
   expect(addon.eval("return { ns.MoverPoint('raid') }"), "it is fitted when the fight ends").toEqual(["BOTTOM", "BOTTOM", -240, 344 + RISE.frames]);
   addon.slash("preview 10");

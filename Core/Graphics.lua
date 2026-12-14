@@ -371,6 +371,18 @@ function G.CanFit()
   return G.FitChoice() ~= nil
 end
 
+-- The raid tiles' size as "width x height", to tell whether Fit my screen changed it.
+local function raidTiles()
+  local s = ns.Settings("RaidFrames")
+  return tostring(s.width) .. "x" .. tostring(s.height)
+end
+
+-- A new raid tile size shows only after a reload: the options window's reload notice and a chat line say so.
+local function retiled()
+  ns.Options.NeedReload()
+  ns.Chat(L["The new raid tile size shows after a reload."])
+end
+
 -- Fit my screen (General → Layout, under Graphics): what setup's Screen step suggests for this screen (G.FitChoice),
 -- set through setup's own apply (which backs the profile up first and names the backup in chat), the game's UI scale
 -- kept for Undo graphics as Apply keeps it; refused in a fight, as the graphics buttons are.
@@ -378,10 +390,11 @@ function G.FitScreen()
   local key = G.FitChoice()
   if not key then return end
   if ns.InCombat() then return ns.Chat(L["Sizes can't change in a fight. Press Fit my screen again after it."]) end
-  local undo, sizes = undoTable(), screenSizes(ns.Setup)
+  local undo, sizes, tiles = undoTable(), screenSizes(ns.Setup), raidTiles()
   keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
   ns.Setup.ApplyScreen(key)
   ns.Chat(ns.Format(L["Set {sizes}. Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes."], { sizes = sizes }))
+  if raidTiles() ~= tiles then retiled() end
 end
 
 -- Puts kept settings back, the details before Graphics Quality as the game's Options set them,

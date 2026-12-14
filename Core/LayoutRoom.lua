@@ -126,8 +126,7 @@ end
 local function tell(text, fix)
   if LR.told or ns.Setup.Step() or toldThisSession() then return end
   LR.told = true
-  ns.Notices.Note({ key = "layoutroom", title = LR.TITLE, text = text, link = fix and fix.link or LR.LINK })
-  if ns.Notices.Settings().loud ~= "quiet" then ns.Chat(text) end
+  ns.Notices.Say({ key = "layoutroom", title = LR.TITLE, text = text, link = fix and fix.link or LR.LINK })
 end
 
 -- Builds General again (when the options window was ever opened), so its HUD layout note says what holds now.

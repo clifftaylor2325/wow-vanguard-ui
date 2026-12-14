@@ -261,6 +261,16 @@ it("Not for this reason: a reason set aside comes back when its figure grows, or
   expect(reasons(addon).includes("0s 75c to sell: your grays and sell list"), "more gold of grays: back").toBe(true);
 });
 
+it("Not for this reason: full bags set aside come back as the bags fill, with nothing more to sell", () => {
+  const addon = loggedIn("", { savedVariables: SAVED });
+  addon.eval("for bag = 0, 4 do __wfgWorld.bagSizes[bag] = 0 end __wfgWorld.bagSizes[0] = 3 __wfgWorld.bags[0][1] = { itemID = 159, count = 1 }");
+  addon.slash("town");
+  setAside(addon, "Bags: 2 slot(s) free · 0s 0c to sell");
+  expect(reasons(addon), "set aside").toEqual([]);
+  addon.eval("__wfgWorld.bags[0][2] = { itemID = 159, count = 1 }");
+  expect(reasons(addon), "one slot fewer free: back").toEqual(["Bags: 1 slot(s) free · 0s 0c to sell"]);
+});
+
 it("Not for this reason: the crosses leave the reasons' text room, with every string a third longer", () => {
   const addon = createAddon({ savedVariables: SETUP_DONE + SAVED, textFit: true });
   addon.login();

@@ -132,7 +132,7 @@ it("lines that open: a chat line's /vg words are links; a click runs the command
   setCombat(addon, true);
   addon.clearChat();
   addon.eval('EventRegistry:TriggerEvent("SetItemRef", "addon:Vanguard:go:run:notices", "x")');
-  expect([chatHas(addon, /That waits for the end of the fight\./), chatHas(addon, /Nothing yet this session|This session/)], "in a fight it waits").toEqual([true, false]);
+  expect([chatHas(addon, /That waits until the fight is over\./), chatHas(addon, /Nothing yet this session|This session/)], "in a fight it waits").toEqual([true, false]);
   setCombat(addon, false);
   expect(chatHas(addon, /This session|Nothing yet/), "and runs when it ends").toBe(true);
   expect([addon.eval('return (ns.Links.Command("Try it (/vg fix)."))'), addon.eval('return (ns.Links.Command("no command here"))')], "the command a text names").toEqual(["fix", null]);

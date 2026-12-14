@@ -126,6 +126,15 @@ it("setup light start: Everything switches nothing, Use recommended for my role 
   quick.eval('__click("Just the HUD")');
   quick.eval('__click("Use recommended for my role")');
   expect(modulesOn(quick, ["Chat", "RaidFrames"]), "Use recommended for my role applies Just the HUD too").toEqual([false, true]);
+  const changed = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  changed.eval('__click("Just the HUD")');
+  setupClick(changed, "next");
+  setupClick(changed, "back");
+  changed.eval('__click("Everything")');
+  setupClick(changed, "next");
+  expect(modulesOn(changed, ["Chat", "Bags"]), "Everything after Back puts back what Just the HUD switched off").toEqual([true, true]);
+  for (let i = 0; i < 7; i += 1) setupClick(changed, "next");
+  expect(changed.eval("for _, l in ipairs(Vanguard_Setup.pages.done.lines) do if l:IsShown() and l:GetText() == 'Start with: Just the HUD' then return true end end return false"), "and All set no longer names it").toBe(false);
   const early = loggedIn(CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
   early.eval('__click("Just the HUD")');
   setupClick(early, "next");
@@ -158,7 +167,7 @@ it("setup: Done offers the reload once a step changed something, and not after a
 it("first-run setup waits for combat and steps aside in a fight", () => {
   const addon = loggedIn("__wfgStub.inCombat = true", { firstRun: true });
   expect(setupState(addon).step, "logging in during combat does not open setup").toBe(0);
-  expect(chatHas(addon, /Setup opens when combat ends/), "it says when setup will open").toBe(true);
+  expect(chatHas(addon, /Setup waits until the fight is over/), "it says when setup will open").toBe(true);
   const queued = addon.eval("return ns.QueuedCount()");
   addon.slash("setup");
   expect(addon.eval("return ns.QueuedCount()"), "asking again in combat queues nothing more").toBe(queued);

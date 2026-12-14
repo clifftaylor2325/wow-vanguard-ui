@@ -204,7 +204,7 @@ it("/vg meter says it starts when the fight ends after Meter is switched on in a
   setCombat(addon, true);
   addon.eval("ns.SetModuleEnabled('Meter', true)");
   addon.slash("meter");
-  expect([chatHas(addon, /meter starts when the fight ends\./), chatHas(addon, /reload|couldn't start/)], "the wait is for the fight, not a reload").toEqual([true, false]);
+  expect([chatHas(addon, /meter waits until the fight is over\./), chatHas(addon, /reload|couldn't start/)], "the wait is for the fight, not a reload").toEqual([true, false]);
   setCombat(addon, false);
   expect(addon.eval("return ns.GetModule('Meter').Running()"), "running once the fight is over").toBe(true);
 });
@@ -214,7 +214,7 @@ it("/vg meter says the start failed, and to switch it off and on, when Meter rai
   const addon = loggedIn(METER_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Meter = false } } }" });
   addon.eval("local MT = ns.GetModule('Meter') local enable = MT.Enable MT.Enable = function() MT.Enable = enable error('TEST-ONLY boom') end ns.SetModuleEnabled('Meter', true)");
   addon.slash("meter");
-  expect([chatHas(addon, /meter couldn't start: switch it off and on under Modules/), chatHas(addon, /reload|starts when the fight ends/)], "a failed start is not a reload or a fight").toEqual([true, false]);
+  expect([chatHas(addon, /meter couldn't start: switch it off and on under Modules/), chatHas(addon, /reload|waits until the fight is over/)], "a failed start is not a reload or a fight").toEqual([true, false]);
   addon.eval("ns.SetModuleEnabled('Meter', false) ns.SetModuleEnabled('Meter', true)");
   expect(addon.eval("return ns.GetModule('Meter').Running()"), "switched off and on it starts").toBe(true);
 });
@@ -457,7 +457,7 @@ it("a report holds plain names and figures only, out of combat, to chat or a cha
   addon.slash("meter report");
   addon.world.combat(true);
   addon.slash("meter report");
-  expect([chatHas(addon, /No report to show/), chatHas(addon, /Not in combat/)], "an empty meter, and no report in combat").toEqual([true, true]);
+  expect([chatHas(addon, /No report to show/), chatHas(addon, /Not in a fight: the game's damage meter/)], "an empty meter, and no report in combat").toEqual([true, true]);
 });
 
 it("H44-20-1 a report to a channel is cut between names into lines of at most 255 bytes; a short one stays one line", () => {

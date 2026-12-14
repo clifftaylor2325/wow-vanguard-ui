@@ -25,6 +25,9 @@ local TR = ns.Module("TownRun", { defaults = {}, live = true })
 -- The most reasons listed; the durability (percent, your most worn item) at or under which worn gear is one; the
 -- free bag slots at or under which full bags are one; how many days an ended auction's mail waits (the game's 30).
 TR.MOST, TR.WORN, TR.FULL, TR.MAIL_DAYS = 7, 50, 4, 30
+-- Full bags' figure counts each slot fewer free as more than any worth to sell (copper), so a reason set aside for full
+-- bags comes back as they fill, not only when the worth grows.
+TR.SLOT_WEIGHT = 1e10
 -- Items the Keep stocked line names before "and N more".
 TR.NAMES = 2
 -- The card: its width, a line's height, its inset and where the lines start (under the title); seconds it stays
@@ -113,7 +116,8 @@ local function sellReason()
   local full = free ~= nil and free <= TR.FULL
   if worth == 0 and not full then return nil end
   if not full then return { text = ns.Format(L["{money} to sell: your grays and sell list"], { money = money(worth) }), figure = worth } end
-  return { text = ns.Format(L["Bags: {free} slot(s) free · {money} to sell"], { free = free, money = money(worth) }), figure = worth }
+  local text = ns.Format(L["Bags: {free} slot(s) free · {money} to sell"], { free = free, money = money(worth) })
+  return { text = text, figure = TR.SLOT_WEIGHT * (TR.FULL + 1 - free) + worth }
 end
 
 -- Worn gear: your most worn item at TR.WORN percent or less.

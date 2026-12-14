@@ -287,7 +287,7 @@ it("saved data size: /vg mem reports the saved files, and waits out of combat", 
   const fight = loggedIn(CLICK_LUA);
   setCombat(fight, true);
   fight.eval("ns.SettingsGuard.SizeReport()");
-  expect(chatHas(fight, /Saved data sizes are read out of combat/), "in combat it waits").toBe(true);
+  expect(chatHas(fight, /Saved data sizes can't be read in a fight/), "in combat it waits").toBe(true);
 });
 it("settings-loss guard: after a lost account file every character is asked, not only the first to log in", () => {
   const acct0 = `{ version = 2, setupDone = true, profiles = { Alpha = { theme = { accent = { 0.9, 0.1, 0.1 } } }, Beta = { theme = { accent = { 0.1, 0.9, 0.1 } } } } }`;
