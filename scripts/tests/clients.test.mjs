@@ -11,7 +11,7 @@ import { chatHas, loggedIn } from "./helpers.mjs";
 
 // The modules only WoW Forever has: vanilla's systems (swing timer, five-second rule, spell ranks, the
 // talent tree) and the guides built on vanilla's quests and groups.
-const FOREVER_ONLY = ["PowerTicks", "SwingTimer", "UnitExtras", "TalentPlanner", "QuestGuide", "SpellRanks", "GroupBoard"];
+const FOREVER_ONLY = ["PowerTicks", "SwingTimer", "UnitExtras", "TalentPlanner", "QuestGuide", "SpellRanks", "LevelUpCard", "GroupBoard"];
 
 // ns.ModuleNames() on WoW Forever before the gate: the gate must leave it exactly as it was.
 const FOREVER_MODULES = [

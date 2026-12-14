@@ -227,6 +227,8 @@ it("fair trade: a line under the trade window says what each side is worth at yo
   addon.eval("__wfgWorld.trade.playerMoney = 105000");
   addon.fire("PLAYER_TRADE_MONEY");
   expect(tradeLine(addon)[1], "your gold").toEqual(["You give: 10g 90s 0c · You get: 1s 0c"]);
+  addon.fire("TRADE_MONEY_CHANGED");
+  expect(tradeLine(addon)[1], "the gold event with only your gold changed: no mark").toEqual(["You give: 10g 90s 0c · You get: 1s 0c"]);
   expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
 });
 it("fair trade: items with no price are counted under the line", () => {

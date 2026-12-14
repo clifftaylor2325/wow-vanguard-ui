@@ -529,7 +529,8 @@ it("/vg probe trade reads both sides of an open trade, the money, the partner an
     GetTradePlayerItemInfo = function(i) if i == 1 then return "TEST-ONLY Linen", 1, 20 end end
     GetTradePlayerItemLink = function(i) if i == 1 then return "|Hitem:2589::|h[TEST-ONLY Linen]|h" end end
     GetTradeTargetItemInfo = function(i) if i == 2 then error("TEST-ONLY trade") end end
-    GetPlayerTradeMoney = function() return 500 end`);
+    GetPlayerTradeMoney = function() return 500 end
+    GetTargetTradeMoney = nil`);
   addon.slash("probe trade");
   const text = reportText(addon);
   expect(text.split("\n").slice(0, 2), "the trade report, the window open").toEqual(["Vanguard trade probe", "trade window open: true"]);

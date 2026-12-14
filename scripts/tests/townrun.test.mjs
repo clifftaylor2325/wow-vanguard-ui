@@ -427,6 +427,7 @@ const MEALS = `
   __wfgWorld.bags[0][3] = { itemID = 2589, count = 1 }
   local store = ns.GetModule("VendorMemory").Store()
   store.items[9202] = { { n = "TEST-ONLY Innkeeper", z = "Stormwind City", t = 1 } }
+  store.count = store.count + 1
 `;
 // A logged-in character with MEALS.
 function hungry(extra = "") {
@@ -442,7 +443,7 @@ it("water far under your level is a reason when a merchant you know sells a bett
   expect(mealLine(addon), "the water and the innkeeper; the bread has nothing better known").toBe(
     "Your water is for level 1 | TEST-ONLY Juice at TEST-ONLY Innkeeper (Stormwind City)");
   addon.eval(`__wfgWorld.items[9203] = { name = "TEST-ONLY Pie", classID = 0, subClassID = 5, spell = 433, reqLevel = 15 }
-    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", t = 2 } }`);
+    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", t = 2 } } ns.GetModule("VendorMemory").Store().count = ns.GetModule("VendorMemory").Store().count + 1`);
   expect(mealLine(addon), "food too: both levels, both places").toBe(
     "Your water is for level 1, your food for level 1 | TEST-ONLY Juice at TEST-ONLY Innkeeper (Stormwind City); TEST-ONLY Pie at TEST-ONLY Baker");
   addon.eval("__wfgWorld.bags[0][1] = nil");
@@ -479,7 +480,7 @@ it("Not for this reason: food and water set aside come back when a merchant you 
   setAside(addon, "Your water is for level 1");
   expect(mealLine(addon), "aside").toBeUndefined();
   addon.eval(`__wfgWorld.items[9204] = { name = "TEST-ONLY Dew", classID = 0, subClassID = 5, spell = 430, reqLevel = 28 }
-    ns.GetModule("VendorMemory").Store().items[9204] = { { n = "TEST-ONLY Vendor", t = 3 } }`);
+    ns.GetModule("VendorMemory").Store().items[9204] = { { n = "TEST-ONLY Vendor", t = 3 } } ns.GetModule("VendorMemory").Store().count = ns.GetModule("VendorMemory").Store().count + 1`);
   expect(mealLine(addon), "a better one known: back").toBe("Your water is for level 1 | TEST-ONLY Dew at TEST-ONLY Vendor");
 });
 
@@ -546,11 +547,13 @@ it("trainer memory keeps a profession trainer's steps apart by the skill rank th
   addon.world.setUnit("npc", { name: "TEST-ONLY Tailor" });
   addon.eval(`__wfgWorld.trainer = { services = {
     { name = "Tailoring", level = 10, skill = "Tailoring", skillRank = 50 }, { name = "Tailoring", level = 20, skill = "Tailoring", skillRank = 125 },
-    { name = "TEST-ONLY Linen Bolt", level = 5 } } }`);
+    { name = "TEST-ONLY Linen Bolt", level = 5 } } }
+    VanguardDB.trainers = { MAGE = { count = 1, list = { ["Tailoring\\1\\1Alliance"] = { name = "Tailoring", level = 10, prof = true, faction = "Alliance" } } } }`);
   addon.fire("TRAINER_SHOW");
   addon.advance(0.5);
   const kept = addon.eval(`local out = {} for _, s in pairs(VanguardDB.trainers.MAGE.list) do out[#out + 1] = s.name .. " " .. tostring(s.skillRank) .. " " .. tostring(s.prof) end table.sort(out) return out`);
-  expect(kept, "both steps, with what they ask; the recipe asks for nothing").toEqual(["TEST-ONLY Linen Bolt nil true", "Tailoring 125 true", "Tailoring 50 true"]);
+  expect(kept, "both steps, with what they ask; the recipe asks for nothing; the step kept before ranks were gives way").toEqual(["TEST-ONLY Linen Bolt nil true", "Tailoring 125 true", "Tailoring 50 true"]);
+  expect(addon.eval("return VanguardDB.trainers.MAGE.count"), "counted once each").toBe(3);
 });
 
 it("the reasons rank ammo after worn gear, food and water after Keep stocked, and a profession's cap last, so it drops first", () => {
@@ -569,7 +572,7 @@ it("the food, water and profession lines fit the card, with every string a third
   addon.login();
   addon.eval(MEALS + CRAFT);
   addon.eval(`__wfgWorld.items[9203] = { name = "TEST-ONLY Pie", classID = 0, subClassID = 5, spell = 433, reqLevel = 15 }
-    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", z = "Elwynn Forest", s = "Goldshire", t = 2 } }`);
+    ns.GetModule("VendorMemory").Store().items[9203] = { { n = "TEST-ONLY Baker", z = "Elwynn Forest", s = "Goldshire", t = 2 } } ns.GetModule("VendorMemory").Store().count = ns.GetModule("VendorMemory").Store().count + 1`);
   addon.advance(0.5);
   addon.slash("town");
   expect(card(addon).lines.length, "both reasons and where each points").toBe(4);

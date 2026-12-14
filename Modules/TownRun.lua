@@ -253,10 +253,15 @@ TR.MEAL_GAP, TR.MEAL_CLASS, TR.MEAL_SPELLS = 15, { 0, 5 }, { water = 430, food =
 TR.MEAL_ORDER = { "water", "food" }
 TR.MEAL_TEXT = { water = L["Your water is for level {level}"], food = L["Your food is for level {level}"] }
 
+-- Whether an item is food or drink by its class (the client knows an item's class at once, cached or not).
+local function isMeal(id)
+  local _, _, _, _, _, class, subclass = ns.CallIf(C_Item, "GetItemInfoInstant", id)
+  return ns.PlainNumber(class) == TR.MEAL_CLASS[1] and ns.PlainNumber(subclass) == TR.MEAL_CLASS[2]
+end
+
 -- Whether an item is water or food (by the spell it casts), or nil: not food or drink, or not known to the client yet.
 local function mealKind(id)
-  local _, _, _, _, _, class, subclass = ns.CallIf(C_Item, "GetItemInfoInstant", id)
-  if ns.PlainNumber(class) ~= TR.MEAL_CLASS[1] or ns.PlainNumber(subclass) ~= TR.MEAL_CLASS[2] then return nil end
+  if not isMeal(id) then return nil end
   local spell = ns.PlainText((ns.CallIf(C_Item, "GetItemSpell", id)))
   for kind, spellID in pairs(TR.MEAL_SPELLS) do
     if spell and spell == ns.SpellName(spellID) then return kind end
@@ -305,11 +310,28 @@ local function notePick(picks, far, level, id, entry)
   picks[kind] = { level = at, name = name, entry = entry }
 end
 
+-- The food and drink among the items vendor memory knows (its store's items), as a list of ids.
+local function mealIDs(items)
+  local out = {}
+  for id in pairs(items) do
+    if isMeal(id) then out[#out + 1] = id end
+  end
+  return out
+end
+
+-- The remembered food and drink: worked out again only when vendor memory's item count changes, so a bag change
+-- doesn't walk the whole store (up to its 2,000 items).
+local function rememberedMeals(store)
+  if TR.mealCount ~= store.count then TR.mealList, TR.mealCount = mealIDs(store.items), store.count end
+  return TR.mealList
+end
+
 -- The best food and water the merchants you know sell (vendor memory) for each kind in far.
 local function mealPicks(far, level)
-  local picks = {}
-  for id, list in pairs(ns.GetModule("VendorMemory").Store().items) do
-    if list[1] then notePick(picks, far, level, id, list[1]) end
+  local picks, store = {}, ns.GetModule("VendorMemory").Store()
+  for _, id in ipairs(rememberedMeals(store)) do
+    local list = store.items[id]
+    if list and list[1] then notePick(picks, far, level, id, list[1]) end
   end
   return picks
 end

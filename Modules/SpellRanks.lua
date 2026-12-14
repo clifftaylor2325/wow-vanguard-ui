@@ -155,14 +155,20 @@ local function skillReq(i)
   return ns.PlainText(skill), ns.PlainNumber(rank)
 end
 
--- A record of the same service kept before sides were (its key ends in no side) gives way to the sided one.
-local function retireUnsided(c, s)
-  if not s.faction then return end
-  local old = s.name .. "\1" .. (s.rank or "")
-  if c.list[old] then
-    c.list[old] = nil
+-- Drops the record under a key, when there is one.
+local function retire(c, key)
+  if c.list[key] then
+    c.list[key] = nil
     c.count = c.count - 1
   end
+end
+
+-- Records of the same service kept under an older key give way to this one: from before sides were kept (no side),
+-- and a profession step's from before its skill rank was (no rank asked).
+local function retireOlder(c, s)
+  local base = s.name .. "\1" .. (s.rank or "")
+  if s.faction then retire(c, base) end
+  if s.skillRank then retire(c, base .. "\1" .. (s.faction or "")) end
 end
 
 -- Keeps a service for this class and side (a new one only below the cap; each side's copy counts). A profession's
@@ -171,7 +177,7 @@ function SR.Remember(token, s)
   local store = SR.Store()
   local c = store[token] or { count = 0, list = {} }
   store[token] = c
-  retireUnsided(c, s)
+  retireOlder(c, s)
   local key = s.name .. "\1" .. (s.rank or "") .. "\1" .. (s.faction or "") .. (s.skillRank and "\1" .. s.skillRank or "")
   if c.list[key] == nil then
     if c.count >= SR.MAX_SERVICES then return end

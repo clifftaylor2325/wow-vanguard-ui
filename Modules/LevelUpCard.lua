@@ -136,10 +136,12 @@ local function holders(chars, mine)
   return names
 end
 
--- Gear this level lets you wear that you or your other characters hold (while Inventory remembers them).
+-- Gear this level lets you wear that you or your other characters hold (while Inventory remembers them); none while
+-- the client hides your name, as your own bags couldn't be told from another character's.
 local function gearLine(span)
-  local IV = running("Inventory")
-  local chars, mine, out, seen = IV and IV.Characters() or {}, ns.PlainText(UnitName("player")), {}, {}
+  local IV, mine = running("Inventory"), ns.PlainText(UnitName("player"))
+  if not mine then return nil end
+  local chars, out, seen = IV and IV.Characters() or {}, {}, {}
   for _, name in ipairs(holders(chars, mine)) do addHeld(out, seen, chars[name], holder(name, mine), span) end
   if #out == 0 then return nil end
   return { text = L["You can wear these now"], detail = ns.GetModule("TownRun").Names(out) }
@@ -298,7 +300,7 @@ end
 -- (with nothing, the levels are done with); in a fight it waits for the end (the lane holds it). `asked` (the notice
 -- list's Show) shows it at once.
 function LU.Post(from, to, asked)
-  if not (LU.card and LU.scope:Running()) then return end
+  if not (LU.card and LU.scope:Running()) then LU.from = nil return end
   local n = #LU.Lines(from, to)
   if n == 0 then LU.from = nil return end
   ns.Notices.Post({ key = "levelup", frame = LU.card, asked = asked == true, title = ns.Format(L["Level {level}"], { level = to }),

@@ -117,6 +117,9 @@ it("the gear line counts only gear for this level you can wear, once each, and n
     .toBe("TEST-ONLY Scouting Cloak (your bags), TEST-ONLY Ironwood Bracers (your bank), TEST-ONLY Thane Belt (TEST-ONLY Thane's bags)");
   addon.eval("IV = ns.GetModule('Inventory') IV.Characters()['TEST-ONLY Thane'].bank = { [9102] = 1 } IV.Mine().bank = {}");
   expect(addon.eval(`return ns.GetModule("LevelUpCard").Lines(23, 24)[2].detail`), "in another's bank").toContain("TEST-ONLY Ironwood Bracers (TEST-ONLY Thane's bank)");
+  addon.eval("__name = UnitName UnitName = function(unit) if unit == 'player' then return __wfgWorld.secret('x') end return __name(unit) end");
+  const lines = addon.eval(`local out = {} for i, l in ipairs(ns.GetModule("LevelUpCard").Lines(23, 24)) do out[i] = l.text end return out`);
+  expect(lines.includes("You can wear these now"), "your name hidden: your bags can't be told from another's, so no gear line").toBe(false);
 });
 
 it("a level-up in a fight: the card waits for the fight to end, and two levels in one fight make one card", () => {

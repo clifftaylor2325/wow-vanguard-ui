@@ -119,7 +119,7 @@ end
 
 -- A trade opened: nothing has changed yet.
 function FT.Open()
-  FT.changed = nil
+  FT.changed, FT.theirGold = nil, FT.TheirGold()
   FT.Paint()
 end
 
@@ -127,6 +127,19 @@ end
 function FT.Changed()
   FT.changed = GetTime()
   FT.Paint()
+end
+
+-- The other player's gold in the trade, or nil when the client lacks the call or hides it.
+function FT.TheirGold()
+  return type(GetTargetTradeMoney) == "function" and ns.PlainNumber(GetTargetTradeMoney()) or nil
+end
+
+-- Some trade gold changed: the game may say so for your own side too, so the mark starts only when theirs moved.
+function FT.GoldChanged()
+  local gold = FT.TheirGold()
+  if gold == FT.theirGold then return FT.Paint() end
+  FT.theirGold = gold
+  FT.Changed()
 end
 
 -- The trade closed (done or cancelled): the line goes and the mark is forgotten.
@@ -137,7 +150,7 @@ end
 
 -- What each trade event does (the game's events for both sides' items, their gold and the accept state).
 FT.EVENTS = {
-  TRADE_SHOW = FT.Open, TRADE_CLOSED = FT.Close, TRADE_TARGET_ITEM_CHANGED = FT.Changed, TRADE_MONEY_CHANGED = FT.Changed,
+  TRADE_SHOW = FT.Open, TRADE_CLOSED = FT.Close, TRADE_TARGET_ITEM_CHANGED = FT.Changed, TRADE_MONEY_CHANGED = FT.GoldChanged,
   TRADE_PLAYER_ITEM_CHANGED = FT.Paint, PLAYER_TRADE_MONEY = FT.Paint, TRADE_ACCEPT_UPDATE = FT.Paint,
 }
 

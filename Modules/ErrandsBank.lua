@@ -347,10 +347,12 @@ local function bankButton(bank, label, onClick, tip)
   return b
 end
 
--- Makes Bank run and Put back once, under the bank's left edge, side by side.
+-- Makes Bank run and Put back once, under the bank's left edge, side by side: clear of the window skin's panel, which
+-- reaches the Windows module's PAD past the game's window on every side.
 local function makeButtons(bank)
+  local reach = ns.GetModule("Windows").PAD
   ER.bankButton = bankButton(bank, L["Bank run"], ER.BankRun, runTip)
-  ER.bankButton:SetPoint("TOPLEFT", bank, "BOTTOMLEFT", 0, -T.SPACE.gap)
+  ER.bankButton:SetPoint("TOPLEFT", bank, "BOTTOMLEFT", -reach, -(reach + T.SPACE.tight))
   ER.putBackButton = bankButton(bank, L["Put back"], ER.PutBack, backTip)
   ER.putBackButton:SetPoint("LEFT", ER.bankButton, "RIGHT", T.SPACE.gap, 0)
 end
