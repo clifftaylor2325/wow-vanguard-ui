@@ -48,15 +48,8 @@ local function plain(v)
   return ns.PlainNumber(v)
 end
 
--- A frame's rect in UIParent's units ({ left, bottom, w, h }), or nil while the client can't say or hides it.
-function MI.RectOf(f)
-  local left, bottom, w, h = plain(f:GetLeft()), plain(f:GetBottom()), plain(f:GetWidth()), plain(f:GetHeight())
-  local s = plain(f:GetEffectiveScale())
-  local ui = plain(UIParent:GetEffectiveScale()) or 1
-  if not (left and bottom and w and h and s) or ui == 0 then return nil end
-  local k = s / ui
-  return { left = left * k, bottom = bottom * k, w = w * k, h = h * k }
-end
+-- A frame's rect in UIParent's units, or nil (Core/Layout.lua).
+MI.RectOf = ns.Layout.FrameRect
 
 -- Whether a frame is Move in's own or one of Vanguard's placed frames, or sits inside one (walking up its parents).
 local function ours(f)
@@ -77,21 +70,23 @@ local function pickable(f)
 end
 
 -- A picked frame's area, or nil when it is too small, too big (a frame over most of the screen) or can't be measured.
-local function areaOf(f)
+-- screen is UIParent's rect, measured once by a caller that asks for many frames.
+local function areaOf(f, screen)
   local r = MI.RectOf(f)
-  local screen = MI.RectOf(UIParent)
+  screen = screen or MI.RectOf(UIParent)
   if not (r and screen) or r.w < MI.MIN or r.h < MI.MIN then return nil end
   local a = r.w * r.h
   if a > MI.MOST * screen.w * screen.h then return nil end
   return a
 end
 
--- The smallest pickable frame under the mouse (a frame inside another wins over it), or nil.
+-- The smallest pickable frame under the mouse (a frame inside another wins over it), or nil. The game's own mouse focus
+-- can't say: the cover has the mouse while pointing, so every frame is walked (each tick, cheap checks first).
 function MI.Under()
   local best, bestArea
-  local f = EnumerateFrames()
+  local f, screen = EnumerateFrames(), MI.RectOf(UIParent)
   while f do
-    local a = pickable(f) and areaOf(f)
+    local a = pickable(f) and areaOf(f, screen)
     if a and (not bestArea or a < bestArea) then best, bestArea = f, a end
     f = EnumerateFrames(f)
   end
@@ -253,26 +248,29 @@ end
 
 -- The cover --------------------------------------------------------------------------------------------
 
--- The outline round the frame under the mouse or picked, over it.
+-- The outline round the frame under the mouse or picked, over it: placed where the frame is drawn, never anchored to
+-- it (another addon's frame may be secure, and an outline anchored to it would be protected too).
 local function showOutline()
-  local outline = MI.cover.outline
-  outline:SetShown(MI.hit ~= nil)
-  if not MI.hit then return end
+  local outline, r = MI.cover.outline, MI.hit and MI.RectOf(MI.hit)
+  outline:SetShown(r ~= nil)
+  if not r then return end
   outline:ClearAllPoints()
-  outline:SetAllPoints(MI.hit)
+  outline:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", r.left, r.bottom)
+  outline:SetSize(r.w, r.h)
 end
 
--- The cover's clicks and wheel, and its end: a hide (Escape, Done, a fight) ends the run.
+-- The cover's clicks (the left button picks) and wheel, and its end: a hide (Escape, Done, a fight) ends the run.
 local function takeMouse(cover)
   cover:EnableMouse(true)
   cover:EnableMouseWheel(true)
-  cover:SetScript("OnMouseUp", ns.Guard("click move in", function() MI.Click() end))
+  cover:SetScript("OnMouseUp", ns.Guard("click move in", function(_, button) if button == "LeftButton" then MI.Click() end end))
   cover:SetScript("OnMouseWheel", ns.Guard("wheel move in", function(_, delta) MI.Wheel(delta) end))
   cover:SetScript("OnHide", ns.Guard("hide move in", function() MI.Ended() end))
   ns.CloseOnEscape(cover)
 end
 
--- The cover over the whole screen that takes the clicks while pointing, with its outline and panel; made once.
+-- The cover over the whole screen that takes the clicks while pointing, with its outline and panel (which keeps its
+-- own clicks, so a click on its text picks nothing under it); made once.
 local function buildCover()
   local cover = CreateFrame("Frame", "Vanguard_MoveIn", UIParent)
   cover:SetAllPoints(UIParent)
@@ -280,6 +278,7 @@ local function buildCover()
   takeMouse(cover)
   cover.outline = T.Panel(CreateFrame("Frame", nil, cover), { accent = true, noBg = true })
   cover.panel = buildPanel(cover)
+  cover.panel:EnableMouse(true)
   cover:Hide()
   return cover
 end
@@ -296,8 +295,9 @@ local function ownFrames()
   return own
 end
 
--- Starts a run: refused in a fight and while the module is off.
+-- Starts a run: refused in a fight and while the module is off; a run already open goes on.
 function MI.Start()
+  if MI.cover and MI.cover:IsShown() then return end
   if not ns.ModuleLive("MoveIn") then return ns.Chat(L["Move in is off (/vg > Modules)."]) end
   if ns.InCombat() then return ns.Chat(L["Move in waits until the fight is over."]) end
   O.Hide()

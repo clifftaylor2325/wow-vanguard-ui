@@ -23,8 +23,9 @@ const hover = (addon, ...names) => {
 const state = (addon) => addon.eval(`local c = Vanguard_MoveIn
   local chips = {}
   for _, b in ipairs(c and c.panel.chips or {}) do if b:IsShown() then chips[#chips + 1] = b.text:GetText() end end
-  local to = c and select(2, c.outline:GetPoint(1))
-  return { shown = c ~= nil and c:IsShown(), phase = ${MI}.phase, on = c and c.outline:IsShown() and to and to:GetName() or "",
+  local lit = c and c.outline:IsShown() and ${MI}.hit
+  if lit then assert(select(2, c.outline:GetPoint(1)) == UIParent and math.abs(c.outline:GetWidth() - ${MI}.RectOf(lit).w) < 0.5) end
+  return { shown = c ~= nil and c:IsShown(), phase = ${MI}.phase, on = lit and lit:GetName() or "",
     text = c and c.panel.text:GetText() or "", chips = table.concat(chips, ",") }`);
 
 // A Vanguard frame's centre and scale, rounded.
@@ -138,4 +139,15 @@ it("move in: the button under General → Layout starts it and closes the option
   addon.eval('ns.Options.Show("general")');
   addon.eval(`${MI}.Start()`);
   expect(addon.eval("return { Vanguard_MoveIn:IsShown(), ns.Options.Frame():IsShown() }")).toEqual([true, false]);
+});
+
+it("move in: only the left button picks, the panel keeps its own clicks, and a second start leaves the open run alone", () => {
+  const addon = moving();
+  hover(addon, "TEST_ONLY_OldTarget", "TEST_ONLY_OldTargetName");
+  addon.eval(`Vanguard_MoveIn:GetScript("OnMouseUp")(Vanguard_MoveIn, "RightButton")`);
+  expect(state(addon).phase, "a right click picks nothing").toBe("point");
+  expect(addon.eval("return Vanguard_MoveIn.panel:IsMouseEnabled()"), "the panel takes its clicks").toBe(true);
+  addon.eval(`${MI}.moved = 2`);
+  addon.slash("movein");
+  expect(addon.eval(`return ${MI}.moved`), "the open run goes on").toBe(2);
 });

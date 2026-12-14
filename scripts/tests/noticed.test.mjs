@@ -132,3 +132,25 @@ it("noticed: the card goes when the module is switched off, and a client without
   expect(card(addon).shown, "gone").toBe(false);
   expect(addon.eval(`return ${NO}.TurnOn("nonsense") == nil and ${NO}.ShowMe("nonsense") == nil`), "an unknown key does nothing").toBe(true);
 });
+
+it("noticed: quests Quest automation accepts itself (shared ones) are not counted as accepted by hand", () => {
+  const addon = ready('ns.Settings("QuestAuto").accept = false');
+  addon.eval(`local QA = ns.GetModule("QuestAuto") for _ = 1, 10 do QA.accepting = true AcceptQuest() QA.accepting = false end`);
+  expect(addon.eval(`return ${NO}.Store().counts.accept or 0`), "none counted").toBe(0);
+  expect(card(addon).shown).toBe(false);
+});
+
+it("noticed: an offer held through a fight while the module stops is not kept as offered, and the session may offer again", () => {
+  const addon = ready('ns.Settings("Merchant").repair = false');
+  setCombat(addon, true);
+  addon.fire("PLAYER_REGEN_DISABLED");
+  repair(addon, 3);
+  addon.eval('ns.SetModuleEnabled("Noticed", false)');
+  setCombat(addon, false);
+  addon.fire("PLAYER_REGEN_ENABLED");
+  addon.advance(1);
+  expect(addon.eval(`return ${NO}.Store().offered.repair == true`), "not kept").toBe(false);
+  addon.eval('ns.SetModuleEnabled("Noticed", true)');
+  repair(addon, 1);
+  expect(card(addon).key, "offered again").toBe("repair");
+});

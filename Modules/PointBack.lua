@@ -32,7 +32,9 @@ function PB.FramesOf(name)
   return out
 end
 
--- Outline i, made the first time: an accent edge with no fill, over everything but tooltips, deaf to the mouse.
+-- Outline i, made the first time: an accent edge with no fill, over everything but tooltips, deaf to the mouse. It is
+-- placed on UIParent where the frame is drawn, never anchored to it: most of Vanguard's frames are secure, and an
+-- outline anchored to one would be protected in a fight too.
 local function outline(i)
   if PB.outlines[i] then return PB.outlines[i] end
   local f = T.Panel(CreateFrame("Frame", nil, UIParent), { accent = true, noBg = true })
@@ -53,12 +55,19 @@ function PB.Light(row)
   PB.Clear()
   local name = PB.scope and PB.scope:Running() and not ns.InCombat() and PB.ModuleOf(row)
   if not name then return end
-  for i, frame in ipairs(PB.FramesOf(name)) do
-    local f = outline(i)
-    f:ClearAllPoints()
-    f:SetAllPoints(frame)
-    f:Show()
+  local lit = 0
+  for _, frame in ipairs(PB.FramesOf(name)) do
+    local r = ns.Layout.FrameRect(frame)
+    if r then lit = lit + 1 PB.Place(outline(lit), r) end
   end
+end
+
+-- Puts an outline over a rect in UIParent's units and shows it.
+function PB.Place(f, r)
+  f:ClearAllPoints()
+  f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", r.left, r.bottom)
+  f:SetSize(r.w, r.h)
+  f:Show()
 end
 
 -- An options row's hover (O.ROW_HOVER): entering lights its frames, leaving puts them away.

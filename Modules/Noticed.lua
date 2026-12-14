@@ -29,6 +29,11 @@ local function duelAnswered()
   return asked
 end
 
+-- Whether a quest accept was yours: Quest automation accepts shared quests through the same call (QA.accepting).
+local function acceptedByHand()
+  return not ns.GetModule("QuestAuto").accepting
+end
+
 -- Whether you are in a battleground (a release there is the one Quiet can do).
 local function inBattleground()
   return select(2, IsInInstance()) == "pvp"
@@ -50,7 +55,7 @@ NO.WATCHES = {
     did = L["You declined {count} group invites."], can = L["Vanguard can decline invites from people who aren't friends or guild."] },
   { key = "pvpRelease", module = "Quiet", setting = "pvpRelease", need = 3, hook = "RepopMe", when = inBattleground, name = L["Release in battlegrounds"],
     did = L["You released by hand {count} times in battlegrounds."], can = L["Vanguard can release for you there."] },
-  { key = "accept", module = "QuestAuto", setting = "accept", need = 10, hook = "AcceptQuest", name = L["Accept quests"],
+  { key = "accept", module = "QuestAuto", setting = "accept", need = 10, hook = "AcceptQuest", when = acceptedByHand, name = L["Accept quests"],
     did = L["You accepted {count} quests by hand."], can = L["Vanguard can accept quests as you open them."] },
   { key = "turnIn", module = "QuestAuto", setting = "turnIn", need = 10, hook = "GetQuestReward", name = L["Turn in quests"],
     did = L["You turned in {count} quests by hand."], can = L["Vanguard can turn in quests that have no reward to choose."] },
@@ -140,9 +145,11 @@ local function paint(card, w)
   card:SetHeight(NO.TOP + math.ceil(words) + T.SPACE.gap + T.CONTROL_H + 2 * NO.PAD)
 end
 
--- The lane's turn for the card: painted and shown for a while; nothing once the module stopped meanwhile.
+-- The lane's turn for the card: painted and shown for a while, and only now kept as offered; once the module stopped
+-- meanwhile nothing shows and the session may offer again.
 local function showCard(key)
-  if not (NO.scope and NO.scope:Running()) then return false end
+  if not (NO.scope and NO.scope:Running()) then NO.offeredThisSession = false return false end
+  NO.Store().offered[key] = true
   NO.card = NO.card or buildCard()
   paint(NO.card, NO.BY_KEY[key])
   T.FadeIn(NO.card)
@@ -152,12 +159,11 @@ end
 
 -- The offer ---------------------------------------------------------------------------------------
 
--- Offers a watch's switch: once ever (kept as offered), at most one a session, through the notice lane, which holds
--- it through a fight and puts it on the session's list.
+-- Offers a watch's switch: once ever (kept as offered when the card shows), at most one a session, through the notice
+-- lane, which holds it through a fight and puts it on the session's list.
 function NO.Offer(w)
   if NO.offeredThisSession then return end
   NO.offeredThisSession = true
-  NO.Store().offered[w.key] = true
   NO.card = NO.card or buildCard()
   ns.Notices.Post({ key = "noticed", frame = NO.card, show = showCard, args = { w.key }, title = L["Vanguard noticed"],
     text = NO.DidText(w), link = "noticed:" .. w.key })
