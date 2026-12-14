@@ -68,6 +68,33 @@ it("first-run setup: once per account, nine clicks with the defaults; a first ru
   const again = loggedIn("", { firstRun: true, savedVariables: "VanguardDB = { setupDone = true } VanguardCharDB = {}" });
   expect(again.eval("return Vanguard_Setup == nil"), "setup does not open again for a character that played on this account").toBe(true);
 });
+// The look step's theme rows: each row's name and whether it is picked, then the hint under them.
+const themeRows = (addon) => addon.eval(`local p = Vanguard_Setup.pages.look local out = {}
+  for i, b in ipairs(p.variants) do out[i] = { b.text:GetText(), b.selected == true } end return { out, p.variantHint:GetText() }`);
+it("setup look step: a theme choice of Slate and brass or Classic look, set at once through the options row, listed on All set, and Undo puts it back", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  addon.eval("ns.Setup.Next() ns.Setup.Next()");
+  expect(themeRows(addon), "Slate and brass, the variant in use, is picked").toEqual([[["Slate and brass", true], ["Classic look", false]], "Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."]);
+  addon.eval('__click("Slate and brass")');
+  expect(addon.eval("return VanguardDB.profiles['Default backup'] == nil"), "picking the variant in use changes nothing, so no backup").toBe(true);
+  addon.eval('__click("Classic look")');
+  expect([addon.eval("return ns.Theme.Settings().variant"), addon.eval("return VanguardDB.profiles['Default backup'].theme == nil or VanguardDB.profiles['Default backup'].theme.variant ~= 'classic'")], "Classic look applies at once, after the backup").toEqual(["classic", true]);
+  expect(themeRows(addon)[1], "its hint says the round minimap waits for the reload").toBe("Dark leather and bronze, gold-cream text and window ornaments. The round minimap shows after the reload setup offers at Done.");
+  for (let i = 0; i < 6; i += 1) setupClick(addon, "next");
+  expect(addon.eval("local out = {} for _, l in ipairs(Vanguard_Setup.pages.done.lines) do if l:IsShown() then out[#out + 1] = l:GetText() end end return out")[0], "All set names the theme").toBe("Theme variant: Classic look");
+  addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b) Vanguard_Question.confirm:GetScript('OnClick')(Vanguard_Question.confirm)");
+  expect(addon.eval("return ns.Theme.Settings().variant"), "Undo setup puts the variant back").toBe("default");
+});
+it("setup look step: another variant picked in /vg marks neither row and is named in the hint, and the window stays tall enough for it", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval("ns.Theme.Settings().variant = 'midnight'");
+  addon.slash("setup");
+  addon.eval("ns.Setup.Next() ns.Setup.Next()");
+  expect(themeRows(addon), "neither row is picked; the hint names Midnight").toEqual([[["Slate and brass", false], ["Classic look", false]], "Your theme now: Midnight. Pick one here to change it, or keep it."]);
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return p.variantHint:GetBottom() >= p:GetBottom() - 0.01 and p.variantCaption:GetTop() < p.styles[1].text:GetBottom()"), "the hint stays inside the page, the caption under the tiles' names").toBe(true);
+  for (let i = 0; i < 7; i += 1) setupClick(addon, "next");
+  expect(addon.eval("return Vanguard_Setup.pages.done.question:GetText()"), "a run that kept the variant lists no theme change").toBe("All set. This run changed nothing: Done closes setup.");
+});
 it("setup: Done offers the reload once a step changed something, and not after a run that kept everything", () => {
   const changed = loggedIn(UNITS_ENV + RAID_ENV, { firstRun: true });
   setupClick(changed, "next");
@@ -616,7 +643,7 @@ it("H45-24-3: clicking the accent swatch or style tile that is already chosen ch
   nextTimes(addon, 6);
   expect(allSetLines(addon), "no change listed and no Undo").toEqual([["All set. This run changed nothing: Done closes setup."], false]);
 });
-it("H46-24-3: Tab on the Look step walks the accent swatches and the style tiles, and Enter picks the ringed one", () => {
+it("H46-24-3: Tab on the Look step walks the accent swatches, the style tiles and the theme rows, and Enter picks the ringed one", () => {
   const addon = loggedIn("UISpecialFrames = {}", { firstRun: true });
   nextTimes(addon, 2);
   // Which swatch or style tile carries the focus ring now.
@@ -630,8 +657,8 @@ it("H46-24-3: Tab on the Look step walks the accent swatches and the style tiles
   expect(seen, "Tab starts on the first swatch and steps along them").toEqual(["swatch1", "swatch2", "swatch3"]);
   addon.key("Vanguard_Setup", "ENTER");
   expect(addon.eval("return select(1, ns.Theme.Accent()) == ns.Theme.PRESETS[ns.Theme.PRESET_ORDER[3]][1]"), "Enter picks the ringed swatch's accent").toBe(true);
-  const total = addon.eval("local p = Vanguard_Setup.pages.look return #p.choices == #p.swatches + #p.styles");
-  expect(total, "the style tiles follow the swatches").toBe(true);
+  const order = addon.eval("local p = Vanguard_Setup.pages.look return { #p.choices == #p.swatches + #p.styles + #p.variants, p.choices[#p.swatches + 1] == p.styles[1], p.choices[#p.choices] == p.variants[#p.variants] }");
+  expect(order, "the style tiles follow the swatches, then the theme rows").toEqual([true, true, true]);
 });
 
 it("setup: the Move things page says Next locks the frames, and Next does", () => {

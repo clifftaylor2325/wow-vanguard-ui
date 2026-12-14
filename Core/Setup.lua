@@ -111,11 +111,27 @@ S.PIXEL = { key = "pixel", text = L["Pixel-perfect (sharpest)"] }
 -- Raid frame styles: the Raid page's Style choices, and the short name under each style's tile in setup.
 S.STYLES = { { "soft", L["Class colors, softened"], L["Softened"] }, { "dark", L["Dark, class-colored names"], L["Dark"] },
   { "class", L["Class colors, bright"], L["Bright"] } }
+-- The theme variants the look step offers (General → Look → Theme variant has the others), what each one's hint says,
+-- and the hint while another variant, picked in /vg, is in use. The names are the options row's (variantName).
+local VARIANT = { offered = { "default", "classic" },
+  hints = { default = L["Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."],
+    classic = L["Dark leather and bronze, gold-cream text and window ornaments. The round minimap shows after the reload setup offers at Done."] },
+  other = L["Your theme now: {name}. Pick one here to change it, or keep it."] }
+
+-- A variant's name as the options row that sets it names it (its choices are { value, name }; the theme keeps its
+-- variant to one of them, Core/Theme.lua).
+local function variantName(row, key)
+  for _, c in ipairs(row[3]) do
+    if c[1] == key then return c[2] end
+  end
+end
+
 -- The style tiles on the Look step: a raid tile's default size, side by side this far apart.
 local TILE_W, TILE_H, TILE_GAP = 100, 48, 16
--- The look step's rows, down the page from its top (negative); the swatches sit this far apart across, and the move
--- step's lines a gap apart.
-local LOOK_Y = { swatches = -20, styleCaption = -62, tiles = -82 }
+-- The look step's rows, down the page from its top (negative): the theme's caption a section and a column gap under the
+-- style tiles, clear of their names at the largest text; the swatches sit this far apart across, and the move step's
+-- lines a gap apart.
+local LOOK_Y = { swatches = -20, styleCaption = -62, tiles = -82, variantCaption = -166 }
 -- skipWidth: the room left of Back on the footer (120 is a dialog button's default width), so a long Skip label fits.
 local STEP = { swatchAcross = 34, moveLineGap = T.SPACE.gap,
   skipWidth = PAGE_W - 2 * 120 - 2 * T.SPACE.gap }
@@ -691,10 +707,22 @@ local function choiceHeight(page)
   return page.question:GetStringHeight() + T.SPACE.gap + rows + tallest
 end
 
--- How tall the look step stands: down to the bottom of the style tiles' names.
+-- The look step's hint under its theme rows: the variant in use's, or for another variant its name.
+local function variantHint(page)
+  local now = T.Settings().variant
+  return VARIANT.hints[now] or ns.Format(VARIANT.other, { name = variantName(page.variantRow, now) })
+end
+
+-- How tall the look step stands: down to its theme rows and the tallest of their hints (each set in turn to measure it;
+-- the one for the variant in use goes back when the page is marked).
 local function lookHeight(page)
-  local name = page.styles[1].text
-  return -LOOK_Y.tiles + TILE_H + T.SPACE.tight + name:GetStringHeight()
+  local tallest = 0
+  for _, text in ipairs({ VARIANT.hints.default, VARIANT.hints.classic, variantHint(page) }) do
+    page.variantHint:SetText(text)
+    tallest = math.max(tallest, page.variantHint:GetStringHeight())
+  end
+  local rows = #page.variants * (T.BUTTON_H + T.SPACE.tight)
+  return -LOOK_Y.variantCaption + page.variantCaption:GetStringHeight() + T.SPACE.gap + rows + tallest
 end
 
 -- How tall the move step stands: its lines, a gap apart.
@@ -762,19 +790,36 @@ local function framesMoved()
   return ns.ExportProfile("layout") ~= state.spots
 end
 
--- What this run changed on setup's own steps, as lines for the All set step: a layout, a screen preset, the look,
--- frames moved. A layout or screen counts once Next applied it, not by the pick now showing (Back and Keep undo nothing).
+-- The All set step's line for the theme variant ("Theme variant: Classic look", in the options row's words), or nil
+-- while it is the one the run opened with.
+local function variantChange()
+  local row, now = frame.pages.look.variantRow, T.Settings().variant
+  if now == state.variantWas then return nil end
+  return ns.Format(L["{setting}: {value}"], { setting = row[2], value = variantName(row, now) })
+end
+
+-- What this run changed on setup's own steps, as lines for the All set step: a layout, a screen preset, the look, the
+-- theme variant, frames moved. A layout or screen counts once Next applied it, not by the pick now showing (Back and Keep undo nothing).
 local function ownChanges()
   local out = {}
   if state.appliedLayout then out[#out + 1] = ns.Format(L["Layout: {name}"], { name = choiceName(S.LAYOUTS, state.appliedLayout) }) end
   if state.appliedScreen then out[#out + 1] = ns.Format(L["Screen: {name}"], { name = screenName(state.appliedScreen) }) end
   if state.look then out[#out + 1] = L["Accent or raid frame style"] end
+  out[#out + 1] = variantChange()
   if framesMoved() then out[#out + 1] = L["Frames moved"] end
   return out
 end
 
+-- Marks the variant in use among the look step's theme rows and says under them what it is (another variant, picked
+-- in /vg, is named there with neither row marked).
+local function markVariant(page)
+  local now = T.Settings().variant
+  for _, b in ipairs(page.variants) do mark(b, b.value == now) end
+  page.variantHint:SetText(variantHint(page))
+end
+
 -- Fits the window, then re-marks the chosen profile, layout and screen (and shows their hints), accent and style
--- (its tiles redrawn), and the guided steps' switches and list. Use recommended for my role widens to its label first,
+-- (its tiles redrawn), the theme variant, and the guided steps' switches and list. Use recommended for my role widens to its label first,
 -- so a larger text size or a long translation never cuts it.
 local function refresh()
   ns.SetupGuide.Refresh(frame.pages, ownChanges(), state.backup ~= nil)
@@ -786,6 +831,7 @@ local function refresh()
   markChoice(frame.pages.screen, state.screen)
   for _, s in ipairs(look.swatches) do mark(s, isAccent(s.rgb)) end
   for _, b in ipairs(look.styles) do mark(b, b.value == raidSettings().look) paintTile(b) end
+  markVariant(look)
 end
 
 -- A theme change made outside the wizard (/vg accent, a look or text size change) re-marks it: the swatch outline
@@ -998,10 +1044,41 @@ local function tabbable(page)
   page.choices = {}
   for _, b in ipairs(page.swatches) do page.choices[#page.choices + 1] = b end
   for _, b in ipairs(page.styles) do page.choices[#page.choices + 1] = b end
+  for _, b in ipairs(page.variants) do page.choices[#page.choices + 1] = b end
 end
 
--- The look step: the accent presets, then the raid frame style (Calm HUD and the readability switches are the
--- Comfort step's, Core/SetupGuide.lua).
+-- Applies a theme variant at once through the options row's own setter (after setup's profile backup), as the row does:
+-- the reload notice when Safer colours or the minimap's shape waits for one. The variant in use does nothing.
+local function pickVariant(page, key)
+  if T.Settings().variant == key then return end
+  S.Backup()
+  page.variantRow[5](key)
+  refresh()
+end
+
+-- The theme rows under their caption, a gap under it and a tight gap apart, each named as the options row names it.
+local function variantRows(page)
+  local above, gap = page.variantCaption, T.SPACE.gap
+  for i, key in ipairs(VARIANT.offered) do
+    page.variants[i] = choice(page, variantName(page.variantRow, key), key, function() pickVariant(page, key) end)
+    page.variants[i]:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -gap)
+    above, gap = page.variants[i], T.SPACE.tight
+  end
+  return above
+end
+
+-- The theme under the raid frame styles: Slate and brass and Classic look (General → Look → Theme variant's row sets
+-- them, so the Change history and Undo setup cover it), then the hint for the one in use.
+local function variantPicker(page)
+  page.variantRow, page.variants = (ns.Options.FindRow("general", "Theme variant")), {}
+  page.variantCaption = W.Label(page, page.variantRow[2], "label", "text")
+  page.variantCaption:SetPoint("TOPLEFT", 0, LOOK_Y.variantCaption)
+  page.variantHint = pageLabel(page, "", "small", "text2")
+  page.variantHint:SetPoint("TOPLEFT", variantRows(page), "BOTTOMLEFT", 0, -T.SPACE.tight)
+end
+
+-- The look step: the accent presets, the raid frame style, then the theme variant (Calm HUD and the readability
+-- switches are the Comfort step's, Core/SetupGuide.lua).
 local function lookPage(page)
   W.Label(page, L["Accent"], "label", "text"):SetPoint("TOPLEFT")
   page.swatches = {}
@@ -1009,6 +1086,7 @@ local function lookPage(page)
     page.swatches[i] = swatch(page, i, T.PRESETS[name])
   end
   stylePicker(page)
+  variantPicker(page)
   tabbable(page)
 end
 
@@ -1324,7 +1402,7 @@ local function startRun()
   state.reload, state.paused, state.done, state.role, state.retile = false, false, false, false, false
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
   state.before, state.runProfile = settingsNow(), ns.ProfileName()
-  state.spots = ns.ExportProfile("layout")
+  state.spots, state.variantWas = ns.ExportProfile("layout"), T.Settings().variant
 end
 
 -- Whether a run is open: showing, or stepped aside for a fight.
@@ -1332,14 +1410,15 @@ local function runOpen()
   return frame ~= nil and (frame:IsShown() or state.paused)
 end
 
--- Lets go of the marks that describe the old profile's changes (an owed reload stays owed). Its backup stays held
+-- Lets go of the marks that describe the old profile's changes (an owed reload stays owed); the theme variant the
+-- All set list compares against is the new profile's. The old backup stays held
 -- until the run ends (state.heldBackups), so a later change, back on that profile or not, backs up elsewhere; an owed
 -- run keeps it on record (VanguardCharDB.setupBackup) until the new profile's first change takes its own.
 local function forgetOldProfile()
   if state.backup then state.heldBackups[#state.heldBackups + 1] = state.backup end
   state.backup, state.backupOf = nil, nil
   state.layout, state.screen, state.look, state.undone, state.scale = "keep", startScreen(), false, false, nil
-  state.appliedLayout, state.appliedScreen = nil, nil
+  state.appliedLayout, state.appliedScreen, state.variantWas = nil, nil, T.Settings().variant
 end
 
 -- Says in chat that the run started over on the profile now in use; the copy is named when the old run had made one.

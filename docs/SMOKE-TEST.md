@@ -9092,6 +9092,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: on the first run the row marked "your screen" is picked (on a 1080p monitor 1080p, the UI scale going to 80% after Next; on a 4:3 or 5:4 monitor under 1000 pixels tall, Fit my screen), not Keep my current sizes. Opened again with `/vg setup`, Keep my current sizes is picked and Next changes nothing.
 - If it fails, paste: a screenshot of the screen step, your monitor's resolution, the step id and `/vg errors`.
 
+### 33.1201 Classic look on setup's Look step
+
+- Do: type `/vg setup` and press Next to the Look step. Under the raid frame styles, read the **Theme variant** rows and the line under them. Click **Classic look**, then go on to All set and press Done, and take the reload. Then run `/vg setup` again, pick **Slate and brass** on the Look step, go to All set and press **Undo setup**.
+- Expect: Slate and brass is picked to begin with (or neither, naming your theme, if you picked another under General → Look). Classic look turns the windows to dark leather and bronze at once and the line under it says the round minimap shows after the reload; after Done's reload the minimap is round. All set lists "Theme variant: Classic look" (and "Theme variant: Slate and brass" the second time); Undo setup puts the theme you had back. Nothing on the Look step overlaps or runs past the window, at Larger text too.
+- If it fails, paste: a screenshot of the Look step, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
