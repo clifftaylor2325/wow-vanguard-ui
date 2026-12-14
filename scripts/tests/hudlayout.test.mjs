@@ -755,9 +755,10 @@ it("room for the layout: the keep falling back says so once a session, in chat a
   addon.clearChat();
   canvas(addon, 1920, 1080);
   expect([roomNote(addon), roomLines(addon)], "a wide canvas: it holds, the note goes, nothing said").toEqual(["none", []]);
+  addon.eval("if Vanguard_Setup then Vanguard_Setup:Hide() end ns.LayoutRoom.told = nil");
   canvas(addon, 1365, 768);
-  addon.eval("ns.LayoutRoom.told = nil ns.LayoutRoom.Check()");
-  expect(roomLines(addon), "narrow again, even after a /reload (the list remembers): not said twice").toEqual([]);
+  addon.eval("ns.LayoutRoom.Check()");
+  expect([roomLines(addon), roomNote(addon)], "narrow again, even after a /reload (the list remembers): not said twice, the note back").toEqual([[], text]);
   addon.eval("ns.SetHudLayout('centered')");
   expect(addon.eval("return ns.LayoutRoom.Text('centered') == nil and ns.LayoutRoom.Short('fort') == 1856"), "Centered always holds").toBe(true);
 });
