@@ -193,7 +193,7 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 ### 1.2 First login opens the setup wizard
 
 - Do: at character select open AddOns and tick Vanguard, then log in on an account that has never run it (or delete both `WTF/Account/<account>/SavedVariables/Vanguard.lua` and the character's `WTF/Account/<account>/<realm>/<character>/SavedVariables/Vanguard.lua` first; deleting only the account's file is the settings-loss check in 4.7).
-- Expect: the setup wizard opens by itself with the caption `Step 1 of 9 · Layout` and Keep my current layout picked; the layout for your role says `your role`. If you log in during combat it waits and says `Setup opens when combat ends.`
+- Expect: the setup wizard opens by itself with the caption `Step 1 of 9 · Layout` and Keep my current layout picked; the layout for your role says `your role`. If you log in during combat it waits and says `Setup waits until the fight is over.`
 - If it fails, paste: the Report block.
 
 ### 1.2a Closing early, Skip, and a new character
@@ -406,7 +406,7 @@ Shortcut: `/vg report` puts items 2 and 3 in one box, selected for copying (`###
 ### 3.3 Combat while unlocked
 
 - Do: type `/vg unlock`, then start a fight with a mob. During the fight type `/vg unlock` again, and after it ends once more, then type `/vg lock` so the frames are locked again.
-- Expect: `Locked for combat. /vg unlock again afterwards.` and the handles gone when the fight starts; during the fight `/vg unlock` prints `In combat. Try again once combat ends.`; after the fight `/vg unlock` works again.
+- Expect: `Frames locked for the fight. Try /vg unlock again after it.` and the handles gone when the fight starts; during the fight `/vg unlock` prints `Not in a fight: try again after it.`; after the fight `/vg unlock` works again.
 - If it fails, paste: the chat lines and `/vg errors`.
 
 ### 3.4 Edit Mode
@@ -1862,7 +1862,7 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 ### 14.10b Reset moved windows, and five more windows to drag
 
 - Do: open the character pane and the mailbox, open a letter, and drag the pane and the letter away. `/vg` → Game windows → **Reset window positions** with both still open. Drag them away again, start a fight, click Reset, and leave combat. Then open the clock (the strip's time, or the minimap clock), chat channels (`/chatconfig` → Channels, or the social window's Chat Channels), Options → Game settings (Escape → Options), chat settings (right-click a chat tab → Settings) and guild control (guild window → Guild Control, if you can), and drag each.
-- Expect: Reset puts the open character pane where the game opens it and the letter back beside the mailbox at once, with no `/reload`. In the fight the chat says "Moved windows go back once the fight ends." and nothing moves; after the fight both go back, with no `/vg errors`. The clock and chat channels drag by their title bar; game settings, chat settings and guild control drag by an empty spot along their top edge, and every button, tab and box in all five still takes its click. After a Reset, open and close the collections window and the spellbook in a fight: no "blocked" message. [Needs in game: the letter's spot after Reset, that no button in the five new windows lost its click, and that Reset's call to the game's window layout leaves no blocked action later.]
+- Expect: Reset puts the open character pane where the game opens it and the letter back beside the mailbox at once, with no `/reload`. In the fight the chat says "Moved windows go back after the fight." and nothing moves; after the fight both go back, with no `/vg errors`. The clock and chat channels drag by their title bar; game settings, chat settings and guild control drag by an empty spot along their top edge, and every button, tab and box in all five still takes its click. After a Reset, open and close the collections window and the spellbook in a fight: no "blocked" message. [Needs in game: the letter's spot after Reset, that no button in the five new windows lost its click, and that Reset's call to the game's window layout leaves no blocked action later.]
 - If it fails, paste: which window, a screenshot after Reset, and `/vg errors`.
 
 ### 14.11 Breath and fatigue bars
@@ -2227,7 +2227,7 @@ Each stream of `docs/handoff/RESKIN-PLAN.md` adds its steps here as `###` subsec
 ### 21.2 In combat
 
 - Do: pull a mob, then type `/vg preset Tank` and answer Apply.
-- Expect: chat says `Presets can't be applied in combat: try again after the fight.` and nothing changes, after the fight too.
+- Expect: chat says `Presets can't be applied in a fight. Try again after it.` and nothing changes, after the fight too.
 - If it fails, paste: the chat lines and `/vg errors`.
 
 ### 21.3 Another addon
@@ -4091,7 +4091,7 @@ The order is the order to play in: looks you can check quickly first, then the g
 ### 33.247 Click casting notice appears as a fight starts (Forever)
 
 - Do: Open Options on the Click casting page and leave it open, then get pulled into a fight (attack a mob) without clicking anything.
-- Expect: the line over the grid changes to "In combat: changes are kept and apply when the fight ends." as the fight starts, and back to the bindings line when it ends.
+- Expect: the line over the grid changes to "In a fight: changes are kept and apply after it." as the fight starts, and back to the bindings line when it ends.
 - If it fails, paste: /vg errors
 
 ### 33.248 Reload offer's Tab ring (Forever)
@@ -7565,7 +7565,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.923 The addons button says so when a fight stops unlock (H48-1-2; WoW Forever and Retail)
 
 - Do: Start a fight (a training dummy) and right-click the addons button. [Client: Forever and Retail.]
-- Expect: A chat line says In combat. Try again once combat ends.; nothing unlocks.
+- Expect: A chat line says Not in a fight: try again after it.; nothing unlocks.
 - If it fails, paste: the chat lines, and /vg errors
 
 ### 33.924 The settings backup holds what a module recorded after it was switched off and on (H48-4-1; WoW Forever and Retail)
@@ -7787,7 +7787,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.960 Say a fight-queued start waits for the fight, a failed start needs an off and on (H54-61; WoW Forever and Retail)
 
 - Do: switch Meter on under /vg > Modules while in a fight (a training dummy), type /vg meter in the fight, then leave combat. [Client: Forever and Retail.]
-- Expect: chat says Vanguard's meter starts when the fight ends, and the meter panel appears when the fight is over with no reload; the same for /vg weights wizard with Gear upgrades.
+- Expect: chat says Vanguard's meter waits until the fight is over, and the meter panel appears when the fight is over with no reload; the same for /vg weights wizard with Gear upgrades.
 - If it fails, paste: the chat line and /vg errors
 
 ### 33.961 The open options window re-reads its rows after a typed command (H55-1; WoW Forever and Retail)
@@ -8741,7 +8741,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1128 Nothing buys in a fight or by itself (WoW Forever and Retail) [B6]
 
 - Do: pick an offer (do not confirm), wait a minute with the window open, let a fight start and end with the offer still up, and press Confirm in the fight.
-- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy during a fight." and ends the offer. A busy house ("press again in a moment") keeps the offer.
+- Expect: nothing is bought by the wait or the fight's end; Confirm in the fight says "Can't buy in a fight. Try again after it." and ends the offer. A busy house ("press again in a moment") keeps the offer.
 - If it fails, paste: the chat lines, your gold before and after and `/vg errors`.
 
 ### 33.1129 The herb pouch and keyring as cards in the bag (WoW Forever)
@@ -8975,7 +8975,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1167 Lines that open (WoW Forever)
 
 - Do: switch Town run off under `/vg` → Modules and type `/vg town`. Click "/vg > Modules" in the chat line it prints. Type `/vg prep` with Instance prep off, or find any other Vanguard chat line that names a command in brackets, and click the command. Click one during a fight. Then type `/vg whatsnew`.
-- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits for the end of the fight." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
+- Expect: the "/vg ..." words of Vanguard's own chat lines are in the accent colour and clickable: "/vg > Modules" opens the options window on the Modules page, a command runs as if typed. Clicked in a fight, chat says "That waits until the fight is over." and it runs when the fight ends. In What's new, every line that opens something ends in "Show me", and a click on a line naming a command, such as the Common problems one ("/vg fix"), runs it.
 - If it fails, paste: a screenshot of the chat lines, what the click did, and `/vg errors`.
 
 ### 33.1168 What you play (WoW Forever)
@@ -9134,6 +9134,42 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: your banner and your target's are bigger than before (46 x 192, was 40 x 160): taller by a fifth, a little wider, and standing a little further out so they stay clear of the cooldown row between them; the pet, focus, focus target and target of target banners keep their size, the focus target its spot, the others closer together: four units apart, two neighbours' crossbars meeting on one small diamond, none touching the big banner beside it. A big raid's grid stands over your banner's name plate. The plate, crossbar, tassels, header band, hem lines, stud and tip sit on the banner as before; the target's buffs and threat stand over the plate, the raid target icon beside its outer end, your in-combat badge beside its inner end; the debuff row under your target's banner and the target's cast bar to its right stay clear of each other. [Needs in-game check: the taller banners clear of anything above them (party frames, the raid frames' top) on a 1080p and a 1440p screen; whether a fifth is the right amount.]
 - If it fails, paste: a screenshot of both banners and what is around them, the UI scale and `/vg errors`.
 
+### 33.1194 Setup's screen step on a brand-new account opens on your screen's sizes
+
+- Do: on an account Vanguard has never been set up on (or after deleting `WTF\Account\<account>\SavedVariables\Vanguard.lua`), log in and press Next once. Note which row is picked and what the hint under the rows says. Press Next through to Done, then reload and look at Options → Graphics → UI Scale. Then type `/vg setup` and press Next once.
+- Expect: on the first run the row marked "your screen" is picked (on a 1080p monitor 1080p, the UI scale going to 80% after Next; on a 4:3 or 5:4 monitor under 1000 pixels tall, Fit my screen), not Keep my current sizes. Opened again with `/vg setup`, Keep my current sizes is picked and Next changes nothing.
+- If it fails, paste: a screenshot of the screen step, your monitor's resolution, the step id and `/vg errors`.
+
+### 33.1195 Classic look on setup's Look step
+
+- Do: type `/vg setup` and press Next to the Look step. Under the raid frame styles, read the **Theme variant** rows and the line under them. Click **Classic look**, then go on to All set and press Done, and take the reload. Then run `/vg setup` again, pick **Slate and brass** on the Look step, go to All set and press **Undo setup**.
+- Expect: Slate and brass is picked to begin with (or neither, naming your theme, if you picked another under General → Look). Classic look turns the windows to dark leather and bronze at once and the line under it says the round minimap shows after the reload; after Done's reload the minimap is round. All set lists "Theme variant: Classic look" (and "Theme variant: Slate and brass" the second time); Undo setup puts the theme you had back. Nothing on the Look step overlaps or runs past the window, at Larger text too.
+- If it fails, paste: a screenshot of the Look step, the step id and `/vg errors`.
+
+### 33.1196 Just the HUD in setup
+
+- Do: make a test profile (Profiles → New) and use it. Type `/vg setup`. On the Layout step read the line over **Everything** and **Just the HUD**, pick **Just the HUD** and press Next. Look at the screen, then press Next to All set and read its list. Press **Undo setup** and answer Yes, then take the reload. Run `/vg setup` once more, pick **Just the HUD**, go on to Done and take the reload, then open `/vg` → Modules.
+- Expect: after Next the chat, bags, minimap, quest tracker, game window skins and tooltips are the game's own (some only after the reload); unit frames, cast bars, raid frames, action bars and nameplates stay Vanguard's. All set lists "Start with: Just the HUD", and Undo setup brings every switched-off module back (the live ones at once, the rest after the reload). After the second run the Modules page shows the Unit frames, Raid frames and Action bars areas, Nameplates, Change history, What's this? and Postcard on, and every other module off. Nothing on the Layout step overlaps, at Larger text too.
+- If it fails, paste: a screenshot of the Layout step and of the Modules page, the step id and `/vg errors`.
+
+### 33.1197 One switch for every module in an area on the Modules page
+
+- Do: on a test profile, open `/vg` → Modules. Read the first row under each card's title. Switch **Every module in Chat** off, look at the Chat card and the footer, then switch it on again. Switch **Every module in Unit frames** off and on. Then start a fight (a training dummy) and switch **Every module in More** off, read the What's this? row, and end the fight. Switch it on again and reload.
+- Expect: each card's first row is "Every module in <area>", on while every module in that card is on; the count beside the title follows. Off turns every module of the card off (their switches follow at once; the footer names the ones waiting for a reload), on turns them all back on, Unit frames before the auras and bars that need it. In the fight the More switch's modules say "Applies after the fight" and go when it ends. The area switches carry the small "reload" tag where their area has a module that waits for one (More has none). Nothing overlaps, at Larger text too.
+- If it fails, paste: a screenshot of the Modules page, the step id and `/vg errors`.
+
+### 33.1198 Fit my screen under General → Layout (WoW Forever and Retail)
+
+- Do: note your UI scale (Options → Graphics → UI Scale). Open `/vg` > General > Layout and find **Fit my screen** under Graphics. Press it once in a fight, then out of the fight. Read chat and look at your frames, then press **Undo graphics**. On a screen with no preset of its own (a 1280 x 1024 or 1366 x 768 monitor), if you have one, try it there too.
+- Expect: in the fight chat says "Sizes can't change in a fight. Press Fit my screen again after it." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
+- If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
+
+### 33.1199 Window size slider under Game windows (WoW Forever and Retail)
+
+- Do: open `/vg` > Game windows and find **Window size** under Moving. Open the character pane (C) and the spellbook, then drag the slider to 120%, to 80%, and back to 100%. Drag the character pane somewhere, set 120% again, close and reopen it. Start a fight (a training dummy), open the talents or the character pane and move the slider to 110%, then leave the fight. Change the game's UI Scale once while the slider is at 120%. Open the world map, the auction house or a merchant.
+- Expect: the open windows grow and shrink at once out of a fight, keep their size when opened again, and are back as the game makes them at 100%. The dragged character pane keeps its top-left corner where you dropped it. In the fight nothing changes size and no error or "blocked" message shows; the windows take 110% as the fight ends. After the UI Scale change they keep the slider's size on the game's new scale. The world map, the auction house and the merchant stay their usual size. Opening several windows side by side at 120%: say if they overlap.
+- If it fails, paste: a screenshot with the windows open, the slider's value, the step id and `/vg errors`.
+
 ### 33.1200 Noticed offers a switch once (WoW Forever and Retail)
 
 - Do: on the Town and gear page switch **Repair with your own gold at a merchant** off. Get a little wear, then at three merchants press the game's **Repair all** button by hand. Read the card. Press **Show me**, then come back to the card's line with `/vg notices` and press **Turn it on** from General → Notices → Noticed. Then `/vg changes` and Undo the line. Repair by hand three more times.
@@ -9163,6 +9199,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: open a trade with someone (a friend or your other character), each put one item in and some copper, then type `/vg probe trade` before you accept or cancel. Press Ctrl+C in the copy box and paste it in the thread.
 - Expect: a copy box headed "Vanguard trade probe" with "trade window open: true", a line per slot and side, both money reads, the partner's name and the COD switch; chat says "Trade probe done: ...". Nothing in the trade changes.
 - If it fails, paste: the copy box text, the step id and `/vg errors`.
+
+### 33.1205 A HUD layout that needs a wider screen says so (WoW Forever and Retail)
+
+- Do: at the game's own UI scale (Pixel-perfect scale off; on a 1080p screen set UI Scale to 80% or more), with the bag and menu bar in the bottom right corner, pick **The keep** under `/vg` > General > HUD layout. Read the note under the row and chat, then click the chat line's "/vg > General > ..." link. `/reload`, then `/vg notices`. Then turn on the fix it names, and look again. Run `/vg setup` on that screen and pick The keep and Standards on the layout step.
+- Expect: the frames stand at their Centered spots (no wall), and a muted note under the row says "The keep needs a screen 1856 units wide; yours is N, so its frames stand at their Centered spots." with what gives it room (on 1080p at 80%: Pixel-perfect scale). Chat says the same once; the link opens that row. After the reload nothing new in chat, and `/vg notices` lists it under HUD layout with Show. With the fix on, the wall comes up and the note is gone. Setup's layout step adds the same need after The keep's description (and after Standards' only on a screen too narrow for it).
+- If it fails, paste: the note's and chat's text, your screen size and UI scale, the step id and `/vg errors`.
+
+### 33.1206 Quiet keeps Vanguard's unasked chat lines on the list (WoW Forever)
+
+- Do: with another bag or nameplate addon loaded and never answered on the Modules page, set `/vg` > General > Notices > **How much Vanguard tells you** to **Quiet: only the list**, log out and in. Put an older rank of a spell you know on a bar. Then `/vg notices`. Set it back to **Everything** and put another older rank on a bar.
+- Expect: on Quiet, no "also does" line and no "older spell rank" line in chat; `/vg notices` lists both (Other addons, Spell ranks), each with **Show** (the Modules page, `/vg ranks`). On Everything the spell rank line prints in chat as before and goes on the list too. A command you type (`/vg ranks`, `/vg town`) still answers in chat on Quiet.
+- If it fails, paste: the step id, the chat lines and `/vg errors`.
+
+### 33.1207 Best use on the loot roll window (WoW Forever)
+
+- Do: with Best use on, in a group, roll on loot that drops (Need, Greed or Pass): one item you would sell and, if you can, one that beats what you wear and one you are wearing the same of. Have two rolls up at once if you can, and one during a fight. Look at chat.
+- Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
+- If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
+
+### 33.1208 Town run: Not for this reason (WoW Forever)
+
+- Do: with a few grays in your bags and your gear under half durability, enter a city or `/vg town`. Hover the cross beside "Durability ..." and click it. Leave the city and enter it again (or an inn). Fight until your gear wears a little more, then enter a city again. Click the cross beside the grays' line, loot one more gray, and look at the card and the strip. Then `/reload` and `/vg town`.
+- Expect: the card covers none of the quest arrow, at the arrow's usual spot and after you drag the arrow onto the card's spot in `/vg unlock` (then it hangs under the arrow); its title says "1 reason" or "N reasons" and each line says "1 quest", "2 quests" and so on, never "(s)". A quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
 ## 34. Retail
 

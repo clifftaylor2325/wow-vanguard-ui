@@ -134,15 +134,24 @@ function G.ScreenSize()
   return tonumber(w) or 0, tonumber(h) or 0
 end
 
--- What setup offers for this screen: the preset for it, else Fit on a narrow canvas; nil when it offers neither.
+-- The screen choice setup's Screen step suggests (Core/Setup.lua): the preset for this screen, else Fit on a canvas
+-- narrower than the layout is made for; nil when it suggests neither.
+---@return string|nil
+function G.FitChoice()
+  local S = ns.Setup
+  local key = S.DetectScreen()
+  if S.ScreenPreset(key) then return key end
+  if S.OfferFit() then return S.FIT.key end
+end
+
+-- What setup offers for this screen (G.FitChoice) in words; nil when it offers neither.
 local function screenSizes(S)
-  local p = S.ScreenPreset(S.DetectScreen())
-  if p then
-    return ns.Format(L["the {screen} sizes (UI scale {scale}%)"], { screen = p.text, scale = math.floor(p.ui * 100 + 0.5) })
-  end
-  if S.OfferFit() then
+  local key = G.FitChoice()
+  if key == S.FIT.key then
     return ns.Format(L["Fit my screen (UI scale {scale}%)"], { scale = math.floor(S.FitScale() * 100 + 0.5) })
   end
+  local p = key and S.ScreenPreset(key)
+  if p then return ns.Format(L["the {screen} sizes (UI scale {scale}%)"], { screen = p.text, scale = math.floor(p.ui * 100 + 0.5) }) end
 end
 
 -- The screen line: its size and the sizes setup suggests for it, or that setup has none for it.
@@ -206,7 +215,7 @@ local function finish()
   local r = run
   run = nil
   r.ticker:Cancel()
-  if #r.fps == 0 then return ns.Chat(L["Frame rate check: no readings (none are taken in combat). Try again out of combat."]) end
+  if #r.fps == 0 then return ns.Chat(L["Frame rate check: no readings (none are taken in a fight). Try again after it."]) end
   report(average(r.fps), #r.fps)
 end
 
@@ -347,13 +356,45 @@ end
 function G.Apply()
   local last, set = G.last, setter()
   if not last then return ns.Chat(L["Run /vg graphics first: apply sets what the check suggests."]) end
-  if ns.InCombat() then return ns.Chat(L["Settings don't change in combat: try /vg graphics apply after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Settings can't change in a fight. Try /vg graphics apply again after it."]) end
   if not set then return ns.Chat(L["This client can't change its settings."]) end
   local undo = undoTable()
   keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
   local ok = setAll(set, undo, last)
   ns.Setup.ApplyScreen(last.screen)
   ns.Chat(appliedLine(last, ok))
+end
+
+-- Whether Fit my screen has something to set: setup suggests sizes for this screen (G.FitChoice).
+---@return boolean
+function G.CanFit()
+  return G.FitChoice() ~= nil
+end
+
+-- The raid tiles' size as "width x height", to tell whether Fit my screen changed it.
+local function raidTiles()
+  local s = ns.Settings("RaidFrames")
+  return tostring(s.width) .. "x" .. tostring(s.height)
+end
+
+-- A new raid tile size shows only after a reload: the options window's reload notice and a chat line say so.
+local function retiled()
+  ns.Options.NeedReload()
+  ns.Chat(L["The new raid tile size shows after a reload."])
+end
+
+-- Fit my screen (General → Layout, under Graphics): what setup's Screen step suggests for this screen (G.FitChoice),
+-- set through setup's own apply (which backs the profile up first and names the backup in chat), the game's UI scale
+-- kept for Undo graphics as Apply keeps it; refused in a fight, as the graphics buttons are.
+function G.FitScreen()
+  local key = G.FitChoice()
+  if not key then return end
+  if ns.InCombat() then return ns.Chat(L["Sizes can't change in a fight. Press Fit my screen again after it."]) end
+  local undo, sizes, tiles = undoTable(), screenSizes(ns.Setup), raidTiles()
+  keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
+  ns.Setup.ApplyScreen(key)
+  ns.Chat(ns.Format(L["Set {sizes}. Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes."], { sizes = sizes }))
+  if raidTiles() ~= tiles then retiled() end
 end
 
 -- Puts kept settings back, the details before Graphics Quality as the game's Options set them,
@@ -371,7 +412,7 @@ function G.Undo()
   local notes, set = clientNotes(), setter()
   adoptProfileUndo()
   if type(notes.graphicsUndo) ~= "table" or not set then return ns.Chat(L["Nothing to undo: /vg graphics apply hasn't changed anything."]) end
-  if ns.InCombat() then return ns.Chat(L["Settings don't change in combat: try /vg graphics undo after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Settings can't change in a fight. Try /vg graphics undo again after it."]) end
   restore(set, notes.graphicsUndo)
   notes.graphicsUndo = nil
   ns.Chat(L["Your graphics settings and UI scale are back as they were. If apply changed Vanguard's sizes, the backup profile it named in chat has the old ones."])
@@ -389,7 +430,7 @@ end
 -- /vg graphics: starts a check (not in combat), or ends the one under way early with what it has.
 function G.Check()
   if run then return finish() end
-  if ns.InCombat() then return ns.Chat(L["The check waits for the end of the fight: try /vg graphics again then."]) end
+  if ns.InCombat() then return ns.Chat(L["The check can't run in a fight. Try /vg graphics again after it."]) end
   if not (C_Timer and C_Timer.NewTicker) then return ns.Chat(L["This client has no timers to measure with."]) end
   run = { fps = {}, ticks = 0 }
   run.ticker = C_Timer.NewTicker(1, ns.Guard("timer graphics check", tick))
@@ -412,8 +453,8 @@ local function press(action)
 end
 
 -- The General page's rows for /vg graphics, under the Layout card's Graphics label: Check graphics, Apply and Undo, which do
--- what the commands do (the result stays in chat; a fight refuses the change as the commands do). Apply waits for a
--- finished check, Undo for a record.
+-- what the commands do (the result stays in chat; a fight refuses the change as the commands do), then Fit my screen.
+-- Apply waits for a finished check, Undo for a record, Fit my screen for sizes setup suggests.
 ---@return table[]
 function G.Rows()
   return {
@@ -421,5 +462,8 @@ function G.Rows()
     { "button", L["Apply graphics"], press(G.Apply), function() return G.last ~= nil end, why = L["Press Check graphics first."] },
     { "button", L["Undo graphics"], press(G.Undo), G.CanUndo, why = L["Nothing to undo: Apply graphics first."] },
     { "text", L["Check measures your frame rate for 5 s (out of combat) and suggests settings; Apply sets them, Undo puts them back (/vg graphics)."], "note" },
+    { "button", L["Fit my screen"], press(G.FitScreen), G.CanFit,
+      why = L["Setup has no sizes of its own for this screen, and your layout fits it."] },
+    { "text", L["Sets the sizes setup's Screen step suggests for your screen, its UI scale too. Undo graphics puts the UI scale back."], "note" },
   }
 end

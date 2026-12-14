@@ -55,7 +55,7 @@ it("check-up: each check found names its fix, and a click runs it", () => {
     ns.Options.ReloadWaiting = function() return { "Chat" } end`);
   check(addon);
   expect(foundRows(addon), "every finding with its fix").toEqual([
-    ["Your UI is larger than this screen needs", "Run setup"],
+    ["Your UI is larger than this screen needs", "Fit my screen"],
     ["Another addon also draws bags", "Choose"],
     ["2 errors caught this session", "Show errors"],
     ["1 parts paused after errors", "Resume"],
@@ -71,7 +71,8 @@ it("check-up: each check found names its fix, and a click runs it", () => {
   expect(addon.eval("return ns.Options.current"), "Choose opens the Modules page").toBe("modules");
   addon.slash("fix");
   clickFound(addon, "Your UI is larger than this screen needs");
-  expect(addon.eval("return ns.Options.current"), "Run setup's row, on General").toBe("general");
+  expect(addon.eval("local marked for _, w in ipairs(__wfgStub.frames) do if w.found and w.found == Vanguard_Options.found and w.found:IsShown() then marked = w.caption end end return { ns.Options.current, marked or 'none' }"),
+    "Fit my screen's row, on General, marked").toEqual(["general", "Fit my screen"]);
   addon.slash("fix");
   addon.eval("SlashCmdList.VANGUARD = function(m) __ran = m end");
   clickFound(addon, "2 errors caught this session");

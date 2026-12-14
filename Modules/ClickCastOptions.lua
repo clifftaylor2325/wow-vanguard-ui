@@ -1180,7 +1180,7 @@ end
 -- The line over the grid: whose bindings, or the combat notice while a fight is on (ns.Fighting, which is
 -- true from the fight's first event, a moment before the client's lockdown).
 local function title()
-  if ns.Fighting() then return L["In combat: changes are kept and apply when the fight ends."] end
+  if ns.Fighting() then return L["In a fight: changes are kept and apply after it."] end
   if CC.UsesGame() then return L["The game's click bindings are in use: these are kept for when you switch back."] end
   return scopeLine(CC.CurrentKey())
 end

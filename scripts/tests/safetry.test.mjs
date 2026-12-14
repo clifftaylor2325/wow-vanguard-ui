@@ -128,7 +128,7 @@ it("safe try: refused while a try runs, in a fight, or with a profile switch wai
   setCombat(addon, true);
   expect(addon.eval("return { ns.SafeTry.CanTry() }")[1]).toBe("Safe try waits until the fight is over.");
   addon.slash("preset damage");
-  expect(chatHas(addon, /Presets can't be applied in combat/), "a preset in a fight").toBeTruthy();
+  expect(chatHas(addon, /Presets can't be applied in a fight/), "a preset in a fight").toBeTruthy();
 });
 
 it("safe try: a pasted string opens the panel; one that changes nothing says so; a bad one fails with a reason", () => {

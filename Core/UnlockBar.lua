@@ -131,7 +131,7 @@ T.OnChanged(function() if bar and bar:IsShown() then fitBar() end end)
 -- In a fight nothing unlocks, the window stays, and chat says why.
 ---@param page string
 function ns.UnlockFromOptions(page)
-  if ns.InCombat() then return ns.Chat(L["In combat. Try again once combat ends."]) end
+  if ns.InCombat() then return ns.Chat(L["Not in a fight: try again after it."]) end
   ns.Options.Hide()
   ns.Unlock()
   fromPage = page

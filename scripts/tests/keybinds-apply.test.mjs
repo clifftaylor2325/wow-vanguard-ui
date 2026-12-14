@@ -237,7 +237,7 @@ it("Apply and put-back refuse, never queue: in combat, under a restriction, with
     expect(chatHas(addon, re), String(re)).toBe(true);
     addon.eval(undo);
   };
-  refused("__wfgStub.inCombat = true", "__wfgStub.inCombat = false", /Keys can't change in combat\./);
+  refused("__wfgStub.inCombat = true", "__wfgStub.inCombat = false", /Keys can't change in a fight\./);
   refused("Enum.AddOnRestrictionType = { Combat = 0, Encounter = 1 } Enum.AddOnRestrictionState = { Inactive = 0 } C_RestrictedActions = { GetAddOnRestrictionState = function(k) return k == 1 and 2 or 0 end }",
     "C_RestrictedActions = nil", /Keys can't change while the game restricts add-ons\./);
   refused('SettingsPanel = CreateFrame("Frame", "SettingsPanel", UIParent)', "SettingsPanel:Hide()", /Close the game's Settings, Quick Keybind and Click Casting windows first\.$/);
@@ -787,7 +787,7 @@ it("H44-10-51 Apply given the plan a list showed applies it while it still holds
   ka(addon, `__shown = KA.Signature(KA.Plan(${PRESET}))`);
   setCombat(addon, true);
   expect(ka(addon, `return KA.Apply(${PRESET}, nil, __shown)`)).toBe(false);
-  expect([state(addon), chatHas(addon, /Keys can't change in combat\. Try again after the fight\.$/)], "a fight refuses it before any plan").toEqual([before, true]);
+  expect([state(addon), chatHas(addon, /Keys can't change in a fight\. Try again after it\.$/)], "a fight refuses it before any plan").toEqual([before, true]);
   setCombat(addon, false);
   expect(ka(addon, `return KA.Apply(${PRESET}, nil, __shown)`)).toBe(true);
   expect([keys(addon, ["F", "2"]), slots(addon, [61, 2, 53])]).toEqual([["MULTIACTIONBAR1BUTTON1", "ACTIONBUTTON2"], [1766, 1776, 6603]]);

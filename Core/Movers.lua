@@ -1048,5 +1048,5 @@ ns.On("PLAYER_REGEN_DISABLED", function()
   local fromEditMode = editUnlocked
   ns.Lock()
   if fromEditMode then return editHandlesAfterFight() end
-  ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
+  ns.Chat(L["Frames locked for the fight. Try /vg unlock again after it."])
 end)

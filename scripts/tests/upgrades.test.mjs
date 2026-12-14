@@ -240,7 +240,7 @@ it("upgrades: the wizard says Gear upgrades starts when the fight ends after a s
   setCombat(addon, true);
   addon.eval("ns.SetModuleEnabled('Upgrades', true)");
   addon.eval("ns.GetModule('Upgrades').Wizard.Open()");
-  expect([chatHas(addon, /Gear upgrades starts when the fight ends\./), chatHas(addon, /reload|couldn't start/)], "the wait is for the fight, not a reload").toEqual([true, false]);
+  expect([chatHas(addon, /Gear upgrades waits until the fight is over\./), chatHas(addon, /reload|couldn't start/)], "the wait is for the fight, not a reload").toEqual([true, false]);
   setCombat(addon, false);
   expect(addon.eval("return ns.GetModule('Upgrades').settings ~= nil"), "running once the fight is over").toBe(true);
 });
@@ -250,7 +250,7 @@ it("upgrades: the wizard says the start failed, and to switch it off and on, whe
   const addon = loggedIn(GEAR_ENV, { savedVariables: "VanguardDB.profiles = { Default = { modules = { Upgrades = false } } }" });
   addon.eval("local UP = ns.GetModule('Upgrades') local enable = UP.Enable UP.Enable = function() UP.Enable = enable error('TEST-ONLY boom') end ns.SetModuleEnabled('Upgrades', true)");
   addon.eval("ns.GetModule('Upgrades').Wizard.Open()");
-  expect([chatHas(addon, /Gear upgrades couldn't start: switch it off and on under Modules/), chatHas(addon, /reload|starts when the fight ends/)], "a failed start is not a reload or a fight").toEqual([true, false]);
+  expect([chatHas(addon, /Gear upgrades couldn't start: switch it off and on under Modules/), chatHas(addon, /reload|waits until the fight is over/)], "a failed start is not a reload or a fight").toEqual([true, false]);
   addon.eval("ns.SetModuleEnabled('Upgrades', false) ns.SetModuleEnabled('Upgrades', true)");
   expect(addon.eval("return ns.GetModule('Upgrades').settings ~= nil"), "switched off and on it starts").toBe(true);
 });

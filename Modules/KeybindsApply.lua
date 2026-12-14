@@ -469,7 +469,7 @@ end
 
 -- In a fight, or under an add-on restriction.
 local function restricted()
-  if ns.InCombat() then return L["Keys can't change in combat. Try again after the fight."] end
+  if ns.InCombat() then return L["Keys can't change in a fight. Try again after it."] end
   for _, kind in ipairs(KA.RESTRICTIONS) do
     if ns.Restricted(kind) then return L["Keys can't change while the game restricts add-ons. Try again later."] end
   end

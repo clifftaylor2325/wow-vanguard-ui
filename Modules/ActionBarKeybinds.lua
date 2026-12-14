@@ -304,7 +304,7 @@ end
 -- Whether the mode can start now; says why not in chat.
 local function canStart()
   if #AB.buttons == 0 then ns.Chat(L["Keybind mode needs Vanguard's action bars (/vg > Modules)."]) return false end
-  if ns.InCombat() then ns.Chat(L["Keybind mode waits until you're out of combat."]) return false end
+  if ns.InCombat() then ns.Chat(L["Keybind mode waits until the fight is over."]) return false end
   return true
 end
 
