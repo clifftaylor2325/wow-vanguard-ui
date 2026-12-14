@@ -53,6 +53,7 @@ Some changes stay, because they are the game's own settings and the game keeps t
 - `/vg errors` lists anything Vanguard caught going wrong this session.
 - `/vg report` prints one block to copy; paste it at vanguardui.com/feedback, or write the report in game with `/vg feedback`.
 - `/vg status` says the version, profile, modules and what the client has.
+- A number blank in a fight, or a change that waits for the fight to end, is usually the game's own rules for addons: [What WoW Forever hides](FOREVER-LIMITS.md) explains each one.
 
 Vanguard is new and made by one person. If something looks wrong, `/vg feedback` writes the report for you; the README lists the [known issues](../README.md#known-issues).
 
