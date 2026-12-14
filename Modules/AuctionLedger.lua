@@ -169,10 +169,20 @@ local function trim(book, o)
   end
 end
 
--- A new record, the oldest of its class going past that class's cap.
+-- What hears of each new record (AL.OnRecord): functions called with the record.
+AL.recordListeners = {}
+
+-- Adds fn(record) to what is told of each new record the ledger keeps (a sale the auction house told of carries its
+-- auction's ID; one first read from a mail doesn't): the AFK screen's away board.
+function AL.OnRecord(fn)
+  AL.recordListeners[#AL.recordListeners + 1] = ns.Guard("auction ledger record", fn)
+end
+
+-- A new record, the oldest of its class going past that class's cap; its listeners hear of it.
 local function add(book, o)
   book.records[#book.records + 1] = o
   trim(book, o)
+  for _, fn in ipairs(AL.recordListeners) do fn(o) end
 end
 
 -- Notes the outcome o tells of (a record's fields; o.auction or o.mail says where from): nothing

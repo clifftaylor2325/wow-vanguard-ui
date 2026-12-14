@@ -1215,3 +1215,93 @@ it("H46-40-901 H46-40-R1 the second word of stock, bag, history, watch and mail 
   expect(said, "each answer as lower case gives it").toEqual(answers(lower));
   expect(said.filter((line) => /Usage:|No mail matches/.test(line)), "no capital falls to the usage line or to a mail search").toEqual([]);
 });
+
+// The away board on the AFK screen (Modules/AfkBoard.lua): whether it shows, and the text of each line it shows,
+// top down, with the theme's colour codes taken out.
+const awayBoard = (addon) => {
+  const out = addon.eval(`local b = Vanguard_AfkScreen.board local out = { shown = b:IsVisible(), lines = {} }
+    for _, fs in ipairs({ b.title, b.rows[1], b.rows[2], b.rows[3], b.rows[4], b.more, b.hidden }) do
+      if fs:IsShown() then out.lines[#out.lines + 1] = fs:GetText() end
+    end
+    return out`);
+  return { shown: out.shown, lines: out.lines.map((l) => l.replace(/\|c[0-9a-f]{8}|\|r/g, "")) };
+};
+// Marks you away (or back) and lets the screen's fade run out.
+const awayFlag = (addon, on) => {
+  addon.eval(`__afk = ${on}`);
+  addon.fire("PLAYER_FLAGS_CHANGED", "player");
+  addon.advance(1);
+};
+it("the away board: whispers while you're away count by sender, newest first, with the newest line; Battle.net whispers too", () => {
+  const addon = loggedIn(UNITS_ENV + AFK_ENV);
+  addon.fire("CHAT_MSG_WHISPER", "before you went", "TEST-ONLY Early");
+  awayFlag(addon, true);
+  expect(awayBoard(addon).shown, "nothing yet: no board").toBe(false);
+  addon.fire("CHAT_MSG_WHISPER", "hello?", "TEST-ONLY Thrall");
+  addon.fire("CHAT_MSG_BN_WHISPER", "hi", "TEST-ONLY Friend");
+  addon.fire("CHAT_MSG_WHISPER", "is this |Hitem:2589|h[Linen Cloth]|h yours?", "TEST-ONLY Thrall");
+  expect(awayBoard(addon), "the sender's two whispers on top with the newest line, a link as plain words; a whisper from before isn't counted").toEqual({
+    shown: true, lines: ["While you were away", "2 whispers: TEST-ONLY Thrall: is this [Linen Cloth] yours?", "Whisper: TEST-ONLY Friend: hi"] });
+  expect(addon.eval("local b = Vanguard_AfkScreen.board local _, size = b.rows[1]:GetFont() return { size, b:GetTop() > Vanguard_AfkScreen.card:GetTop() }"), "in large type, above the card").toEqual([addon.eval("return ns.Theme.RoleSize('away')"), true]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+it("the away board: a watched phrase, a group that fits you and an auction sold each get a row", () => {
+  const addon = loggedIn(UNITS_ENV + AFK_ENV);
+  addon.eval('__level = 25 ns.GetModule("ChatWatch").Add("devilsaur")');
+  awayFlag(addon, true);
+  addon.fire("CHAT_MSG_CHANNEL", "WTS Devilsaur Leggings", "TEST-ONLY Seller");
+  addon.fire("CHAT_MSG_CHANNEL", "LFM SFK", "TEST-ONLY Leader");
+  addon.fire("CHAT_MSG_CHANNEL", "LFM Molten Core", "TEST-ONLY Raider");
+  addon.eval(`local AL, now = ns.AuctionLedger, ns.AuctionPrices.Now()
+    AL.Note({ kind = "sold", auction = 77, id = 2589, name = "Linen Cloth", qty = 20, amount = 12000, t = now })
+    AL.Note({ kind = "sold", auction = 78, id = 2589, name = "Linen Cloth", qty = 5, amount = 3000, t = now })
+    AL.Note({ kind = "sold", mail = now, id = 159, name = "Refreshing Spring Water", qty = 1, amount = 50, t = now })
+    AL.Note({ kind = "sold", auction = 79, qty = 1, amount = 40, t = now })`);
+  expect(awayBoard(addon).lines, "newest first: the sales (two of Linen Cloth added up, one first read from a mail left out), the group for your level, the watched line").toEqual([
+    "While you were away", "Sold: an item for 0s 40c", "2 sold: Linen Cloth for 1g 50s 0c", "A group for you: Shadowfang Keep · TEST-ONLY Leader: LFM SFK", "Watched phrase: TEST-ONLY Seller: WTS Devilsaur Leggings"]);
+  addon.fire("CHAT_MSG_CHANNEL", "WTS devilsaur gloves", "TEST-ONLY Other");
+  expect(awayBoard(addon).lines, "a fifth row: four show, and the rest are counted").toEqual([
+    "While you were away", "2 watched lines: TEST-ONLY Other: WTS devilsaur gloves", "Sold: an item for 0s 40c", "2 sold: Linen Cloth for 1g 50s 0c",
+    "A group for you: Shadowfang Keep · TEST-ONLY Leader: LFM SFK"]);
+  addon.fire("CHAT_MSG_WHISPER", "psst", "TEST-ONLY Rogue");
+  expect(awayBoard(addon).lines.slice(-1), "past four rows: and N more").toEqual(["and 1 more"]);
+});
+it("the away board: chat the game hides is never read, only noted in one muted line", () => {
+  const addon = loggedIn(UNITS_ENV + AFK_ENV);
+  awayFlag(addon, true);
+  addon.eval('__wfgStub.fire("CHAT_MSG_WHISPER", __wfgWorld.secret("hi"), "TEST-ONLY Thrall") __wfgStub.fire("CHAT_MSG_CHANNEL", "wts", __wfgWorld.secret("x"))');
+  expect(awayBoard(addon), "the title and the note, no row").toEqual({ shown: true, lines: ["While you were away", "The game hid some chat while you were away."] });
+  expect(isTok(addon, addon.eval("return Vanguard_AfkScreen.board.hidden.__textColor"), "muted"), "in the muted colour").toBe(true);
+  addon.fire("CHAT_MSG_WHISPER", "back soon?", "TEST-ONLY Jaina");
+  expect(awayBoard(addon).lines, "a readable whisper still counts, the note stays under it").toEqual(["While you were away", "Whisper: TEST-ONLY Jaina: back soon?", "The game hid some chat while you were away."]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+it("the away board: it is cleared when the screen goes, and starts empty the next time", () => {
+  const addon = loggedIn(UNITS_ENV + AFK_ENV);
+  awayFlag(addon, true);
+  addon.fire("CHAT_MSG_WHISPER", "are you there?", "TEST-ONLY Thrall");
+  awayFlag(addon, false);
+  expect(addon.eval("return ns.GetModule('AfkScreen').away == nil"), "back: forgotten").toBe(true);
+  addon.fire("CHAT_MSG_WHISPER", "hello?", "TEST-ONLY Thrall");
+  awayFlag(addon, true);
+  expect(awayBoard(addon).shown, "away again: empty, so no board").toBe(false);
+  addon.fire("CHAT_MSG_WHISPER", "again", "TEST-ONLY Thrall");
+  expect(awayBoard(addon).lines, "counted from this time only").toEqual(["While you were away", "Whisper: TEST-ONLY Thrall: again"]);
+  addon.eval("Vanguard_AfkScreen.__scripts.OnMouseDown(Vanguard_AfkScreen)");
+  addon.advance(1);
+  expect(addon.eval("return ns.GetModule('AfkScreen').away == nil"), "clicked away: forgotten too").toBe(true);
+});
+it("the away board: the Away board switch under Look turns it off; with the AFK screen off nothing is counted", () => {
+  const addon = loggedIn(UNITS_ENV + AFK_ENV + CLICK_LUA);
+  addon.slash("");
+  addon.eval('__click("Away board")');
+  expect(addon.eval("return ns.Settings('AfkScreen').board"), "the switch").toBe(false);
+  awayFlag(addon, true);
+  addon.fire("CHAT_MSG_WHISPER", "are you there?", "TEST-ONLY Thrall");
+  expect([awayBoard(addon).shown, addon.eval("return ns.GetModule('AfkScreen').away == nil")], "off: no board, nothing kept").toEqual([false, true]);
+  addon.eval('ns.Settings("AfkScreen").board = true ns.SetModuleEnabled("AfkScreen", false)');
+  addon.eval('ns.GetModule("ChatWatch").Add("hello")');
+  addon.fire("CHAT_MSG_CHANNEL", "hello there", "TEST-ONLY Thrall");
+  addon.fire("CHAT_MSG_WHISPER", "hello?", "TEST-ONLY Thrall");
+  expect([awayBoard(addon).shown, addon.eval("return ns.GetModule('AfkScreen').away == nil")], "the module off: no board, nothing kept").toEqual([false, true]);
+});

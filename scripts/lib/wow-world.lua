@@ -3183,6 +3183,42 @@ function HasNewMail() return world.newMail == true end
 world.lootRolls = {}
 -- The item link of a loot roll (nil for one the world doesn't have).
 function GetLootRollItemLink(rollID) return (world.lootRolls[rollID] or {}).link end
+
+-- The trade window's reads, old globals the API docs don't list (on the forever branch Blizzard_UIPanels_Game/Mainline/
+-- TradeFrame.lua calls the item ones, Blizzard_MoneyFrame/Shared/MoneyFrame.lua the two gold ones):
+-- world.trade = { player = { [slot] = { id, count } }, target = { ... }, playerMoney, targetMoney }. A slot's link is
+-- its item's (world.items); a test fires the TRADE_* events itself.
+world.trade = { player = {}, target = {}, playerMoney = 0, targetMoney = 0 }
+-- A trade slot's item link, or nil for an empty slot.
+local function tradeLink(side, slot)
+  local it = world.trade[side][slot]
+  return it and select(2, C_Item.GetItemInfo(it.id)) or nil
+end
+-- A trade slot's info, the shared part: name, texture, numItems, quality (nothing for an empty slot).
+local function tradeInfo(side, slot)
+  local it = world.trade[side][slot]
+  if not it then return nil end
+  local name, _, quality, _, _, _, _, _, _, icon = C_Item.GetItemInfo(it.id)
+  return name, icon, it.count or 1, quality
+end
+-- Your slot's item link.
+function GetTradePlayerItemLink(slot) return tradeLink("player", slot) end
+-- The other player's slot's item link.
+function GetTradeTargetItemLink(slot) return tradeLink("target", slot) end
+-- name, texture, numItems, quality, enchantment, canLoseTransmog, isBound, itemID (TradeFrame.lua's order).
+function GetTradePlayerItemInfo(slot)
+  local name, icon, count, quality = tradeInfo("player", slot)
+  return name, icon, count, quality, nil, false, false, name and world.trade.player[slot].id
+end
+-- name, texture, numItems, quality, isUsable, enchantment, itemID (TradeFrame.lua's order).
+function GetTradeTargetItemInfo(slot)
+  local name, icon, count, quality = tradeInfo("target", slot)
+  return name, icon, count, quality, true, nil, name and world.trade.target[slot].id
+end
+-- The copper you put in.
+function GetPlayerTradeMoney() return world.trade.playerMoney end
+-- The copper the other player put in.
+function GetTargetTradeMoney() return world.trade.targetMoney end
 -- Whether mail i is deleted when it runs out (MailFrame.lua: "Time until deleted"), rather than returned.
 function InboxItemCanDelete(i) return (world.mail[i] or {}).deletes == true end
 -- A mail's header: packageIcon, stationeryIcon, sender, subject, money, CODAmount, daysLeft, itemCount,
