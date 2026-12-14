@@ -9098,6 +9098,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
 - If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
 
+### 33.1222 Town run: Not for this reason (WoW Forever)
+
+- Do: with a few grays in your bags and your gear under half durability, enter a city or `/vg town`. Hover the cross beside "Durability ..." and click it. Leave the city and enter it again (or an inn). Fight until your gear wears a little more, then enter a city again. Click the cross beside the grays' line, loot one more gray, and look at the card and the strip. Then `/reload` and `/vg town`.
+- Expect: a quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
