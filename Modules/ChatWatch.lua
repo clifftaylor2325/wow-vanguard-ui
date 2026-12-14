@@ -130,6 +130,16 @@ local function seenLine(id)
   return false
 end
 
+-- What hears of each line that holds a watched phrase (CW.OnHit): functions called with the sender, the line and the
+-- phrase.
+CW.hitListeners = {}
+
+-- Adds fn(sender, text, phrase) to what is told of each line that holds a watched phrase, as it is heard and whatever
+-- the sound and toast switches say (the AFK screen's away board). The sender and text are plain strings by then.
+function CW.OnHit(fn)
+  CW.hitListeners[#CW.hitListeners + 1] = ns.Guard("chat watch hit", fn)
+end
+
 -- A chat event (ns.On): text and sender, then the payload, whose ninth value
 -- after them is the line ID. A secret (or missing) text or sender is skipped
 -- before any string is read; a channel you don't watch is skipped too.
@@ -139,7 +149,9 @@ function CW.OnChat(event, text, sender, ...)
   if ns.IsSecret(text) or ns.IsSecret(sender) or type(text) ~= "string" or type(sender) ~= "string" then return end
   if seenLine(ns.PlainNumber((select(9, ...)))) or ns.Home.IsMe(sender) then return end
   local phrase = CW.Match(text)
-  if phrase then CW.Alert(sender, text, phrase) end
+  if not phrase then return end
+  for _, fn in ipairs(CW.hitListeners) do fn(sender, text, phrase) end
+  CW.Alert(sender, text, phrase)
 end
 
 -- The alert sound, at most every CW.SOUND_GAP seconds (a phrase's and other modules' alerts alike), and only while

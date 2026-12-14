@@ -9218,6 +9218,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
 - If it fails, paste: the step id, Copy my results and `/vg perf`.
 
+### 33.1218 The away board on the AFK screen (WoW Forever and Retail)
+
+- Do: with Chat watch watching a phrase people say in a channel you tick, type `/afk` in a town (not in a dungeon). From another character or a friend, whisper yourself twice, then once more from a third name; let a watched line, and on WoW Forever a group post for your level, come by; if you can, have an auction sell. Look at the screen from a few steps away, then move. Type `/afk` again with General → Look → **Away board** off.
+- Expect: once something happens, a board above the AFK card titled "While you were away", large enough to read from across the room: newest row first, a sender's whispers as one row ("2 whispers: Name: their last line"), a watched line, "A group for you" with the dungeon, "Sold: item for ..." with what it came to; at most four rows, then "and N more". Their words show as plain text, with no link to click, and nothing is added to chat. Moving puts the screen away and the board is gone; the next `/afk` starts empty. With the switch off there is no board. If the game hid some chat (in a place it keeps chat from addons), one muted line says so and no row is made from it.
+- If it fails, paste: a screenshot of the AFK screen, the step id and `/vg errors`.
+
+### 33.1219 Fair trade: the line under the trade window (WoW Forever and Retail)
+
+- Do: trade with another player: put in an item you have an auction price for (from a scan), one only a merchant prices, one with no price at all if you have one, and some gold; have the other player do the same. Then cancel and trade again.
+- Expect: a line just under the trade window's panel, as wide as it, "You give: ... · You get: ...", each side's items at your auction price (else the merchant's), times the stack, plus the gold; the item in the bottom (will not be traded) slot is left out. "1 item has no price" (or "N items have no price") in grey under it when one has neither. The line changes as either side changes the trade. Nothing is clicked for you: Trade still needs your own click. Closing the trade takes the line away. If no line shows at all, paste `/vg errors`.
+- If it fails, paste: a screenshot of the trade window, the step id and `/vg errors`.
+
+### 33.1220 Fair trade: the changed mark (WoW Forever and Retail)
+
+- Do: in a trade, have the other player take out or swap an item, and then change their gold. Watch the line for ten seconds after each.
+- Expect: "Changed just now" in the warning colour under the line at once, counting up "Changed 2 s ago" and so on, gone after five seconds; it starts over at each change of theirs. Your own changes add no mark. A new trade starts with none.
+- If it fails, paste: a screenshot of the trade window, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

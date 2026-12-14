@@ -191,6 +191,14 @@ function GB.Prune(now)
   GB.entries = keep
 end
 
+-- What hears of each new post (GB.OnPost): functions called with the post.
+GB.postListeners = {}
+
+-- Adds fn(post) to what is told of each new post as it goes on the board (the AFK screen's away board).
+function GB.OnPost(fn)
+  GB.postListeners[#GB.postListeners + 1] = ns.Guard("group board post", fn)
+end
+
 -- Puts a post on top of the board, in place of the sender's earlier one.
 function GB.Add(e)
   for i, old in ipairs(GB.entries) do
@@ -200,6 +208,7 @@ function GB.Add(e)
   GB.Prune(e.time)
   if GB.Changed then GB.Changed() end
   if GB.FitAlert then GB.FitAlert(e) end
+  for _, fn in ipairs(GB.postListeners) do fn(e) end
 end
 
 -- True for your own line: your name, alone or with your realm (ns.Home.IsMe; a hidden name is never you, and

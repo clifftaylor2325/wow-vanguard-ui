@@ -4164,6 +4164,9 @@ T.ROLES = {
   zone = { size = 13, bold = true },
   -- A section header: small, and upper-cased by T.SetText (T.Upper) instead of by :upper() on the string.
   section = { size = 10, bold = false, upper = true },
+  -- The AFK screen's away board, read from across the room: its title and its rows (never a title role, so other
+  -- players' words keep the body face).
+  awayTitle = { size = 22, bold = true }, away = { size = 18 },
   -- The wordmark: the addon's name in the options window's header, in the brand's serif face (T.FONTS.alliance, the
   -- welcome banner's) on every client and whatever the Font setting says: the name is Latin and never translated.
   wordmark = { size = 20, face = "alliance" },

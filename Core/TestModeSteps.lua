@@ -31,6 +31,7 @@ ns.TestMode.Watch({
   { "33.1160", TOWN, L["open the Town run card (Town on the info strip)"] },
   { "33.1161", TOWN, L["point at an item that has a Best use line"] },
   { "33.1192", TOWN, L["point at a bag on the bag bar with Best use on"] },
+  { "33.1219", TOWN, L["trade with another player, both of you putting in something"] },
   { "9.4", AUCTION, L["open the Search, Posting or Ledger page at the auction house"] },
   { "33.1173", AUCTION, L["press Refresh prices on the Posting page"] },
   { "33.1174", AUCTION, L["finish a Posting run"] },
@@ -54,4 +55,5 @@ ns.TestMode.Watch({
   { "33.1169", TOOLS, L["press Check my setup (General → Common problems)"] },
   { "33.1170", TOOLS, L["let a Safe try run out, or press Put back"] },
   { "33.1171", TOOLS, L["take a postcard (General → Layout)"] },
+  { "33.1218", TOOLS, L["go away (/afk) and have someone whisper you"] },
 })
