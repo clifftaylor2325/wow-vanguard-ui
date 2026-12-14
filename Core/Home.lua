@@ -338,6 +338,8 @@ function H.LaunchNotice()
   if not ns.IsForever() or not H.Launched() or type(VanguardDB) ~= "table" or VanguardDB.launchNoticed then return end
   VanguardDB.launchNoticed = true
   local text = betaText(H.Beta())
-  if text then ns.Chat(ns.Format(L["Still saved from the beta: {saved}. Clear them under /vg > Town and gear if the live game starts fresh."], { saved = text })) end
+  if not text then return end
+  local line = ns.Format(L["Still saved from the beta: {saved}. Clear them under /vg > Town and gear if the live game starts fresh."], { saved = text })
+  ns.Notices.Say({ title = L["Data from the beta"], text = line, link = "page:town" })
 end
 ns.On("PLAYER_LOGIN", ns.Guard("launch notice", H.LaunchNotice))

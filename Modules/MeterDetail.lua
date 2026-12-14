@@ -316,7 +316,7 @@ end
 function MT.Report(arg)
   local word, count = (arg or ""):match("^(%a*)%s*(%d*)")
   local n = math.min(tonumber(count) or MT.REPORT_DEFAULT, MT.REPORT_MAX)
-  if ns.InCombat() then return ns.Chat(L["Not in combat: the game's damage meter is hidden until the fight is over."]) end
+  if ns.InCombat() then return ns.Chat(L["Not in a fight: the game's damage meter is hidden until it is over."]) end
   local text = n > 0 and MT.ReportText(n)
   if not text then return ns.Chat(L["No report to show: the meter has no plain figures yet."]) end
   if word == "" then return ns.Chat(text) end

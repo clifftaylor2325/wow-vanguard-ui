@@ -127,7 +127,8 @@ end
 -- Says in chat that the arrow moved on from a finished quest, only while the arrow is shown and not in a fight.
 local function sayMovedOn(old)
   if not (QA.settings.show and old and QA.current and old ~= QA.current) then return end
-  if finished(old) and not ns.InCombat() then ns.Chat(ns.Format(L["Arrow: {quest}."], { quest = titleOf(QA.current) })) end
+  if not finished(old) or ns.InCombat() then return end
+  ns.Notices.Say({ title = L["Quest arrow"], text = ns.Format(L["Arrow: {quest}."], { quest = titleOf(QA.current) }) })
 end
 
 -- The spot table every pick fills (QA.target points at it while there is a quest), so a pick makes no new one.

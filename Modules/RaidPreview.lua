@@ -249,7 +249,7 @@ end
 -- Why the preview can't start now, or nil when it can.
 local function blocked()
   if not RF.holder then return L["The raid frames are off (/vg > Modules), so there is nothing to preview."] end
-  if ns.InCombat() then return L["In combat. Try the preview again once combat ends."] end
+  if ns.InCombat() then return L["The preview can't start in a fight. Try again after it."] end
   if inGroup() then return L["You're in a group: your real party or raid frames are showing."] end
 end
 
@@ -310,6 +310,6 @@ end
 -- A roster change: once you're in a real group, the preview ends.
 ns.On("GROUP_ROSTER_UPDATE", function() if RP.size > 0 and inGroup() then RP.Stop(L["Raid frames preview off: you joined a group."]) end end)
 -- Combat ends it at once.
-ns.On("PLAYER_REGEN_DISABLED", function() RP.StopAtCombatStart(L["Raid frames preview off: combat started."]) end)
+ns.On("PLAYER_REGEN_DISABLED", function() RP.StopAtCombatStart(L["Raid frames preview off: a fight began."]) end)
 -- A new text size or UI scale: the preview is drawn again.
 T.OnChanged(RP.Refresh)

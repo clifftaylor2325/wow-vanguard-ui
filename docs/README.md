@@ -21,6 +21,7 @@ Pick by who you are. The behaviour spec for the whole addon is the root [README.
 
 - [GETTING-STARTED.md](GETTING-STARTED.md): install, first run, what to do when something breaks.
 - [COMMANDS.md](COMMANDS.md): every `/vg` command, grouped.
+- [FOREVER-LIMITS.md](FOREVER-LIMITS.md): what the game hides from addons or holds until a fight ends, and what Vanguard does about it.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release. The in-game text is `Core/WhatsNewNotes.lua`.
 
 ## Testers

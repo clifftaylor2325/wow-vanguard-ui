@@ -748,7 +748,7 @@ local function hasStaged(tree) return ask("C_Traits", "ConfigHasStagedChanges", 
 -- Buys the next n planned ranks (all the points you have when n is nil) in the plan's order and applies
 -- what was bought. Nothing in combat, without points, or with nothing planned to buy; chat says which.
 function TP.SpendPlanned(n)
-  if ns.InCombat() then return ns.Chat(L["Talents can't be changed in combat."]) end
+  if ns.InCombat() then return ns.Chat(L["Talents can't change in a fight. Try again after it."]) end
   local tree = TP.ReadTree()
   if not tree then return ns.Chat(L["Talent planner: no talent tree to spend in."]) end
   if hasStaged(tree) then return ns.Chat(L["Talent planner: the talents window has picks you haven't applied; apply or undo them first."]) end
@@ -771,7 +771,8 @@ function TP.Prompt()
   if TP.settings.autoSpend then return TP.SpendPlanned() end
   local line = TP.Plural(tree.points, L["1 talent point to spend; your plan's next pick is {talent} (/vg talents spend buys it)."],
     L["{count} talent points to spend; your plan's next pick is {talent} (/vg talents spend buys it)."])
-  ns.Chat(ns.Format(line, { talent = TP.NodeName(tree.nodes[result.order[1]]) }))
+  local text = ns.Format(line, { talent = TP.NodeName(tree.nodes[result.order[1]]) })
+  ns.Notices.Say({ title = L["Talent planner"], text = text, link = "run:talents" })
 end
 
 -- You gained a level: in a moment (the point lands first), after combat, the prompt or the spend, when either is on.

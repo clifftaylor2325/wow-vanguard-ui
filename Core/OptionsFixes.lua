@@ -20,8 +20,8 @@ F.TITLE = L["Common problems"]
 -- row both clients have (scripts/tests/optionsfixes.test.mjs).
 F.GROUPS = {
   { L["Screen and text"], {
-    { L["Everything is too big"], "general", "Run setup", L["Run setup"],
-      L["Setup's Screen step sizes the UI scale, action buttons, raid tiles and text for your screen. It starts on Keep, so it changes only what you pick."] },
+    { L["Everything is too big"], "general", "Fit my screen", L["Fit my screen"],
+      L["Sets the UI scale, action buttons, raid tiles and text setup suggests for your screen. Undo graphics, beside it, puts the UI scale back."] },
     { L["One frame is too big or too small"], "general", "Frame to size", L["Frame to size"],
       L["Pick the frame, then set its scale, or its width and height where it has them."] },
     { L["A frame is in my way"], "general", "Move frames", L["Move frames"],

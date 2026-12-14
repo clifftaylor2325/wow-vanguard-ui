@@ -27,11 +27,33 @@ The first login opens the setup wizard: pick a layout (Centered for damage, tank
 
 These are settings of the game itself, so they stay when you disable Vanguard. To go back, change them in the game's own options (turning Vanguard's Bags module off puts your bag layout back). Key bindings that Vanguard's action bars set are saved with the game's bindings too, and the "Filtered" chat tab the chat filter makes can be closed from its tab menu.
 
+## Removing Vanguard
+
+Vanguard remembers a few of the game's settings from before it changed them, and it keeps that note in its own saved settings. So put those back first, while Vanguard is still on:
+
+1. Put back what Vanguard changed in the game's settings:
+   - If you have just run setup, press **Undo setup** on its last step, All set, before you close it. The settings setup changed go back, your UI scale too.
+   - If you used `/vg graphics apply`, type `/vg graphics undo` (or press **Undo graphics** under General → Layout in `/vg`). Your graphics settings and UI scale go back.
+   - Turn the Bags module off under `/vg` → Modules (or `/vg disable bags`). The game's combined bag goes back to how you had it.
+   - Set **Furthest camera zoom** under `/vg` → Game windows to "The game's setting" (or turn the Quiet module off). Your own camera zoom comes back.
+   - On WoW Forever, if you used key setup, press **Put everything back** on the Your keys tab of the Action bars page. The keys it set and the spells it moved go back.
+2. Quit the game. It writes Vanguard's saved files as you log out, so change them only while it is closed.
+3. Delete the `Vanguard` folder from `Interface/AddOns/` in your client's folder.
+4. To drop your Vanguard settings too (you can skip this if you might come back), delete `Vanguard.lua` from `WTF/Account/<account>/SavedVariables/` (the account's settings and profiles) and from `WTF/Account/<account>/<realm>/<character>/SavedVariables/` for each character you played (that character's own file, with its chat history and a backup of its profile). Delete both: a character's file alone is enough for Vanguard to offer your old profile back if you install it again.
+
+Some changes stay, because they are the game's own settings and the game keeps them:
+
+- **UI scale and graphics settings**: change them in the game's Options → Graphics.
+- **Key bindings** Vanguard's action bars or key setup set: change them in the game's key bindings, in its Options.
+- **The "Filtered" chat tab**: close it from its tab menu.
+- **The game's settings you changed through Vanguard** (enemy nameplates, the Cooldown Manager, chat timestamps, class-coloured names in chat): the V key turns enemy nameplates on and off, the Cooldown Manager is under Options → Gameplay Enhancements, and the chat settings are in the game's own options.
+
 ## If something goes wrong
 
 - `/vg errors` lists anything Vanguard caught going wrong this session.
 - `/vg report` prints one block to copy; paste it at vanguardui.com/feedback, or write the report in game with `/vg feedback`.
 - `/vg status` says the version, profile, modules and what the client has.
+- A number blank in a fight, or a change that waits for the fight to end, is usually the game's own rules for addons: [What WoW Forever hides](FOREVER-LIMITS.md) explains each one.
 
 Vanguard is new and made by one person. If something looks wrong, `/vg feedback` writes the report for you; the README lists the [known issues](../README.md#known-issues).
 

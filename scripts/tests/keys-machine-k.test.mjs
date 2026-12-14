@@ -223,7 +223,7 @@ function runQuestion(q, event) {
   addon.eval(QUESTION_EVENTS[event]);
   const mid = addon.eval("return __snap()");
   addon.clearChat(); addon.eval('__click("Put back")');
-  const after = addon.eval("return __snap()"), said = chatHas(addon, /can't change in combat|other key set|refused|Changed since/);
+  const after = addon.eval("return __snap()"), said = chatHas(addon, /can't change in a fight|other key set|refused|Changed since/);
   expect(Object.keys(changed(mid.binds, after.binds)).filter((k) => !(k in named)), "only the keys the question named change").toEqual([]);
   expect(Object.entries(named).filter(([k, was]) => (after.binds[k] ?? "") !== was && !said), "each goes back, or chat says why not").toEqual([]);
   if (QUESTION_SAYS[event]) expectStays(addon, event, changed(mid.binds, after.binds));

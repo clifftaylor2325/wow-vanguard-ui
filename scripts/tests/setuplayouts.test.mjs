@@ -456,10 +456,11 @@ it("setup screen: this screen's preset is picked; Keep changes nothing; a preset
   setupClick(addon, "next");
   const [labels, hint] = screenPage(addon);
   expect(labels, "four presets, this screen's marked, then Pixel-perfect and Keep").toEqual(["1080p (1920 x 1080)", "1440p (2560 x 1440)  ·  your screen", "4K (3840 x 2160)", "Ultrawide (3440 x 1440)", "Pixel-perfect (sharpest)", "Keep my current sizes"]);
-  expect(addon.eval("local c = Vanguard_Setup.pages.screen.choices return { c[7].selected, c[1].selected, c[7].rail:IsShown(), c[1].rail:IsShown() }"), "Keep is picked: it wears the selected rail; the others rest flat").toEqual([true, false, true, false]);
-  expect(hint, "Keep says it changes nothing, and who sets the UI scale now").toBe("Changes nothing: your UI scale stays with Vanguard's pixel-perfect scale (General, Look), your sizes as they are.");
+  expect(addon.eval("local c = Vanguard_Setup.pages.screen.choices return { c[2].selected, c[7].selected, c[2].rail:IsShown(), c[7].rail:IsShown() }"), "a first run picks this screen's preset: it wears the selected rail; Keep rests flat").toEqual([true, false, true, false]);
+  expect(hint, "a preset says what it sets, and that it moves the game's own slider").toBe("Moves the game's UI Scale slider to 70% (Vanguard's pixel-perfect scale goes off); action buttons 38 px, raid tiles 110 x 48, text 105%.");
+  addon.eval('__click("Keep my current sizes")');
+  expect(screenPage(addon)[1], "Keep says it changes nothing, and who sets the UI scale now").toBe("Changes nothing: your UI scale stays with Vanguard's pixel-perfect scale (General, Look), your sizes as they are.");
   addon.eval('__click("1440p")');
-  expect(screenPage(addon)[1], "a preset says what it sets, and that it moves the game's own slider").toBe("Moves the game's UI Scale slider to 70% (Vanguard's pixel-perfect scale goes off); action buttons 38 px, raid tiles 110 x 48, text 105%.");
   const before = screenSizes(addon);
   addon.eval('__click("Keep my current sizes")');
   setupClick(addon, "next");
@@ -477,11 +478,27 @@ it("setup screen: on a canvas narrower than 1365 the step suggests the UI scale 
   setupClick(addon, "next");
   const [labels] = screenPage(addon);
   expect(labels.slice(-2), "Fit, suggested, just above Keep").toEqual(["Fit my screen: UI scale 90%  ·  suggested", "Keep my current sizes"]);
+  expect(addon.eval("local c = Vanguard_Setup.pages.screen.choices return { c[#c - 1].selected, c[#c].selected }"), "a first run on a screen no preset is for opens on Fit").toEqual([true, false]);
   addon.eval('__click("Fit my screen: UI scale 90%  ·  suggested")');
   expect(screenPage(addon)[1], "it moves the game's slider and keeps every size").toBe("Moves the game's UI Scale slider to 90% (Vanguard's pixel-perfect scale goes off); action buttons 38 px, raid tiles 100 x 48, text 100%.");
   setupClick(addon, "next");
   expect(Number(addon.eval("return GetCVar('uiScale')")), "the UI scale that makes the canvas 1365 wide").toBeCloseTo(1229 / 1365, 6);
   expect(loggedIn("__wfgStub.setScreen(1365, 768)", { firstRun: true }).eval("return ns.Setup.OfferFit()"), "1365 wide: no suggestion").toBe(false);
+});
+it("setup screen: the account's first run opens on this screen's sizes, so Next through sets them; a run again opens on Keep", () => {
+  const addon = loggedIn("__wfgStub.setScreen(1920, 1080)", { firstRun: true });
+  setupClick(addon, "next");
+  expect(addon.eval("local c = Vanguard_Setup.pages.screen.choices return { c[1].selected, c[#c].selected }"), "1080p is picked, not Keep").toEqual([true, false]);
+  setupClick(addon, "next");
+  expect(addon.eval("return { GetCVar('useUiScale'), GetCVar('uiScale') }"), "Next sets the 1080p preset's UI scale").toEqual(["1", "0.8"]);
+  for (let i = 0; i < 7; i += 1) setupClick(addon, "next");
+  addon.eval('Vanguard_Question.no:GetScript("OnClick")(Vanguard_Question.no) if Vanguard_Reload then Vanguard_Reload:Hide() end');
+  addon.slash("setup");
+  setupClick(addon, "next");
+  expect(addon.eval("local c = Vanguard_Setup.pages.screen.choices return { c[1].selected, c[#c].selected }"), "setup opened again: Keep is picked").toEqual([false, true]);
+  const narrow = loggedIn("__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  setupClick(narrow, "next");
+  expect(narrow.eval("local c = Vanguard_Setup.pages.screen.choices return c[#c].selected"), "a screen under 1000 tall with room enough: no preset is for it, so Keep").toBe(true);
 });
 it("setup screen: a preset on a 5:4 or 4:3 screen sets a UI scale no higher than the one that keeps the canvas 1365 wide", () => {
   const addon = loggedIn("__wfgStub.setScreen(1280, 1024)", { firstRun: true });

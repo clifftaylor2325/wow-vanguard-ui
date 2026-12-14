@@ -64,9 +64,12 @@ it("text fits: every audit in this file has its key in textfit-baseline.json, so
   expect(names.filter((name) => !(name in baseline)), "a case with no key would take any overflow it finds as its starting list").toEqual([]);
 });
 
-// Audits the setup wizard on each step in a client, as a list of findings.
+// Audits the setup wizard on each step in a client, as a list of findings. The screen step is left on Keep my current
+// sizes (a first run opens on this screen's preset, whose text size would undo the client's), so every step is measured
+// at the client's Text size.
 function wizardSteps(addon) {
   const findings = [];
+  addon.eval("local c = Vanguard_Setup.pages.screen.choices local b = c[#c] b:GetScript('OnClick')(b)");
   for (let step = 1; step <= 10 && addon.eval("return Vanguard_Setup:IsShown()"); step++) {
     findings.push(...addon.textFit("Vanguard_Setup"));
     addon.eval("ns.Setup.Next()");

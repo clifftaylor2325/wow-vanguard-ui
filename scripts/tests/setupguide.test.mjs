@@ -8,6 +8,8 @@ import { ACTIONS_ENV, CLICK_LUA, RAID_ENV, UNITS_ENV, chatHas, loggedIn, setComb
 
 // Clicks one of the setup wizard's buttons (next, back or close) as the player would.
 const setupClick = (addon, which) => addon.eval(`local b = Vanguard_Setup.${which} b:GetScript("OnClick")(b, "LeftButton")`);
+// Picks Keep my current sizes on the screen step (its last row), for a first run whose story is not about the screen.
+const keepSizes = (addon) => addon.eval("local c = Vanguard_Setup.pages.screen.choices local b = c[#c] b:GetScript('OnClick')(b)");
 // Clicks Next n times.
 const nexts = (addon, n) => { for (let i = 0; i < n; i += 1) setupClick(addon, "next"); };
 // Clicks a guided step's switch row (by its 1-based place), staging its pick.
@@ -40,6 +42,7 @@ it("guided setup: the four guided steps come after Look, each with its rows, the
 });
 it("guided setup: picks apply when a step is left, after the profile backup; nothing is set while the step shows", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV, { firstRun: true });
+  keepSizes(addon);
   nexts(addon, 5);
   expect(applied(addon), "on the helpers step nothing has changed yet").toEqual([false, false, false, false, false, false, false, false, false, false, false, false, false]);
   expect(addon.eval("return VanguardDB.profiles['Default backup'] == nil"), "and no backup was made").toBe(true);
@@ -62,7 +65,7 @@ it("guided setup: Undo setup asks, then puts every row and the profile back and 
   const addon = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA, { firstRun: true });
   addon.eval('__click("Centered: healing")');
   nexts(addon, 8);
-  expect(allSet(addon)[0].slice(0, 3), "setup's own change leads the list").toEqual(["All set. Done closes setup. This run changed:", "Layout: Centered: healing", "Faster auto-loot: On"]);
+  expect(allSet(addon)[0].slice(0, 4), "setup's own changes lead the list (a first run's Next applied this screen's preset)").toEqual(["All set. Done closes setup. This run changed:", "Layout: Centered: healing", "Screen: 1080p", "Faster auto-loot: On"]);
   addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b)");
   expect(addon.eval("return Vanguard_Question:IsShown() and Vanguard_Question.title:GetText()"), "it asks first").toBe("Undo everything this setup changed and put the profile back as it was? Setup then ends and offers the reload that applies it.");
   addon.eval('Vanguard_Question.confirm:GetScript("OnClick")(Vanguard_Question.confirm)');
@@ -160,6 +163,7 @@ it("guided setup: Undo setup with the backup profile gone still puts the guided 
 });
 it("guided setup: the game's own rows start on what the game has, Use recommended takes them, and Undo puts the game's values back", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + "__wfgWorld.cvars.nameplateShowEnemies = '0'", { firstRun: true });
+  keepSizes(addon);
   nexts(addon, 4);
   expect(rows(addon, "game").map((r) => r[1]), "enemy plates off in the game: the row starts off, though recommended").toEqual([false, false, false]);
   addon.eval("local b = Vanguard_Setup.pages.game.use b:GetScript('OnClick')(b)");

@@ -164,6 +164,24 @@ it("options: General has Check graphics, Apply graphics and Undo graphics; Apply
   expect([enabled("Undo graphics"), addon.eval('return __wfgWorld.cvars.graphicsQuality')], "Undo puts the quality back and has nothing left").toEqual([false, "6"]);
 });
 
+it("options: Fit my screen under Graphics sets setup's sizes for the screen and lets Undo graphics put the UI scale back; with none to set it is greyed and says why", () => {
+  const addon = loggedIn(CLICK_LUA + `__wfgWorld.cvars.uiScale, __wfgWorld.cvars.useUiScale = "0.9", "1"`);
+  addon.slash("");
+  addon.eval('ns.Options.Show("general")');
+  // Whether the General page's button with this label can be pressed.
+  const enabled = (label) => addon.eval(`return __find("${label}"):IsEnabled()`);
+  expect([enabled("Fit my screen"), enabled("Undo graphics")], "a 1080p screen: Fit my screen has its preset to set").toEqual([true, false]);
+  addon.eval('__click("Fit my screen")');
+  expect([addon.eval("return __wfgWorld.cvars.uiScale"), addon.chat().at(-1).replace(/^.*Vanguard:\S*\s/, ""), enabled("Undo graphics")], "the 1080p UI scale, said in chat, and Undo has a record").toEqual(["0.8",
+    "Set the 1080p sizes (UI scale 80%). Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes.", true]);
+  addon.eval('__click("Undo graphics")');
+  expect(addon.eval("return __wfgWorld.cvars.uiScale"), "Undo graphics puts it back").toBe("0.9");
+  addon.eval('__wfgStub.setScreen(1365, 768) ns.Options.Refresh()');
+  expect(enabled("Fit my screen"), "a small screen the layout fits: nothing to set").toBe(false);
+  addon.eval('local b = __find("Fit my screen") b:GetScript("OnEnter")(b)');
+  expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "its tooltip says why").toContain("Setup has no sizes of its own for this screen, and your layout fits it.");
+});
+
 it("options: Move frames on Chat windows and Situations unlocks the frames", () => {
   for (const page of ["chat", "situations"]) {
     const addon = loggedIn(CLICK_LUA);

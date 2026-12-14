@@ -423,7 +423,7 @@ it("H44-10-50 step 3: a change unticked before a fight stays unticked after it, 
   untick(addon, "^F: Shield Bash");
   addon.world.combat(true);
   addon.eval("ns.KeybindsWizard.Next()");
-  expect([keys(addon, ["F"])[0], chatHas(addon, /Keys can't change in combat\. Try again after the fight\.$/)], "nothing is written in the fight").toEqual(["", true]);
+  expect([keys(addon, ["F"])[0], chatHas(addon, /Keys can't change in a fight\. Try again after it\.$/)], "nothing is written in the fight").toEqual(["", true]);
   addon.world.combat(false);
   expect(win(addon)).toMatchObject({ shown: true, step: 3 });
   expect(ready(addon)).toContain("[ ] F: Shield Bash added to your bar");

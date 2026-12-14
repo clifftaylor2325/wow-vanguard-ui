@@ -619,7 +619,7 @@ it("nothing in a fight: a pick, a quote, a confirm and Buy next each refuse, and
   openView(addon, 9999, false);
   setCombat(addon, true);
   press(addon, `${VIEW}.table.rows[2].buy`);
-  expect([strip(addon)[0], addon.eval(`return ${HELPER}.buy == nil`)], "no pick in a fight").toEqual(["Can't buy during a fight.", true]);
+  expect([strip(addon)[0], addon.eval(`return ${HELPER}.buy == nil`)], "no pick in a fight").toEqual(["Can't buy in a fight. Try again after it.", true]);
   setCombat(addon, false);
   press(addon, `${VIEW}.table.rows[2].buy`);
   setCombat(addon, true);

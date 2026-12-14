@@ -194,7 +194,7 @@ it("talent planner: Spend planned buys the next picks in order and applies them;
   expect(addon.eval("return { #__bought, __nodes[101].rank }"), "a count buys that many").toEqual([4, 4]);
   addon.eval("__points = 1 InCombatLockdown = function() return true end");
   addon.eval(`${TP}.SpendPlanned()`);
-  expect([addon.eval("return #__bought"), chatHas(addon, /Talents can't be changed in combat\./)], "nothing in combat").toEqual([4, true]);
+  expect([addon.eval("return #__bought"), chatHas(addon, /Talents can't change in a fight\./)], "nothing in combat").toEqual([4, true]);
   addon.eval("InCombatLockdown = function() return false end __points = 1 VanguardCharDB.talentPlans[1].ranks = {}");
   addon.eval(`${TP}.SpendPlanned()`);
   expect(chatHas(addon, /nothing planned that can be bought now\./), "points but no plan: says so").toBe(true);

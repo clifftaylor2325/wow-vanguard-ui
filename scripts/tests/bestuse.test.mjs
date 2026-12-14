@@ -2,7 +2,7 @@
 // headless client. Gear upgrades and disenchant values have their own tests; here they are stood in for.
 
 import { expect, it } from "vitest";
-import { chatHas, loggedIn } from "./helpers.mjs";
+import { chatHas, loggedIn, setCombat } from "./helpers.mjs";
 
 // TEST-ONLY items: 9201 a cloth that sells for 1s and is worth 10s at auction; 9202 a ring that binds when picked up;
 // 9203 gear worn in slot 11. __link(id) is the client's link for an item.
@@ -124,21 +124,62 @@ it("a bag-bar button or any owner that isn't a real bag slot gives no error and 
   expect(refused, "the client refuses such a place to C_Item, so it is never asked").toBe(false);
 });
 
-it("a loot roll says the rolled item's verdict in chat, once the client gives its link", () => {
-  const addon = player();
-  addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) }");
-  addon.fire("START_LOOT_ROLL", 4, 60000);
-  expect(chatHas(addon, /Best use for .*TEST-ONLY Cloth.*: auction it \(~9s 50c\)$/), "the roll's line").toBe(true);
-  const before = addon.chat().length;
-  addon.fire("START_LOOT_ROLL", 5, 60000);
-  addon.fire("START_LOOT_ROLL", { __secret: true }, 60000);
-  expect([addon.chat().length, addon.eval("return #ns.errors")], "no link: no line, no error").toEqual([before, 0]);
+// TEST-ONLY roll windows standing in for the game's GroupLootFrame1 and 2 (GroupLootFrame.xml: 277 x 67, stacked up
+// from the bottom of the screen), and __roll(i, rollID), which shows window i for a roll as the game's
+// GroupLootContainer_OpenNewFrame does: its rollID set, then Show.
+const ROLLS = `
+  for i = 1, 2 do
+    local f = CreateFrame("Frame", "GroupLootFrame" .. i, UIParent)
+    f:SetSize(277, 67) f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 100 * i) f:Hide()
+  end
+  function __roll(i, rollID) local f = _G["GroupLootFrame" .. i] f:Hide() f.rollID = rollID f:Show() end
+`;
+
+// The line above roll window i: its text, whether it shows, and whether it sits on the window's top edge.
+const rollLine = (addon, i) => addon.eval(`local roll = _G["GroupLootFrame${i}"]
+  local f = ns.FrameState("vgBestUseRoll")[roll]
+  if not f then return false end
+  local fs = f.text
+  return { text = fs:GetText(), shown = fs:IsVisible() and true or false, above = math.abs(fs:GetBottom() - roll:GetTop() - ns.GetModule("BestUse").ROLL_GAP) < 0.01 }`);
+
+// A logged-in character with the TEST-ONLY items and roll windows.
+function roller(saved) {
+  const addon = loggedIn(ROLLS, saved ? { savedVariables: saved } : undefined);
+  addon.eval(ITEMS);
+  addon.advance(0.5);
+  addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) } __wfgWorld.lootRolls[6] = { link = __link(9203) }");
+  return addon;
+}
+
+it("a loot roll shows the rolled item's verdict as one line above its roll window, not in chat", () => {
+  const addon = roller();
+  addon.clearChat();
+  addon.eval("__roll(1, 4)");
+  expect(rollLine(addon, 1), "the line, above the window").toEqual({ text: "Best use: auction it (~9s 50c)", shown: true, above: true });
+  expect(chatHas(addon, /Best use/), "no chat line").toBe(false);
+  addon.eval("GroupLootFrame1:Hide()");
+  expect(rollLine(addon, 1).shown, "it goes with its window").toBe(false);
+  addon.eval("__roll(1, 6)");
+  expect(rollLine(addon, 1).shown, "an item you wear: no line on the window's next roll").toBe(false);
+  addon.eval("__roll(2, 5)");
+  addon.eval("__roll(1, __wfgWorld.secret(4))");
+  expect([rollLine(addon, 2).shown, rollLine(addon, 1).shown, addon.eval("return #ns.errors")], "no link, or a hidden roll: no line, no error").toEqual([false, false, 0]);
+});
+
+it("the roll line shows in a fight too, and goes when Best use is switched off", () => {
+  const addon = roller();
+  setCombat(addon, true);
+  addon.eval("__roll(2, 4)");
+  expect(rollLine(addon, 2).shown, "a plain window: shown in the fight").toBe(true);
+  setCombat(addon, false);
+  addon.eval("ns.SetModuleEnabled('BestUse', false)");
+  expect(rollLine(addon, 2).shown, "off: the line goes").toBe(false);
+  addon.eval("__roll(1, 4)");
+  expect(rollLine(addon, 1), "and a new roll gets none").toBe(false);
 });
 
 it("with Best use off, no tooltip line and no roll line", () => {
-  const addon = loggedIn("", { savedVariables: "VanguardDB.profiles = { Default = { modules = { BestUse = false } } }" });
-  addon.eval(ITEMS);
-  addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9201) }");
-  addon.fire("START_LOOT_ROLL", 4, 60000);
-  expect(chatHas(addon, /Best use/), "nothing said").toBe(false);
+  const addon = roller("VanguardDB.profiles = { Default = { modules = { BestUse = false } } }");
+  addon.eval("__roll(1, 4)");
+  expect([chatHas(addon, /Best use/), rollLine(addon, 1)], "nothing said, no line").toEqual([false, false]);
 });

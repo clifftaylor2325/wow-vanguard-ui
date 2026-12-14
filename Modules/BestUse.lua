@@ -7,8 +7,8 @@
 --     bound, or binds when picked up, can't be auctioned, so that choice is left out for it. A verdict on value
 --     alone shows only when there is a choice to make (two of them have a value).
 -- It is a line on the item's tooltip (so in the bags, on a quest's reward cards and over a loot roll's item), and,
--- when a loot roll starts, a chat line for the item rolled for. An item you wear gets none. Nothing is sent, sold
--- or posted for you.
+-- when a loot roll starts, one short line above the game's own roll window for that roll (no chat line). An item you
+-- wear gets none. Nothing is sent, sold or posted for you.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -21,6 +21,10 @@ local BU = ns.Module("BestUse", { defaults = {}, live = true })
 BU.CUT, BU.LAST_WORN_SLOT = 0.05, 19
 -- GetItemInfo's bind types that keep an item off the auction house: bound when picked up, and quest items.
 BU.BOUND_TYPES = { [1] = true, [4] = true }
+-- The game's group loot roll windows, GroupLootFrame1 to 4 (Blizzard_UIPanels_Game GroupLootFrame.xml on the forever
+-- branch: plain frames on GroupLootFrameBaseTemplate, not protected, so Vanguard's line may hang on them in a fight
+-- too), and the gap between a window's top edge and the line above it.
+BU.ROLL_FRAMES, BU.ROLL_GAP = 4, T.SPACE.tight
 
 -- Helpers ------------------------------------------------------------------------------------
 
@@ -157,17 +161,57 @@ function BU.AddLine(tt, link)
   if verdict then tt:AddLine(ns.Format(L["Best use: {verdict}"], { verdict = verdict }), T.RGB(color)) end
 end
 
--- A loot roll started (START_LOOT_ROLL): a chat line with the verdict for the item rolled for.
-function BU.OnRoll(_, rollID)
-  local link = ns.PlainText(ns.Client.Call("GetLootRollItemLink", ns.PlainNumber(rollID) or 0))
-  local verdict = link and BU.Verdict(link)
-  if verdict then ns.Chat(ns.Format(L["Best use for {item}: {verdict}"], { item = link, verdict = verdict })) end
+-- The roll line --------------------------------------------------------------------------------
+
+-- Each roll window's line, a frame of Vanguard's own (kept here, never as a field on the game's window).
+local rollLine = ns.FrameState("vgBestUseRoll")
+
+-- A roll window's line: Vanguard's own frame over the window (it shows and hides with it) holding a small text that
+-- sits just above the window's top edge, across its width. Made once per window, and the scope's (it hides when the
+-- module stops).
+local function lineFor(roll)
+  if rollLine[roll] then return rollLine[roll] end
+  local f = BU.scope:Adopt(CreateFrame("Frame", nil, roll))
+  f:SetAllPoints(roll)
+  f.text = f:CreateFontString(nil, "OVERLAY")
+  f.text:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, BU.ROLL_GAP)
+  f.text:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, BU.ROLL_GAP)
+  f.text:SetJustifyH("LEFT")
+  rollLine[roll] = f
+  return f
 end
 
--- Module entry point (Core/Modules.lua): the tooltip line is a gate (installed once, inert while the module is off)
--- and the roll line goes through the scope.
+-- A roll window showed (its OnShow, after the game's own, which set the window's rollID): the verdict for the item
+-- rolled for as one line above it, "Best use: wear it (+8% over ...)", or no line (an item you wear, no verdict).
+function BU.OnRollShown(roll)
+  local rollID = ns.PlainNumber(roll.rollID)
+  local link = rollID and ns.PlainText(ns.Client.Call("GetLootRollItemLink", rollID))
+  local verdict, color = BU.Verdict(link)
+  local line = lineFor(roll)
+  line:SetShown(verdict ~= nil)
+  if not verdict then return end
+  T.Text(line.text, "small", color)
+  line.text:SetText(ns.Format(L["Best use: {verdict}"], { verdict = verdict }))
+end
+
+-- The game's roll windows the client has (none on a client without them).
+local function rollWindows()
+  local out = {}
+  for i = 1, BU.ROLL_FRAMES do
+    local roll = _G["GroupLootFrame" .. i]
+    if type(roll) == "table" then out[#out + 1] = roll end
+  end
+  return out
+end
+
+-- Module entry point (Core/Modules.lua): the tooltip line and the roll windows' line are gates (installed once,
+-- inert while the module is off); the roll windows' OnShow is hooked once a session, when the client has them.
 function BU.Enable(settings, scope)
-  BU.settings = settings
+  BU.settings, BU.scope = settings, scope
   scope:Gate("item lines", BU.AddLine, ns.GetModule("Tooltips").AddItemLines)
-  scope:On("START_LOOT_ROLL", BU.OnRoll)
+  scope:Gate("roll lines", BU.OnRollShown, function(gate)
+    local rolls = rollWindows()
+    for _, roll in ipairs(rolls) do roll:HookScript("OnShow", ns.Guard("show loot roll", gate)) end
+    return #rolls > 0
+  end)
 end
