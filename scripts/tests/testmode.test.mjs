@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { CLICK_LUA, chatHas, expectErrors, loggedIn, setCombat } from "./helpers.mjs";
+import { CLICK_LUA, RAID_ENV, UNITS_ENV, chatHas, expectErrors, loggedIn, setCombat } from "./helpers.mjs";
 import { root } from "../check-zip.mjs";
 import { coreSteps, smokeSteps } from "../lib/smoke-results.mjs";
 import { SERIALIZE_SV } from "../lib/sv-serialize.mjs";
@@ -348,4 +348,21 @@ it("/vg probe party alone is seen, not checked: the step asks for a dungeon grou
   const addon = loggedIn(CLOCK, { savedVariables: ON });
   addon.eval("ns.Probe.Party()");
   expect(entry(addon, "33.1164")).toMatchObject({ seen: 1, checked: 0 });
+});
+
+it("in a party, Vanguard's tiles showing its members witness 6.1; a hidden or empty tile, or a raid, does not", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + "__raid = false IsInGroup = function() return true end IsInRaid = function() return __raid end", { savedVariables: ON });
+  addon.eval('__spawn(1, "party1") __spawn(2, "party4")');
+  addon.eval("Vanguard_RaidUnitButton1:Hide()");
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.advance(0.1);
+  expect(entry(addon, "6.1"), "a hidden tile, and a shown one with no member, are not seen").toBeFalsy();
+  addon.eval("Vanguard_RaidUnitButton1:Show()");
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.advance(0.1);
+  expect(entry(addon, "6.1")).toMatchObject({ seen: 1 });
+  addon.eval("__raid = true");
+  addon.fire("GROUP_ROSTER_UPDATE");
+  addon.advance(0.1);
+  expect(entry(addon, "6.1").seen, "a raid is not the party step").toBe(1);
 });
