@@ -345,15 +345,15 @@ end
 -- The reason for the kinds a merchant you know sells better of: where to buy under it; its figure grows when a better
 -- one becomes known.
 local function mealLine(far, picks)
-  local shown, wheres, figure = {}, {}, 0
+  local shown, places, figure = {}, {}, 0
   for _, kind in ipairs(TR.MEAL_ORDER) do
     local p = picks[kind]
     if p then
       shown[#shown + 1], figure = kind, figure + p.level
-      wheres[#wheres + 1] = ns.Format(L["{item} at {merchant}"], { item = p.name, merchant = ns.GetModule("VendorMemory").Text(p.entry) })
+      places[#places + 1] = ns.Format(L["{item} at {merchant}"], { item = p.name, merchant = ns.GetModule("VendorMemory").Text(p.entry) })
     end
   end
-  if #shown > 0 then return { text = mealText(shown, far), where = table.concat(wheres, "; "), figure = figure } end
+  if #shown > 0 then return { text = mealText(shown, far), where = table.concat(places, "; "), figure = figure } end
 end
 
 -- Food or water far under your level, when a merchant you know sells a better one you can use.
