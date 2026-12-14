@@ -154,3 +154,15 @@ it("noticed: an offer held through a fight while the module stops is not kept as
   repair(addon, 1);
   expect(card(addon).key, "offered again").toBe("repair");
 });
+
+it("noticed: a taken offer's Turn on button is greyed and says why, and Show me without a row opens the Modules page", () => {
+  const addon = ready('ns.Settings("Merchant").repair = false');
+  repair(addon, 3);
+  addon.eval(`${NO}.TurnOn("repair")`);
+  addon.eval('ns.Options.Show("general") ns.Options.JumpTo("Noticed")');
+  expect(addon.eval(`for _, w in ipairs(__wfgStub.frames) do local fs = w.text
+    if w.IsEnabled and w.source and type(fs) == "table" and fs.__text == "Turn on: Repair at merchants" then
+      return ns.Options.WhyGreyed(w) end end`), "why it is greyed").toBe("It's on.");
+  addon.eval(`ns.Options.SettingHit = function() return nil end ns.Options.ModuleHit = function() return nil end ${NO}.ShowMe("repair")`);
+  expect(addon.eval("return ns.Options.current"), "the Modules page").toBe("modules");
+});
