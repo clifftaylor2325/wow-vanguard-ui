@@ -50,7 +50,7 @@ it("common problems: /vg fix opens General on its last tab, each problem with it
     "General, the Common problems tab last and shown").toEqual(["general", ["Look", "HUD", "Layout", "Common problems"], true]);
   const shown = problemRows(addon);
   expect(shown.length, "fifteen rows").toBe(15);
-  expect(shown[0], "the first: everything too big, fixed by Run setup").toEqual(["Everything is too big", "Run setup"]);
+  expect(shown[0], "the first: everything too big, fixed by Fit my screen").toEqual(["Everything is too big", "Fit my screen"]);
   expect(shown.find((r) => r[0] === "Chat is full of gold sellers"), "a problem names its fix").toEqual(["Chat is full of gold sellers", "Filter chat"]);
 });
 
@@ -65,6 +65,9 @@ it("common problems: a click opens the fix's page and tab, scrolled to its row a
   addon.slash("fix");
   clickProblem(addon, "How long is this flight?");
   expect(landed(addon), "a row that applies on reload is found by its name").toEqual(["Flight timer", "town", "Trade"]);
+  addon.slash("fix");
+  clickProblem(addon, "Everything is too big");
+  expect(landed(addon), "Fit my screen, under Graphics on the Layout tab").toEqual(["Fit my screen", "general", "Layout"]);
 });
 
 it("common problems: a fix whose row is gone opens its page", () => {
@@ -78,7 +81,7 @@ it("common problems: a row's tip says what the fix does", () => {
   addon.slash("fix");
   const tip = addon.eval(`for _, w in ipairs(__wfgStub.frames) do if w.source and w.source[1] == "fix" and w.source[2] == "Everything is too big" then
     w:GetScript("OnEnter")(w) return GameTooltip.__lines[1].text end end`);
-  expect(tip, "the tip").toMatch(/Screen step sizes the UI scale/);
+  expect(tip, "the tip").toMatch(/^Sets the UI scale, action buttons, raid tiles and text setup suggests for your screen/);
 });
 
 it("common problems: /vg help lists /vg fix", () => {

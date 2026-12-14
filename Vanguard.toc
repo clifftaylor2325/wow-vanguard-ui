@@ -125,6 +125,7 @@ Core/GameMenu.lua
 Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
+Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua
 Modules/CastBars.lua
@@ -231,6 +232,7 @@ Modules/WindowsTabs.lua
 Modules/CharacterExtras.lua
 Modules/WindowsPvP.lua
 Modules/WindowsMove.lua
+Modules/WindowsSize.lua
 Modules/RetailWindows.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelot]
 Modules/RetailHousing.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelot]
 Modules/RetailMythicPlus.lua [AllowLoadGameType standard] [ExcludeLoadGameType camelot]

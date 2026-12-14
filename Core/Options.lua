@@ -463,15 +463,20 @@ do
   end
 end
 
--- HUD layout: where the frames around your character stand, with a note on the two walled layouts.
+-- HUD layout: where the frames around your character stand, with a note on the two walled layouts, and one on what
+-- this screen lacks while the layout in force falls back to the Centered spots (Core/LayoutRoom.lua builds the page
+-- again when that changes).
 local function hudLayoutRows()
-  return {
+  local rows = {
     { "header", L["HUD layout"] },
     { "cycle", L["Where the frames stand"], ns.HudLayoutChoices(), hudLayoutSetting() },
     { "text",
       L["The keep: a wall at the foot of the screen. Standards: banners either side of you. A layout moves its frames; scale, opacity and size stay."],
       "note" },
   }
+  local room = ns.LayoutRoom.Text(ns.HudLayout())
+  if room then rows[#rows + 1] = { "text", room, "note" } end
+  return rows
 end
 
 -- Look, the Shape group: variant, corners, panel texture and the ornaments.

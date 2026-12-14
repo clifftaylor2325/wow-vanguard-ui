@@ -506,3 +506,59 @@ it("H-05 the clock, chat channels, game settings, chat settings and guild contro
   expect(addon.eval(`return { ${W}[TimeManagerFrame] ~= nil, ${W}[ChannelFrame] ~= nil }`), "the clock and channels by their title bar").toEqual([true, true]);
   expect(addon.eval(`local m = ns.FrameState('vgMovable') return { m[SettingsPanel], m[ChatConfigFrame], m[GuildControlUI], ${W}[SettingsPanel] == nil }`), "the other three by their top edge only").toEqual([true, true, true, true]);
 });
+
+// Window size (Modules/WindowsSize.lua): the scale of a game window, rounded to a thousandth.
+const scaleOf = (addon, name) => addon.eval(`return math.floor(${name}:GetScale() * 1000 + 0.5) / 1000`);
+// Moves the Window size slider under Game windows to `percent`, as a player drags it.
+const sizeSlider = (addon, percent) => addon.eval(`ns.Options.Show("windows")
+  for _, w in ipairs(__wfgStub.frames) do if w.track and w.value and w.label:GetText() == "Window size" then w.set(${percent}) w:Refresh() return w.value:GetText() end end`);
+
+it("window size: at 100% (the default) the game's windows are left as the game makes them and nothing is hooked", () => {
+  const addon = loggedIn(MOVE_ENV);
+  addon.eval("__open(CharacterFrame)");
+  expect([scaleOf(addon, "CharacterFrame"), addon.eval("return ns.GetModule('Windows').sizeWatched == nil and ns.FrameState('vgSizeHooked')[CharacterFrame] == nil")], "scale 1, no hook").toEqual([1, true]);
+});
+
+it("window size: the slider scales the big windows at once, on top of the scale the game gives them, and they keep it when they open again", () => {
+  const addon = loggedIn(MOVE_ENV + CLICK_LUA + 'local s = __window("PlayerSpellsFrame") s:SetScale(0.9)');
+  addon.eval("__open(CharacterFrame)");
+  expect(sizeSlider(addon, 120), "the slider reads 120%").toBe("120%");
+  expect([scaleOf(addon, "CharacterFrame"), scaleOf(addon, "PlayerSpellsFrame"), scaleOf(addon, "MerchantFrame")], "the character pane and the spellbook (on its game scale of 0.9) grow; the merchant is left alone").toEqual([1.2, 1.08, 1]);
+  addon.eval("CharacterFrame:Hide() __open(CharacterFrame)");
+  expect(scaleOf(addon, "CharacterFrame"), "opened again: the same size, not grown twice").toBe(1.2);
+  addon.eval("CharacterFrame:Hide() CharacterFrame:SetScale(0.75) __open(CharacterFrame)");
+  expect(scaleOf(addon, "CharacterFrame"), "the game scaled it to fit a small screen: the size goes on top of that").toBe(0.9);
+  sizeSlider(addon, 100);
+  expect([scaleOf(addon, "CharacterFrame"), scaleOf(addon, "PlayerSpellsFrame")], "back at 100%: the game's own scales").toEqual([0.75, 0.9]);
+});
+
+it("window size: in a fight a window opened or the slider moved takes the size when the fight ends; the game's fit passes are followed", () => {
+  const addon = loggedIn(MOVE_ENV + CLICK_LUA + "function UpdateScaleForFit(f) f:SetScale(0.8) end function UpdateScaleForFitForOpenPanels() UpdateScaleForFit(CharacterFrame) end",
+    { savedVariables: "VanguardDB.profiles = { Default = { Windows = { size = 110 } } }" });
+  expect(scaleOf(addon, "CharacterFrame"), "a profile saved at 110%: sized at login").toBe(1.1);
+  setCombat(addon, true);
+  addon.eval("UpdateScaleForFit(CharacterFrame) __open(CharacterFrame)");
+  expect(scaleOf(addon, "CharacterFrame"), "opened in a fight, the game fitting it: the game's scale for now").toBe(0.8);
+  setCombat(addon, false);
+  expect(scaleOf(addon, "CharacterFrame"), "the fight over: 110% of the game's fit").toBe(0.88);
+  setCombat(addon, true);
+  sizeSlider(addon, 130);
+  expect(scaleOf(addon, "CharacterFrame"), "the slider moved in a fight: unchanged for now").toBe(0.88);
+  setCombat(addon, false);
+  expect(scaleOf(addon, "CharacterFrame"), "after the fight, 130% of the game's fit").toBe(1.04);
+  addon.eval("UpdateScaleForFitForOpenPanels()");
+  expect(scaleOf(addon, "CharacterFrame"), "a UI scale change's fit pass: on top again").toBe(1.04);
+});
+
+it("window size: a moved window keeps its top-left corner when it is sized; a window that loads later is sized; a hidden scale or a forbidden window is left alone", () => {
+  const addon = loggedIn(MOVE_ENV + CLICK_LUA);
+  addon.eval("__open(CharacterFrame)");
+  drag(addon, "CharacterFrame", 500, 700);
+  sizeSlider(addon, 125);
+  expect([scaleOf(addon, "CharacterFrame"), corner(addon, "CharacterFrame")], "grown, its corner where it was dropped").toEqual([1.25, [500, 700]]);
+  addon.eval('__window("AchievementFrame") __wfgStub.fire("ADDON_LOADED", "Blizzard_AchievementUI")');
+  expect(scaleOf(addon, "AchievementFrame"), "a window loaded later takes the size").toBe(1.25);
+  addon.eval('local f = __window("CollectionsJournal") f.GetScale = function() return __wfgWorld.secret(1) end');
+  addon.eval('__window("CommunitiesFrame") __wfgWorld.forbid(CommunitiesFrame) ns.GetModule("Windows").ApplySize()');
+  expect(addon.eval("return { ns.FrameState('vgSizedScale')[CollectionsJournal] == nil, ns.FrameState('vgSizeHooked')[CommunitiesFrame] == nil }"), "neither sized nor hooked").toEqual([true, true]);
+});

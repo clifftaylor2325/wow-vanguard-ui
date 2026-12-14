@@ -107,24 +107,25 @@ end
 
 -- True when the bag and menu bar reaches into the wall's band: its bottom edge under the wall's top and its right edge
 -- past the wall's right end, wherever it stands (a bar dragged up the screen or off to the left stands clear; an edge
--- the client hides counts as clear).
-local function reachesWall(strip, scale, width)
+-- the client hides counts as clear). `shift` is how much wider the canvas it is judged on is than this one (0 for this
+-- one): the bar stands in the right corner, so its edges move with the canvas's right edge.
+local function reachesWall(strip, scale, width, shift)
   local bottom = ns.PlainNumber(strip:GetBottom()) or math.huge
   local right = ns.PlainNumber(strip:GetRight()) or -math.huge
   local wallEnd = width / 2 + ns.KEEP.reach + ns.KeepSpread()
-  return bottom * scale < wallTop() and right * scale > wallEnd
+  return bottom * scale < wallTop() and right * scale + shift > wallEnd
 end
 
--- The room the bag and menu bar takes in the bottom right corner, measured on a canvas `width` wide: from its left edge
--- to the screen's right, where it stands (0 while it isn't built, or it stands clear of the wall, or the client hides
--- its edge).
+-- The room the bag and menu bar takes in the bottom right corner, measured on a canvas `width` wide (this one, or
+-- another a UI scale would give: the bar keeps its distance from the right edge): from its left edge to the screen's
+-- right, where it stands (0 while it isn't built, or it stands clear of the wall, or the client hides its edge).
 local function cornerRoom(width)
   local strip = ns.MoverFrame(ns.KEEP.corner)
   if not strip then return 0 end
-  local scale = ns.PlainNumber(strip:GetScale()) or 1
+  local scale, shift = ns.PlainNumber(strip:GetScale()) or 1, width - (ns.PlainNumber(UIParent:GetWidth()) or width)
   local left = ns.PlainNumber(strip:GetLeft())
-  if not left or not reachesWall(strip, scale, width) then return 0 end
-  return math.max(0, width - left * scale)
+  if not left or not reachesWall(strip, scale, width, shift) then return 0 end
+  return math.max(0, width - left * scale - shift)
 end
 
 -- The bag and menu bar in the corner changed (it widened or narrowed as the game laid its menu or bags out, or it
@@ -159,14 +160,26 @@ end
 -- The canvas width each layout needs, by key, as a function of the canvas's width; a layout with none always holds.
 local NEEDS = { fort = ns.KeepNeed, standards = ns.StandardsNeed }
 
--- Whether the HUD layout in force holds on this canvas: the keep needs ns.KeepNeed's width, Standards
--- ns.StandardsNeed's (a canvas the client hides counts as wide enough); Centered always holds. Core/Movers.lua asks this before a layout's spot applies.
+-- The canvas width a HUD layout needs (the keep ns.KeepNeed's, Standards ns.StandardsNeed's) on this canvas, or on
+-- one `width` wide (another UI scale's, Core/LayoutRoom.lua), and that canvas's width; nil for a layout that always
+-- holds (Centered) or while the client hides the canvas's width.
+---@param layout string a HUD layout key (ns.HUD_LAYOUTS)
+---@param width number|nil a canvas width to judge it on (this canvas's when nil)
+---@return number|nil need
+---@return number|nil width
+function ns.LayoutNeed(layout, width)
+  local need = NEEDS[layout]
+  width = width or ns.PlainNumber(UIParent:GetWidth())
+  if not (need and width) then return nil end
+  return need(width), width
+end
+
+-- Whether the HUD layout in force holds on this canvas: wide enough for what ns.LayoutNeed says it needs (a canvas
+-- the client hides counts as wide enough); Centered always holds. Core/Movers.lua asks this before a layout's spot applies.
 ---@return boolean
 function ns.LayoutHolds()
-  local need = NEEDS[ns.HudLayout()]
-  if not need then return true end
-  local width = ns.PlainNumber(UIParent:GetWidth())
-  return width == nil or width >= need(width)
+  local need, width = ns.LayoutNeed(ns.HudLayout())
+  return need == nil or width >= need
 end
 
 -- A frame's size under the HUD layout in force, by its mover key: w, h in units, or nil when the layout leaves the

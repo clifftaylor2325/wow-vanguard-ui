@@ -9110,6 +9110,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each card's first row is "Every module in <area>", on while every module in that card is on; the count beside the title follows. Off turns every module of the card off (their switches follow at once; the footer names the ones waiting for a reload), on turns them all back on, Unit frames before the auras and bars that need it. In the fight the More switch's modules say "Applies after the fight" and go when it ends. The area switches carry the small "reload" tag where their area has a module that waits for one (More has none). Nothing overlaps, at Larger text too.
 - If it fails, paste: a screenshot of the Modules page, the step id and `/vg errors`.
 
+### 33.1210 Fit my screen under General → Layout (WoW Forever and Retail)
+
+- Do: note your UI scale (Options → Graphics → UI Scale). Open `/vg` > General > Layout and find **Fit my screen** under Graphics. Press it once in a fight, then out of the fight. Read chat and look at your frames, then press **Undo graphics**. On a screen with no preset of its own (a 1280 x 1024 or 1366 x 768 monitor), if you have one, try it there too.
+- Expect: in the fight chat says "Sizes don't change in combat: press Fit my screen again after the fight." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
+- If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
+
+### 33.1211 Window size slider under Game windows (WoW Forever and Retail)
+
+- Do: open `/vg` > Game windows and find **Window size** under Moving. Open the character pane (C) and the spellbook, then drag the slider to 120%, to 80%, and back to 100%. Drag the character pane somewhere, set 120% again, close and reopen it. Start a fight (a training dummy), open the talents or the character pane and move the slider to 110%, then leave the fight. Change the game's UI Scale once while the slider is at 120%. Open the world map, the auction house or a merchant.
+- Expect: the open windows grow and shrink at once out of a fight, keep their size when opened again, and are back as the game makes them at 100%. The dragged character pane keeps its top-left corner where you dropped it. In the fight nothing changes size and no error or "blocked" message shows; the windows take 110% as the fight ends. After the UI Scale change they keep the slider's size on the game's new scale. The world map, the auction house and the merchant stay their usual size. Opening several windows side by side at 120%: say if they overlap.
+- If it fails, paste: a screenshot with the windows open, the slider's value, the step id and `/vg errors`.
+
+### 33.1212 A HUD layout that needs a wider screen says so (WoW Forever and Retail)
+
+- Do: at the game's own UI scale (Pixel-perfect scale off; on a 1080p screen set UI Scale to 80% or more), with the bag and menu bar in the bottom right corner, pick **The keep** under `/vg` > General > HUD layout. Read the note under the row and chat, then click the chat line's "/vg > General > ..." link. `/reload`, then `/vg notices`. Then turn on the fix it names, and look again. Run `/vg setup` on that screen and pick The keep and Standards on the layout step.
+- Expect: the frames stand at their Centered spots (no wall), and a muted note under the row says "The keep needs a screen 1856 units wide; yours is N, so its frames stand at their Centered spots." with what gives it room (on 1080p at 80%: Pixel-perfect scale). Chat says the same once; the link opens that row. After the reload nothing new in chat, and `/vg notices` lists it under HUD layout with Show. With the fix on, the wall comes up and the note is gone. Setup's layout step adds the same need after The keep's description (and after Standards' only on a screen too narrow for it).
+- If it fails, paste: the note's and chat's text, your screen size and UI scale, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

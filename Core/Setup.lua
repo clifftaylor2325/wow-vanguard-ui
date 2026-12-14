@@ -976,11 +976,18 @@ local function relabelProfile()
   end
 end
 
+-- A layout choice's hint: the keep's and Standards' go on to say what this screen lacks for them, worked out when
+-- shown (Core/LayoutRoom.lua).
+local function layoutHint(l)
+  if not ns.LayoutNeed(l.key) then return l.hint end
+  return function() return ns.LayoutRoom.Hint(l.key, l.hint) end
+end
+
 -- The layout choices, the one for your role marked.
 local function layoutChoices()
   local mine, out = S.GuessLayout(), {}
   for i, l in ipairs(S.LAYOUTS) do
-    out[i] = { key = l.key, hint = l.hint, text = l.key == mine and ns.Format(L["{layout}  ·  your role"], { layout = l.text }) or l.text }
+    out[i] = { key = l.key, hint = layoutHint(l), text = l.key == mine and ns.Format(L["{layout}  ·  your role"], { layout = l.text }) or l.text }
   end
   return out
 end
