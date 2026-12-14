@@ -113,7 +113,7 @@ it("options: the Modules page is grouped like the nav, and a filter shows the on
   expect(Object.values(stale), "every module a group names exists (one in no group is listed under More)").toEqual([]);
   addon.eval('ns.SetModuleEnabled("Chat", false) ns.Options.Show("modules") ns.Options.PAGES[2].rows()[2][5]("off")');
   expect(addon.eval("return ns.Options.moduleFilter"), "the filter cycle sets the filter").toBe("off");
-  expect(rows().filter((r) => !r.startsWith("text|")), "Off lists only the module that is off, under its group").toEqual(["cycle|Show", "header|Chat", "module|Chat"]);
+  expect(rows().filter((r) => !r.startsWith("text|")), "Off lists only the module that is off, under its group").toEqual(["cycle|Show", "header|Chat", "check|Every module in Chat", "module|Chat"]);
   addon.eval('ns.Options.PAGES[2].rows()[2][5]("on")');
   expect(rows().some((r) => r === "module|Chat"), "On leaves it out").toBe(false);
   addon.eval('ns.Options.moduleFilter = "all"');
@@ -144,7 +144,7 @@ it("options: search lists the settings that match under the box, opens one, and 
   expect(list()[0].some((l) => l.startsWith("Copy button in the chat's tab bar|")), "changed lists what differs from the default").toBe(true);
   addon.eval('Vanguard_Options.results.lines[1]:GetScript("OnClick")(Vanguard_Options.results.lines[1])');
   expect([addon.eval("return ns.Options.current"), addon.eval("return Vanguard_Options.found:IsShown()"), list()], "clicking a line opens its page, marks the row and hides the list").toEqual(["chat", true, false]);
-  search("town and gear");
+  search("bars and bags");
   expect(list(), "a page title that matches lights the nav and lists no settings").toBe(false);
   search("swing");
   addon.eval("Vanguard_Options:Hide()");

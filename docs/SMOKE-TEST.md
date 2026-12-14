@@ -9104,6 +9104,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after Next the chat, bags, minimap, quest tracker, game window skins and tooltips are the game's own (some only after the reload); unit frames, cast bars, raid frames, action bars and nameplates stay Vanguard's. All set lists "Start with: Just the HUD", and Undo setup brings every switched-off module back (the live ones at once, the rest after the reload). After the second run the Modules page shows the Unit frames, Raid frames and Action bars areas, Nameplates, Change history, What's this? and Postcard on, and every other module off. Nothing on the Layout step overlaps, at Larger text too.
 - If it fails, paste: a screenshot of the Layout step and of the Modules page, the step id and `/vg errors`.
 
+### 33.1203 One switch for every module in an area on the Modules page
+
+- Do: on a test profile, open `/vg` → Modules. Read the first row under each card's title. Switch **Every module in Chat** off, look at the Chat card and the footer, then switch it on again. Switch **Every module in Unit frames** off and on. Then start a fight (a training dummy) and switch **Every module in More** off, read the What's this? row, and end the fight. Switch it on again and reload.
+- Expect: each card's first row is "Every module in <area>", on while every module in that card is on; the count beside the title follows. Off turns every module of the card off (their switches follow at once; the footer names the ones waiting for a reload), on turns them all back on, Unit frames before the auras and bars that need it. In the fight the More switch's modules say "Applies after the fight" and go when it ends. The area switches carry the small "reload" tag where their area has a module that waits for one (More has none). Nothing overlaps, at Larger text too.
+- If it fails, paste: a screenshot of the Modules page, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

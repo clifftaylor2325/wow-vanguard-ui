@@ -893,11 +893,48 @@ local function onCount(all)
   end
 end
 
--- A group's header, with how many of its modules are on, and its modules' switches (nothing when none pass the filter).
+-- Whether every module in the list is on.
+local function allOn(names)
+  for _, name in ipairs(names) do
+    if not ns.ModuleEnabled(name) then return false end
+  end
+  return true
+end
+
+-- Turns every module of an area on or off through its own switch, as its row does: a live one at once (or when the
+-- fight ends), any other at the reload. Turning on skips a module that needs one left off outside the area, as its own
+-- row refuses to; the shown rows then read again, so their notes (Applies after the fight, Needs) follow.
+local function setAll(names, on)
+  for _, name in ipairs(names) do
+    local blocked = on and ns.ModuleMissingParent(name) ~= nil
+    if ns.ModuleEnabled(name) ~= on and not blocked then ns.SetModuleEnabled(name, on) end
+  end
+  O.RefreshShown()
+end
+
+-- Whether any module in the list goes on or off only at a reload (one not live), so the area's switch wears the tag.
+local function anyReloadOnly(names)
+  for _, name in ipairs(names) do
+    if not ns.GetModule(name).live then return true end
+  end
+  return false
+end
+
+-- An area's switch, first under its title: on while every module in it is on; switching it turns them all on or off.
+-- It wears the reload tag while a module in it waits for a reload to go on or off.
+local function areaRow(title, all)
+  local row = check(ns.Format(L["Every module in {area}"], { area = title }), function() return allOn(all) end, function(v) setAll(all, v) end)
+  row.reload = anyReloadOnly(all)
+  return row
+end
+
+-- A group's header, with how many of its modules are on, its switch for every module in it, and its modules' switches
+-- (nothing when none pass the filter).
 local function groupSection(title, names, all)
   local rows = {}
   if #names == 0 then return rows end
   rows[1] = { "header", title, count = onCount(all or names) }
+  rows[2] = areaRow(title, all or names)
   for _, name in ipairs(names) do rows[#rows + 1] = moduleRow(name) end
   return rows
 end
