@@ -484,13 +484,14 @@ local function ownedStatus()
   return AH.checked and L["No auctions of yours are up."] or L["Check undercuts lists your auctions and marks the ones someone asks less for."], true
 end
 
--- Your auctions from the table's scroll offset, and the toolbar's line and button.
+-- Your auctions from the table's scroll offset, and the toolbar's line and button; the Front desk's line follows.
 function AH.PaintOwned()
   local c = AH.ownedCard
   if not c then return end
   c.table:SetItems(AH.owned)
   c.table:SetStatus(ownedStatus())
   paintNext(c)
+  AH.DeskChanged()
 end
 
 -- A button whose tooltip says what it costs (Cancel and Cancel next undercut), T.CONTROL_H high.

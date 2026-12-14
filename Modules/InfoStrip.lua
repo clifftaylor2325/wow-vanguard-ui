@@ -862,6 +862,11 @@ local function townCard()
   ns.GetModule("TownRun").Toggle()
 end
 
+-- Shows or hides the auction ledger's window (Modules/AuctionBook.lua).
+local function ledgerWindow()
+  ns.GetModule("AuctionHelper").ToggleLedger()
+end
+
 -- What a left-click on a block opens, out of a fight: the window's name (for the in-a-fight line), the
 -- game's function and its argument, and the tooltip's hint; or `own`, a Vanguard card it opens, in a fight too.
 IS.CLICKS = {
@@ -869,6 +874,7 @@ IS.CLICKS = {
   bags = { L["The bag window"], "ToggleAllBags", hint = L["Click: the bag window"] },
   gold = { L["The bag window"], "ToggleAllBags", hint = L["Click: the bag window"] },
   town = { L["The town run card"], hint = L["Click: the town run card"], own = townCard },
+  ahgold = { L["The auction ledger"], hint = L["Click: the auction ledger"], own = ledgerWindow },
 }
 -- The blocks a right-click starts counting again from now (the session's rates).
 IS.RESTARTS = { xprate = true, leveltime = true, goldrate = true }

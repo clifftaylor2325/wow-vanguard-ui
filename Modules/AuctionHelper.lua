@@ -680,7 +680,7 @@ function AH.Status()
   ns.Chat(ns.Format(L["Auction prices for {count} item(s); last scan: {last}. /vg ah list <name>, add <list> <item>, rename <name>, duplicate, delete, export, import, recent, scan (at the auction house), prices clear, restock."], { count = store.count, last = last }))
 end
 
--- /vg ah [list <name>|add <list> <item>|rename <name>|duplicate|delete|export|import|recent|restock|scan|prices clear].
+-- /vg ah [list <name>|add <list> <item>|rename <name>|duplicate|delete|export|import|recent|restock|ledger|scan|prices clear].
 function AH.Command(rest)
   if not AH.settings then return ns.Chat(L["The auction helper is off (/vg > Modules)."]) end
   local word, arg = (rest or ""):match("^(%S*)%s*(.-)%s*$")

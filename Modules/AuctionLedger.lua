@@ -190,10 +190,12 @@ function AL.Note(o, used)
   AL.Changed()
 end
 
--- The ledger changed: the sell card's history, the Ledger page and the info strip's auction sales follow.
+-- The ledger changed: the sell card's history, the Ledger page (and its window), the Front desk and the info strip's auction
+-- sales follow.
 function AL.Changed()
   AH.PaintSell()
   AH.PaintBook()
+  AH.DeskChanged()
   ns.GetModule("InfoStrip").Paint("ahgold")
 end
 

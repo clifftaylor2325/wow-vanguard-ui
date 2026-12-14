@@ -9,6 +9,9 @@
 --     expiry or a cancel (guide sites dispute whether the game returns one), so there is no profit figure.
 --   * It reads the ledger's records (up to AL.MAX for AL.MAX_AGE days, purchases and deposits among them) and sends nothing to
 --     the house; it is painted when it shows and when the ledger changes while it is shown.
+--   * The ledger anywhere: the same table in a window of its own (AH.ToggleLedger: /vg ah ledger, Open the ledger in the
+--     options window, a click on the info strip's auction sales), away from the house and in a fight too, with a third
+--     view, your auctions as the ledger last saw them up (AL.Book().open). Read only.
 --
 -- Standing rules here: nothing protected is touched, and no number or name is read from the client except through the
 -- ledger, which has already put each through ns.PlainNumber and ns.IsSecret.
@@ -177,9 +180,21 @@ local function paintHeader(r, head)
   r.cells.time:SetText("")
 end
 
--- A row of the table: a header or a record.
+-- One of your auctions as last seen: the item, how many, its price each and when it was first seen up.
+local function paintOpen(r, a)
+  T.Text(r.name, "label", "text")
+  r.icon:SetTexture(nil)
+  r.name:SetText(itemName(a))
+  r.cells.qty:SetText(ns.Format(L["x {count}"], { count = a.qty }))
+  r.cells.amount:SetText(a.unit and AP.Money(a.unit) or "")
+  r.cells.time:SetText(AP.Ago(a.t))
+end
+
+-- A row of the table: a header, a record, or one of your auctions as last seen.
 local function paintRow(r, item)
-  if item.header then paintHeader(r, item) else paintEntry(r, item.record) end
+  if item.header then return paintHeader(r, item) end
+  if item.open then return paintOpen(r, item.open) end
+  paintEntry(r, item.record)
 end
 
 -- The table's columns: what it was, how many, the money and when.
@@ -191,41 +206,139 @@ AB.COLUMNS = { { key = "what", title = L["What"], width = 70, side = "LEFT", rol
 -- What the page says with nothing recorded: what it is for, and how it fills.
 AB.EMPTY = L["Nothing in the ledger yet. Sales and purchases are noted from the mail, and a deposit when a post goes up."]
 
--- The table for the ledger as it stands (the page shown): its rows, the line under them and, with none, what the page is for.
-function AH.PaintBook()
-  local page = AH.bookPage
-  if not (page and page:IsVisible()) then return end
-  local records = AL.Book().records
-  AB.summary = AB.Summary(records)
-  page.table:SetItems(AB.Items(records, AH.bookView))
-  page.table:SetStatus(#records == 0 and AB.EMPTY or "", true)
+-- The columns of your auctions as last seen (the window's third view): how many, the price each, and when first seen up.
+AB.OPEN_COLUMNS = { { key = "qty", title = L["Qty"], width = 60, side = "RIGHT", role = "small", color = "text2" },
+  { key = "amount", title = L["Price each"], width = 100, side = "RIGHT", role = "number", color = "gold" },
+  { key = "time", title = L["Listed"], width = 90, side = "LEFT", role = "small", color = "text2" }, name = L["Item"] }
+
+-- What the window's third view says with no auction seen up.
+AB.NONE_UP = L["No auctions seen up yet: Vanguard notes them when your auctions list comes in at the auction house."]
+
+-- Your auctions as the ledger last saw them up, newest first, as table items.
+function AB.OpenItems()
+  local out = {}
+  for _, a in pairs(AL.Book().open) do out[#out + 1] = { open = a } end
+  table.sort(out, function(x, y) return x.open.t > y.open.t end)
+  return out
 end
 
--- The line under the table, as AH.PaintBook worked it out.
-local function footer()
-  return AB.summary
+-- The line under your auctions as last seen: how many, and what they ask in all.
+function AB.OpenSummary(items)
+  local sum = 0
+  for _, item in ipairs(items) do sum = sum + (item.open.unit or 0) * item.open.qty end
+  if #items == 0 then return "" end
+  return ns.Format(L["{count} up when last seen, asking {money} in all"], { count = #items, money = AP.Money(sum) })
+end
+
+-- Fills table t for a view: your auctions as last seen ("up"), else the records by day or by item with their totals.
+function AB.Fill(t, view)
+  local up, records = view == "up", AL.Book().records
+  local columns = up and AB.OPEN_COLUMNS or AB.COLUMNS
+  if t.columns ~= columns then t:SetColumns(columns) end
+  local items = up and AB.OpenItems() or AB.Items(records, view)
+  t.summary = up and AB.OpenSummary(items) or AB.Summary(records)
+  t:SetItems(items)
+  t:SetStatus(#items == 0 and (up and AB.NONE_UP or AB.EMPTY) or "", true)
+end
+
+-- The ledger as it stands, on the page and in the window (each while shown): their rows, the line under them and, with
+-- none, what the view is for.
+function AH.PaintBook()
+  local page, win = AH.bookPage, AB.window
+  if page and page:IsVisible() then AB.Fill(page.table, AH.bookView) end
+  if win and win:IsVisible() then AB.Fill(win.table, AB.windowView) end
+end
+
+-- The line under a table, as AB.Fill worked it out.
+local function footer(t)
+  return t.summary
 end
 
 -- Building ---------------------------------------------------------------------------------------
 
--- The view's choice: by day or by item, under the card's heading, starting on the card's text edge with the heading and
--- the table (Cliff's Ledger, 0.9.16: it stood 64 in).
-local function viewChoice(c)
-  local choices = { { "day", L["By day"] }, { "item", L["By item"] } }
-  c.view = W.LeadChoice(c, choices, function() return AH.bookView end, function(v) AH.bookView = v AH.PaintBook() end, 200)
+-- A view's choice under a card's heading (choices, the view's getter and setter), starting on the card's text edge with
+-- the heading and the table (Cliff's Ledger, 0.9.16: it stood 64 in).
+local function viewChoice(c, choices, get, set, width)
+  c.view = W.LeadChoice(c, choices, get, function(v) set(v) AH.PaintBook() end, width)
   c.view:SetPoint("TOPLEFT", 0, -AH.TOOLBAR_H)
 end
 
--- The page (h tall): one card with the view's choice, the table under it and its line of totals.
+-- The ledger's table on card c (h tall) under its view's choice, with its line of totals.
+local function bookTable(c, h)
+  local top = AH.TOOLBAR_H + c.view:GetHeight() + T.SPACE.tight
+  c.table = AH.Table(c, AB.COLUMNS, AH.TableRows(AH.Inner(h) - top - AH.TABLE_FOOT), { paintRow = paintRow, footer = footer })
+  c.table:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -top)
+  c.table:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -top)
+  return c.table
+end
+
+-- The page (h tall): one card with the view's choice (by day or by item), the table under it and its line of totals.
 function AH.BuildBook(h)
   local f = AH.NewPage("Vanguard_AuctionBook")
   local c = AH.Card(f, L["Ledger"], -AH.PAD, h - 2 * AH.PAD)
-  viewChoice(c)
-  local top = AH.TOOLBAR_H + c.view:GetHeight() + T.SPACE.tight
-  c.table = AH.Table(c, AB.COLUMNS, AH.TableRows(AH.Inner(h - 2 * AH.PAD) - top - AH.TABLE_FOOT), { paintRow = paintRow, footer = footer })
-  c.table:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -top)
-  c.table:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -top)
-  f.table, AH.bookPage = c.table, f
+  viewChoice(c, AB.VIEWS, function() return AH.bookView end, function(v) AH.bookView = v end, 200)
+  f.table, AH.bookPage = bookTable(c, h - 2 * AH.PAD), f
   f:SetScript("OnShow", ns.Guard("show the ledger page", AH.PaintBook))
   return f
 end
+
+-- The ledger anywhere ------------------------------------------------------------------------------
+
+-- The page's two views, and the window's three: by day, by item, and your auctions as last seen.
+AB.VIEWS = { { "day", L["By day"] }, { "item", L["By item"] } }
+AB.WINDOW_VIEWS = { AB.VIEWS[1], AB.VIEWS[2], { "up", L["Up when last seen"] } }
+-- The window's size, how far down it its card starts (under its title line), and the view it opens on; its strata, over
+-- the HUD's frames as the game's own windows are.
+AB.WINDOW_W, AB.WINDOW_H, AB.WINDOW_TOP, AB.windowView = 560, 440, 36, "day"
+AB.WINDOW_STRATA = "HIGH"
+
+-- The window's place: over the HUD, dragged anywhere by its body, kept on the screen (not saved: it opens in the middle
+-- each session).
+local function movable(f)
+  f:SetFrameStrata(AB.WINDOW_STRATA)
+  f:SetMovable(true)
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", ns.Guard("drag the ledger", function() f:StartMoving() end))
+  f:SetScript("OnDragStop", ns.Guard("drop the ledger", function() f:StopMovingOrSizing() end))
+end
+
+-- Puts the window away (its close button).
+local function closeWindow(f)
+  f:Hide()
+end
+
+-- The window's card: the view's choice and the table, under the window's title line.
+local function windowCard(f)
+  local h = AB.WINDOW_H - AB.WINDOW_TOP - AH.PAD
+  local c = AH.Card(f, L["Ledger"], -AB.WINDOW_TOP, h)
+  viewChoice(c, AB.WINDOW_VIEWS, function() return AB.windowView end, function(v) AB.windowView = v end, 320)
+  f.table = bookTable(c, h)
+end
+
+-- The window: a plain panel of Vanguard's own, away from the house, with a close button (Escape closes it too) and one
+-- card holding the view's choice and the table. Read only: nothing in it sends, posts, buys or cancels.
+local function buildWindow()
+  local f = CreateFrame("Frame", "Vanguard_LedgerWindow", UIParent)
+  T.Panel(f, { shadow = true })
+  f:SetSize(AB.WINDOW_W, AB.WINDOW_H)
+  f:SetPoint("CENTER")
+  movable(f)
+  ns.WindowTitle(f, L["Auction ledger"], { onClose = closeWindow, escape = true })
+  windowCard(f)
+  f:SetScript("OnShow", ns.Guard("show the ledger window", AH.PaintBook))
+  f:Hide()
+  return f
+end
+
+-- The ledger window (/vg ah ledger, the options window's Open the ledger, the info strip's auction sales): shown, or put
+-- away when it shows. It opens anywhere, in a fight too (a plain frame of Vanguard's own).
+function AH.ToggleLedger()
+  if not AH.settings then return ns.Chat(L["The auction helper is off (/vg > Modules)."]) end
+  AB.window = AB.window or buildWindow()
+  AB.window:SetShown(not AB.window:IsShown())
+end
+
+-- /vg ah ledger: the ledger window.
+AH.COMMANDS.ledger = function() AH.ToggleLedger() end

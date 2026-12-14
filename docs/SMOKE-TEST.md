@@ -9068,6 +9068,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after the first buy the strip offers "Keep buying: 1 x ... for ...? One press buys it." and one **Confirm** buys the next listing (a fast double click buys only one). When the next one costs more than 10 % more each, the strip says "Keep buying stopped: ..." and a Buy takes two presses again. Cancel, leaving the listings or a fight ends it. Nothing buys without your press.
 - If it fails, paste: a screenshot of the strip, the chat lines, the step id and `/vg errors`.
 
+### 33.1186 Front desk at the auction house (WoW Forever)
+
+- Do: post something, close the auction house, collect a sale or an expiry from the mailbox, and open the house again. Read the **Front desk** under the Search bar. Press each line's button in turn (coming back with the **Search** tab), with **Check undercuts** last; then come back to Search once more. Type a name and press Enter, then press **Front desk** on the heading line. Open the house once during a fight if you can.
+- Expect: the window opens on the desk, not an empty table: "Since your last visit: 1 sold for ... after the cut · 1 came back unsold" with Ledger, your auctions with Check undercuts (then "Undercut: X of your Y auctions" or "None of your Y auctions is undercut" with Show), "Sellable in your bags: N, about ... after the cut" with Price the bag, Restock with how many items you're short of (only if something is), and Deals or Price alerts once a scan or search finds some. Each button opens its page or view and nothing is sent until you press one. Text and buttons don't overlap, in English and in one long translation if you can. Enter searches at once; Front desk brings the desk back. In a fight the desk shows and its page buttons work.
+- If it fails, paste: a screenshot of the desk, the chat lines, the step id and `/vg errors`.
+
+### 33.1187 The auction ledger away from the house (WoW Forever)
+
+- Do: away from the auction house, type `/vg ah ledger`. Switch **By day**, **By item** and **Up when last seen**. Drag the window by its body, press Escape. Open it again from `/vg` > Town and gear > Auction house > **Open the ledger**, and (with the info strip's auction sales on) by clicking "AH +..." on the strip, once in a fight.
+- Expect: an "Auction ledger" window with the same rows as the Ledger page; Up when last seen lists your auctions as last seen at the house (how many, price each, when first seen up) and counts them with what they ask in all. It moves with the drag, Escape and the close button put it away, and it opens in a fight. Nothing in it sends, buys or cancels.
+- If it fails, paste: a screenshot of the window, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
