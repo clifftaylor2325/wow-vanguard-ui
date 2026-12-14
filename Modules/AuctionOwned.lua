@@ -189,6 +189,12 @@ local function checking()
   return false
 end
 
+-- Whether this visit's Check undercuts has answered: your auctions came in and every price check has been read (the
+-- undercut marks are then the whole story).
+function AH.CheckAnswered()
+  return AH.checked == true and AH.checkedItems ~= nil and not checking()
+end
+
 -- Seconds a cancel sent by Cancel next undercut counts as on its way. Past them with the auction still
 -- listed, the game dropped or refused it, and the auction is offered again.
 AH.CANCEL_WAIT = 5
@@ -484,13 +490,14 @@ local function ownedStatus()
   return AH.checked and L["No auctions of yours are up."] or L["Check undercuts lists your auctions and marks the ones someone asks less for."], true
 end
 
--- Your auctions from the table's scroll offset, and the toolbar's line and button.
+-- Your auctions from the table's scroll offset, and the toolbar's line and button; the Front desk's line follows.
 function AH.PaintOwned()
   local c = AH.ownedCard
   if not c then return end
   c.table:SetItems(AH.owned)
   c.table:SetStatus(ownedStatus())
   paintNext(c)
+  AH.DeskChanged()
 end
 
 -- A button whose tooltip says what it costs (Cancel and Cancel next undercut), T.CONTROL_H high.

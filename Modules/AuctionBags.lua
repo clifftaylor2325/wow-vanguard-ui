@@ -379,7 +379,7 @@ local function paintControls(c, items)
   AH.SetEnabled(c.refresh, AH.open == true and AH.refresh == nil)
 end
 
--- The bag list again: the bags' offers (the run's queue while one is on) or the Not for sale list.
+-- The bag list again: the bags' offers (the run's queue while one is on) or the Not for sale list; the Front desk's line follows.
 function AH.PaintBags()
   local c = AH.bagsCard
   if not (c and AH.open) then return end
@@ -387,6 +387,7 @@ function AH.PaintBags()
   c.table:SetItems(items)
   c.table:SetStatus(viewStatus(items))
   paintControls(c, items)
+  AH.DeskChanged()
 end
 
 -- The toggle: the list of items Not for sale in the bag list's place, and back.
