@@ -156,6 +156,8 @@ jobs:
             coverage/lua-hits/*.json
             coverage/junit.xml
           if-no-files-found: ignore
+          # Only this run's merge job reads it: a day keeps the account's artifact storage free.
+          retention-days: 1
 
   quick:
     # The quick and hooks projects (the JS tests, the smoke, snapshot and freeze tests), with coverage like
@@ -226,6 +228,7 @@ jobs:
             coverage/lua-hits/*.json
             coverage/junit.xml
           if-no-files-found: ignore
+          retention-days: 1
 
   bench:
     # Needs no test result, so it runs beside the shards.
@@ -248,12 +251,16 @@ jobs:
       # and so does an error the addon catches under the raid load.
       - name: Raid benchmark (harness measurement)
         run: npm run bench -- --summary "$GITHUB_STEP_SUMMARY" --instr-budget scripts/bench-budget.json
+      # The JSON is a record, not a gate: a full artifact store (12-11, "Artifact storage quota
+      # has been hit") must not stop a release, so this upload can fail without failing the job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        continue-on-error: true
         with:
           name: lua-bench
           path: coverage/bench/*.json
           if-no-files-found: ignore
+          retention-days: 7
 
   coverage:
     if: inputs.tests
@@ -287,6 +294,7 @@ jobs:
           name: lua-coverage
           path: coverage/lua-coverage.json
           if-no-files-found: ignore
+          retention-days: 7
 
   preview:
     # A screenshot of the default layout from the addon's real Lua (art
@@ -314,3 +322,4 @@ jobs:
           name: ui-preview
           path: preview/*.png
           if-no-files-found: error
+          retention-days: 7

@@ -43,7 +43,7 @@ it("HUD layouts: a layout's spots win over the modules' defaults, a saved spot o
   addon.eval("ns.SetMoverPoint('uf_player', 'BOTTOM', 'BOTTOM', -300, 300)");
   expect(addon.eval("return { ns.MoverSaved('uf_player'), ns.MoverPoint('uf_player') }"), "a frame you moved stays put").toEqual([true, "BOTTOM", "BOTTOM", -300, 300]);
   addon.eval("ns.SetHudLayout('standards')");
-  expect(addon.eval("return { ns.HudLayout(), ns.MoverSaved('uf_player'), ns.MoverPoint('uf_player') }"), "Standards: the saved spot is forgotten with the layout it was moved under; the banner's spot applies").toEqual(["standards", false, "BOTTOM", "BOTTOM", -140, 196 + RISE.frames]);
+  expect(addon.eval("return { ns.HudLayout(), ns.MoverSaved('uf_player'), ns.MoverPoint('uf_player') }"), "Standards: the saved spot is forgotten with the layout it was moved under; the banner's spot applies").toEqual(["standards", false, "BOTTOM", "BOTTOM", -143, 196 + RISE.frames]);
   addon.eval("ns.SetHudLayout('TEST-ONLY nowhere')");
   expect([addon.eval("return { ns.HudLayout(), tostring(VanguardDB.profiles.Default.hudLayout), ns.MoverPoint('uf_player') }"), addon.eval("return __layouts")], "a layout no release knows is Centered (nothing saved); every change told the listeners").toEqual([["centered", "nil", "BOTTOM", "BOTTOM", -240, 196 + RISE.frames], "fort standards centered "]);
   addon.eval("ns.SetHudLayout('fort')");
@@ -61,11 +61,11 @@ it("HUD layouts: a layout's spots win over the modules' defaults, a saved spot o
   canvas(addon, 1099, 768);
   expect(addon.eval("return ns.LayoutHolds()"), "but never under 1100 wide").toBe(false);
   addon.eval("__wfgStub.setScreen(1920, 1080) ns.SetHudLayout('standards')");
-  expect(addon.eval("UIParent.GetWidth = function() return __wfgWorld.secret(1920) end local holds, w = ns.LayoutHolds(), ns.LayoutSize('uf_player') UIParent.GetWidth = nil return { holds, w }"), "Standards on a canvas the client hides: wide enough").toEqual([true, 40]);
+  expect(addon.eval("UIParent.GetWidth = function() return __wfgWorld.secret(1920) end local holds, w = ns.LayoutHolds(), ns.LayoutSize('uf_player') UIParent.GetWidth = nil return { holds, w }"), "Standards on a canvas the client hides: wide enough").toEqual([true, 46]);
   canvas(addon, 1179, 768);
   expect([addon.eval("return ns.LayoutHolds()"), addon.eval("return ns.LayoutSize('uf_player') == nil"), addon.eval("return { ns.MoverPoint('uf_focus') }")], "Standards under 1180 wide (a 4:3 or 5:4 screen at the game's UI scale): the Centered spots and sizes").toEqual([false, true, ["BOTTOM", "BOTTOM", -270, 290]]);
   canvas(addon, 1180, 768);
-  expect([addon.eval("return ns.LayoutHolds()"), addon.eval("return { ns.MoverPoint('uf_focus') }")], "1180 wide holds it").toEqual([true, ["BOTTOM", "BOTTOM", -208, 196]]);
+  expect([addon.eval("return ns.LayoutHolds()"), addon.eval("return { ns.MoverPoint('uf_focus') }")], "1180 wide holds it").toEqual([true, ["BOTTOM", "BOTTOM", -210, 196]]);
 });
 
 it("the keep leaves the chat in its own bottom-left spot where it clears the wall's left end, and lifts it over that end only where it would run into the wall; Centered gives the spot back", () => {
@@ -416,13 +416,13 @@ const BANNER_LUA = `local f, T, UF = Vanguard_%KEY%, ns.Theme, ns.GetModule("Uni
 // The banner of the unit frame `key`.
 const banner = (addon, key) => addon.eval(BANNER_LUA.replace("%KEY%", key));
 
-it("Standards: your frame and your target's stand as 40 x 160 banners, health rising from the foot to a pointed hem, power a line down the outer side, the level and name centred on the plate's band and the percent in the header band; the small banners carry bars alone", () => {
+it("Standards: your frame and your target's stand as 46 x 192 banners, health rising from the foot to a pointed hem, power a line down the outer side, the level and name centred on the plate's band and the percent in the header band; the small banners carry bars alone", () => {
   const addon = loggedIn(WIDE + UNITS_ENV + CLICK_LUA, onLayout("standards"));
-  expect([size(addon, "Vanguard_player"), size(addon, "Vanguard_target"), size(addon, "Vanguard_focus"), size(addon, "Vanguard_pet"), size(addon, "Vanguard_targettarget")], "40 x 160 banners for you and your target, 24 x 100 for the rest").toEqual([[40, 160], [40, 160], [24, 100], [24, 100], [24, 100]]);
+  expect([size(addon, "Vanguard_player"), size(addon, "Vanguard_target"), size(addon, "Vanguard_focus"), size(addon, "Vanguard_pet"), size(addon, "Vanguard_targettarget")], "46 x 192 banners for you and your target, 24 x 100 for the rest").toEqual([[46, 192], [46, 192], [24, 100], [24, 100], [24, 100]]);
   const player = banner(addon, "player");
   expect([player.orient, player.reverse, player.powerWidth, player.power, player.health], "your bars stand on end rising from the foot: the power line 4 wide down the left (outer) side a pixel in, the health bar filling the rest").toEqual(["VERTICAL VERTICAL", false, 4, ["frame TOPLEFT 1 -1", "frame BOTTOMLEFT 1 1", "none"], ["frame TOPRIGHT -1 -1", "none", "power BOTTOMRIGHT 1 0", "none"]]);
-  // In pixels, 0.711 of a unit on this canvas: the hem is half the 40-unit width (28 pixels), the frame 225 tall.
-  expect([player.corners, player.masks, player.edges], "the hem: both bottom corners cut half the width deep to a point, the health bar masked on them, the edges and hairline (a pixel in) stopping short of the cuts with none along the bottom").toEqual([["0 nil", "0 nil", "28 point", "28 point"], ["BOTTOMLEFT PointMaskBL", "BOTTOMRIGHT PointMaskBR"], ["LB195", "LB197", "LR54", "LR56", "R195", "R197"]]);
+  // In pixels, 0.711 of a unit on this canvas: the hem is half the 46-unit width (32 pixels), the frame 270 tall.
+  expect([player.corners, player.masks, player.edges], "the hem: both bottom corners cut half the width deep to a point, the health bar masked on them, the edges and hairline (a pixel in) stopping short of the cuts with none along the bottom").toEqual([["0 nil", "0 nil", "32 point", "32 point"], ["BOTTOMLEFT PointMaskBL", "BOTTOMRIGHT PointMaskBR"], ["LB236", "LB238", "LR63", "LR65", "R236", "R238"]]);
   expect([player.name, player.level, player.number, player.outlined, player.nameSize, player.crown, player.hair, player.tab, player.icon], "the name on the band's middle line, half the level's width and gap (8 units, 11 pixels) right of its middle so the two read centred, the level 4 units before it, the number 4 units under the top, outlined, the name at 14, the crown risen to the band's top, brass hairline, no tab, the raid icon 14 units past the level's left end (the plate's outer end and 4 more)").toEqual(["CENTER band CENTER 11 0 CENTER", "RIGHT name LEFT -6 0", "TOP health TOP 0 -6", true, 14, "band", "accentDim", false, "RIGHT level LEFT -20 0"]);
   expect(player.text, "the percent at the top (900 of 1000 health)").toMatch(/^(89|90)%$/);
   const target = banner(addon, "target");
@@ -464,6 +464,9 @@ it("Standards: the focus target stands as a small banner beside the focus, clear
   expect([size(addon, "Vanguard_focustarget"), banner(addon, "focustarget").name], "24 x 100, bars alone").toEqual([[24, 100], "hidden"]);
   const r = rects(addon, ["focustarget", "player", "focus", "pet"]);
   expect([overlap(r.focustarget, r.player), overlap(r.focustarget, r.focus), overlap(r.focustarget, r.pet), r.focustarget[2] <= r.focus[0]], "beside the focus, on its outer side, clear of every banner").toEqual([false, false, false, true]);
+  const big = rects(addon, ["target", "targettarget"]), mid = addon.eval("return UIParent:GetWidth()") / 2;
+  expect(Math.abs(Math.round(r.focustarget[0] - addon.eval("return ns.MoverFrame('cast_pet'):GetRight()"))), "the pet's cast bar ends where the focus target's banner starts").toBe(0);
+  expect([r.player[0] - r.pet[2], big.targettarget[0] - big.target[2], mid - r.player[0], big.target[2] - mid].map(Math.round), "the small banners stand 4 units (to the pixel) out from the big ones beside them, the big banners' outer edges 166 from the middle").toEqual([4, 4, 166, 166]);
   addon.eval("ns.SetHudLayout('centered')");
   expect(size(addon, "Vanguard_focustarget"), "Centered: its own 80 x 24").toEqual([80, 24]);
 });
@@ -508,7 +511,7 @@ it("Standards dress: a big banner hangs from a brass crossbar with a finial and 
   expect(player.bar, "the crossbar: 8 pixels past each side, 4 tall inside a pixel of edge, its foot a pixel down over the banner's top border, brass on the edge colour").toEqual([8, 8, 6, -1, 1, 4, "edge", "accent"]);
   expect(player.finials, "a 13-pixel brass diamond centred on each end of the bar, outlined two pixels past it in the edge colour").toEqual([13, 17, 0, 0, "accent", "edge", "Diamond"]);
   expect(player.tassel, "a tassel under each finial: a one-pixel dim brass cord 13 long from the finial's middle, an 8-pixel brass weight centred on its foot").toEqual([1, 13, 0, 8, 0, "accentDim", "accent"]);
-  expect(player.cloth, "the cloth: the header band's shade 28 tall under the top border, a pixel inside the sides, a dim brass pixel line under it; the lower line 7 pixels over the hem's 28-pixel shoulders with an 8-pixel stud on its middle; an 8-pixel diamond capping the hem's point from inside, its foot on the point").toEqual([1, 28, 1, 0, 1, 35, 1, 8, 0, 8, 4, "shade", "accentDim", "accentDim", "accent", "accent"]);
+  expect(player.cloth, "the cloth: the header band's shade 28 tall under the top border, a pixel inside the sides, a dim brass pixel line under it; the lower line 7 pixels over the hem's 32-pixel shoulders with an 8-pixel stud on its middle; an 8-pixel diamond capping the hem's point from inside, its foot on the point").toEqual([1, 28, 1, 0, 1, 39, 1, 8, 0, 8, 4, "shade", "accentDim", "accentDim", "accent", "accent"]);
   expect(player.plate, "the plate: shown on its band 10 pixels over the banner, 25 tall, each corner cut 12 deep to a point, 10 units past the level's left end and the name's right, the dim brass line inside its border, the level and name centred over the banner as one line").toEqual({ shown: true, band: true, lift: 10, height: 25, bandHeight: 25, corners: ["12 point", "12 point", "12 point", "12 point"], reach: [10, 10], hair: "accentDim", centred: true, onBand: true });
   const focus = dress(addon, "focus");
   expect([focus.shown, focus.bar.slice(0, 4), focus.finials.slice(0, 2), focus.tassel ?? null, focus.plate ?? null], "a small banner: a crossbar 3 pixels (2 units) past each side with 7-pixel finials, no tassels, cloth parts or plate").toEqual([true, [3, 3, 6, -1], [7, 11], null, null]);
@@ -660,7 +663,7 @@ const riders = (addon) => addon.eval(`local f = Vanguard_player
 it("Standards: the heal and shield bars, the status marks and the portrait stay off while a frame stands, and come back under Centered", () => {
   const addon = loggedIn("__wfgStub.setScreen(1920, 1080)" + RIDERS_ENV + CLICK_LUA, {
     savedVariables: `VanguardDB.profiles.Default = { modules = { RaidFrames = false }, hudLayout = "standards", theme = { hudLook = "hairline" }, UnitFrames = { playerPortrait = "class", statusMarks = true } }` });
-  expect(riders(addon), "nothing rides a banner; its bar is the banner less its edges and the power line").toEqual([false, false, false, false, 34.58]);
+  expect(riders(addon), "nothing rides a banner; its bar is the banner less its edges and the power line").toEqual([false, false, false, false, 40.58]);
   addon.eval("ns.SetHudLayout('centered')");
   expect(riders(addon).slice(0, 4), "across the frame again, the riders return").toEqual([true, true, true, true]);
 });
@@ -674,7 +677,7 @@ it("setup and options: The keep and Standards are layout choices in setup (your 
   setupClick(addon, "back");
   addon.eval('__click("Standards")');
   setupClick(addon, "next");
-  expect([addon.eval("return ns.HudLayout()"), addon.eval("return Vanguard_Keep:IsShown()"), size(addon, "Vanguard_player")], "Standards: the wall goes, the banners stand").toEqual(["standards", false, [40, 160]]);
+  expect([addon.eval("return ns.HudLayout()"), addon.eval("return Vanguard_Keep:IsShown()"), size(addon, "Vanguard_player")], "Standards: the wall goes, the banners stand").toEqual(["standards", false, [46, 192]]);
   setupClick(addon, "back");
   addon.eval('__click("Centered: tanking")');
   setupClick(addon, "next");

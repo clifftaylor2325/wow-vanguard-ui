@@ -25,7 +25,7 @@ UF.Banner = BN
 -- and the level's width until it has been read (two digits in the name's role).
 BN.PLATE = { height = 18, lift = 7, pad = 10, nameMax = 170, levelWidth = 14 }
 -- The crossbar's: its height, and how far it reaches past each side and how wide its finials are on a big banner and
--- on a small one (a small banner stands six units from the big one beside it).
+-- on a small one (a small banner stands four units from the banner beside it, so two small ones meet on one finial).
 BN.BAR = { height = 3, big = { overhang = 6, finial = 9 }, small = { overhang = 2, finial = 5 } }
 -- A tassel's: its cord's length under a finial's middle, and its weight's width (the diamond capping the hem's point is one too).
 BN.TASSEL = { cord = 9, weight = 6 }

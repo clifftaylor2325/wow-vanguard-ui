@@ -868,7 +868,8 @@ local function ledgerWindow()
 end
 
 -- What a left-click on a block opens, out of a fight: the window's name (for the in-a-fight line), the
--- game's function and its argument, and the tooltip's hint; or `own`, a Vanguard card it opens, in a fight too.
+-- game's function and its argument, and the tooltip's hint; or `own`, a Vanguard card it opens (not in a fight either:
+-- the card waits for the fight's end like every notice).
 IS.CLICKS = {
   durability = { L["The character window"], "ToggleCharacter", "PaperDollFrame", hint = L["Click: the character window"] },
   bags = { L["The bag window"], "ToggleAllBags", hint = L["Click: the bag window"] },
@@ -882,7 +883,7 @@ IS.RESTARTS = { xprate = true, leveltime = true, goldrate = true }
 -- The muted hint lines at a tooltip's end: what a click opens (not in a fight), and the restart.
 local function clickHints(tt, key)
   local click, r, g, b = IS.CLICKS[key], T.RGB("text2")
-  local waits = click and ns.InCombat() and not click.own
+  local waits = click and ns.InCombat()
   local hint = click and (waits and ns.Format(L["{hint} (not in a fight)"], { hint = click.hint }) or click.hint)
   if hint then tt:AddLine(hint, r, g, b) end
   if IS.RESTARTS[key] then tt:AddLine(L["Right-click: start counting again"], r, g, b) end
@@ -899,14 +900,13 @@ function IS.ShowTip(hit)
 end
 
 -- A click on a block: a right-click on a rate starts the session again; a left-click opens the block's
--- window, except in a fight (chat says it waits; the game refuses Vanguard there), or Vanguard's own card (`own`, a
--- plain frame, fine in a fight).
+-- window, or Vanguard's own card (`own`), except in a fight (chat says it waits: the game refuses Vanguard's window
+-- calls there, and a card shows no notice in one).
 function IS.Click(hit, button)
   if button == "RightButton" and IS.RESTARTS[hit.key] then return IS.RestartSession() end
   local click = IS.CLICKS[hit.key]
-  if button ~= "LeftButton" or not click then return end
+  if button ~= "LeftButton" or not click or ns.WindowWaitsForCombat(click[1]) then return end
   if click.own then return click.own() end
-  if ns.WindowWaitsForCombat(click[1]) then return end
   ask(click[2], click[3])
 end
 

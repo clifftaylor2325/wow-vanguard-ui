@@ -87,14 +87,14 @@ T.OnScale(relayoutAll)
 
 -- Lays bar n out again after a settings change, re-stacks the bottom bars
 -- (bar 1 stays on top) and re-points the key bindings at the buttons it now
--- shows: now, or when combat ends.
+-- shows: now, or when combat ends (once per bar however many changes asked in the fight: a slider dragged there).
 function AB.Layout(n)
   ns.OutOfCombat(function()
     AB.LayoutBar(n)
     AB.Restack()
     AB.ApplyBindings()
     AB.UpdateBackings()
-  end)
+  end, "action bar layout " .. tostring(n))
 end
 
 -- Visibility --------------------------------------------------------------------------
