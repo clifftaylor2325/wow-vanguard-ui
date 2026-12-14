@@ -267,8 +267,13 @@ function GetCursorInfo()
   if c.type == "item" and c.link then return "item", c.id, c.link end
   return c.type, c.id, c.subType
 end
--- Empties the cursor.
-function ClearCursor() world.cursor = nil end
+-- Empties the cursor; an item lifted from a bag slot stays there, unlocked.
+function ClearCursor()
+  local c = world.cursor
+  local lifted = c and c.type == "item" and c.bag and world.bags and (world.bags[c.bag] or {})[c.slot]
+  if lifted then lifted.locked = nil end
+  world.cursor = nil
+end
 
 -- Enums the addon reads, with the client's values.
 Enum = {
@@ -1829,13 +1834,14 @@ end
 
 -- GetItemInfo: name, link, quality, level, minLevel, type, subType, stackCount, equipLoc, icon, sellPrice, classID,
 -- subclassID, bindType, expansionID, setID, isCraftingReagent (Blizzard_APIDocumentationGenerated/ItemDocumentation.lua's
--- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them.
+-- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them; minLevel is the
+-- item's reqLevel (1 unless given).
 function C_Item.GetItemInfo(key)
   local id, item = itemOf(key)
   if not item then return nil end
   local name = linkedName(key, item)
   local link = "|cffffffff|Hitem:" .. id .. "|h[" .. name .. "]|h|r"
-  return name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
+  return name, link, item.quality or 1, item.level or 1, item.reqLevel or 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
 end
 -- itemID, type, subType, equipLoc, icon, classID, subClassID of a known item (nothing for one the client doesn't know).
 function C_Item.GetItemInfoInstant(key)
@@ -1843,11 +1849,25 @@ function C_Item.GetItemInfoInstant(key)
   if not item then return end
   return id, item.type or "Miscellaneous", item.subType or "Junk", item.equipLoc or "", item.icon, item.classID or 15, item.subClassID or 0
 end
--- How many of an item are in the bags.
-function C_Item.GetItemCount(key)
+-- The spell an item casts when used (world.items[id].spell, a world.spells id): its name and id; nothing for an item
+-- without one (ItemDocumentation.lua's GetItemSpell, forever and live).
+function C_Item.GetItemSpell(key)
+  local _, item = itemOf(key)
+  local spellID = item and item.spell
+  if spellID then return (world.spells[spellID] or {}).name, spellID end
+end
+-- The last container that is a bag you carry (the reagent bag); the bank's tabs come after it (Enum.BagIndex
+-- CharacterBankTab_1 is 6).
+world.LAST_CARRIED_BAG = 5
+-- How many of an item are in the bags, and with includeBank in the bank's containers too (ItemDocumentation.lua).
+function C_Item.GetItemCount(key, includeBank)
   local id = itemOf(key)
   local n = 0
-  for _, bag in pairs(world.bags) do for _, it in pairs(bag) do if it.itemID == id then n = n + (it.count or 1) end end end
+  for index, bag in pairs(world.bags) do
+    if includeBank or index <= world.LAST_CARRIED_BAG then
+      for _, it in pairs(bag) do if it.itemID == id then n = n + (it.count or 1) end end
+    end
+  end
   return n
 end
 -- r, g, b and the hex of an item quality.
@@ -1895,6 +1915,64 @@ C_Container = {
   SortBags = function() world.sorted = true end,
 }
 
+-- Moving items between slots (Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua, forever and live:
+-- PickupContainerItem, SplitContainerItem). A pickup with nothing on the cursor lifts the slot's whole stack (a split
+-- lifts part of it); the slot keeps its items, locked, until they are put down. A pickup with an item on the cursor
+-- puts it down: in an empty slot, onto a stack of the same item up to its stack size (world.items[id].stack, 20 by
+-- default; what doesn't fit stays on the cursor) or back on its own slot; on another item nothing happens. A put-down
+-- fires BAG_UPDATE_DELAYED. Each call is noted in world.containerMoves as { call, bag, slot, count }.
+world.containerMoves = {}
+
+-- Lifts count of a slot's stack (all of it without a count) onto the cursor; nothing for an empty or locked slot.
+local function liftItem(bag, slot, count)
+  local it = (world.bags[bag] or {})[slot]
+  if not it or it.locked then return end
+  it.locked = true
+  world.cursor = { type = "item", id = it.itemID, bag = bag, slot = slot, count = math.min(count or it.count or 1, it.count or 1) }
+end
+
+-- How many of the cursor's items a slot takes: all in an empty slot, the room left on a stack of the same item, none on another.
+local function roomFor(c, there)
+  if not there then return c.count end
+  if there.itemID ~= c.id then return 0 end
+  return math.min(c.count, ((world.items[c.id] or {}).stack or 20) - (there.count or 1))
+end
+
+-- Puts n of the cursor's items in a slot: they leave their own slot (unlocked once the cursor is empty).
+local function moveCursorItems(bag, slot, n)
+  local c = world.cursor
+  local from = world.bags[c.bag][c.slot]
+  local there = world.bags[bag][slot] or { itemID = c.id, count = 0, link = from.link, quality = from.quality, icon = from.icon }
+  there.count, from.count, c.count = (there.count or 1) + n, (from.count or 1) - n, c.count - n
+  world.bags[bag][slot] = there
+  if from.count < 1 then world.bags[c.bag][c.slot] = nil end
+  if c.count < 1 then from.locked, world.cursor = nil, nil end
+  stub.fire("BAG_UPDATE_DELAYED")
+end
+
+-- Puts the cursor's items down in a slot, as much as it takes (its own slot takes them back).
+local function putItemDown(bag, slot)
+  local c = world.cursor
+  if c.bag == bag and c.slot == slot then return ClearCursor() end
+  if not world.bags[bag] or slot > (world.bagSizes[bag] or 0) then return end
+  local n = roomFor(c, world.bags[bag][slot])
+  if n > 0 then moveCursorItems(bag, slot, n) end
+end
+
+-- Lifts a slot's stack, or puts down the item the cursor holds there.
+function C_Container.PickupContainerItem(bag, slot)
+  table.insert(world.containerMoves, { call = "PickupContainerItem", bag = bag, slot = slot })
+  local c = world.cursor
+  if c and c.type == "item" and c.bag then return putItemDown(bag, slot) end
+  if not c then liftItem(bag, slot) end
+end
+
+-- Lifts part of a slot's stack onto an empty cursor.
+function C_Container.SplitContainerItem(bag, slot, count)
+  table.insert(world.containerMoves, { call = "SplitContainerItem", bag = bag, slot = slot, count = count })
+  if not world.cursor then liftItem(bag, slot, count) end
+end
+
 -- New items (Blizzard_APIDocumentationGenerated/NewItemsDocumentation.lua, forever and live): world.newItems["bag:slot"]
 -- = true marks a slot the game shows as new; RemoveNewItem clears one slot's mark, ClearAll every slot's.
 world.newItems = {}
@@ -1926,10 +2004,11 @@ C_PlayerInfo = C_PlayerInfo or {}
 function C_PlayerInfo.CanUseItem(id) local _, item = itemOf(id) return not (item and item.unusable) end
 -- Equipped items: icon, count and durability of a slot.
 function GetInventoryItemTexture(_, slot) local it = world.inventory[slot] return it and (world.items[it.itemID] or {}).icon end
-function GetInventoryItemCount(_, slot) return world.inventory[slot] and 1 or 0 end
+-- How many a slot holds: its count (the ammo slot's arrows), else 1 for anything worn.
+function GetInventoryItemCount(_, slot) local it = world.inventory[slot] return it and (it.count or 1) or 0 end
 function GetInventoryItemDurability(slot) local it = world.inventory[slot] if not it then return nil end return it.durability or 100, it.maxDurability or 100 end
 
--- Merchants: world.merchant = { items = { { name, icon, price, stack, left, link, itemID } }, repair = cost },
+-- Merchants: world.merchant = { items = { { name, icon, price, stack, left, link, itemID, extended (priced in more than gold) } }, repair = cost },
 -- and the merchant you talk to is the "npc" unit: world.units.npc = { name = ... }.
 world.merchant = nil
 -- The merchant API, read from world.merchant.
@@ -1939,7 +2018,7 @@ function GetMerchantNumItems() return world.merchant and #world.merchant.items o
 function GetMerchantItemInfo(i)
   local it = world.merchant and world.merchant.items[i]
   if not it then return nil end
-  return it.name, it.icon, it.price or 0, it.stack or 1, it.left or -1, it.purchasable ~= false, false
+  return it.name, it.icon, it.price or 0, it.stack or 1, it.left or -1, it.purchasable ~= false, false, it.extended == true
 end
 -- Links, stacks, buying and repairing at the merchant.
 function GetMerchantItemLink(i) local it = world.merchant and world.merchant.items[i] return it and (it.link or "|Hitem:" .. (it.itemID or 0) .. "|h[" .. it.name .. "]|h") end
@@ -1951,20 +2030,22 @@ function GetRepairAllCost() local r = world.merchant and world.merchant.repair r
 function RepairAllItems() world.repaired = true world.money = world.money - GetRepairAllCost() end
 C_MerchantFrame = {
   -- The older global names for the item API.
-  GetItemInfo = function(i) local it = world.merchant and world.merchant.items[i] return it and { name = it.name, texture = it.icon, price = it.price or 0, stackCount = it.stack or 1, numAvailable = it.left or -1, isPurchasable = it.purchasable ~= false } end,
+  GetItemInfo = function(i) local it = world.merchant and world.merchant.items[i] return it and { name = it.name, texture = it.icon, price = it.price or 0, stackCount = it.stack or 1, numAvailable = it.left or -1, isPurchasable = it.purchasable ~= false, hasExtendedCost = it.extended == true } end,
   SellAllJunkItems = function() world.soldJunk = true end,
   IsSellAllJunkEnabled = function() return true end,
   -- An item is refundable unless the merchant entry says refundable = false (or a secret answer).
   IsMerchantItemRefundable = function(i) local it = world.merchant and world.merchant.items[i] if it == nil or it.refundable == nil then return true end return it.refundable end,
 }
 
--- Trainers: world.trainer = { services = { { name, cost, available, icon, level, rank, category } } }.
+-- Trainers: world.trainer = { services = { { name, cost, available, icon, level, rank, category, skill, skillRank } } }.
 world.trainer = nil
 -- The trainer API, read from world.trainer. GetTrainerServiceInfo answers in the client's order: name, kind, icon,
 -- required level, rank text, category (Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua:469; the kind's words stay
 -- a guess).
 function GetNumTrainerServices() return world.trainer and #world.trainer.services or 0 end
 function GetTrainerServiceInfo(i) local s = world.trainer and world.trainer.services[i] if not s then return nil end return s.name, s.available ~= false and "available" or "unavailable", s.icon, s.level, s.rank, s.category or "" end
+-- The skill a service asks for, its rank and whether it asks for one (Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua:637).
+function GetTrainerServiceSkillReq(i) local s = world.trainer and world.trainer.services[i] or {} return s.skill, s.skillRank, s.skill ~= nil end
 function GetTrainerServiceCost(i) local s = world.trainer and world.trainer.services[i] return s and s.cost or 0 end
 function BuyTrainerService(i) world.trained = world.trained or {} table.insert(world.trained, i) world.money = world.money - GetTrainerServiceCost(i) end
 
@@ -3172,6 +3253,42 @@ function HasNewMail() return world.newMail == true end
 world.lootRolls = {}
 -- The item link of a loot roll (nil for one the world doesn't have).
 function GetLootRollItemLink(rollID) return (world.lootRolls[rollID] or {}).link end
+
+-- The trade window's reads, old globals the API docs don't list (on the forever branch Blizzard_UIPanels_Game/Mainline/
+-- TradeFrame.lua calls the item ones, Blizzard_MoneyFrame/Shared/MoneyFrame.lua the two gold ones):
+-- world.trade = { player = { [slot] = { id, count } }, target = { ... }, playerMoney, targetMoney }. A slot's link is
+-- its item's (world.items); a test fires the TRADE_* events itself.
+world.trade = { player = {}, target = {}, playerMoney = 0, targetMoney = 0 }
+-- A trade slot's item link, or nil for an empty slot.
+local function tradeLink(side, slot)
+  local it = world.trade[side][slot]
+  return it and select(2, C_Item.GetItemInfo(it.id)) or nil
+end
+-- A trade slot's info, the shared part: name, texture, numItems, quality (nothing for an empty slot).
+local function tradeInfo(side, slot)
+  local it = world.trade[side][slot]
+  if not it then return nil end
+  local name, _, quality, _, _, _, _, _, _, icon = C_Item.GetItemInfo(it.id)
+  return name, icon, it.count or 1, quality
+end
+-- Your slot's item link.
+function GetTradePlayerItemLink(slot) return tradeLink("player", slot) end
+-- The other player's slot's item link.
+function GetTradeTargetItemLink(slot) return tradeLink("target", slot) end
+-- name, texture, numItems, quality, enchantment, canLoseTransmog, isBound, itemID (TradeFrame.lua's order).
+function GetTradePlayerItemInfo(slot)
+  local name, icon, count, quality = tradeInfo("player", slot)
+  return name, icon, count, quality, nil, false, false, name and world.trade.player[slot].id
+end
+-- name, texture, numItems, quality, isUsable, enchantment, itemID (TradeFrame.lua's order).
+function GetTradeTargetItemInfo(slot)
+  local name, icon, count, quality = tradeInfo("target", slot)
+  return name, icon, count, quality, true, nil, name and world.trade.target[slot].id
+end
+-- The copper you put in.
+function GetPlayerTradeMoney() return world.trade.playerMoney end
+-- The copper the other player put in.
+function GetTargetTradeMoney() return world.trade.targetMoney end
 -- Whether mail i is deleted when it runs out (MailFrame.lua: "Time until deleted"), rather than returned.
 function InboxItemCanDelete(i) return (world.mail[i] or {}).deletes == true end
 -- A mail's header: packageIcon, stationeryIcon, sender, subject, money, CODAmount, daysLeft, itemCount,
@@ -3302,8 +3419,17 @@ end
 -- Skills ------------------------------------------------------------------------------------------
 -- world.skills[skillID] = { name, rank, maxRank }: the skills you know, as C_SkillInfo.GetSkillLineInfoByID
 -- gives them (SkillInfoDocumentation.lua, SkillLineAttributes); an unknown skill answers rank 0.
-world.skills = {}
+-- world.skillLines = the skill list in order, { name, rank, maxRank, isHeader }, as GetNumSkillLines and
+-- GetSkillLineInfo(index) give it (forever's SkillInfoDocumentation.lua).
+world.skills, world.skillLines = {}, {}
 C_SkillInfo = C_SkillInfo or {}
+-- How many lines the skill list shows.
+function C_SkillInfo.GetNumSkillLines() return #world.skillLines end
+-- A line of the skill list, as SkillLineAttributes; nil past the end.
+function C_SkillInfo.GetSkillLineInfo(index)
+  local s = world.skillLines[index]
+  return s and { name = s.name or "", isHeader = s.isHeader == true, isCollapsed = false, rank = s.rank or 0, maxRank = s.maxRank or 0 }
+end
 -- The SkillLineAttributes of a skill line (the fields Vanguard reads).
 function C_SkillInfo.GetSkillLineInfoByID(skillID)
   local s = world.skills[skillID] or {}

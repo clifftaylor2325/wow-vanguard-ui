@@ -16,6 +16,7 @@
     "scripts/tests/auctionbuy.test.mjs": [],
     "scripts/tests/auctioncrafting.test.mjs": [],
     "scripts/tests/auctiondesk.test.mjs": [],
+    "scripts/tests/auctionfinds.test.mjs": [],
     "scripts/tests/auctionledger.test.mjs": [],
     "scripts/tests/auctionloop.test.mjs": [],
     "scripts/tests/auctionowned.test.mjs": [],
@@ -55,6 +56,9 @@
     ],
     "scripts/tests/baghaul.test.mjs": [],
     "scripts/tests/bagsections.test.mjs": [],
+    "scripts/tests/bankrun.test.mjs": [
+      "bank run: Instance prep's class reagents short at the door are taken"
+    ],
     "scripts/tests/bars.test.mjs": [
       "A3-2 bars: Auto Shot flashes while it repeats, and a hidden answer flashes nothing",
       "A3-2 bars: Button spacing lays every bar out again without a reload, after the fight in one",
@@ -504,6 +508,7 @@
       "levelling: a supply running low is said once, and again only after it recovered",
       "levelling: supplies already low at login are not warned of, and a fight waits"
     ],
+    "scripts/tests/levelup.test.mjs": [],
     "scripts/tests/lifecycle-2e.test.mjs": [],
     "scripts/tests/mailtools.test.mjs": [],
     "scripts/tests/masque.test.mjs": [

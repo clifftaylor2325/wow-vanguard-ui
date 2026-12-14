@@ -509,12 +509,14 @@ local function lookTextRows()
   return rows
 end
 
--- Look, the Screen group: the AFK scene, pixel-perfect scale and the theme reset.
+-- Look, the Screen group: the AFK scene and away board, pixel-perfect scale and the theme reset.
 local function lookScreenRows()
   return {
     { "subhead", L["Screen"] },
     check(L["AFK scene"], setting("AfkScreen", "scene")),
     { "text", L["A painted scene behind the AFK screen: a keep for the Alliance, a red canyon for the Horde, a night camp otherwise."], "note" },
+    check(L["Away board"], setting("AfkScreen", "board")),
+    { "text", L["On the AFK screen, what happened while you were away: whispers, watched phrases, a group that fits you, auctions sold."], "note" },
     check(L["Pixel-perfect scale"], function() return T.Settings().pixelScale end,
       function(v) T.SetPixelScale(v); if not v then O.NeedReload() end end, T.DEFAULTS.pixelScale),
   }
@@ -762,7 +764,9 @@ O.MODULE_INFO = {
   SpellRanks = { L["Spell ranks"], L["Notices older spell ranks on your bars and swaps them when you ask; remembers what trainers teach and at what level (both off until switched on)."] },
   VendorMemory = { L["Vendor memory"], L["Remembers what each merchant sells; tooltips and the stock list say where to buy."] },
   TownRun = { L["Town run"], L["Your reasons to go to town, counted on the info strip, with a card at login, in town and on flights."] },
+  LevelUpCard = { L["Level-up card"], L["After a level, out of a fight: trainer spells and cost, gear you hold and can now wear, talents, new dungeons."] },
   BestUse = { L["Best use"], L["One verdict per item: wear it, keep it, auction it, disenchant it or sell it, from your own prices and gear."] },
+  FairTrade = { L["Fair trade"], L["A line under the trade window: what each side is worth at your prices, and a mark when the other side just changed."] },
   AuctionHelper = { L["Auction helper"], L["Shopping lists with Deals and Upgrades, a sell card that suggests an undercut and posts, prices in tooltips from your scans, and an undercut check on your auctions."] },
   Nameplates = { L["Nameplates"], L["Flat plates with levels, your debuffs, players' buffs, casts and threat."] },
   Situations = { L["Situations"], L["Different frame spots and settings for solo, party, raid, PvP, instance and resting (on Retail also Mythic+ and delves), applied out of combat."] },
@@ -878,7 +882,7 @@ O.MODULE_GROUPS = {
   { L["Chat"], { "Chat", "ChatExtras", "ChatWatch", "ChatFilter", "ChatBubbles", "ChatHistory", "ChatWindows" } },
   { L["Quests"], { "QuestDialog", "QuestTracker", "QuestLog", "QuestAuto", "QuestArrow", "QuestGuide", "QuestMinimap", "QuestHistory" } },
   { L["Game windows"], { "Windows", "Tooltips", "GameAlerts", "GameTools", "AfkScreen", "Coexist", "Quiet", "CharacterExtras" } },
-  { L["Town and gear"], { "Bags", "Merchant", "AutoAccept", "Errands", "Inventory", "Upgrades", "VendorMemory", "TownRun", "BestUse", "AuctionHelper", "CraftQueue", "MailTools", "SpellRanks", "TalentPlanner", "InstancePrep" } },
+  { L["Town and gear"], { "Bags", "Merchant", "AutoAccept", "Errands", "Inventory", "Upgrades", "VendorMemory", "TownRun", "LevelUpCard", "BestUse", "FairTrade", "AuctionHelper", "CraftQueue", "MailTools", "SpellRanks", "TalentPlanner", "InstancePrep" } },
   { L["Combat tools"], { "Nameplates", "Rolls", "GroupBoard", "CooldownGaps", "CooldownGlow", "CooldownKeys", "FightHistory", "Meter" } },
 }
 

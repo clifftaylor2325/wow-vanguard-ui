@@ -3,6 +3,7 @@
 
 import { expect, it } from "vitest";
 import { chatHas, loggedIn, setCombat } from "./helpers.mjs";
+import { lifecycleCases } from "./lifecycle-helpers.mjs";
 
 // TEST-ONLY items: 9201 a cloth that sells for 1s and is worth 10s at auction; 9202 a ring that binds when picked up;
 // 9203 gear worn in slot 11. __link(id) is the client's link for an item.
@@ -191,3 +192,94 @@ it("with Best use off, no tooltip line and no roll line", () => {
   addon.eval("__roll(1, 4)");
   expect([chatHas(addon, /Best use/), rollLine(addon, 1)], "nothing said, no line").toEqual([false, false]);
 });
+
+// Fair trade (Modules/FairTrade.lua): a TEST-ONLY trade window (the game's TradeFrame: a plain frame here) and the
+// TEST-ONLY items above (9201 worth 10s at auction, 9203 a merchant's 50c only); 9204 has no price at all.
+const TRADE = `
+  CreateFrame("Frame", "TradeFrame", UIParent):SetSize(344, 446)
+  TradeFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -100)
+`;
+// A character with the items, in a trade: your three cloths and 50s for the other player's two worn pieces.
+function trader(env = "", saved = "") {
+  const addon = loggedIn(TRADE + env, { savedVariables: saved });
+  addon.eval(`${ITEMS}
+    __wfgWorld.items[9204] = { name = "TEST-ONLY Pebble", sellPrice = 0 }
+    local trade = __wfgWorld.trade
+    trade.player[1], trade.player[7], trade.playerMoney = { id = 9201, count = 3 }, { id = 9203, count = 1 }, 5000
+    trade.target[2] = { id = 9203, count = 2 }
+    TradeFrame:Show()`);
+  addon.fire("TRADE_SHOW");
+  return addon;
+}
+// The Fair trade line: whether it shows, and its lines with the theme's colour codes taken out.
+const tradeLine = (addon) => {
+  const out = addon.eval("local f = ns.GetModule('FairTrade').frame return { f:IsVisible(), f.text:GetText() or '' }");
+  return [out[0], out[1].replace(/\|c[0-9a-f]{8}|\|r/g, "").split("\n")];
+};
+it("fair trade: a line under the trade window says what each side is worth at your prices, gold included", () => {
+  const addon = trader();
+  expect(tradeLine(addon), "three cloths at 10s and 50s given; two pieces at a merchant's 50c got; the enchant slot left out").toEqual([true, ["You give: 80s 0c · You get: 1s 0c"]]);
+  const spot = addon.eval("local f, w = ns.GetModule('FairTrade').frame, TradeFrame return { f:GetTop() < w:GetBottom(), f:GetLeft() < w:GetLeft(), f:GetRight() > w:GetRight() }");
+  expect(spot, "under the window, as wide as its panel").toEqual([true, true, true]);
+  addon.eval("__wfgWorld.trade.player[2] = { id = 9201, count = 1 }");
+  addon.fire("TRADE_PLAYER_ITEM_CHANGED", 2);
+  expect(tradeLine(addon)[1], "your own change counts, with no mark").toEqual(["You give: 90s 0c · You get: 1s 0c"]);
+  addon.eval("__wfgWorld.trade.playerMoney = 105000");
+  addon.fire("PLAYER_TRADE_MONEY");
+  expect(tradeLine(addon)[1], "your gold").toEqual(["You give: 10g 90s 0c · You get: 1s 0c"]);
+  addon.fire("TRADE_MONEY_CHANGED");
+  expect(tradeLine(addon)[1], "the gold event with only your gold changed: no mark").toEqual(["You give: 10g 90s 0c · You get: 1s 0c"]);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+it("fair trade: items with no price are counted under the line", () => {
+  const addon = trader();
+  addon.eval("__wfgWorld.trade.target[3] = { id = 9204, count = 4 }");
+  addon.fire("TRADE_ACCEPT_UPDATE", 0, 0);
+  expect(tradeLine(addon)[1], "one").toEqual(["You give: 80s 0c · You get: 1s 0c", "1 item has no price"]);
+  addon.eval("__wfgWorld.trade.player[3] = { id = 9204, count = 1 }");
+  addon.fire("TRADE_PLAYER_ITEM_CHANGED", 3);
+  expect(tradeLine(addon)[1], "two, muted").toEqual(["You give: 80s 0c · You get: 1s 0c", "2 items have no price"]);
+  expect(addon.eval("return ns.GetModule('FairTrade').frame.text:GetText():find(ns.Theme.Hex('muted'), 1, true) ~= nil"), "in the muted colour").toBe(true);
+});
+it("fair trade: when the other side changes an item or their gold, a mark shows for five seconds", () => {
+  const addon = trader();
+  addon.eval("__wfgWorld.trade.targetMoney = 12345");
+  addon.fire("TRADE_MONEY_CHANGED");
+  expect(tradeLine(addon)[1], "their gold, and the mark").toEqual(["You give: 80s 0c · You get: 1g 24s 45c", "Changed just now"]);
+  expect(addon.eval("return ns.GetModule('FairTrade').frame.text:GetText():find(ns.Theme.Hex('warn'), 1, true) ~= nil"), "in the warning colour").toBe(true);
+  addon.advance(2.2);
+  expect(tradeLine(addon)[1][1], "it counts up each second").toBe("Changed 2 s ago");
+  addon.advance(3);
+  expect(tradeLine(addon)[1], "five seconds on: gone").toEqual(["You give: 80s 0c · You get: 1g 24s 45c"]);
+  addon.eval("__wfgWorld.trade.target[2] = nil");
+  addon.fire("TRADE_TARGET_ITEM_CHANGED", 2);
+  expect(tradeLine(addon)[1], "an item taken out: the mark again").toEqual(["You give: 80s 0c · You get: 1g 23s 45c", "Changed just now"]);
+});
+it("fair trade: the trade closing takes the line and the mark away; the next trade starts without a mark", () => {
+  const addon = trader();
+  addon.fire("TRADE_TARGET_ITEM_CHANGED", 2);
+  addon.fire("TRADE_CLOSED");
+  expect(addon.eval("return ns.GetModule('FairTrade').frame:IsShown()"), "closed: no line").toBe(false);
+  addon.fire("TRADE_SHOW");
+  expect(tradeLine(addon), "a new trade: no mark").toEqual([true, ["You give: 80s 0c · You get: 1s 0c"]]);
+});
+it("fair trade: a client without one of the trade calls, or one that hides a value, shows no line", () => {
+  const missing = trader("GetTargetTradeMoney = nil");
+  expect(tradeLine(missing)[0], "a call missing: no line").toBe(false);
+  const addon = trader();
+  addon.eval("GetTargetTradeMoney = function() return __wfgWorld.secret(5) end");
+  addon.fire("TRADE_MONEY_CHANGED");
+  expect(tradeLine(addon)[0], "their gold hidden: no line").toBe(false);
+  addon.eval("GetTargetTradeMoney = function() return 0 end GetTradeTargetItemLink = function() return __wfgWorld.secret('x') end");
+  addon.fire("TRADE_TARGET_ITEM_CHANGED", 1);
+  expect(tradeLine(addon)[0], "an item hidden: no line").toBe(false);
+  expect(addon.eval("return #ns.errors"), "no errors").toBe(0);
+});
+it("fair trade: off on the Modules page, no line; a client without the trade window loads cleanly", () => {
+  const off = trader("", "VanguardDB.profiles = { Default = { modules = { FairTrade = false } } }");
+  expect(off.eval("return ns.GetModule('FairTrade').frame == nil"), "off: nothing built").toBe(true);
+  const bare = loggedIn();
+  bare.fire("TRADE_SHOW");
+  expect(bare.eval("return { ns.GetModule('FairTrade').frame == nil, #ns.errors }"), "no trade window: nothing built, no errors").toEqual([true, 0]);
+});
+lifecycleCases("FairTrade", (saved = "") => loggedIn(TRADE, { savedVariables: saved }));

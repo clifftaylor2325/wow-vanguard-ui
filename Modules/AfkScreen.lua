@@ -9,14 +9,15 @@
 -- puts it away until the next time; a ready check or any popup puts it away at
 -- once. It stays shut in dungeons, raids, battlegrounds and arenas and while
 -- you cast (tried again once, 30 s on). It shows only out of combat, and it's
--- drawn over the UI rather than hiding it, so nothing secure is touched.
+-- drawn over the UI rather than hiding it, so nothing secure is touched. Above the card, the away board
+-- (Modules/AfkBoard.lua) lists what happened since the screen came up.
 
 local ADDON, ns = ...
 
 local T = ns.Theme
 local L = ns.L
 
-local AFK = ns.Module("AfkScreen", { defaults = { scene = true }, live = true })
+local AFK = ns.Module("AfkScreen", { defaults = { scene = true, board = true }, live = true })
 
 AFK.CARD_W, AFK.CARD_H, AFK.BAR_H = 380, 132, 6
 -- How dark the dim is: over the screen alone, and lighter over the painted scene.
@@ -200,6 +201,7 @@ function AFK.Open()
     return
   end
   AFK.Paint()
+  AFK.StartBoard()
   T.FadeIn(AFK.frame, 0.4)
 end
 
@@ -356,6 +358,7 @@ local function listen(scope)
   scope:On("PLAYER_REGEN_ENABLED", AFK.Update)
   scope:On("READY_CHECK", AFK.StepAside)
   scope:Gate("passage theme", AFK.PaintPassage, T.OnChanged)
+  AFK.ListenBoard(scope)
 end
 
 -- Module entry point (Core/Modules.lua): a fight puts the screen away, and it
@@ -364,6 +367,7 @@ function AFK.Enable(settings, scope)
   AFK.settings, AFK.scope = settings, scope
   if not AFK.frame then
     AFK.frame = build()
+    AFK.BuildBoard(AFK.frame, AFK.frame.card)
     wire(AFK.frame)
   end
   scope:Frame(AFK.frame):Hide()
