@@ -355,8 +355,17 @@ it("a search that finds only gear trades Up and Usual for the slot and the gain;
   expect([row(addon, 1).slice(5), row(addon, 2).slice(5)], "the cloak's slot and the sword's, each filling a slot you wear nothing in").toEqual([["Back", "empty slot"], ["One-Hand", "empty slot"]]);
   addon.eval(`${HELPER}.SortSearch("slot")`);
   expect([row(addon, 1)[1], foot(addon)], "by slot: Back before One-Hand").toEqual([CLOAK_ROW, "Sorted by Slot: all 2 rows"]);
+  addon.eval(`local UP = ns.GetModule("Upgrades") UP.Compare = function(link) if link:find("20002") then return 9, false end end`);
   addon.eval(`${HELPER}.SortSearch("gain")`);
-  expect(foot(addon), "by gain, named in full").toBe("Sorted by Gain over what you wear: all 2 rows");
+  expect([foot(addon), row(addon, 1)[1]], "by gain, named in full; the biggest gain on top, above no gain at all").toEqual(["Sorted by Gain over what you wear: all 2 rows", "TEST-ONLY Sword"]);
+});
+
+it("rows that turn all gear under a sort the gear columns lack drop that sort", () => {
+  const addon = atHouse();
+  search(addon, "");
+  addon.eval(`${HELPER}.SortSearch("usual")`);
+  addon.eval(`local st = ${HELPER}.search st.rows = { st.rows[2] } ${HELPER}.PaintShop()`);
+  expect([addon.eval(`return ${HELPER}.search.sort`), addon.eval(`return ${HELPER}.search.reverse`)], "Usual is gone, so its sort is").toEqual([null, false]);
 });
 
 it("a gear row's gain is the per cent Gear upgrades gives over what you wear, in the good colour; blank when it is no better or it can't judge", () => {

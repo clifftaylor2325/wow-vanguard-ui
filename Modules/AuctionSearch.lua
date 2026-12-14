@@ -305,11 +305,12 @@ local function rowGain(row)
   return pct and math.floor(pct + 0.5) or nil
 end
 
--- A gain as a number to sort by: an empty slot filled first of all, none last.
+-- A gain as a number to sort by, smallest first, so the first click puts the best on top: an empty slot filled first
+-- of all, then the biggest gain, none last.
 local function gainOrder(row)
   local gain = rowGain(row)
-  if gain == AH.FILLS then return math.huge end
-  return gain or -math.huge
+  if gain == AH.FILLS then return -math.huge end
+  return gain and -gain or math.huge
 end
 
 -- A row's slot, as the game names its equip location ("Legs"), "" for none.
