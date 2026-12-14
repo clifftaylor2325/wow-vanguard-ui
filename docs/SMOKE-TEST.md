@@ -9068,6 +9068,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after the first buy the strip offers "Keep buying: 1 x ... for ...? One press buys it." and one **Confirm** buys the next listing (a fast double click buys only one). When the next one costs more than 10 % more each, the strip says "Keep buying stopped: ..." and a Buy takes two presses again. Cancel, leaving the listings or a fight ends it. Nothing buys without your press.
 - If it fails, paste: a screenshot of the strip, the chat lines, the step id and `/vg errors`.
 
+### 33.1183 Town run's trainer line clears once you've trained (WoW Forever)
+
+- Do: on a warrior or rogue past level 20 (or a paladin, shaman or hunter past 40), visit your class trainer once with **Remember what trainers teach** on, train everything you can, close the trainer and type `/vg town`. On a mage or priest who skipped a talent with trained ranks (Pyroblast, Holy Fire), do the same.
+- Expect: no "spell(s) waiting at your trainer" line once you've trained what you can; Dual Wield, Mail or Plate Mail never keep it up, nor does a later rank of a talent you didn't take. On an alt of the same class who hasn't trained them, the line still shows.
+- If it fails, paste: the card's lines, `/vg trainers` and the step id.
+
+### 33.1184 Town run counts your sell list only while merchants offer it (WoW Forever and Retail)
+
+- Do: put a non-grey item on your sell list (`/vg junk <shift-click>`), turn **Offer to sell your sell list** off (Town and gear → Merchants), have no greys, `/vg town`. Turn it on and `/vg town` again.
+- Expect: off, no "to sell" line; on, "... to sell: your grays and sell list" with the item's price.
+- If it fails, paste: the card's lines and the step id.
+
+### 33.1185 The Town count's click in a fight (WoW Forever and Retail)
+
+- Do: with a Town count on the info strip, hover it in a fight, then click it.
+- Expect: the tooltip's hint says "(not in a fight)", and the click says in chat that the town run card doesn't open in a fight. Out of the fight the click shows and hides the card.
+- If it fails, paste: a screenshot of the tooltip and the step id.
+
 ### 33.1186 Front desk at the auction house (WoW Forever)
 
 - Do: post something, close the auction house, collect a sale or an expiry from the mailbox, and open the house again. Read the **Front desk** under the Search bar. Press each line's button in turn (coming back with the **Search** tab), with **Check undercuts** last; then come back to Search once more. Type a name and press Enter, then press **Front desk** on the heading line. Open the house once during a fight if you can.
@@ -9079,6 +9097,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: away from the auction house, type `/vg ah ledger`. Switch **By day**, **By item** and **Up when last seen**. Drag the window by its title, press Escape. Open it again from `/vg` > Town and gear > Auction house > **Open the ledger**, and (with the info strip's auction sales on) by clicking "AH +..." on the strip, once in a fight.
 - Expect: an "Auction ledger" window with the same rows as the Ledger page; Up when last seen lists your auctions as last seen at the house (how many, price each, when first seen up) and counts them with what they ask in all. It moves with the drag, Escape and the close button put it away, and it opens in a fight. Nothing in it sends, buys or cancels.
 - If it fails, paste: a screenshot of the window, the step id and `/vg errors`.
+
+### 33.1188 The notice lane sits below the quest arrow (WoW Forever and Retail)
+
+- Do: on a profile that never moved the chat toast or the Notices handle, track a quest so the quest arrow shows, then `/vg town`. Open General → Common problems and press **Check my setup**.
+- Expect: the Town run card hangs below the quest arrow, not over it, and Check my setup lists no "Notices and Quest arrow overlap".
+- If it fails, paste: a screenshot and the step id.
+
+### 33.1189 Take a postcard leaves no blocked actions behind (WoW Forever and Retail)
+
+- Do: with the world map and your bags open, take a postcard (General → Layout → Take a postcard). Then close the map and bags, enter a fight and use your bars, open the map after it, and `/vg errors`.
+- Expect: the shot has no UI but the caption; everything comes back after it; no "Interface action failed because of an AddOn" or blocked action, and nothing in `/vg errors`.
+- If it fails, paste: the shot, any blocked line and the step id.
+
+### 33.1190 Edit Mode handles come back after a fight (WoW Forever and Retail)
+
+- Do: with **Handles in the game's Edit Mode too** on, open the game's Edit Mode, pull a mob so a fight starts, finish it with Edit Mode still open. Then close Edit Mode, start a fight, open Edit Mode during it and end the fight.
+- Expect: both times Vanguard's handles show in Edit Mode once the fight is over, without reopening it, and no "Locked for combat" line the first time.
+- If it fails, paste: a screenshot and the step id.
+
+### 33.1191 Folded quest tracker and action bar sliders in a fight (WoW Forever and Retail)
+
+- Do: watch a timed quest (or set the tracker to Nearest first), fold the tracker to its header and wait a minute; unfold it. In a fight, drag Bar 2's **Buttons per row** slider back and forth; end the fight. In a raid, watch the raid tiles while people join.
+- Expect: unfolded, the timer and order keep up again; the bar is laid out once after the fight with its final count and its keys work; the raid tiles show the right players.
+- If it fails, paste: `/vg errors`, a screenshot and the step id.
 
 ### 33.1192 Best use line over bag-bar buttons and bag slots (WoW Forever)
 
@@ -9149,7 +9191,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1208 Town run: Not for this reason (WoW Forever)
 
 - Do: with a few grays in your bags and your gear under half durability, enter a city or `/vg town`. Hover the cross beside "Durability ..." and click it. Leave the city and enter it again (or an inn). Fight until your gear wears a little more, then enter a city again. Click the cross beside the grays' line, loot one more gray, and look at the card and the strip. Then `/reload` and `/vg town`.
-- Expect: with the quest arrow showing at its usual spot, the card hangs under the arrow and covers none of it (with the arrow hidden, in the Notices spot); its title says "1 reason" or "N reasons" and each line says "1 quest", "2 quests" and so on, never "(s)". A quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
+- Expect: the card covers none of the quest arrow, at the arrow's usual spot and after you drag the arrow onto the card's spot in `/vg unlock` (then it hangs under the arrow); its title says "1 reason" or "N reasons" and each line says "1 quest", "2 quests" and so on, never "(s)". A quiet cross beside each reason (none beside the trainer's name or the items short under them), on the reason's first row, its text never under the cross, in English and in one long translation if you can; the tooltip says what a click does. The click takes the reason off the card and the strip's "Town N" drops by one; entering the city again doesn't bring it back while the durability is the same or better; worn further, it is back. The grays come back once they are worth more. After the `/reload` every reason is back.
 - If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
 ## 34. Retail

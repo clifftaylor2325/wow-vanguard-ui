@@ -542,6 +542,23 @@ it("Edit Mode shows Vanguard's handles too, with a note under its window", () =>
   addon.eval("EditModeManagerFrame:Show()");
   expect(state().slice(0, 3), "the switch under General turns it off").toEqual([false, 0, false]);
 });
+it("H75-j-1: Edit Mode's handles come back after a fight, whether it began with Edit Mode open or Edit Mode opened in it", () => {
+  const addon = loggedIn(TOOLS_ENV + CLICK_LUA);
+  addon.eval("EditModeManagerFrame:Show()");
+  setCombat(addon, true);
+  addon.fire("PLAYER_REGEN_DISABLED");
+  expect([addon.eval("return ns.Unlocked()"), chatHas(addon, /Locked for combat/)], "a fight hides them, and says nothing of /vg unlock").toEqual([false, false]);
+  setCombat(addon, false);
+  expect(addon.eval("return ns.Unlocked()"), "the fight over, Edit Mode still open: back").toBe(true);
+  addon.eval("EditModeManagerFrame:Hide()");
+  setCombat(addon, true);
+  addon.eval("EditModeManagerFrame:Show()");
+  expect(addon.eval("return ns.Unlocked()"), "opened in a fight: none yet").toBe(false);
+  setCombat(addon, false);
+  expect(addon.eval("return ns.Unlocked()"), "they show once it is over").toBe(true);
+  addon.eval("EditModeManagerFrame:Hide()");
+  expect(addon.eval("return ns.Unlocked()"), "and go with Edit Mode").toBe(false);
+});
 // TEST-ONLY Edit Mode systems (P2.18): each named game frame gets a Selection (shown to begin with) and
 // the HighlightSystem method Edit Mode calls on every system it shows, which shows that Selection.
 const SYSTEMS_ENV = `

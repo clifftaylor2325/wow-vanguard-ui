@@ -30,9 +30,10 @@ N.LOUDNESS = { "all", "cards", "quiet" }
 N.MOST_WAITING, N.MOST_KEPT = 20, 50
 -- The setting's defaults (a profile setting, like a module's).
 N.DEFAULTS = { loud = "all" }
--- The lane's spot: its mover keeps the key Chat watch's toast had, so a toast you moved stays where you put it.
-N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -140 }, 300, 44
--- The room left between the quest arrow and a notice that steps under it.
+-- The lane's spot: its mover keeps Chat watch's toast's key, so a toast you moved stays where you put it; its default
+-- spot is below the quest arrow (TOP -150, 44 tall), so a card never lands on it.
+N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -216 }, 300, 44
+-- The room left between the quest arrow and a notice that steps under it (an arrow you moved onto the lane's spot).
 N.GAP = ns.Theme.SPACE.gap
 
 -- What waits (in order), what shows now, and whether a fight is on (from its first event: inside the game's

@@ -102,10 +102,10 @@ end
 
 -- Taking the shot --------------------------------------------------------------------------------------
 
--- Brings everything back after a shot (or at a fight): the UI, the blanked regions, the caption hidden.
+-- Brings everything back after a shot (or at a fight): the UI's opacity, the blanked regions, the caption hidden.
 function PC.Restore()
   if not PC.busy then return end
-  if PC.busy == "world" then UIParent:Show() end
+  if PC.busy == "world" then UIParent:SetAlpha(PC.uiAlpha or 1) end
   unblank()
   PC.caption:Hide()
   PC.busy = nil
@@ -122,6 +122,13 @@ local function snap()
   end))
 end
 
+-- Takes the UI out of the shot by its opacity, never by hiding it: UIParent:Hide() from addon code would run every
+-- shown game window's OnHide with Vanguard's taint on it (and is refused in a fight); a fade to 0 runs no script.
+function PC.HideUI()
+  PC.uiAlpha = ns.PlainNumber(UIParent:GetAlpha()) or 1
+  UIParent:SetAlpha(0)
+end
+
 -- Takes a postcard: "world" (the UI hidden) or "ui" (chat, gold and names blanked), with the caption; the options
 -- window closes first. Refused in a fight, while another is being taken, and while the module is off.
 function PC.Take(mode)
@@ -133,7 +140,7 @@ function PC.Take(mode)
   PC.busy, PC.caption = mode, PC.caption or build()
   dress(PC.caption)
   PC.caption:Show()
-  if mode == "world" then UIParent:Hide() else blank() end
+  if mode == "world" then PC.HideUI() else blank() end
   C_Timer.After(0, ns.Guard("postcard shot", snap))
 end
 

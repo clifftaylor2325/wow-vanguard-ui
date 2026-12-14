@@ -711,6 +711,15 @@ it("quest tracker: a timed quest shows its countdown under its title, ticking on
   addon.update(0);
   expect([blockTitles(addon), timerTicking(addon)], "a timed quest you don't watch: not drawn, and nothing ticks for it").toEqual([["[10] TEST-ONLY Hurry"], false]);
 });
+it("H75-q-1: a folded tracker ticks no countdown, and opened again it ticks", () => {
+  const addon = loggedIn();
+  timedQuest(addon, 272);
+  expect(timerTicking(addon), "open: ticking").toBe(true);
+  addon.click("Vanguard_QuestTrackerFrame.header");
+  expect(timerTicking(addon), "folded: no countdown on screen, no tick").toBe(false);
+  addon.click("Vanguard_QuestTrackerFrame.header");
+  expect([timerTicking(addon), tracker(addon).blocks[0][1][0]], "opened: ticking, the countdown drawn").toEqual([true, "Time left 4:32"]);
+});
 it("quest tracker: a timer the client hides shows nothing, a client without timers shows nothing, and neither errors", () => {
   const addon = loggedIn();
   timedQuest(addon, "__wfgWorld.secret(90)");
@@ -942,9 +951,14 @@ it("quest tracker: nearest first, collapsing, too many quests, and switched off"
   const addon = loggedIn(UNITS_ENV + TRACK_ENV, { savedVariables: "VanguardDB.profiles = { Default = { QuestTracker = { order = 'nearest' } } }" });
   addon.eval("__wfgStub.advance(1.25)");
   expect(tracker(addon).blocks.map((b) => b[0]), "nearest first; a distance the client hides goes last").toEqual(["[12] TEST-ONLY Letter", "[8] TEST-ONLY Wolves", "[3] TEST-ONLY Far"]);
+  // Whether the once-a-second nearest-first sort is on.
+  const sorting = () => addon.eval("return ns.ticker.vgJobs['quest tracker sort'] ~= nil");
+  expect(sorting(), "nearest first sorts once a second").toBe(true);
   addon.click("Vanguard_QuestTrackerFrame.header");
   expect([Object.keys(tracker(addon).blocks).length, addon.eval("return Vanguard_QuestTrackerFrame.body:IsShown()"), addon.eval("return Vanguard_QuestTrackerFrame.header.chevron.__texture:match('Right') ~= nil")], "collapsed by the header's chevron: just the header").toEqual([0, false, true]);
+  expect(sorting(), "H75-q-1: folded, nothing is sorted").toBe(false);
   addon.click("Vanguard_QuestTrackerFrame.header");
+  expect(sorting(), "open again: sorting again").toBe(true);
   expect([addon.eval("return Vanguard_QuestTrackerFrame.body:IsShown()"), addon.eval("return Vanguard_QuestTrackerFrame.header.chevron.__texture:match('Down') ~= nil")], "and open again").toEqual([true, true]);
   addon.eval(`for i = 1, 6 do local id = 90070 + i __quests[id] = { index = 10 + i, title = "TEST-ONLY Many " .. i, level = 5, dist = i, objectives = { { text = "a" }, { text = "b" }, { text = "c" } } } __watches[#__watches + 1] = id end`);
   addon.fire("QUEST_WATCH_LIST_CHANGED");

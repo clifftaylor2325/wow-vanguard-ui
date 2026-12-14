@@ -223,7 +223,7 @@ function QT.Clock(seconds)
 end
 
 -- Keeps a countdown moving: a once-a-second redraw while a watched quest's timer runs (and the tracker
--- shows), stopped when none is left. A timed quest nobody watches draws no countdown, so it ticks nothing.
+-- shows, not folded), stopped when none is left. A timed quest nobody watches draws no countdown, so it ticks nothing.
 function QT.TickTimers(timed)
   ns.Every("quest timers", timed and QT.TICK_EVERY or nil, QT.Refresh, QT.frame)
 end
@@ -503,11 +503,12 @@ end
 
 -- Updates ---------------------------------------------------------------------------------------
 
--- Applies the order setting: the once-a-second sort (while the tracker shows)
+-- Applies the order setting: the once-a-second sort (while the tracker shows, not folded)
 -- runs only while the order is nearest first, and the tracker is drawn in the order now.
 function QT.ApplyOrder()
   if not QT.frame then return end
-  ns.Every("quest tracker sort", QT.settings.order == "nearest" and QT.SORT_EVERY or nil, QT.Refresh, QT.frame)
+  local sorting = QT.settings.order == "nearest" and not QT.collapsed
+  ns.Every("quest tracker sort", sorting and QT.SORT_EVERY or nil, QT.Refresh, QT.frame)
   QT.Refresh()
 end
 

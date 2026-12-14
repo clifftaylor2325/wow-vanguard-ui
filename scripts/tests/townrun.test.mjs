@@ -188,7 +188,7 @@ it("without a timer a lost control looks for no flight", () => {
   expect([card(addon).shown, addon.eval("return #ns.errors")], "no card, no error").toEqual([false, 0]);
 });
 
-it("the info strip's count lists the reasons on hover and opens the card on a click, in a fight too", () => {
+it("the info strip's count lists the reasons on hover and opens the card on a click, not in a fight", () => {
   const addon = busy();
   addon.eval("ns.GetModule('TownRun').Refresh()");
   // The count's tooltip lines.
@@ -206,7 +206,9 @@ it("the info strip's count lists the reasons on hover and opens the card on a cl
   addon.eval("local IS = ns.GetModule('InfoStrip') IS.Click(IS.hits.town, 'RightButton')");
   expect(card(addon).shown, "a right-click does nothing").toBe(false);
   setCombat(addon, true);
-  expect(tip().at(-1), "in a fight the hint has no wait").toBe("Click: the town run card");
+  expect(tip().at(-1), "H77-4: in a fight the hint says it waits").toBe("Click: the town run card (not in a fight)");
+  addon.eval("local IS = ns.GetModule('InfoStrip') IS.Click(IS.hits.town, 'LeftButton')");
+  expect([card(addon).shown, chatHas(addon, /The town run card doesn't open from Vanguard in a fight/)], "and a click there says so, no card").toEqual([false, true]);
 });
 
 it("on Retail the count takes the ammo row, since the Great Vault line takes the gold row's right", () => {
@@ -306,16 +308,40 @@ it("the card counts its reasons in plain words: 1 reason, 7 reasons", () => {
 it("the card keeps clear of the quest arrow: under it when the lane's spot would cover it, in the lane's spot otherwise", () => {
   const addon = busy();
   addon.eval(`__arrow = CreateFrame("Frame", nil, UIParent) __arrow:SetSize(212, 44)
-    __arrow:SetPoint("TOP", UIParent, "TOP", 0, -150) __arrow:Show() ns.GetModule("QuestArrow").frame = __arrow`);
+    __arrow:SetPoint("TOP", UIParent, "TOP", 0, -230) __arrow:Show() ns.GetModule("QuestArrow").frame = __arrow`);
   addon.slash("town");
   // What the card hangs from: its point, the frame (the arrow, the lane's spot) and that frame's point.
   const hung = () => addon.eval("local p, rel, rp = Vanguard_TownRun:GetPoint(1) return { p, rel == __arrow and 'arrow' or rel == ns.Notices.Anchor() and 'lane' or 'other', rp }");
-  expect(hung(addon), "at the arrow's default spot: under the arrow").toEqual(["TOP", "arrow", "BOTTOM"]);
+  expect(hung(addon), "an arrow moved onto the lane's spot: under the arrow").toEqual(["TOP", "arrow", "BOTTOM"]);
   expect(addon.eval("return Vanguard_TownRun:GetTop() <= __arrow:GetBottom()"), "nothing covered").toBe(true);
-  addon.eval('Vanguard_TownRun:Hide() __arrow:ClearAllPoints() __arrow:SetPoint("TOP", UIParent, "TOP", 0, -600)');
+  addon.eval('Vanguard_TownRun:Hide() __arrow:ClearAllPoints() __arrow:SetPoint("TOP", UIParent, "TOP", 0, -150)');
   addon.slash("town");
-  expect(hung(addon), "an arrow moved away: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
+  expect(hung(addon), "the arrow at its own default spot, over the lane's: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
   addon.eval("Vanguard_TownRun:Hide() __arrow:Hide()");
   addon.slash("town");
   expect(hung(addon), "no arrow on screen: the lane's spot").toEqual(["TOP", "lane", "TOP"]);
+
+it("H77-2: the sell list counts only while a merchant offers it; a gray on the list counts as a gray otherwise", () => {
+  const addon = busy();
+  addon.eval(`__wfgWorld.items[9003] = { name = "TEST-ONLY Cloth", quality = 1, sellPrice = 100 }
+    __wfgWorld.bags[0][2] = { itemID = 9003, count = 1 }
+    local list = ns.GetModule('Merchant').SellList() list[9003] = true list[9001] = true`);
+  expect(reasons(addon)[1], "Offer to sell your sell list off (the default): the grays alone").toBe("0s 50c to sell: your grays and sell list");
+  addon.eval("ns.Settings('Merchant').listSell = true");
+  expect(reasons(addon)[1], "on: the listed cloth too, the listed rags once").toBe("1s 50c to sell: your grays and sell list");
+  addon.eval("ns.SetModuleEnabled('Merchant', false)");
+  expect(reasons(addon)[1], "Merchant helpers off: nothing offers the list").toBe("0s 50c to sell: your grays and sell list");
+});
+
+it("H77-3: a card that waited its turn and has no reason left by then stays away; one asked for still shows", () => {
+  const addon = busy();
+  // A notice on screen, so the card waits behind it.
+  addon.eval(`__other = CreateFrame("Frame", nil, UIParent)
+    ns.Notices.Post({ key = "TEST-ONLY", frame = __other, title = "TEST-ONLY", text = "x", show = function() __other:Show() return true end })
+    ns.GetModule('TownRun').Show()`);
+  expect([card(addon).shown, addon.eval("return ns.Notices.Waiting()")], "the card waits").toEqual([false, 1]);
+  addon.eval("ns.GetModule('TownRun').Reasons = function() return {} end __other:Hide()");
+  expect([card(addon).shown, addon.eval("return ns.Notices.Waiting()")], "its turn, nothing left: no empty card").toEqual([false, 0]);
+  addon.slash("town");
+  expect(card(addon).lines, "asked: the card says so").toEqual(["Nothing calls you to town right now."]);
 });
