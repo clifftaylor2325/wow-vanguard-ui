@@ -1105,7 +1105,7 @@ end)
 
 -- Test mode's 6.1: in a party (not a raid), Vanguard's tiles show its members.
 function RF.WitnessParty()
-  if not IsInGroup() or IsInRaid() then return end
+  if not ns.TestMode.Active() or not IsInGroup() or IsInRaid() then return end
   for _, b in ipairs(RF.buttons) do
     if b:IsShown() and tileUnit(b) then return ns.Witness("6.1") end
   end

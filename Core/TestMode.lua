@@ -41,8 +41,10 @@ end
 -- = { made, client, steps = { [id] = entry } } } }; nil before the saved variables load.
 function TM.Store()
   if type(VanguardDB) ~= "table" then return nil end
-  local saved = type(VanguardDB.testMode) == "table" and VanguardDB.testMode or {}
-  VanguardDB.testMode = ns.Fill(saved, { on = false, shots = true, builds = {} })
+  local saved = VanguardDB.testMode
+  if type(saved) == "table" and saved == TM.filled then return saved end
+  VanguardDB.testMode = ns.Fill(type(saved) == "table" and saved or {}, { on = false, shots = true, builds = {} })
+  TM.filled = VanguardDB.testMode
   return VanguardDB.testMode
 end
 
@@ -281,7 +283,7 @@ function TM.Rows()
     { "text", L["While you play as usual, Vanguard notes each step of its test checklist that happened and checks it worked."] },
     { "text", L["Nothing plays for you and nothing leaves your computer: Copy my results gives a block to paste for the author."] },
     { "check", L["Note the checklist steps I play"], isOn, setOn },
-    { "check", L["Take a screenshot the first time each step is seen"], shotsOn, setShots },
+    { "check", L["Screenshot each new step"], shotsOn, setShots },
   }
   if not TM.Active() then return rows end
   for _, row in ipairs(playRows()) do rows[#rows + 1] = row end

@@ -112,7 +112,7 @@ it("the Test mode tab: its switch turns it on, and the play panel lists what was
   addon.slash("");
   addon.eval('__click("Feedback")');
   expect(addon.eval('return ns.Options.ShowTab("Test mode")'), "the page has a Test mode tab").toBeTruthy();
-  addon.eval('__click("Take a screenshot the first time each step is seen")');
+  addon.eval('__click("Screenshot each new step")');
   expect(addon.eval("return VanguardDB.testMode.shots"), "the screenshot switch").toBe(false);
   addon.eval('local r for _, row in ipairs(ns.TestMode.Rows()) do if row[1] == "check" and row[2] == "Note the checklist steps I play" then r = row end end r[4](true)');
   expect(addon.eval("return { VanguardDB.testMode.on, Vanguard_Options:IsShown() }"), "on, and the window stays on the tab").toEqual([true, true]);

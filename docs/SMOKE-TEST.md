@@ -9100,7 +9100,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1195 Test mode notes what you play, fights included (WoW Forever)
 
-- Do: with Test mode on and **Take a screenshot the first time each step is seen** on, play an evening as usual: a few fights, a party if you can, a quest giver, a merchant, the auction house. After a fight, open Feedback → Test mode. Then `/reload` and look in the game's Screenshots folder.
+- Do: with Test mode on and **Screenshot each new step** on, play an evening as usual: a few fights, a party if you can, a quest giver, a merchant, the auction house. After a fight, open Feedback → Test mode. Then `/reload` and look in the game's Screenshots folder.
 - Expect: Covered this session counts up by area as you play, and the matching lines leave Still to see. Fights feel the same as with Test mode off (no stutter at a pull, no frame drops in a 20-player raid; compare `/vg perf` with it on and off). A screenshot is taken the first time each step is seen on this build (ten a session at most), in a fight too. Nothing it notes interrupts a fight: a check that came out wrong shows under Problems found only after the fight, and as a "Test mode" line in the bug log. `/vg errors` stays empty.
 - If it fails, paste: the step id, Copy my results, `/vg perf` and `/vg errors`.
 

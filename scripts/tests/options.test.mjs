@@ -1295,7 +1295,7 @@ it("options: the pages, their nav order and each page's row count stay as they w
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
     "general|General|10|120", "modules|Modules|20|91", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
     "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|18", "map|Map|81|43", "chat|Chat|82|99", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|72", "profiles|Profiles|90|27",
-    "feedback|Feedback|100|18", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
+    "feedback|Feedback|100|23", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
     "situations|Situations|58|17", "clickcast|Click casting|46|16",
   ]);
   addon.eval('ns.Options.Show("general")');
