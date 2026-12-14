@@ -6,7 +6,7 @@
 --     as the game's own browse query (SendBrowseQuery), and the answer is the game's paged browse results: one row
 --     per item with its lowest price and how many are up. More rows are asked for (RequestMoreBrowseResults)
 --     as the table is scrolled near its end, one request at a time, until the game says it has them all. Nothing
---     here needs a scan: a stored price (and its age) is only a column.
+--     here needs a scan: the usual price (Deals' reference) is only a column.
 --   * Gear: a row names the item as its link names it (the suffix, "of the Bear", where the item key carries one),
 --     and shows the required level (the game's GetItemKeyRequiredLevel) and the item level of its key. A heading
 --     click sorts the rows loaded, and the line under the table says so: a sort covers what is loaded, never the house.
@@ -24,12 +24,10 @@ local AH = ns.GetModule("AuctionHelper")
 
 -- The Lists pane's rows and buttons ----------------------------------------------------------------
 
--- The Lists pane: its rows (how many, from where), its action buttons in columns and rows (two to a row, three rows
--- for the six actions: a translated label needs more than a third of the pane), the height they take with the gaps
--- between, and their width (the pane's inside, less the gap between a pair, shared).
-AH.PANE_ROWS, AH.PANE_ROWS_Y, AH.ACTION_COLS, AH.ACTION_ROWS = 6, -20, 2, 3
-AH.ACTIONS_H = AH.ACTION_ROWS * T.BUTTON_H + (AH.ACTION_ROWS - 1) * T.SPACE.tight
-AH.ACTION_W = (AH.PANE_W - 2 * AH.PAD - 2 * AH.INSET - (AH.ACTION_COLS - 1) * T.SPACE.tight) / AH.ACTION_COLS
+-- The Lists pane: its rows (how many, from where), and the List menu at its foot (one control: the six list actions,
+-- of which only those that work now are offered, used to hold three rows of buttons) and the height it takes.
+AH.PANE_ROWS, AH.PANE_ROWS_Y = 6, -20
+AH.ACTIONS_H = T.CONTROL_H
 AH.ACTIONS = {
   { AH.NEW, L["New list"] }, { AH.RENAME, L["Rename"] }, { AH.COPY, L["Copy"] },
   { AH.DELETE, L["Delete"] }, { AH.IMPORT, L["Import"] }, { AH.EXPORT, L["Export"] },
@@ -45,11 +43,12 @@ local function listEntries()
   return out
 end
 
--- The pane's entries, each { key, name, count }: the search, the lists by name, Recent (once something was
--- searched, or while it is shown), then what the other files add (Deals, Upgrades: AH.PANE_EXTRAS,
--- each a function giving an entry or nil).
+-- The pane's entries, each { key, name, count }: the search, the pinned searches (Modules/AuctionPins.lua, each with
+-- its place as `pin`), the lists by name, Recent (once something was searched, or while it is shown), then what the
+-- other files add (Deals, Upgrades: AH.PANE_EXTRAS, each a function giving an entry or nil).
 function AH.PaneEntries()
   local out = { { key = AH.SEARCH, name = L["Search"], count = 0 } }
+  for _, e in ipairs(AH.PinEntries()) do out[#out + 1] = e end
   for _, e in ipairs(listEntries()) do out[#out + 1] = e end
   if #AH.Recent() > 0 or AH.ListKey() == AH.RECENT then out[#out + 1] = { key = AH.RECENT, name = L["Recent"], count = #AH.Recent() } end
   for _, extra in ipairs(AH.PANE_EXTRAS) do out[#out + 1] = extra() end
@@ -57,10 +56,12 @@ function AH.PaneEntries()
 end
 AH.PANE_EXTRAS = {}
 
--- An entry picked in the pane: its list shown from the top (a results view open closes). The search is the
+-- An entry picked in the pane: its list shown from the top (a results view open closes), and a Buy next walk starts
+-- over (it walks the list shown). The search is the
 -- card's own when no list is picked, so it is picked by clearing the list in use.
 function AH.PickEntry(key)
   AH.buyNote = nil
+  AH.ForgetWalk()
   AP.Store().list = key ~= AH.SEARCH and key or nil
   AH.ShopTop()
   if AH.view then return AH.CloseListings() end
@@ -85,14 +86,13 @@ local function actionsOn()
   return { [AH.NEW] = true, [AH.IMPORT] = true, [AH.COPY] = recent, [AH.EXPORT] = recent, [AH.DELETE] = recent }
 end
 
--- The action buttons: the ones that work now enabled (the rest muted); Delete reads Clear on Recent.
-local function paintActions(p)
-  local on = actionsOn()
-  for _, b in ipairs(p.actions) do
-    if on[b.action] then b:Enable() else b:Disable() end
-    T.Color(b.text, on[b.action] and "text" or "disabled")
+-- The List menu's choices: the actions that work now, in their order (Delete reads Clear on Recent).
+function AH.ActionChoices()
+  local on, recent, out = actionsOn(), AH.ListKey() == AH.RECENT, {}
+  for _, choice in ipairs(AH.ACTIONS) do
+    if on[choice[1]] then out[#out + 1] = (recent and choice[1] == AH.DELETE) and { AH.DELETE, L["Clear"] } or choice end
   end
-  p.delete.text:SetText(AH.ListKey() == AH.RECENT and L["Clear"] or L["Delete"])
+  return out
 end
 
 -- The pane: its entries from the scroll offset (kept within them), and the actions.
@@ -102,7 +102,6 @@ function AH.PaintPane()
   local entries = AH.PaneEntries()
   p.offset = math.max(0, math.min(p.offset, #entries - #p.rows))
   for i, r in ipairs(p.rows) do paintPaneRow(r, entries[p.offset + i]) end
-  paintActions(p)
 end
 
 -- The wheel over the pane scrolls its entries.
@@ -111,9 +110,18 @@ local function scrollPane(p, delta)
   AH.PaintPane()
 end
 
--- Pane row i: a click shows its entry; its name on the left, its count on the right.
+-- A click on a pane row: a pinned search is run (the right button unpins it), any other entry is shown.
+local function clickPaneRow(r, button)
+  local e = r.entry
+  if not e then return end
+  if not e.pin then return AH.PickEntry(e.key) end
+  if button == "RightButton" then return AH.Unpin(e.pin) end
+  AH.RunPin(e.pin)
+end
+
+-- Pane row i: a click shows its entry (clickPaneRow); its name on the left, its count on the right.
 local function paneRow(p, i)
-  local r = AH.Row(p, i, AH.PANE_ROWS_Y, function(self) if self.entry then AH.PickEntry(self.entry.key) end end)
+  local r = AH.Row(p, i, AH.PANE_ROWS_Y, clickPaneRow)
   r.name = T.Text(r:CreateFontString(nil, "OVERLAY"), "label")
   r.name:SetPoint("LEFT", T.SPACE.gap, 0)
   r.name:SetPoint("RIGHT", -40, 0)
@@ -124,25 +132,28 @@ local function paneRow(p, i)
   return r
 end
 
--- Action button i at the pane's bottom, AH.ACTION_COLS to a row, T.SPACE.tight between them: its action
--- (AH.LIST_ACTIONS) on a click.
-local function actionButton(p, i, choice)
-  local b = W.Button(p, choice[2], function() AH.LIST_ACTIONS[choice[1]]() end, AH.ACTION_W)
-  b.action = choice[1]
-  local col, row = (i - 1) % AH.ACTION_COLS, math.floor((i - 1) / AH.ACTION_COLS)
-  b:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", col * (AH.ACTION_W + T.SPACE.tight), (AH.ACTION_ROWS - 1 - row) * (T.BUTTON_H + T.SPACE.tight))
-  return b
+-- The List menu across the pane's foot: a dropdown that always reads "List actions" and offers what works now
+-- (AH.ActionChoices); a pick runs its action.
+local function actionMenu(p)
+  local d = W.Dropdown(p, AH.ActionChoices, function() end, function(v) AH.LIST_ACTIONS[v]() end, AH.PANE_W - 2 * AH.PAD - 2 * AH.INSET)
+  -- The menu's own caption, whatever was picked last.
+  d.Refresh = function(self) self.text:SetText(L["List actions"]) end
+  d:Refresh()
+  d:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, 0)
+  d:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+  return d
 end
 
--- The Lists pane on a column (h tall): the entries' rows (the wheel scrolls them) and the actions.
+-- The Lists pane on a column (h tall): the entries' rows (the wheel scrolls them), the List menu, and items dropped on
+-- it (Modules/AuctionPins.lua).
 function AH.BuildPane(column, h)
   local p = AH.Card(column, L["Lists"], -AH.PAD, h)
-  p.rows, p.offset, p.actions = {}, 0, {}
+  p.rows, p.offset = {}, 0
   for i = 1, AH.PANE_ROWS do p.rows[i] = paneRow(p, i) end
-  for i, choice in ipairs(AH.ACTIONS) do p.actions[i] = actionButton(p, i, choice) end
-  p.delete = p.actions[4]
+  p.actions = actionMenu(p)
   p:EnableMouseWheel(true)
   p:SetScript("OnMouseWheel", scrollPane)
+  AH.AcceptDrops(p, p.rows)
   AH.pane = p
 end
 
@@ -163,19 +174,30 @@ AH.LIST_ACTIONS = {
 -- The search: its pane key (no list picked), the category choice "all", how many result rows the table has (until
 -- AH.Build counts them from the room), the bar's boxes (the level boxes' and the category's widths and the Search
 -- button's), and the table's columns (Modules/AuctionTable.lua's form): the required level, the item level, the
--- lowest price per unit, how many are up and the stored price with its age (an abbreviated heading has its full
--- name in `long`, for the sort's footer).
+-- lowest price per unit, how many are up and how that price stands against the item's usual one (an abbreviated
+-- heading has its full name in `long`, for the sort's footer). A search that found only gear trades Up and Usual for
+-- the slot and the gain over what you wear (AH.GEAR_COLUMNS): a usual price is kept per item, not per suffix, so it
+-- would judge "of the Bear" by "of the Owl".
 AH.SEARCH, AH.ALL_CATEGORIES, AH.SEARCH_ROWS = "\1search", "all", 4
 AH.LEVEL_W, AH.CATEGORY_W, AH.GO_W = 36, 150, 70
 AH.SEARCH_COLUMNS = { { key = "level", title = L["Lvl"], long = L["Required level"], width = 34, side = "RIGHT", role = "small", color = "text2" },
   { key = "ilvl", title = L["iLvl"], long = L["Item level"], width = 40, side = "RIGHT", role = "small", color = "text2" },
   { key = "price", title = L["Price"], width = 90, side = "RIGHT", role = "number", color = "gold" },
   { key = "qty", title = L["Up"], width = 40, side = "RIGHT", role = "small", color = "text2" },
-  { key = "stored", title = L["Stored"], width = 120, side = "RIGHT", role = "small", color = "text2" }, name = L["Item"] }
+  { key = "usual", title = L["Usual"], long = L["Against the usual price"], width = 60, side = "RIGHT", role = "small", color = "text2" }, name = L["Item"] }
+AH.GEAR_COLUMNS = { AH.SEARCH_COLUMNS[1], AH.SEARCH_COLUMNS[2],
+  { key = "slot", title = L["Slot"], width = 70, side = "LEFT", role = "small", color = "text2" },
+  { key = "gain", title = L["Gain"], long = L["Gain over what you wear"], width = 54, side = "RIGHT", role = "small", color = "text2" },
+  AH.SEARCH_COLUMNS[3], name = L["Item"] }
+-- Enum.AuctionHouseFilter's UsableOnly (AuctionHouseEnumsDocumentation.lua): the bar's Usable only switch adds it.
+AH.USABLE_FILTER = 2
+-- The Usable only switch's width on the search's heading line (its caption and the switch).
+AH.USABLE_W = 130
 -- The search in hand: { query, rows, loaded (browse results read), full, asked (more is asked for), answered, sort, reverse }.
 AH.search = nil
--- The category picked, as its path in the game's table ("3" a category, "3.2" its second sub-category).
-AH.searchCategory = AH.ALL_CATEGORIES
+-- The category picked, as its path in the game's table ("3" a category, "3.2" its second sub-category), and whether
+-- the search asks for usable items only (both for this session, as the bar's boxes are).
+AH.searchCategory, AH.searchUsable = AH.ALL_CATEGORIES, false
 
 -- Categories ---------------------------------------------------------------------------------------
 
@@ -203,6 +225,7 @@ end
 local function categoryFilters(path)
   local category, filters = categoryAt(path), {}
   if category and category.implicitFilter then filters[1] = category.implicitFilter end
+  if AH.searchUsable then filters[#filters + 1] = AH.USABLE_FILTER end
   return filters, category and category.filters or {}
 end
 
@@ -255,26 +278,49 @@ local function rowLevel(row)
   return row.level or 0
 end
 
--- An item's stored price (from scans and searches on this realm and faction) and when it was seen, or nil.
-local function stored(itemID)
-  local p = AP.House().prices[itemID]
-  if p and p.min and p.t then return p.min, p.t end
+-- An item's usual price on this realm and faction: the middle of its daily market values over the last 7 days (Deals'
+-- reference), else its lowest price on the six days before today; nil without either.
+function AH.UsualPrice(itemID)
+  local now = AP.Now()
+  return AH.Market7(itemID, now) or AH.LowBefore(itemID, now)
 end
 
--- A row's stored price, 0 for none (a sort puts those first, as the cheapest).
-local function storedPrice(row)
-  return stored(row.key.itemID) or 0
+-- How far a row's price is from its item's usual one, in whole per cent (under it is negative); nil without a usual price.
+local function usualShare(row)
+  local usual = AH.UsualPrice(row.key.itemID)
+  if usual and usual > 0 then return math.floor((row.price - usual) * 100 / usual + 0.5) end
 end
 
--- How old a seen time is, short: "today" or "3 d".
-local function ageText(t)
-  local days = AP.LocalDay(AP.Now()) - AP.LocalDay(t)
-  return days < 1 and L["today"] or ns.Format(L["{count} d"], { count = days })
+-- What a gear row's gain is for an empty slot it fills (its gain is no per cent then).
+AH.FILLS = "fills"
+
+-- A gear row's gain over what you wear by Gear upgrades' weights (UP.Compare, judged on the key's link): a whole per
+-- cent, AH.FILLS for an empty slot it fills; nil when it can't be judged (Gear upgrades off, gear you can't wear, the
+-- item's stats not loaded yet).
+local function rowGain(row)
+  local UP = ns.GetModule("Upgrades")
+  if not (UP and UP.settings) then return nil end
+  local pct, empty = UP.Compare(AH.KeyLink(row.key))
+  if empty then return AH.FILLS end
+  return pct and math.floor(pct + 0.5) or nil
+end
+
+-- A gain as a number to sort by, smallest first, so the first click puts the best on top: an empty slot filled first
+-- of all, then the biggest gain, none last.
+local function gainOrder(row)
+  local gain = rowGain(row)
+  if gain == AH.FILLS then return -math.huge end
+  return gain and -gain or math.huge
+end
+
+-- A row's slot, as the game names its equip location ("Legs"), "" for none.
+local function rowSlot(row)
+  return AH.SlotName(select(4, C_Item.GetItemInfoInstant(row.key.itemID)))
 end
 
 -- What the rows sort by, per column: a function of the row.
 AH.SEARCH_SORTS = { price = function(row) return row.price end, qty = function(row) return row.qty end, level = rowLevel,
-  ilvl = function(row) return row.ilvl end, stored = storedPrice }
+  ilvl = function(row) return row.ilvl end, usual = function(row) return usualShare(row) or math.huge end, slot = rowSlot, gain = gainOrder }
 
 -- Sorts the rows loaded by the search's column (equal rows keep the game's order), reversed when asked.
 local function sortRows(st)
@@ -386,15 +432,31 @@ local function levelText(level)
   return level > 0 and tostring(level) or ""
 end
 
--- A row's stored price with its age: "12s 50c (3 d)", blank for an item never priced.
-local function storedText(itemID)
-  local price, seen = stored(itemID)
-  if not price then return "" end
-  return ns.Format(L["{price} ({when})"], { price = AP.Money(price), when = ageText(seen) })
+-- How a row's price stands against its item's usual one, "-35 %" (in the good colour) or "+12 %"; blank without a usual price.
+local function paintUsual(fs, row)
+  local share = usualShare(row)
+  T.Color(fs, share and share < 0 and "good" or "text2")
+  fs:SetText(share and string.format("%+d %%", share) or "")
 end
 
--- A result row: the item (in its quality's colour, its suffix kept when the name is cut), its levels, lowest price and
--- quantity, and its stored price.
+-- A gear row's gain, "+12 %" (in the good colour when it is one) or "empty slot"; blank when it can't be judged.
+local function paintGain(fs, row)
+  local gain = rowGain(row)
+  T.Color(fs, "good")
+  if gain == AH.FILLS then return fs:SetText(L["empty slot"]) end
+  fs:SetText(gain and gain > 0 and string.format("%+d %%", gain) or "")
+end
+
+-- The cells only one set of columns has: Up and Usual, or the slot and the gain (AH.GEAR_COLUMNS).
+local function paintMode(cells, row)
+  if cells.qty then cells.qty:SetText(tostring(row.qty)) end
+  if cells.usual then paintUsual(cells.usual, row) end
+  if cells.slot then cells.slot:SetText(rowSlot(row)) end
+  if cells.gain then paintGain(cells.gain, row) end
+end
+
+-- A result row: the item (in its quality's colour, its suffix kept when the name is cut), its levels and lowest price,
+-- and the cells of the columns shown.
 local function paintResult(r, row)
   local name, icon, quality, tail = AH.KeyLook(row.key)
   r.icon:SetTexture(icon)
@@ -403,8 +465,7 @@ local function paintResult(r, row)
   r.cells.level:SetText(levelText(rowLevel(row)))
   r.cells.ilvl:SetText(levelText(row.ilvl))
   r.cells.price:SetText(AP.Money(row.price))
-  r.cells.qty:SetText(tostring(row.qty))
-  r.cells.stored:SetText(storedText(row.key.itemID))
+  paintMode(r.cells, row)
 end
 
 -- A result row clicked: its item's listings in the card's results view (the right button does nothing here).
@@ -414,8 +475,10 @@ end
 
 -- The name of the column a sort is on: its full name where the heading is an abbreviation, else its heading.
 local function sortTitle(key)
-  for _, column in ipairs(AH.SEARCH_COLUMNS) do
-    if column.key == key then return column.long or column.title end
+  for _, columns in ipairs({ AH.SEARCH_COLUMNS, AH.GEAR_COLUMNS }) do
+    for _, column in ipairs(columns) do
+      if column.key == key then return column.long or column.title end
+    end
   end
 end
 
@@ -437,13 +500,49 @@ local function searchStatus(st)
   return st.answered and L["Nothing found."] or L["searching..."]
 end
 
--- The search on the card: its rows, status, sort mark and category.
+-- Whether a row's item is gear, as the house says (nil until the client has the item).
+local function rowGear(row)
+  local info = C_AuctionHouse.GetItemKeyInfo(row.key)
+  if info then return info.isEquipment == true end
+end
+
+-- Whether the rows loaded are all gear: one at least known to be, none known to be anything else.
+local function allGear(rows)
+  local any = false
+  for _, row in ipairs(rows) do
+    local gear = rowGear(row)
+    if gear == false then return false end
+    any = any or gear == true
+  end
+  return any
+end
+
+-- Whether a set of columns has the column key.
+function AH.HasColumn(columns, key)
+  for _, column in ipairs(columns) do
+    if column.key == key then return true end
+  end
+  return false
+end
+
+-- The columns the search's rows take: the gear's when every row is gear, else the plain ones. A sort on a column the
+-- other set lacks is dropped (the rows keep their order).
+local function searchColumns(t, st)
+  local columns = st and allGear(st.rows) and AH.GEAR_COLUMNS or AH.SEARCH_COLUMNS
+  if t.columns == columns then return end
+  t:SetColumns(columns)
+  if st and st.sort and not AH.HasColumn(columns, st.sort) then st.sort, st.reverse = nil, false end
+end
+
+-- The search on the card: its columns, rows, status, sort mark, category and Usable only switch.
 function AH.PaintSearch()
   local f, st = AH.shopCard.finder, AH.search
+  searchColumns(f.table, st)
   f.table:SetItems(st and st.rows or {})
   f.table:SetStatus(searchStatus(st))
   f.table:SetSort(st and st.sort, st and st.reverse)
   f.category:Refresh()
+  f.usable:Refresh()
 end
 
 -- What the card shows with no list picked: the search page (its table is the card's search table).
@@ -486,23 +585,40 @@ local function searchBar(f)
   f.name:SetPoint("RIGHT", f.levelCaption, "LEFT", -T.SPACE.gap, 0)
 end
 
+-- The heading line's controls, from the right: Pin (Modules/AuctionPins.lua) and the Usable only switch, which takes
+-- effect at the next Search.
+local function headingLine(f)
+  AH.BuildPin(f)
+  f.usable = W.Check(f, L["Usable only"], function() return AH.searchUsable end, function(v) AH.searchUsable = v end, AH.USABLE_W)
+  f.usable:SetPoint("RIGHT", f.pin, "LEFT", -T.SPACE.gap, 0)
+end
+
 -- The item link a result row's tooltip shows.
 local function rowLink(row)
   return AH.KeyLink(row.key)
 end
 
--- The search page on the card c (a frame over its body, hidden until the card shows the search): the bar, and the
--- results' table under it with a footer line; a row's hover is its item's tooltip.
+-- The results' table under the bar, with a footer line; a row's hover is its item's tooltip, and an item dropped on it
+-- comes to the page (Modules/AuctionPins.lua).
+local function resultsTable(f)
+  f.table = AH.Table(f, AH.SEARCH_COLUMNS, AH.SEARCH_ROWS, { paintRow = paintResult, onClick = clickResult, onSort = AH.SortSearch,
+    onNear = moreIfNear, link = rowLink, footer = footText })
+  f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
+  f.table:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
+  AH.AcceptDrops(f.table, f.table.rows)
+end
+
+-- The search page on the card c (a frame over its body, hidden until the card shows the search): the heading line,
+-- the bar and the results under it.
 function AH.BuildSearch(c)
   local f = CreateFrame("Frame", nil, c.body)
   f:SetAllPoints()
   c.finder = f
   AH.HookGameBrowse(AuctionHouseFrame)
+  AH.HookLinks()
   searchBar(f)
-  f.table = AH.Table(f, AH.SEARCH_COLUMNS, AH.SEARCH_ROWS, { paintRow = paintResult, onClick = clickResult, onSort = AH.SortSearch,
-    onNear = moreIfNear, link = rowLink, footer = footText })
-  f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
-  f.table:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(AH.TOOLBAR_H + T.CONTROL_H + T.SPACE.tight))
+  resultsTable(f)
+  headingLine(f)
   f:Hide()
 end
 
