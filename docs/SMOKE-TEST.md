@@ -9092,6 +9092,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: in the fight chat says "Sizes don't change in combat: press Fit my screen again after the fight." and nothing changes. Out of it chat names the backup profile, then "Set the 1080p sizes (UI scale 80%). ..." (your screen's preset), and the UI scale, action buttons and text change as setup's Screen step would set them. Undo graphics puts the game's UI scale back. On a screen with no preset whose canvas the layout fits, the button is greyed and its tooltip says why. `/vg fix`: Everything is too big names Fit my screen and opens its row.
 - If it fails, paste: the chat lines, a screenshot of the Layout tab, the step id and `/vg errors`.
 
+### 33.1211 Window size slider under Game windows (WoW Forever and Retail)
+
+- Do: open `/vg` > Game windows and find **Window size** under Moving. Open the character pane (C) and the spellbook, then drag the slider to 120%, to 80%, and back to 100%. Drag the character pane somewhere, set 120% again, close and reopen it. Start a fight (a training dummy), open the talents or the character pane and move the slider to 110%, then leave the fight. Change the game's UI Scale once while the slider is at 120%. Open the world map, the auction house or a merchant.
+- Expect: the open windows grow and shrink at once out of a fight, keep their size when opened again, and are back as the game makes them at 100%. The dragged character pane keeps its top-left corner where you dropped it. In the fight nothing changes size and no error or "blocked" message shows; the windows take 110% as the fight ends. After the UI Scale change they keep the slider's size on the game's new scale. The world map, the auction house and the merchant stay their usual size. Opening several windows side by side at 120%: say if they overlap.
+- If it fails, paste: a screenshot with the windows open, the slider's value, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
