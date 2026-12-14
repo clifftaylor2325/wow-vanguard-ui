@@ -5,9 +5,10 @@
 -- and on a new character's first login after that, with a profile step first
 -- (VanguardCharDB.setupDone false, pickProfile). Closing it early asks again at the
 -- next login, unless setup already changed the shared profile. Never in combat (it
--- waits for combat to end, and steps aside if a fight starts while it is open). It always opens with Keep picked (your role's layout and
--- your screen's preset are marked), so Next, Next, Next, Done changes nothing you didn't
--- pick. Before it changes anything it copies the profile to its backup profile, and Done
+-- waits for combat to end, and steps aside if a fight starts while it is open). It opens with Keep my current layout
+-- picked (your role's layout is marked); the screen step opens on your screen's sizes on the account's first run, so
+-- Next through setup fits Vanguard to the screen, and on Keep on any run again, so Next, Next, Next, Done changes
+-- nothing you didn't pick. Before it changes anything it copies the profile to its backup profile, and Done
 -- ends with a reload.
 
 local ADDON, ns = ...
@@ -110,11 +111,27 @@ S.PIXEL = { key = "pixel", text = L["Pixel-perfect (sharpest)"] }
 -- Raid frame styles: the Raid page's Style choices, and the short name under each style's tile in setup.
 S.STYLES = { { "soft", L["Class colors, softened"], L["Softened"] }, { "dark", L["Dark, class-colored names"], L["Dark"] },
   { "class", L["Class colors, bright"], L["Bright"] } }
+-- The theme variants the look step offers (General → Look → Theme variant has the others), what each one's hint says,
+-- and the hint while another variant, picked in /vg, is in use. The names are the options row's (variantName).
+local VARIANT = { offered = { "default", "classic" },
+  hints = { default = L["Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."],
+    classic = L["Dark leather and bronze, gold-cream text and window ornaments. The round minimap shows after the reload setup offers at Done."] },
+  other = L["Your theme now: {name}. Pick one here to change it, or keep it."] }
+
+-- A variant's name as the options row that sets it names it (its choices are { value, name }; the theme keeps its
+-- variant to one of them, Core/Theme.lua).
+local function variantName(row, key)
+  for _, c in ipairs(row[3]) do
+    if c[1] == key then return c[2] end
+  end
+end
+
 -- The style tiles on the Look step: a raid tile's default size, side by side this far apart.
 local TILE_W, TILE_H, TILE_GAP = 100, 48, 16
--- The look step's rows, down the page from its top (negative); the swatches sit this far apart across, and the move
--- step's lines a gap apart.
-local LOOK_Y = { swatches = -20, styleCaption = -62, tiles = -82 }
+-- The look step's rows, down the page from its top (negative): the theme's caption a section and a column gap under the
+-- style tiles, clear of their names at the largest text; the swatches sit this far apart across, and the move step's
+-- lines a gap apart.
+local LOOK_Y = { swatches = -20, styleCaption = -62, tiles = -82, variantCaption = -166 }
 -- skipWidth: the room left of Back on the footer (120 is a dialog button's default width), so a long Skip label fits.
 local STEP = { swatchAcross = 34, moveLineGap = T.SPACE.gap,
   skipWidth = PAGE_W - 2 * 120 - 2 * T.SPACE.gap }
@@ -124,8 +141,8 @@ local frame
 S.onEnd = {}
 -- order: the pages showing; floor: the first step Back reaches; owed: setup opened owing a run;
 -- complete: Done or Skip was clicked (closing otherwise doesn't count as setup having run).
-local state = { step = 1, order = STEPS, floor = 1, profile = "share", layout = S.LAYOUTS[1].key, screen = "keep",
-  heldBackups = {}, owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
+local state = { step = 1, order = STEPS, floor = 1, profile = "share", layout = S.LAYOUTS[1].key, screen = "keep", start = "all",
+  heldBackups = {}, switchedOff = {}, owed = false, complete = false, paused = false, reload = false, role = false, backup = nil, look = false, undone = false }
 local waiting = false
 
 -- Presets -------------------------------------------------------------------------------
@@ -309,6 +326,71 @@ function S.ApplyLayout(key)
     state.appliedLayout = key
   end
   APPLY[key]()
+end
+
+-- Light start --------------------------------------------------------------------------
+
+-- The layout step's start choice: Everything (nothing switched) or Just the HUD.
+S.STARTS = { { "all", L["Everything"] }, { "hud", L["Just the HUD"] } }
+-- Just the HUD: the Modules page's areas it keeps (O.MODULE_GROUPS), each known by a module in it, and the one module
+-- it keeps from another area. It switches off every module in the other areas; one in no area (Vanguard's own tools:
+-- Change history, What's this?, Postcard) stays as it is.
+S.HUD = { areas = { UnitFrames = true, RaidFrames = true, ActionBars = true }, keep = { Nameplates = true } }
+
+-- Whether a Modules page area is one the HUD keeps.
+local function hudArea(names)
+  for _, name in ipairs(names) do
+    if S.HUD.areas[name] then return true end
+  end
+  return false
+end
+
+-- The modules in the areas Just the HUD leaves, but the ones it keeps.
+local function outsideHud()
+  local out = {}
+  for _, group in ipairs(ns.Options.MODULE_GROUPS) do
+    for _, name in ipairs(hudArea(group[2]) and {} or group[2]) do
+      if not S.HUD.keep[name] then out[#out + 1] = name end
+    end
+  end
+  return out
+end
+
+-- The modules that a module staying on requires (def.requires), kept on with it.
+local function neededBy(off)
+  local leaving, needed = {}, {}
+  for _, name in ipairs(off) do leaving[name] = true end
+  for _, name in ipairs(ns.ModuleNames()) do
+    for _, parent in ipairs(not leaving[name] and ns.GetModule(name).requires or {}) do needed[parent] = true end
+  end
+  return needed
+end
+
+-- Switches one module off through its own switch (a live one goes at once, any other at the reload), after the
+-- profile backup, and notes it for Undo setup.
+local function switchOff(name)
+  S.Backup()
+  ns.SetModuleEnabled(name, false)
+  state.switchedOff[#state.switchedOff + 1] = name
+end
+
+-- Undo setup, and Everything picked after Just the HUD: switches back on the modules the start choice switched off, so
+-- the live ones come back at once, and forgets them.
+local function putModulesBack()
+  for _, name in ipairs(state.switchedOff) do ns.SetModuleEnabled(name, true) end
+  state.switchedOff = {}
+end
+
+-- Applies the start choice: Just the HUD switches off every module outside the HUD that is on and that nothing staying
+-- on requires; Everything puts back what an earlier Just the HUD in this run switched off (a module switched off before
+-- setup stays off).
+function S.ApplyStart(key)
+  if key ~= "hud" then return putModulesBack() end
+  local off = outsideHud()
+  local needed = neededBy(off)
+  for _, name in ipairs(off) do
+    if ns.GetModule(name) and ns.ModuleEnabled(name) and not needed[name] then switchOff(name) end
+  end
 end
 
 -- Your role: your answer to What you play (Core/Role.lua), else the specialization's where the client has them, else
@@ -690,10 +772,22 @@ local function choiceHeight(page)
   return page.question:GetStringHeight() + T.SPACE.gap + rows + tallest
 end
 
--- How tall the look step stands: down to the bottom of the style tiles' names.
+-- The look step's hint under its theme rows: the variant in use's, or for another variant its name.
+local function variantHint(page)
+  local now = T.Settings().variant
+  return VARIANT.hints[now] or ns.Format(VARIANT.other, { name = variantName(page.variantRow, now) })
+end
+
+-- How tall the look step stands: down to its theme rows and the tallest of their hints (each set in turn to measure it;
+-- the one for the variant in use goes back when the page is marked).
 local function lookHeight(page)
-  local name = page.styles[1].text
-  return -LOOK_Y.tiles + TILE_H + T.SPACE.tight + name:GetStringHeight()
+  local tallest = 0
+  for _, text in ipairs({ VARIANT.hints.default, VARIANT.hints.classic, variantHint(page) }) do
+    page.variantHint:SetText(text)
+    tallest = math.max(tallest, page.variantHint:GetStringHeight())
+  end
+  local rows = #page.variants * (T.BUTTON_H + T.SPACE.tight)
+  return -LOOK_Y.variantCaption + page.variantCaption:GetStringHeight() + T.SPACE.gap + rows + tallest
 end
 
 -- How tall the move step stands: its lines, a gap apart.
@@ -703,9 +797,11 @@ local function moveHeight(page)
   return h
 end
 
--- How tall the layout step stands: its choices and the tallest hint, then Use recommended for my role a gap under them.
+-- How tall the layout step stands: its choices and the tallest hint, then the start choice's line and its two rows,
+-- and Use recommended for my role, a gap apart.
 local function layoutHeight(page)
-  return choiceHeight(page) + T.SPACE.gap + T.BUTTON_H
+  local start = page.startNote:GetStringHeight() + T.SPACE.gap + #page.starts * (T.BUTTON_H + T.SPACE.tight)
+  return choiceHeight(page) + T.SPACE.gap + start + T.SPACE.gap + T.BUTTON_H
 end
 
 -- How tall each step's page stands, by key; the guided steps' pages (Core/SetupGuide.lua) measure themselves.
@@ -761,30 +857,54 @@ local function framesMoved()
   return ns.ExportProfile("layout") ~= state.spots
 end
 
--- What this run changed on setup's own steps, as lines for the All set step: a layout, a screen preset, the look,
--- frames moved. A layout or screen counts once Next applied it, not by the pick now showing (Back and Keep undo nothing).
+-- The All set step's line for the theme variant ("Theme variant: Classic look", in the options row's words), or nil
+-- while it is the one the run opened with.
+local function variantChange()
+  local row, now = frame.pages.look.variantRow, T.Settings().variant
+  if now == state.variantWas then return nil end
+  return ns.Format(L["{setting}: {value}"], { setting = row[2], value = variantName(row, now) })
+end
+
+-- What this run changed on setup's own steps, as lines for the All set step: a layout, a screen preset, the look, the
+-- theme variant, frames moved. A layout or screen counts once Next applied it, not by the pick now showing (Back and Keep undo nothing).
 local function ownChanges()
   local out = {}
   if state.appliedLayout then out[#out + 1] = ns.Format(L["Layout: {name}"], { name = choiceName(S.LAYOUTS, state.appliedLayout) }) end
   if state.appliedScreen then out[#out + 1] = ns.Format(L["Screen: {name}"], { name = screenName(state.appliedScreen) }) end
   if state.look then out[#out + 1] = L["Accent or raid frame style"] end
+  out[#out + 1] = variantChange()
+  if #state.switchedOff > 0 then out[#out + 1] = ns.Format(L["{setting}: {value}"], { setting = L["Start with"], value = L["Just the HUD"] }) end
   if framesMoved() then out[#out + 1] = L["Frames moved"] end
   return out
 end
 
--- Fits the window, then re-marks the chosen profile, layout and screen (and shows their hints), accent and style
--- (its tiles redrawn), and the guided steps' switches and list. Use recommended for my role widens to its label first,
--- so a larger text size or a long translation never cuts it.
+-- Marks the variant in use among the look step's theme rows and says under them what it is (another variant, picked
+-- in /vg, is named there with neither row marked).
+local function markVariant(page)
+  local now = T.Settings().variant
+  for _, b in ipairs(page.variants) do mark(b, b.value == now) end
+  page.variantHint:SetText(variantHint(page))
+end
+
+-- Re-marks the look step: the accent swatch in use, the raid frame style (its tiles redrawn) and the theme variant.
+local function markLook(look)
+  for _, s in ipairs(look.swatches) do mark(s, isAccent(s.rgb)) end
+  for _, b in ipairs(look.styles) do mark(b, b.value == raidSettings().look) paintTile(b) end
+  markVariant(look)
+end
+
+-- Fits the window, then re-marks the chosen profile, layout, start choice and screen (and shows their hints), the look
+-- step, and the guided steps' switches and list. Use recommended for my role widens to its label first, so a larger
+-- text size or a long translation never cuts it.
 local function refresh()
   ns.SetupGuide.Refresh(frame.pages, ownChanges(), state.backup ~= nil)
   ns.WidenToLabel(frame.pages.layout.oneClick)
   fit()
-  local look = frame.pages.look
   markChoice(frame.pages.profile, state.profile)
   markChoice(frame.pages.layout, state.layout)
+  for _, b in ipairs(frame.pages.layout.starts) do mark(b, b.value == state.start) end
   markChoice(frame.pages.screen, state.screen)
-  for _, s in ipairs(look.swatches) do mark(s, isAccent(s.rgb)) end
-  for _, b in ipairs(look.styles) do mark(b, b.value == raidSettings().look) paintTile(b) end
+  markLook(frame.pages.look)
 end
 
 -- A theme change made outside the wizard (/vg accent, a look or text size change) re-marks it: the swatch outline
@@ -859,22 +979,46 @@ local function relabelProfile()
   end
 end
 
+-- A layout choice's hint: the keep's and Standards' go on to say what this screen lacks for them, worked out when
+-- shown (Core/LayoutRoom.lua).
+local function layoutHint(l)
+  if not ns.LayoutNeed(l.key) then return l.hint end
+  return function() return ns.LayoutRoom.Hint(l.key, l.hint) end
+end
+
 -- The layout choices, the one for your role marked.
 local function layoutChoices()
   local mine, out = S.GuessLayout(), {}
   for i, l in ipairs(S.LAYOUTS) do
-    out[i] = { key = l.key, hint = l.hint, text = l.key == mine and ns.Format(L["{layout}  ·  your role"], { layout = l.text }) or l.text }
+    out[i] = { key = l.key, hint = layoutHint(l), text = l.key == mine and ns.Format(L["{layout}  ·  your role"], { layout = l.text }) or l.text }
   end
   return out
 end
 
--- The layout step: a button per layout, then the chosen one's hint, and Use recommended for my role at the page's foot
--- (outside page.choices, which hold only the layouts; Tab reaches it through page.oneClick).
+-- The start choice over Use recommended for my role, from the page's foot up: a row each for Everything and Just the
+-- HUD (applied as the step is left), a tight gap apart, under a line saying what Just the HUD keeps.
+local function startChoice(page)
+  page.starts = {}
+  local below, gap = page.oneClick, T.SPACE.gap
+  for i = #S.STARTS, 1, -1 do
+    page.starts[i] = choice(page, S.STARTS[i][2], S.STARTS[i][1], function() state.start = S.STARTS[i][1]; refresh() end)
+    page.starts[i]:SetPoint("BOTTOMLEFT", below, "TOPLEFT", 0, gap)
+    below, gap = page.starts[i], T.SPACE.tight
+  end
+  local note = L["Just the HUD keeps unit frames, raid frames, action bars and nameplates, and switches the rest off (Modules in /vg)."]
+  page.startNote = pageLabel(page, note, "small", "text2")
+  page.startNote:SetPoint("BOTTOMLEFT", below, "TOPLEFT", 0, T.SPACE.gap)
+end
+
+-- The layout step: a button per layout, then the chosen one's hint, the start choice, and Use recommended for my role at
+-- the page's foot (outside page.choices, which hold only the layouts; Tab reaches them through page.starts and
+-- page.oneClick).
 local function layoutPage(page)
   choicePage(page, L["How do you mostly play? You can change it all later in /vg."], layoutChoices(), "layout")
   page.oneClick = W.Button(page, L["Use recommended for my role"], function() S.UseRecommended() end)
   page.oneClick:SetPoint("BOTTOMLEFT")
   ns.WidenToLabel(page.oneClick)
+  startChoice(page)
 end
 
 -- The Fit choice for a narrow canvas: the UI scale that gives the layout its room, suggested.
@@ -997,10 +1141,41 @@ local function tabbable(page)
   page.choices = {}
   for _, b in ipairs(page.swatches) do page.choices[#page.choices + 1] = b end
   for _, b in ipairs(page.styles) do page.choices[#page.choices + 1] = b end
+  for _, b in ipairs(page.variants) do page.choices[#page.choices + 1] = b end
 end
 
--- The look step: the accent presets, then the raid frame style (Calm HUD and the readability switches are the
--- Comfort step's, Core/SetupGuide.lua).
+-- Applies a theme variant at once through the options row's own setter (after setup's profile backup), as the row does:
+-- the reload notice when Safer colours or the minimap's shape waits for one. The variant in use does nothing.
+local function pickVariant(page, key)
+  if T.Settings().variant == key then return end
+  S.Backup()
+  page.variantRow[5](key)
+  refresh()
+end
+
+-- The theme rows under their caption, a gap under it and a tight gap apart, each named as the options row names it.
+local function variantRows(page)
+  local above, gap = page.variantCaption, T.SPACE.gap
+  for i, key in ipairs(VARIANT.offered) do
+    page.variants[i] = choice(page, variantName(page.variantRow, key), key, function() pickVariant(page, key) end)
+    page.variants[i]:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -gap)
+    above, gap = page.variants[i], T.SPACE.tight
+  end
+  return above
+end
+
+-- The theme under the raid frame styles: Slate and brass and Classic look (General → Look → Theme variant's row sets
+-- them, so the Change history and Undo setup cover it), then the hint for the one in use.
+local function variantPicker(page)
+  page.variantRow, page.variants = (ns.Options.FindRow("general", "Theme variant")), {}
+  page.variantCaption = W.Label(page, page.variantRow[2], "label", "text")
+  page.variantCaption:SetPoint("TOPLEFT", 0, LOOK_Y.variantCaption)
+  page.variantHint = pageLabel(page, "", "small", "text2")
+  page.variantHint:SetPoint("TOPLEFT", variantRows(page), "BOTTOMLEFT", 0, -T.SPACE.tight)
+end
+
+-- The look step: the accent presets, the raid frame style, then the theme variant (Calm HUD and the readability
+-- switches are the Comfort step's, Core/SetupGuide.lua).
 local function lookPage(page)
   W.Label(page, L["Accent"], "label", "text"):SetPoint("TOPLEFT")
   page.swatches = {}
@@ -1008,6 +1183,7 @@ local function lookPage(page)
     page.swatches[i] = swatch(page, i, T.PRESETS[name])
   end
   stylePicker(page)
+  variantPicker(page)
   tabbable(page)
 end
 
@@ -1104,6 +1280,7 @@ end
 local function reloadReason()
   if state.undone then return L["Setup was undone: the profile as it was is back."] end
   if state.reload then return L["Setup turned on a module that was off."] end
+  if #state.switchedOff > 0 then return L["Setup switched modules off; some go only after a reload."] end
   if state.retile then return L["The new raid tile size shows after a reload."] end
   if state.role then return L["The layout's raid frame, raid aura and nameplate settings show after a reload."] end
   if state.complete and state.done and settingsNow() ~= state.before then return L["Setup is done."] end
@@ -1168,6 +1345,12 @@ local function finished()
   for _, fn in ipairs(S.onEnd) do fn() end
 end
 
+-- Puts back what setup set beyond the profile's copy: the game's UI scale, and the modules the start choice switched off.
+local function putRunBack()
+  putScaleBack()
+  putModulesBack()
+end
+
 -- Undo setup (the All set step): putBack (Core/SetupGuide.lua's) puts the guided rows back through their setters, so
 -- the screen follows at once, then the profile as it was before this run's first change comes back (its frames keep
 -- the new spots until the reload setup then offers), and setup ends as Done, so it doesn't open again. A backup
@@ -1181,7 +1364,7 @@ function S.Undo(putBack)
   putBack()
   local restored = not state.backup or ns.CopyProfile(state.backup, state.backupOf) ~= false
   if not restored then ns.Chat(L["The backup profile is gone, so only the guided steps' settings went back."]) end
-  putScaleBack()
+  putRunBack()
   state.undone = restored
   complete(true)
   if hidden then finished() end
@@ -1210,6 +1393,7 @@ local function focusList()
   local out = {}
   local page = frame.pages[state.order[state.step]]
   for _, b in ipairs(page and page.choices or {}) do out[#out + 1] = b end
+  for _, b in ipairs(page and page.starts or {}) do out[#out + 1] = b end
   out[#out + 1] = page and page.oneClick
   for _, b in ipairs({ frame.skip, frame.back, frame.next }) do out[#out + 1] = b end
   return out
@@ -1260,7 +1444,7 @@ end
 local LEAVE = {
   -- The profile choice, the layout, the screen preset.
   profile = function() S.ApplyProfile(state.profile) end,
-  layout = function() S.ApplyLayout(state.layout) end,
+  layout = function() S.ApplyLayout(state.layout) S.ApplyStart(state.start) end,
   screen = function() S.ApplyScreen(state.screen) end,
 }
 
@@ -1284,6 +1468,7 @@ end
 function S.UseRecommended()
   state.layout, state.screen = S.GuessLayout(), suggestedScreen()
   S.ApplyLayout(state.layout)
+  S.ApplyStart(state.start)
   S.ApplyScreen(state.screen)
   ns.SetupGuide.UseAll()
   showStep(#state.order)
@@ -1303,21 +1488,28 @@ end
 function S.Defer()
   if waiting then return end
   waiting = true
-  ns.Chat(L["Setup opens when combat ends."])
+  ns.Chat(L["Setup waits until the fight is over."])
   ns.OutOfCombat(function() waiting = false; S.Open() end)
 end
 
--- A run's starting state: the steps (the profile step first for a new character), Keep and Keep, nothing changed
--- yet, the guided steps' picks (Core/SetupGuide.lua) and then the snapshot Done compares against.
+-- The screen choice a run opens on: on the account's first run the one setup suggests (your screen's preset, or Fit on
+-- a narrow canvas), so a player who presses Next through setup gets sizes for the screen; on any run again Keep.
+local function startScreen()
+  if VanguardDB.setupDone then return "keep" end
+  return suggestedScreen()
+end
+
+-- A run's starting state: the steps (the profile step first for a new character), Keep and the screen it opens on,
+-- nothing changed yet, the guided steps' picks (Core/SetupGuide.lua) and then the snapshot Done compares against.
 local function startRun()
   local owe, pick = owed(), VanguardCharDB.pickProfile == true
   state.order, state.floor, state.owed, state.complete, state.profile = pick and PROFILE_STEPS or STEPS, 1, owe, false, "share"
-  state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", "keep", nil, false, false, nil
-  state.appliedLayout, state.appliedScreen, state.heldBackups = nil, nil, {}
+  state.layout, state.screen, state.backup, state.look, state.undone, state.scale = "keep", startScreen(), nil, false, false, nil
+  state.appliedLayout, state.appliedScreen, state.heldBackups, state.switchedOff, state.start = nil, nil, {}, {}, "all"
   state.reload, state.paused, state.done, state.role, state.retile = false, false, false, false, false
   ns.SetupGuide.Begin(not VanguardDB.setupDone)
   state.before, state.runProfile = settingsNow(), ns.ProfileName()
-  state.spots = ns.ExportProfile("layout")
+  state.spots, state.variantWas = ns.ExportProfile("layout"), T.Settings().variant
 end
 
 -- Whether a run is open: showing, or stepped aside for a fight.
@@ -1325,14 +1517,16 @@ local function runOpen()
   return frame ~= nil and (frame:IsShown() or state.paused)
 end
 
--- Lets go of the marks that describe the old profile's changes (an owed reload stays owed). Its backup stays held
+-- Lets go of the marks that describe the old profile's changes (an owed reload stays owed); the theme variant the
+-- All set list compares against is the new profile's. The old backup stays held
 -- until the run ends (state.heldBackups), so a later change, back on that profile or not, backs up elsewhere; an owed
 -- run keeps it on record (VanguardCharDB.setupBackup) until the new profile's first change takes its own.
 local function forgetOldProfile()
   if state.backup then state.heldBackups[#state.heldBackups + 1] = state.backup end
   state.backup, state.backupOf = nil, nil
-  state.layout, state.screen, state.look, state.undone, state.scale = "keep", "keep", false, false, nil
-  state.appliedLayout, state.appliedScreen = nil, nil
+  state.layout, state.screen, state.look, state.undone, state.scale = "keep", startScreen(), false, false, nil
+  state.appliedLayout, state.appliedScreen, state.variantWas = nil, nil, T.Settings().variant
+  state.switchedOff, state.start = {}, "all"
 end
 
 -- Says in chat that the run started over on the profile now in use; the copy is named when the old run had made one.
@@ -1369,9 +1563,10 @@ local function restartOnProfile()
 end
 ns.OnProfileChanged(ns.Guard("setup follows the profile in use", restartOnProfile))
 
--- Opens setup at step 1 (the profile step for a new character); in combat it waits. Keep and Keep
--- are picked, the first time too, so Vanguard starts from where you are and clicking through
--- changes nothing; your role's layout and your screen's preset are marked. The guided steps start their picks
+-- Opens setup at step 1 (the profile step for a new character); in combat it waits. Keep my current layout is
+-- picked, the first time too, so Vanguard starts from where you are; the screen step opens on your screen's sizes on
+-- the account's first run and on Keep after that (startScreen), so clicking through a run again changes nothing; your
+-- role's layout and your screen's preset are marked. The guided steps start their picks
 -- (Core/SetupGuide.lua) before the snapshot Done compares against, since their first read fills defaults in. Already
 -- open, it stays as it is (a restart would reset the run's backup and Back's floor).
 function S.Open()

@@ -1050,5 +1050,5 @@ ns.On("PLAYER_REGEN_DISABLED", function()
   local locked = not ns.Unlocked()
   ns.AfterCombat(function() ns.Witness("3.3", locked, "the frames were still unlocked after the fight began") end, "test mode 3.3")
   if fromEditMode then return editHandlesAfterFight() end
-  ns.Chat(L["Locked for combat. /vg unlock again afterwards."])
+  ns.Chat(L["Frames locked for the fight. Try /vg unlock again after it."])
 end)

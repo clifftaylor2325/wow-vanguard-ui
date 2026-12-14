@@ -61,7 +61,7 @@ local QUOTED = { quoting = true, confirm = true }
 
 -- Why a buy can't go in a fight: nil out of one.
 local function inFight()
-  if ns.InCombat() then return L["Can't buy during a fight."] end
+  if ns.InCombat() then return L["Can't buy in a fight. Try again after it."] end
 end
 
 -- Why a buy can't go yet: a post is sent and not answered (the game's errors are then the post's alone), or the game's

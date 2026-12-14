@@ -347,7 +347,7 @@ end
 -- fight and starts when the fight ends, or its start failed (switching it off and on tries again).
 function MT.SayNotStarted()
   if not ns.ModuleEnabled("Meter") then return ns.Chat(L["Vanguard's meter is switched off under Modules (/vg > Modules)."]) end
-  if ns.ModuleAwaitsFight("Meter") then return ns.Chat(L["Vanguard's meter starts when the fight ends."]) end
+  if ns.ModuleAwaitsFight("Meter") then return ns.Chat(L["Vanguard's meter waits until the fight is over."]) end
   ns.Chat(L["Vanguard's meter couldn't start: switch it off and on under Modules (/vg errors says why)."])
 end
 

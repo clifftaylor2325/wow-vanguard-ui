@@ -57,6 +57,7 @@ Vanguard was called ForeverUI up to 0.3.0. It was renamed in 0.4.0 because anoth
 
 - [docs/README.md](docs/README.md): every doc, by who it is for.
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): what changed in each release.
+- [docs/FOREVER-LIMITS.md](docs/FOREVER-LIMITS.md): what WoW Forever hides from addons, in plain words, and what Vanguard does about it.
 - [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md): the in-game checklist for testers.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, testing and releasing from a clone.
 

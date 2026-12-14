@@ -735,3 +735,59 @@ it("H47-4-104 under Standards your target's cast bar icon stands clear of the ta
   expect(r[0] - r[3], "the bar's left end 19 or more past the banner's right edge").toBeGreaterThanOrEqual(19);
   expect(r[2] - r[5], "moving the bar right changes no height: it still reaches 2 units into the tracker's foot, no more").toBeLessThanOrEqual(2);
 });
+
+// Room for the HUD layout (Core/LayoutRoom.lua): Vanguard's chat lines since the last clear, without the prefix.
+const roomLines = (addon) => Array.from(addon.chat()).map((line) => line.replace(/^.*Vanguard:\S*\s/, "")).filter((line) => /Centered spots/.test(line));
+// The keep's whole HUD at the game's UI scale on a 1365 x 768 screen: the bag and menu bar in the corner, so it needs 1856.
+const KEEP_NARROW = ["__wfgStub.setScreen(1365, 768) " + UNITS_ENV + UI_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + MENU_LUA + CLICK_LUA, onLayout("fort")];
+// What the room note says under General → HUD layout's row, or "none".
+const roomNote = (addon) => addon.eval(`for _, p in ipairs(ns.Options.PAGES) do if p.key == "general" then
+  for _, r in ipairs(p.rows()) do if r[1] == "text" and type(r[2]) == "string" and r[2]:find("Centered spots", 1, true) then return r[2] end end end end return "none"`);
+
+it("room for the layout: the keep falling back says so once a session, in chat and on the notices list, and under the layout's row while it lasts", () => {
+  const addon = loggedIn(...KEEP_NARROW);
+  addon.slash("");
+  addon.advance(1);
+  const text = "The keep needs a screen 1856 units wide; yours is 1365, so its frames stand at their Centered spots. A lower UI scale gives it room (the game's Options → Graphics → UI Scale).";
+  expect([addon.eval("return ns.LayoutHolds()"), roomLines(addon)], "it falls back, and chat says why and what gives it room").toEqual([false, [text]]);
+  expect(addon.eval("local e = ns.Notices.Session().list[#ns.Notices.Session().list] return { e.title, e.text, e.link }"), "on the session's list, its Show opening the layout's row").toEqual(["HUD layout", text, "page:general>Where the frames stand"]);
+  expect(roomNote(addon), "the note under the layout's row").toBe(text);
+  addon.clearChat();
+  canvas(addon, 1920, 1080);
+  expect([roomNote(addon), roomLines(addon)], "a wide canvas: it holds, the note goes, nothing said").toEqual(["none", []]);
+  addon.eval("if Vanguard_Setup then Vanguard_Setup:Hide() end ns.LayoutRoom.told = nil");
+  canvas(addon, 1365, 768);
+  addon.eval("ns.LayoutRoom.Check()");
+  expect([roomLines(addon), roomNote(addon)], "narrow again, even after a /reload (the list remembers): not said twice, the note back").toEqual([[], text]);
+  addon.eval("ns.SetHudLayout('centered')");
+  expect(addon.eval("return ns.LayoutRoom.Text('centered') == nil and ns.LayoutRoom.Short('fort') == 1856"), "Centered always holds").toBe(true);
+});
+
+it("room for the layout: the advice names the first fix that gives the room: Fit my screen, Pixel-perfect, a lower UI scale, or none", () => {
+  const addon = loggedIn(...KEEP_NARROW);
+  // The room line for the keep on a screen w x h with a canvas cw x ch (the game's UI scale), then its fix's link.
+  const advice = (w, h, cw, ch) => addon.eval(`__wfgStub.setScreen(${w}, ${h}) UIParent:SetSize(${cw}, ${ch})
+    local text, fix = ns.LayoutRoom.Text("fort") return { text:match("Centered spots%. (.*)$") or text, fix and fix.link or tostring(fix) }`);
+  expect(advice(2560, 1440, 1365, 768), "1440p at the game's scale: its preset's 70%").toEqual(["Fit my screen gives it room (/vg > General > Fit my screen).", "page:general>Fit my screen"]);
+  expect(advice(1920, 1080, 1707, 960), "1080p at its preset's 80%: Pixel-perfect's 1920").toEqual(["Pixel-perfect scale gives it room (/vg > General > Pixel-perfect scale).", "page:general>Pixel-perfect scale"]);
+  expect(advice(1024, 768, 1024, 768), "a 4:3 screen: no scale gives 1856").toEqual(["No UI scale gives it room on this screen.", "false"]);
+  addon.eval("ns.Theme.Settings().pixelScale = true");
+  expect(advice(1920, 1080, 1707, 960)[0], "Pixel-perfect already on: the game's slider").toMatch(/^A lower UI scale/);
+  addon.eval("GetPhysicalScreenSize = nil");
+  expect(advice(1920, 1080, 1707, 960), "a screen size the client can't say: no advice").toEqual(["The keep needs a screen 1856 units wide; yours is 1707, so its frames stand at their Centered spots.", "nil"]);
+});
+
+it("room for the layout: Quiet puts it on the list only, setup's run keeps it back, and setup's layout step says it under Standards", () => {
+  const quiet = loggedIn(KEEP_NARROW[0] + ' VanguardDB.profiles.Default.Notices = { loud = "quiet" }', KEEP_NARROW[1]);
+  quiet.advance(1);
+  expect([roomLines(quiet), quiet.eval("return ns.Notices.Session().list[1].title")], "Quiet: no chat line, on the list").toEqual([[], "HUD layout"]);
+  const addon = loggedIn("__wfgStub.setScreen(1024, 768) " + UNITS_ENV + CLICK_LUA, { firstRun: true });
+  addon.eval('__click("Standards")');
+  expect(addon.eval("return Vanguard_Setup.pages.layout.hint:GetText()"), "its description, what it lacks, and the Screen step's choice that gives it room").toBe(
+    "Centered for your role, then your frame and your target's stand as tall banners either side of you, the small frames beside them. On this screen now its frames stand at their Centered spots: it needs 1180 units across, and yours has 1024. The sizes for your screen on the Screen step give it room.");
+  setupClick(addon, "next");
+  addon.advance(1);
+  expect([addon.eval("return ns.HudLayout()"), roomLines(addon)], "Standards set while setup is open: nothing said in chat").toEqual(["standards", []]);
+  addon.eval("__wfgStub.setScreen(1920, 1080)");
+  expect(addon.eval("return ns.LayoutRoom.Hint('standards', 'TEST-ONLY')"), "a layout that holds keeps its description alone").toBe("TEST-ONLY");
+});

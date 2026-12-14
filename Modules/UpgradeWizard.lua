@@ -209,7 +209,7 @@ end
 -- a fight and starts when the fight ends, or its start failed (switching it off and on tries again).
 function WZ.SayNotStarted()
   if not ns.ModuleEnabled("Upgrades") then return ns.Chat(L["Gear upgrades is switched off: turn it on under Modules first."]) end
-  if ns.ModuleAwaitsFight("Upgrades") then return ns.Chat(L["Gear upgrades starts when the fight ends."]) end
+  if ns.ModuleAwaitsFight("Upgrades") then return ns.Chat(L["Gear upgrades waits until the fight is over."]) end
   ns.Chat(L["Gear upgrades couldn't start: switch it off and on under Modules (/vg errors says why)."])
 end
 

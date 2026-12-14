@@ -39,6 +39,8 @@ local GW = ns.Module("Windows", { defaults = {
   social = true, town = true, system = true, map = true, menus = true, tabs = true, pvp = true,
   -- Dragging windows by their title bar (Modules/WindowsMove.lua), and the places they were dropped on, by window name.
   movable = true, moved = {},
+  -- The big windows' size in per cent (Modules/WindowsSize.lua): 100 leaves them as the game makes them.
+  size = 100,
 } })
 
 -- The groups of game windows, each a switch under Game windows.
@@ -3015,4 +3017,5 @@ function GW.Enable(settings)
   if settings.windows or settings.map then keepQuestInfoReadable() end
   if settings.durability then watchDurability() end
   if settings.movable then GW.WatchMoves() end
+  GW.WatchSize()
 end

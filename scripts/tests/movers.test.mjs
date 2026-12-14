@@ -35,7 +35,7 @@ it("movers", () => {
   addon.eval("__wfgStub.inCombat = true");
   addon.clearChat();
   addon.slash("unlock");
-  expect(chatHas(addon, /In combat\. Try again once combat ends\./), "unlock is refused in combat, and says so").toBeTruthy();
+  expect(chatHas(addon, /Not in a fight: try again after it\./), "unlock is refused in combat, and says so").toBeTruthy();
 });
 
 it("layout", () => {

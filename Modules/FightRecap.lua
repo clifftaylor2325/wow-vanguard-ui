@@ -82,7 +82,7 @@ end
 -- /vg recap [channel]: the last fight's recap in your chat, or sent to that channel.
 function FH.RecapCommand(rest)
   local word = (rest or ""):lower():match("^%s*(%S*)")
-  if ns.InCombat() then return ns.Chat(L["Not in combat: the game's damage meter is hidden until the fight is over."]) end
+  if ns.InCombat() then return ns.Chat(L["Not in a fight: the game's damage meter is hidden until it is over."]) end
   local text = FH.RecapText(FH.ReadRecap())
   if not text then return ns.Chat(L["No recap to show: no fight yet, or the game's damage meter has nothing for it."]) end
   if word == "" then return ns.Chat(ns.Format(L["Fight recap: {recap}"], { recap = text })) end

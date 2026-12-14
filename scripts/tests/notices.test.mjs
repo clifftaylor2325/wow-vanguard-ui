@@ -132,7 +132,7 @@ it("lines that open: a chat line's /vg words are links; a click runs the command
   setCombat(addon, true);
   addon.clearChat();
   addon.eval('EventRegistry:TriggerEvent("SetItemRef", "addon:Vanguard:go:run:notices", "x")');
-  expect([chatHas(addon, /That waits for the end of the fight\./), chatHas(addon, /Nothing yet this session|This session/)], "in a fight it waits").toEqual([true, false]);
+  expect([chatHas(addon, /That waits until the fight is over\./), chatHas(addon, /Nothing yet this session|This session/)], "in a fight it waits").toEqual([true, false]);
   setCombat(addon, false);
   expect(chatHas(addon, /This session|Nothing yet/), "and runs when it ends").toBe(true);
   expect([addon.eval('return (ns.Links.Command("Try it (/vg fix)."))'), addon.eval('return (ns.Links.Command("no command here"))')], "the command a text names").toEqual(["fix", null]);
@@ -208,4 +208,23 @@ it("notices: a chat watch alert with its toast switched off rings at once, outsi
   addon.fire("CHAT_MSG_CHANNEL", "LFM deadmines", "Lightmend", "Common", "2. Trade", "", "", 2, 2, "Trade", 7, 9001, "g");
   const rang = addon.eval("local n = 0 for _, s in ipairs(__wfgWorld.sounds) do if s == 3081 then n = n + 1 end end return n");
   expect([rang, listed(addon).includes("Lightmend"), shown(addon).waiting], "the sound now, the list notes it, nothing queued").toEqual([1, true, 0]);
+});
+
+it("notices: a helper's unasked chat line goes on the list and in chat, and on Quiet on the list only", () => {
+  const addon = lane();
+  const say = 'ns.Notices.Say({ title = "TEST-ONLY Hint", text = "TEST-ONLY hint line (/vg town).", link = "run:town" })';
+  addon.eval(say);
+  expect([chatHas(addon, /TEST-ONLY hint line \(\/vg town\)\.$/), listed(addon).includes("TEST-ONLY Hint")], "Everything: in chat and listed").toEqual([true, true]);
+  addon.clearChat();
+  addon.eval(`ns.Notices.Settings().loud = "quiet" ${say}`);
+  expect([chatHas(addon, /TEST-ONLY hint line/), listed(addon).filter((t) => t === "TEST-ONLY Hint").length], "Quiet: listed only").toEqual([false, 2]);
+  addon.slash("notices");
+  expect(addon.chatRaw().some((l) => l.includes("TEST-ONLY hint line") && l.includes("|Haddon:Vanguard:go:run:town|hShow|h")), "the list's line has its Show link").toBe(true);
+});
+
+it("notices: the other-addons line at login goes through the lane, so on Quiet it waits on the list", () => {
+  const saved = 'VanguardDB.profiles = { Default = { Notices = { loud = "quiet" } } }';
+  const addon = loggedIn("__wfgStub.world.loaded.Bagnon = true\n", { savedVariables: saved });
+  const listedNow = addon.eval("local out = {} for i, e in ipairs(ns.Notices.Session().list) do out[i] = e.title end return out");
+  expect([chatHas(addon, /also does/), Object.values(listedNow ?? {}).includes("Other addons")], "not in chat, on the list").toEqual([false, true]);
 });

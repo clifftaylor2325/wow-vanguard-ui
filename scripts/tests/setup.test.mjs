@@ -6,6 +6,8 @@ import { ACTIONS_ENV, CLICK_LUA, RAID_ENV, UNITS_ENV, borderOf, chatHas, loggedI
 
 // Clicks one of the setup wizard's buttons (next, back or close) as the player would.
 const setupClick = (addon, which) => addon.eval(`local b = Vanguard_Setup.${which} b:GetScript("OnClick")(b, "LeftButton")`);
+// Picks Keep my current sizes on the screen step (its last row), for a first run whose story is not about the screen.
+const keepSizes = (addon) => addon.eval("local c = Vanguard_Setup.pages.screen.choices local b = c[#c] b:GetScript('OnClick')(b)");
 // The setup wizard's state: the step showing (0 while closed), the account flag, and whether frames are unlocked.
 const setupState = (addon) => addon.eval("return { step = ns.Setup.Step() or 0, done = VanguardDB.setupDone == true, unlocked = ns.Unlocked() }");
 it("the setup wizard sits above the unlock handles on the last step, so their labels never draw over it", () => {
@@ -52,7 +54,7 @@ it("first-run setup: once per account, nine clicks with the defaults; a first ru
   expect(setupState(addon).step === 2 && addon.eval("return Vanguard_Setup.back:IsShown()"), "Next goes to Screen, which has Back").toBe(true);
   expect(addon.eval("return Vanguard_Setup.caption:GetText()"), "the second step is the screen").toBe("Step 2 of 9 · Screen");
   setupClick(addon, "next");
-  expect(addon.eval("return { GetCVar('useUiScale'), GetCVar('uiScale') }"), "Keep is picked the first time too, so the UI scale is left alone").toEqual({});
+  expect(addon.eval("return { GetCVar('useUiScale'), GetCVar('uiScale') }"), "a first run opens on the sizes for this screen, so Next sets the 1080p UI scale").toEqual(["1", "0.8"]);
   for (let i = 0; i < 5; i += 1) setupClick(addon, "next");
   expect(setupState(addon), "the move step unlocks the frames").toEqual({ step: 8, done: false, unlocked: true });
   setupClick(addon, "next");
@@ -65,6 +67,89 @@ it("first-run setup: once per account, nine clicks with the defaults; a first ru
   expect(addon.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()"), "a first run changed settings, so Done offers the reload").toBe("Setup is done. Reload the UI now to apply it?");
   const again = loggedIn("", { firstRun: true, savedVariables: "VanguardDB = { setupDone = true } VanguardCharDB = {}" });
   expect(again.eval("return Vanguard_Setup == nil"), "setup does not open again for a character that played on this account").toBe(true);
+});
+// The look step's theme rows: each row's name and whether it is picked, then the hint under them.
+const themeRows = (addon) => addon.eval(`local p = Vanguard_Setup.pages.look local out = {}
+  for i, b in ipairs(p.variants) do out[i] = { b.text:GetText(), b.selected == true } end return { out, p.variantHint:GetText() }`);
+it("setup look step: a theme choice of Slate and brass or Classic look, set at once through the options row, listed on All set, and Undo puts it back", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  addon.eval("ns.Setup.Next() ns.Setup.Next()");
+  expect(themeRows(addon), "Slate and brass, the variant in use, is picked").toEqual([[["Slate and brass", true], ["Classic look", false]], "Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."]);
+  addon.eval('__click("Slate and brass")');
+  expect(addon.eval("return VanguardDB.profiles['Default backup'] == nil"), "picking the variant in use changes nothing, so no backup").toBe(true);
+  addon.eval('__click("Classic look")');
+  expect([addon.eval("return ns.Theme.Settings().variant"), addon.eval("return VanguardDB.profiles['Default backup'].theme == nil or VanguardDB.profiles['Default backup'].theme.variant ~= 'classic'")], "Classic look applies at once, after the backup").toEqual(["classic", true]);
+  expect(themeRows(addon)[1], "its hint says the round minimap waits for the reload").toBe("Dark leather and bronze, gold-cream text and window ornaments. The round minimap shows after the reload setup offers at Done.");
+  for (let i = 0; i < 6; i += 1) setupClick(addon, "next");
+  expect(addon.eval("local out = {} for _, l in ipairs(Vanguard_Setup.pages.done.lines) do if l:IsShown() then out[#out + 1] = l:GetText() end end return out")[0], "All set names the theme").toBe("Theme variant: Classic look");
+  addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b) Vanguard_Question.confirm:GetScript('OnClick')(Vanguard_Question.confirm)");
+  expect(addon.eval("return ns.Theme.Settings().variant"), "Undo setup puts the variant back").toBe("default");
+});
+it("setup look step: another variant picked in /vg marks neither row and is named in the hint, and the window stays tall enough for it", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval("ns.Theme.Settings().variant = 'midnight'");
+  addon.slash("setup");
+  addon.eval("ns.Setup.Next() ns.Setup.Next()");
+  expect(themeRows(addon), "neither row is picked; the hint names Midnight").toEqual([[["Slate and brass", false], ["Classic look", false]], "Your theme now: Midnight. Pick one here to change it, or keep it."]);
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return p.variantHint:GetBottom() >= p:GetBottom() - 0.01 and p.variantCaption:GetTop() < p.styles[1].text:GetBottom()"), "the hint stays inside the page, the caption under the tiles' names").toBe(true);
+  for (let i = 0; i < 7; i += 1) setupClick(addon, "next");
+  expect(addon.eval("return Vanguard_Setup.pages.done.question:GetText()"), "a run that kept the variant lists no theme change").toBe("All set. This run changed nothing: Done closes setup.");
+});
+// Whether each named module is switched on in the profile in use.
+const modulesOn = (addon, names) => addon.eval(`local out = {} for i, n in ipairs({ ${names.map((n) => JSON.stringify(n)).join(", ")} }) do out[i] = ns.ModuleEnabled(n) end return out`);
+// Modules a light start keeps (the HUD's areas, Nameplates, and Vanguard's own tools in no area) and some it switches off.
+const HUD_KEPT = ["UnitFrames", "CastBars", "FrameAuras", "RaidFrames", "RaidAuras", "ActionBars", "SpecialBars", "Nameplates", "ChangeHistory", "WhatsThis"];
+const HUD_OFF = ["Chat", "Bags", "Minimap", "QuestTracker", "Tooltips", "GameTools", "Rolls", "Meter", "Windows"];
+it("setup light start: Just the HUD switches every module outside the HUD off when the layout step is left, lists it, and Undo setup switches them back on", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  const page = "Vanguard_Setup.pages.layout";
+  expect(addon.eval(`local p = ${page} return { p.starts[1].text:GetText(), p.starts[1].selected, p.starts[2].text:GetText(), p.starts[2].selected, p.startNote:IsShown() }`), "the layout step offers the start choice, on Everything").toEqual(["Everything", true, "Just the HUD", false, true]);
+  addon.eval('__click("Just the HUD")');
+  expect([modulesOn(addon, HUD_OFF).every(Boolean), addon.eval("return VanguardDB.profiles['Default backup'] == nil")], "picking it changes nothing yet").toEqual([true, true]);
+  const kept = modulesOn(addon, HUD_KEPT);
+  setupClick(addon, "next");
+  expect(modulesOn(addon, HUD_KEPT), "the HUD's areas, Nameplates and Vanguard's own tools stay as they were").toEqual(kept);
+  expect(kept.filter(Boolean).length, "most of them on here (the test's scope leaves a few off)").toBeGreaterThan(5);
+  expect(modulesOn(addon, HUD_OFF), "every other area's modules go off").toEqual(HUD_OFF.map(() => false));
+  expect(addon.eval("return VanguardDB.profiles['Default backup'].modules == nil or VanguardDB.profiles['Default backup'].modules.Chat ~= false"), "after the profile backup").toBe(true);
+  for (let i = 0; i < 7; i += 1) setupClick(addon, "next");
+  expect(addon.eval("local out = {} for _, l in ipairs(Vanguard_Setup.pages.done.lines) do if l:IsShown() then out[#out + 1] = l:GetText() end end return out")[0], "All set names it").toBe("Start with: Just the HUD");
+  addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b) Vanguard_Question.confirm:GetScript('OnClick')(Vanguard_Question.confirm)");
+  expect(modulesOn(addon, HUD_OFF), "Undo setup switches them back on").toEqual(HUD_OFF.map(() => true));
+});
+it("setup light start: Everything switches nothing, Use recommended for my role takes the pick, and closing early with modules off offers the reload", () => {
+  const all = loggedIn(CLICK_LUA, { firstRun: true });
+  all.eval("ns.SetModuleEnabled('Meter', false)");
+  setupClick(all, "next");
+  expect([modulesOn(all, ["Chat", "Meter"]), all.eval("return ns.Setup.Step()")], "Everything leaves every switch as it was").toEqual([[true, false], 2]);
+  const quick = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA, { firstRun: true });
+  quick.eval('__click("Just the HUD")');
+  quick.eval('__click("Use recommended for my role")');
+  expect(modulesOn(quick, ["Chat", "RaidFrames"]), "Use recommended for my role applies Just the HUD too").toEqual([false, true]);
+  const changed = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  changed.eval('__click("Just the HUD")');
+  setupClick(changed, "next");
+  setupClick(changed, "back");
+  changed.eval('__click("Everything")');
+  setupClick(changed, "next");
+  expect(modulesOn(changed, ["Chat", "Bags"]), "Everything after Back puts back what Just the HUD switched off").toEqual([true, true]);
+  for (let i = 0; i < 7; i += 1) setupClick(changed, "next");
+  expect(changed.eval("for _, l in ipairs(Vanguard_Setup.pages.done.lines) do if l:IsShown() and l:GetText() == 'Start with: Just the HUD' then return true end end return false"), "and All set no longer names it").toBe(false);
+  const early = loggedIn(CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
+  early.eval('__click("Just the HUD")');
+  setupClick(early, "next");
+  early.eval("Vanguard_Setup:Hide()");
+  expect(early.eval("return Vanguard_Reload:IsShown() and Vanguard_Reload.title:GetText()"), "closed early, the reload is offered for the modules that wait for one").toBe("Setup switched modules off; some go only after a reload. Reload the UI now to apply it?");
+  early.slash("setup");
+  expect(early.eval("local s = Vanguard_Setup.pages.layout.starts return { s[1].selected, s[2].selected }"), "opened again, the choice is back on Everything").toEqual([true, false]);
+});
+it("setup light start: every layout's description stays clear of the start choice, and its line clear of Use recommended for my role", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV, { firstRun: true });
+  const clear = addon.eval(`local p, out = Vanguard_Setup.pages.layout, {}
+    for _, b in ipairs(p.choices) do b:GetScript("OnClick")(b, "LeftButton") out[#out + 1] = p.hint:GetBottom() >= p.startNote:GetTop() - 0.01 end
+    out[#out + 1] = p.startNote:GetBottom() >= p.starts[1]:GetTop() - 0.01 and p.starts[2]:GetBottom() >= p.oneClick:GetTop() - 0.01
+    return out`);
+  expect(clear.every(Boolean), "no description runs into the start choice").toBe(true);
 });
 it("setup: Done offers the reload once a step changed something, and not after a run that kept everything", () => {
   const changed = loggedIn(UNITS_ENV + RAID_ENV, { firstRun: true });
@@ -82,7 +167,7 @@ it("setup: Done offers the reload once a step changed something, and not after a
 it("first-run setup waits for combat and steps aside in a fight", () => {
   const addon = loggedIn("__wfgStub.inCombat = true", { firstRun: true });
   expect(setupState(addon).step, "logging in during combat does not open setup").toBe(0);
-  expect(chatHas(addon, /Setup opens when combat ends/), "it says when setup will open").toBe(true);
+  expect(chatHas(addon, /Setup waits until the fight is over/), "it says when setup will open").toBe(true);
   const queued = addon.eval("return ns.QueuedCount()");
   addon.slash("setup");
   expect(addon.eval("return ns.QueuedCount()"), "asking again in combat queues nothing more").toBe(queued);
@@ -366,6 +451,7 @@ it("setup closed early keeps its backup for the next owed run, until Done; a run
   addon.slash("setup");
   addon.eval("ns.Setup.Backup()");
   expect(size(), "the second run keeps the backup of the profile as it was before the first").toBe(40);
+  keepSizes(addon);
   for (let i = 0; i < 9; i += 1) setupClick(addon, "next");
   expect(addon.eval("return VanguardCharDB.setupBackup"), "Done lets the backup go").toBe(null);
   addon.slash("setup");
@@ -455,6 +541,7 @@ it("setup look: each raid frame style is a small raid tile drawn in that style, 
 });
 it("first-run setup: Done suggests exporting a profile string; Skip and a rerun don't", () => {
   const addon = loggedIn(ACTIONS_ENV + UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(2560, 1440)", { firstRun: true });
+  keepSizes(addon);
   setupClick(addon, "next");
   setupClick(addon, "next");
   addon.eval("local b = Vanguard_Setup.pages.look.styles[3] b:GetScript('OnClick')(b)");
@@ -479,6 +566,7 @@ it("the setup wizard takes Tab focus over the showing page's choices, then Skip 
     local function on(b) local p = ns.Theme.FocusParts(b) return p ~= nil and p.ring.top:IsShown() end
     for _, page in pairs(f.pages) do for i, b in ipairs(page.choices or {}) do if on(b) then return "c" .. i end end end
     if on(f.pages.layout.oneClick) then return "oneClick" end
+    for i, b in ipairs(f.pages.layout.starts) do if on(b) then return "start" .. i end end
     for _, name in ipairs({ "skip", "back", "next" }) do if on(f[name]) then return name end end
     return "none"`);
   const choices = addon.eval("local n = 0 for _, page in pairs(Vanguard_Setup.pages) do if page:IsShown() then n = #(page.choices or {}) end end return n");
@@ -487,7 +575,11 @@ it("the setup wizard takes Tab focus over the showing page's choices, then Skip 
   expect(where(), "Tab starts at the page's first choice").toBe("c1");
   for (let i = 1; i < choices; i++) addon.key("Vanguard_Setup", "TAB");
   addon.key("Vanguard_Setup", "TAB");
-  expect(where(), "after the last layout comes Use recommended for my role").toBe("oneClick");
+  expect(where(), "after the last layout come the start choice's rows").toBe("start1");
+  addon.key("Vanguard_Setup", "TAB");
+  expect(where(), "Just the HUD").toBe("start2");
+  addon.key("Vanguard_Setup", "TAB");
+  expect(where(), "then Use recommended for my role").toBe("oneClick");
   addon.key("Vanguard_Setup", "TAB");
   expect(where(), "then Skip setup (first step), then Next (Back is hidden)").toBe("skip");
   addon.key("Vanguard_Setup", "TAB");
@@ -562,6 +654,7 @@ it("the setup comfort step's switch rows grow to a wrapped caption and stack by 
   const addon = createAddon({ textFit: true, client: '__wfgWorld.locale = "deDE" UISpecialFrames = {}' });
   addon.login();
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
+  keepSizes(addon);
   for (let i = 0; i < 3; i += 1) setupClick(addon, "next");
   // For each of the five rows: whether its caption is inside it, its height, and whether the next row starts at its bottom.
   const rows = addon.eval(`local p = Vanguard_Setup.pages.comfort local out = {}
@@ -611,7 +704,7 @@ it("H45-24-3: clicking the accent swatch or style tile that is already chosen ch
   nextTimes(addon, 6);
   expect(allSetLines(addon), "no change listed and no Undo").toEqual([["All set. This run changed nothing: Done closes setup."], false]);
 });
-it("H46-24-3: Tab on the Look step walks the accent swatches and the style tiles, and Enter picks the ringed one", () => {
+it("H46-24-3: Tab on the Look step walks the accent swatches, the style tiles and the theme rows, and Enter picks the ringed one", () => {
   const addon = loggedIn("UISpecialFrames = {}", { firstRun: true });
   nextTimes(addon, 2);
   // Which swatch or style tile carries the focus ring now.
@@ -625,8 +718,8 @@ it("H46-24-3: Tab on the Look step walks the accent swatches and the style tiles
   expect(seen, "Tab starts on the first swatch and steps along them").toEqual(["swatch1", "swatch2", "swatch3"]);
   addon.key("Vanguard_Setup", "ENTER");
   expect(addon.eval("return select(1, ns.Theme.Accent()) == ns.Theme.PRESETS[ns.Theme.PRESET_ORDER[3]][1]"), "Enter picks the ringed swatch's accent").toBe(true);
-  const total = addon.eval("local p = Vanguard_Setup.pages.look return #p.choices == #p.swatches + #p.styles");
-  expect(total, "the style tiles follow the swatches").toBe(true);
+  const order = addon.eval("local p = Vanguard_Setup.pages.look return { #p.choices == #p.swatches + #p.styles + #p.variants, p.choices[#p.swatches + 1] == p.styles[1], p.choices[#p.choices] == p.variants[#p.variants] }");
+  expect(order, "the style tiles follow the swatches, then the theme rows").toEqual([true, true, true]);
 });
 
 it("setup: the Move things page says Next locks the frames, and Next does", () => {

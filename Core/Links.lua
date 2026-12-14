@@ -60,7 +60,7 @@ function LK.Open(target)
   local action, arg = target:match("^(%a+):?(.*)$")
   local fn = action and LK.actions[action]
   if not fn then return end
-  if ns.InCombat() then ns.Chat(L["That waits for the end of the fight."]) end
+  if ns.InCombat() then ns.Chat(L["That waits until the fight is over."]) end
   ns.OutOfCombat(function() fn(arg) end, "link")
   ns.Witness("33.1167")
 end

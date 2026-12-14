@@ -491,6 +491,12 @@ function PR.LowSupplies()
   return low, order
 end
 
+-- The supplies that just ran low, through the notice lane (chat unless How much Vanguard tells you is Quiet).
+local function sayLow(fresh)
+  local text = ns.Format(L["Running low: {items}."], { items = table.concat(fresh, ", ") })
+  ns.Notices.Say({ title = L["Instance prep"], text = text, link = "run:prep" })
+end
+
 -- Warns of the supplies that have just run low. A supply warns once: not again until it has
 -- been back at its wanted count. The first look only notes what is already low (the door card
 -- covers that). Not in combat: the check waits for the fight to end.
@@ -503,7 +509,7 @@ function PR.CheckSupplies()
   for _, key in ipairs(order) do
     if before and not before[key] then fresh[#fresh + 1] = low[key] end
   end
-  if #fresh > 0 then ns.Chat(ns.Format(L["Running low: {items}."], { items = table.concat(fresh, ", ") })) end
+  if #fresh > 0 then sayLow(fresh) end
 end
 
 -- Bags changed (or you came into a world): look at the supplies on the next frame, once.

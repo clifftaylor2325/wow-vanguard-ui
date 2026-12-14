@@ -154,7 +154,7 @@ end
 
 -- Run the self-test: refused in a fight and while a run is under way; otherwise starts on the first page.
 function TM.SelfTest()
-  if ns.InCombat() then return ns.Chat(L["The self-test waits until the fight is over."]) end
+  if ns.InCombat() then return ns.Chat(L["Not in a fight: try again after it."]) end
   if run or not TM.Active() then return end
   run = { list = ns.Options.NavOrder(), i = 1, tab = 1, phase = "show", views = 0, count = 0, problems = {} }
   ns.Chat(L["Self-test: opening each options page and tab in turn. Leave the window open until it says it is done."])

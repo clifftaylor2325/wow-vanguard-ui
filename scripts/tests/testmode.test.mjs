@@ -285,7 +285,7 @@ it("the self-test waits out a fight, runs once at a time, and needs Test mode on
   const addon = loggedIn(CLICK_LUA + CLOCK, { savedVariables: ON });
   setCombat(addon, true);
   addon.eval("ns.TestMode.SelfTest()");
-  expect(chatHas(addon, /The self-test waits until the fight is over\./)).toBe(true);
+  expect(chatHas(addon, /Not in a fight: try again after it\./)).toBe(true);
   setCombat(addon, false);
   addon.eval("ns.TestMode.SelfTest() ns.TestMode.SelfTest()");
   for (let i = 0; i < 120; i++) addon.advance(0.05);

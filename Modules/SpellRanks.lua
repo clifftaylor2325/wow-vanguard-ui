@@ -72,7 +72,7 @@ end
 
 -- /vg ranks swap: every older rank on the bars becomes the newest, out of combat.
 function SR.Swap()
-  if ns.InCombat() then return ns.Chat(L["Bars can't change in combat. Try again after the fight."]) end
+  if ns.InCombat() then return ns.Chat(L["Bars can't change in a fight. Try again after it."]) end
   local done = 0
   for _, s in ipairs(SR.Stale()) do
     if ns.PlaceSpell(s.slot, s.to) then done = done + 1 end
@@ -88,14 +88,15 @@ function SR.List()
   ns.Chat(L["/vg ranks swap puts the newest rank on each (out of combat)."])
 end
 
--- Says once (until the list changes) that buttons hold older ranks.
+-- Says once (until the list changes) that buttons hold older ranks, through the notice lane (chat unless Quiet).
 function SR.Notice()
   local stale = SR.Stale()
   local key = #stale > 0 and table.concat({ #stale, stale[1].slot, stale[1].to }, ":") or nil
   local same = key == SR.noticed
   SR.noticed = key
   if not key or same then return end
-  ns.Chat(ns.Format(L["{count} button(s) on your bars hold an older spell rank. /vg ranks lists them, /vg ranks swap fixes them."], { count = #stale }))
+  local text = ns.Format(L["{count} button(s) on your bars hold an older spell rank. /vg ranks lists them, /vg ranks swap fixes them."], { count = #stale })
+  ns.Notices.Say({ title = L["Spell ranks"], text = text, link = "run:ranks" })
   ns.Witness("22.1")
 end
 

@@ -40,7 +40,7 @@ end
 local function resetWindowPlaces()
   local forgot = ns.GetModule("Windows").ResetMoves()
   O.PlaceWindow()
-  if forgot > 0 and ns.InCombat() then ns.Chat(L["Moved windows go back once the fight ends."]) end
+  if forgot > 0 and ns.InCombat() then ns.Chat(L["Moved windows go back after the fight."]) end
 end
 
 -- The game window switches, each set under its label.
@@ -61,12 +61,27 @@ local function addedRows()
   return rows
 end
 
+-- A Window size value as the slider shows it ("120%").
+local function sizePercent(v)
+  return string.format("%d%%", v)
+end
+
+-- The Window size slider's range, in per cent: the Windows module's (Modules/WindowsSize.lua, loaded after this file).
+local function windowSizes()
+  local size = ns.GetModule("Windows").SIZE
+  return { min = size.min, max = size.max, step = size.step, format = sizePercent }
+end
+
 -- The game's own windows in the Vanguard look (after a reload): one switch per group, the rows added with
--- ns.RetailRows, then dragging them by their title bar and a button that puts them back where the game places them.
+-- ns.RetailRows, then dragging them by their title bar, a button that puts them back where the game places them, and
+-- the big windows' size (applied at once, out of combat).
 local function windowRows()
   local rows = append(append({ { "header", L["Game windows"] } }, windowSwitchRows()), addedRows())
   return append(rows, { { "subhead", L["Moving"] }, check(L["Drag game windows by their title bar (reload)"], reloadSetting("Windows", "movable")),
-    { "button", L["Reset window positions"], resetWindowPlaces } })
+    { "button", L["Reset window positions"], resetWindowPlaces },
+    { "slider", L["Window size"], windowSizes(), O.LiveMethod("Windows", "size", "SizeChanged") },
+    { "text", L["The character, spellbook, talent, social, group finder, collections and achievement windows, together. A change in a fight applies after it."],
+      "note" } })
 end
 
 -- Auto-accept: summons, resurrections and faster auto-loot.

@@ -44,7 +44,7 @@ it("options: right-clicking the addons button in a fight says why the frames did
   setCombat(addon, true);
   addon.eval('Vanguard_OnAddonCompartmentClick("Vanguard", "RightButton")');
   expect(addon.eval("return ns.Unlocked()"), "nothing unlocks in a fight").toBe(false);
-  expect(chatHas(addon, /In combat\. Try again once combat ends\./), "and the click says it is the fight").toBe(true);
+  expect(chatHas(addon, /Not in a fight: try again after it\./), "and the click says it is the fight").toBe(true);
 });
 
 it("options: pointing at the addons button says the version, what each click does and the errors caught", () => {
@@ -336,10 +336,10 @@ it("options: search jumps to the row, and the page edges fade", () => {
     return { ns.Options.current, w and w.caption, f ~= nil and f:IsShown() }`);
   expect(found(), "Enter opens the first page that matches and marks the row").toEqual(["modules", "Swing timer", true]);
   expect(addon.eval("return Vanguard_Options.found:GetAlpha() == ns.Theme.ALPHA.found"), "the wash is the theme's found alpha").toBe(true);
-  search("town and gear");
+  search("bars and bags");
   expect(found()[2], "a new search clears the old mark (a page title match marks no row)").toBe(false);
   search("TEST-ONLY nothing matches");
-  expect(addon.eval("return ns.Options.current"), "no match: Enter stays put").toBe("town");
+  expect(addon.eval("return ns.Options.current"), "no match: Enter stays put").toBe("bars");
   addon.eval('ns.Options.current = "nowhere" ns.Options.JumpTo("swing")');
   addon.eval('ns.Options.Show("unitframes")');
   // The page's view: its edges, after scrolling to a place on a TEST-ONLY page 700 taller than the view (the view is
@@ -669,6 +669,31 @@ it("options: a click on a module row greyed by an off parent jumps to the parent
   expect(addon.eval("return ns.Options.JumpToModule('UnitFrames') == nil and ns.Options.moduleFilter"), "from another page the filter is left alone").toBe("on");
 });
 
+// Finds the Modules page's switch for every module in an area, by the area's title, as `row`.
+const AREA_ROW = (title) => `local row for _, w in ipairs(__wfgStub.frames) do if w.caption == "Every module in ${title}" and w.card and w.card.child.pageKey == "modules" then row = w end end`;
+it("options: each Modules card leads with a switch for every module in its area, on only while all are on, tagged while one needs a reload", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  expect(addon.eval(`${AREA_ROW("Unit frames")} return { row.card.rows[1] == row.source, row.tag ~= nil }`), "first under the card's title, tagged (Unit frames waits for a reload)").toEqual([true, true]);
+  expect(addon.eval(`${AREA_ROW("More")} return row.tag == nil`), "an area of live modules only (More) applies at once: no tag").toBe(true);
+  // The scoped login starts Unit frames and its auras off.
+  const unit = () => addon.eval('local out = {} for i, n in ipairs({ "UnitFrames", "FrameAuras", "CastBars" }) do out[i] = ns.ModuleEnabled(n) end return out');
+  const click = (title) => addon.eval(`${AREA_ROW(title)} row:GetScript("OnClick")(row, "LeftButton") return row.get()`);
+  expect([unit(), addon.eval(`${AREA_ROW("Unit frames")} return row.get()`)], "off while one in the area is off").toEqual([[false, false, true], false]);
+  expect([click("Unit frames"), unit()], "on: every module in the area, the parent before the modules that need it").toEqual([true, [true, true, true]]);
+  expect([click("Unit frames"), unit()], "off: all of them").toEqual([false, [false, false, false]]);
+});
+it("options: a Modules area switch made in a fight waits for its end, as each module's own switch does", () => {
+  const addon = loggedIn(CLICK_LUA);
+  addon.eval('ns.Options.Show("modules")');
+  // The note beside What's this?'s name on the page, as shown.
+  const note = () => addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.source and w.source[1] == "module" and w.source[7] == "WhatsThis" and w.ownSwitch then return w.ownSwitch:GetText() end end');
+  addon.world.combat(true);
+  addon.eval(`${AREA_ROW("More")} row:GetScript("OnClick")(row, "LeftButton")`);
+  expect([addon.eval("return { ns.ModuleEnabled('WhatsThis'), ns.ModuleAwaitsFight('WhatsThis') }"), note()], "switched off, waiting for the fight, and its row says so at once").toEqual([[false, true], "Applies after the fight"]);
+  addon.world.combat(false);
+  expect(addon.eval("return { ns.ModuleAwaitsFight('WhatsThis'), ns.ModuleLive('WhatsThis') }"), "the fight over, it goes").toEqual([false, false]);
+});
 it("options: a HUD layout picked in a fight shows on its row at once and a second click steps on from it (H45-23-4)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("general") ns.Options.ShowTab("HUD layout")');
@@ -1293,8 +1318,8 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|120", "modules|Modules|20|91", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
-    "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|18", "map|Map|81|43", "chat|Chat|82|99", "windows|Game windows|83|64", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|72", "profiles|Profiles|90|27",
+    "general|General|10|123", "modules|Modules|20|101", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
+    "actionbars|Action bars|52|93", "quests|Quests|70|34", "bars|Bars and bags|80|18", "map|Map|81|43", "chat|Chat|82|99", "windows|Game windows|83|66", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|46", "town|Town and gear|85|72", "profiles|Profiles|90|27",
     "feedback|Feedback|100|23", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
     "situations|Situations|58|17", "clickcast|Click casting|46|16",
   ]);

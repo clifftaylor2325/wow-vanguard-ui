@@ -4,8 +4,8 @@
 -- at once; a waiting one is replaced the same way). Nothing shows in a fight and nothing is dropped because of one: notices wait and
 -- come one after another when it ends. Every notice also goes on this session's list (/vg notices, and Notices this
 -- session on the General page), which a /reload keeps and a new login starts afresh. One setting, How much Vanguard
--- tells you, picks everything, cards without the sound, or quiet (the list only). A notice the player asked for (a
--- click, a command) shows whatever the setting says.
+-- tells you, picks everything, cards without the sound, or quiet (the list only; a helper's unasked chat line too,
+-- ns.Notices.Say). A notice the player asked for (a click, a command) shows whatever the setting says.
 --
 -- The API (docs/PATTERNS.md, "A notice" and "A line that opens"):
 --   ns.Notices.Post(notice): notice = { key, frame, show, args, title, text, link, asked }. frame is the module's own
@@ -13,6 +13,8 @@
 --     one is nil), returning true when it showed. key names
 --     the notice: a waiting one with the same key is replaced, not added. title and text are the list's words; link
 --     ("action:arg", Core/Links.lua) is what the list's Show runs.
+--   ns.Notices.Say(line): a helper's unasked chat line, line = { title, text, link }: on the list, and in chat unless
+--     the setting is Quiet.
 --   ns.Notices.Loud(): whether a notice rings (the setting is Everything).
 --   ns.Notices.Anchor(): the lane's spot, a frame a notice's panel hangs from.
 
@@ -31,6 +33,8 @@ N.DEFAULTS = { loud = "all" }
 -- The lane's spot: its mover keeps Chat watch's toast's key, so a toast you moved stays where you put it; its default
 -- spot is below the quest arrow (TOP -150, 44 tall), so a card never lands on it.
 N.KEY, N.SPOT, N.WIDTH, N.HEIGHT = "chatwatch", { "TOP", "TOP", 0, -216 }, 300, 44
+-- The room left between the quest arrow and a notice that steps under it (an arrow you moved onto the lane's spot).
+N.GAP = ns.Theme.SPACE.gap
 
 -- What waits (in order), what shows now, and whether a fight is on (from its first event: inside the game's
 -- PLAYER_REGEN_DISABLED handlers the lockdown has not begun, and a card a module hides there must not let the next in).
@@ -77,6 +81,15 @@ function N.Note(notice)
   keep(notice)
 end
 
+-- A helper's chat line nobody asked for (a hint, a heads-up): on the session's list, and in chat unless How much
+-- Vanguard tells you is Quiet. line = { title, text, link }: text is the chat line as it prints. A reply to a command
+-- or a click is plain ns.Chat, never this.
+---@param line table
+function N.Say(line)
+  keep(line)
+  if N.Settings().loud ~= "quiet" then ns.Chat(line.text) end
+end
+
 -- A new login (not a reload) starts the session's list afresh, with only what came during this load.
 local function onEnteringWorld(_, isLogin)
   if isLogin == true then VanguardCharDB.notices = { list = early or {} } end
@@ -96,9 +109,30 @@ function N.Anchor()
 end
 ns.On("PLAYER_LOGIN", function() N.Anchor() end)
 
--- Hangs a notice's panel from the lane's spot, centred under its top edge.
+-- The quest arrow's panel while it is on screen (it stands at the top centre too, by default just under the lane's
+-- spot), else nil.
+local function arrowShown()
+  local QA = ns.GetModule("QuestArrow")
+  local f = QA and QA.frame
+  if f and f:IsShown() then return f end
+end
+
+-- Whether a panel hung from the lane's spot would cover another frame (both Vanguard's own: plain numbers).
+local function covers(frame, other)
+  local a = N.Anchor()
+  local top, left, right, otherTop = a:GetTop(), a:GetLeft(), a:GetRight(), other:GetTop()
+  if not (top and left and right and otherTop) then return false end
+  local mid, half = (left + right) / 2, frame:GetWidth() / 2
+  local across = mid - half < other:GetRight() and mid + half > other:GetLeft()
+  return across and top - frame:GetHeight() < otherTop and top > other:GetBottom()
+end
+
+-- Hangs a notice's panel from the lane's spot, centred under its top edge; when it would cover the quest arrow, under
+-- the arrow instead, so neither hides the other.
 local function place(frame)
   frame:ClearAllPoints()
+  local arrow = arrowShown()
+  if arrow and covers(frame, arrow) then return frame:SetPoint("TOP", arrow, "BOTTOM", 0, -N.GAP) end
   frame:SetPoint("TOP", N.Anchor(), "TOP")
 end
 
@@ -134,7 +168,10 @@ local function present(notice)
   place(notice.frame)
   N.current = notice
   local args = notice.args or {}
-  if notice.show(unpack(args, 1, args.n or #args)) then return witnessShown() end
+  if notice.show(unpack(args, 1, args.n or #args)) then
+    place(notice.frame)
+    return witnessShown()
+  end
   N.current = nil
   return false
 end
@@ -238,6 +275,7 @@ local function noticeRows()
     { "header", L["Notices"] },
     { "cycle", L["How much Vanguard tells you"], choices, loudness() },
     { "text", L["Cards and alerts show one at a time in one spot (Move frames moves it) and wait for a fight to end."], "note" },
+    { "text", L["It covers the hints Vanguard says in chat unasked too: on Quiet they go on the list only."], "note" },
     { "text", L["The list keeps them all, through a /reload too (/vg notices)."], "note" },
     { "button", L["Notices this session"], N.Report },
   }

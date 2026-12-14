@@ -126,9 +126,9 @@ C.CHECKS = {
     if not ns.Setup.OfferFit() then return nil end
     return {
       L["Your UI is larger than this screen needs"],
-      L["Run setup"],
-      openRow("general", "Run setup"),
-      L["Setup's Screen step offers Fit my screen, which sets a UI scale your layout fits."]
+      L["Fit my screen"],
+      openRow("general", "Fit my screen"),
+      L["Fit my screen, under Graphics on General's Layout tab, sets a UI scale your layout fits."]
     }
   end,
   -- Another addon does a job a Vanguard part also does, and nobody has chosen yet (Modules/Coexist.lua).
