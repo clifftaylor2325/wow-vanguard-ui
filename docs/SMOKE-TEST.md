@@ -9218,6 +9218,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a `reading city` line with the memory at the start and the end of the minute and the rate, `reading fight` lines with the fight's length and group size, and in a raid a `reading raid` line for the boss. A minute broken by a fight or by leaving the rested area keeps no city reading. At most three of each kind are kept per build.
 - If it fails, paste: the step id, Copy my results and `/vg perf`.
 
+### 33.1213 The Level-up card (WoW Forever)
+
+- Do: with **Remember what trainers teach** on and your class trainer visited at the level before, a piece of gear for your next level in your bags or bank or on another character, a talent plan, the group board on and a bag slot empty if you can, gain a level out of a fight. Then gain one in a fight (finish the fight a little after the level). Click **Talents** and **Board** on the card, and **Show** on the card's line in `/vg notices`.
+- Expect: a couple of seconds after the level a card "Level N" in the notice lane's spot: the spells at your trainer and their cost, "You have ..." and your trainer; "You can wear these now" with the gear and where it is ("(your bags)", "(Thane's bags)"); "N talent points unspent" with your plan's next pick under it; "In range now: ..." for the dungeons that start at this level, with the board's posts for them; "An empty bag slot". Lines with nothing to say are left out, and the text wraps inside the card, never under a button. In a fight nothing shows until the fight ends. Talents opens the Talents page, Board the group board. Show brings the card back. It goes by itself after 30 seconds.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1214 The XP bar's training line (WoW Forever)
+
+- Do: with **Remember what trainers teach** on, visit your class trainer, then hover the XP bar before your next level. Hover it again at a level your trainer teaches nothing new at.
+- Expect: the tooltip ends with "Training at level N+1" and the cost of the spells the trainer first teaches at that level that you don't know; at a level with none, no such line.
+- If it fails, paste: a screenshot of the tooltip, `/vg trainers next`, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

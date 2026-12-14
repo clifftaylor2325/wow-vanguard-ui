@@ -1827,13 +1827,14 @@ end
 
 -- GetItemInfo: name, link, quality, level, minLevel, type, subType, stackCount, equipLoc, icon, sellPrice, classID,
 -- subclassID, bindType, expansionID, setID, isCraftingReagent (Blizzard_APIDocumentationGenerated/ItemDocumentation.lua's
--- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them.
+-- order, both clients); the class and subclass are the item's own, as GetItemInfoInstant gives them; minLevel is the
+-- item's reqLevel (1 unless given).
 function C_Item.GetItemInfo(key)
   local id, item = itemOf(key)
   if not item then return nil end
   local name = linkedName(key, item)
   local link = "|cffffffff|Hitem:" .. id .. "|h[" .. name .. "]|h|r"
-  return name, link, item.quality or 1, item.level or 1, 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
+  return name, link, item.quality or 1, item.level or 1, item.reqLevel or 1, item.type or "Miscellaneous", item.subType or "Junk", item.stack or 20, item.equipLoc or "", item.icon, item.sellPrice or 0, item.classID or 15, item.subClassID or 0, item.bind or 0, 0, 0, item.reagent == true
 end
 -- itemID, type, subType, equipLoc, icon, classID, subClassID of a known item (nothing for one the client doesn't know).
 function C_Item.GetItemInfoInstant(key)
