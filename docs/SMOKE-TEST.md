@@ -9515,7 +9515,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1279 Map layers: your finds (WoW Forever)
 
 - Do: gather a herb, mine a vein or open a chest (one you see in the world, not one in your bags), out of a fight. Open the world map on that zone. Do it on a second character near the same spot. Open General → Remembered.
-- Expect: a pin at the spot, "Peacebloom" or the vein's name, "found once", then "found 2 times" after the second character's. Remembered lists "Herbs, ore and chests you found" with the count; **Forget...** empties it and the pins go.
+- Expect: a pin at the spot, "Peacebloom" or the vein's name, "found once", then "found 2 times" after the second character's. Remembered lists "Herbs, ore and chests you found" with the count; **Forget...** empties it and the pins go. Note whether a quest object you click (a crate, a sack) also leaves a pin.
 - If it fails, paste: what you gathered, the step id and `/vg errors`.
 
 ## 34. Retail

@@ -117,7 +117,7 @@ R.MEMORIES = {
 }
 
 -- The groups the memories are listed in: a label each, and how many memories (in R.MEMORIES' order) it takes.
-R.GROUPS = { { L["Places and people"], 6 }, { L["The auction house"], 3 }, { L["Your lists"], 4 } }
+R.GROUPS = { { L["Places and people"], 4 }, { L["Your characters"], 2 }, { L["The auction house"], 3 }, { L["Your lists"], 4 } }
 
 -- Which group memory i is in (the last for any past the counts).
 local function groupOf(i)

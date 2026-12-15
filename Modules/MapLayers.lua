@@ -285,13 +285,14 @@ function ML.OnLoaded(_, name)
   if name == "Blizzard_WorldMap" and _G.WorldMapFrame then followMap(_G.WorldMapFrame) end
 end
 
--- Module entry point (Core/Modules.lua): your finds noted, the world map followed (now or once it loads) and the
--- minimap's marks, all through the scope.
+-- Module entry point (Core/Modules.lua): your finds noted, the world map followed (now or once it loads), the
+-- minimap's marks and the pins redrawn when a fight ends (none are drawn in one), all through the scope.
 function ML.Enable(settings, scope)
   ML.settings, ML.scope = settings, scope
   ns.MapFinds.Enable(scope)
   if _G.WorldMapFrame then followMap(_G.WorldMapFrame) else scope:On("ADDON_LOADED", ML.OnLoaded) end
   ML.EnableMinimap(scope)
+  scope:On("PLAYER_REGEN_ENABLED", ML.Changed)
 end
 
 -- Switched off: the pins come off the world map (the pool's pins hide; the scope hides the button and the marks).

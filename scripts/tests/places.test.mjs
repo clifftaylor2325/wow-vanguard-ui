@@ -392,7 +392,7 @@ it("What Vanguard remembers lists each memory with whose it is and how fresh, an
     "Auction ledger entries: 0 | this realm and side", "Items not for sale: 0 | the account", "Items on your sell list: 1 | this character",
     "Items on Keep stocked: 0 | this character", "Notes for your characters: 1 | this realm and side · 3 days ago", "Recent waypoints: 0 | the profile",
   ]);
-  expect(Object.values(addon.eval("local out = {} for _, row in ipairs(ns.Options.Remembers.Rows()) do if row[1] == 'subhead' then out[#out + 1] = row[2] end end return out")), "in three groups").toEqual(["Places and people", "The auction house", "Your lists"]);
+  expect(Object.values(addon.eval("local out = {} for _, row in ipairs(ns.Options.Remembers.Rows()) do if row[1] == 'subhead' then out[#out + 1] = row[2] end end return out")), "in four groups").toEqual(["Places and people", "Your characters", "The auction house", "Your lists"]);
   addon.slash("remembers");
   expect(addon.eval("return ns.Options.current"), "the General page").toBe("general");
   expect(addon.textFit(null).filter((f) => /Merchants|Forget|account/.test(f.text)), "the rows fit").toEqual([]);

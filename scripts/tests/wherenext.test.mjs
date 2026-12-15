@@ -95,7 +95,9 @@ it("path: the quest log's Where next button opens the card beside the log, and S
   const addon = loggedIn(WORLD);
   addon.slash("quests");
   expect(addon.eval("return Vanguard_QuestLog.whereNext:IsShown()"), "the button shows while Path runs").toBe(true);
+  addon.eval('__opened = 0 ns.GetModule("QuestTracker").OpenFolds = function() __opened = __opened + 1 end');
   addon.eval("Vanguard_QuestLog.whereNext:Click()");
+  expect(addon.eval("return __opened"), "the zones the game folded are opened, so their quests count").toBe(1);
   expect(addon.eval("local _, rel, point = Vanguard_PathCard:GetPoint(1) return { Vanguard_PathCard:IsShown(), rel == Vanguard_QuestLog, point }"), "beside the log").toEqual([true, true, "TOPRIGHT"]);
   addon.eval("Vanguard_QuestLog.whereNext:Click()");
   expect(addon.eval("return Vanguard_PathCard:IsShown()"), "a second press hides it").toBe(false);
@@ -173,6 +175,7 @@ const MAP = `
   WorldMapFrame.GetCanvas = function() return __canvas end
   WorldMapFrame.GetMapID = function() return __mapID end
   WorldMapFrame.OnMapChanged = function() end
+  WorldMapFrame.OnCanvasScaleChanged = function() end
   WorldMapFrame:Hide()
   C_EncounterJournal = { GetDungeonEntrancesForMap = function(id) return id == 10 and {
     { name = "TEST-ONLY Blackfathom Deeps", position = { x = 0.14, y = 0.14 } }, { name = __wfgWorld.secret(), position = { x = 0.5, y = 0.5 } } } or {} end }
@@ -209,6 +212,9 @@ it("map layers: the world map shows your side's flight points, dungeon doors, yo
     ["TEST-ONLY Blackfathom Deeps", "Dungeon entrance", 140, -98, 1],
     ["TEST-ONLY Peacebloom", "Herb · found 3 times", 560, -392, 1],
   ]);
+  addon.eval("ns.MapLayers.pins.Reset() WorldMapFrame:OnCanvasScaleChanged()");
+  addon.update(0);
+  expect(addon.eval("return ns.MapLayers.pins.used"), "a zoom draws them again").toBe(4);
   addon.eval("__mapID = 11 WorldMapFrame:OnMapChanged()");
   addon.update(0);
   expect(pins(addon).map((p) => [p[0], p[1], p[4]]), "a flight point not found yet is faint").toEqual([
@@ -249,6 +255,8 @@ it("map layers: no pins while OpenMap draws the map, in a fight, or with the mod
   openMap(addon);
   expect(addon.eval("return ns.MapLayers.pins.used"), "in a fight").toBe(0);
   setCombat(addon, false);
+  addon.update(0.1);
+  expect(addon.eval("return ns.MapLayers.pins.used"), "back when the fight ends, the map still open").toBeGreaterThan(0);
   addon.eval("ns.SetModuleEnabled('MapLayers', false)");
   expect(addon.eval("return { ns.MapLayers.pins.used, #ns.MapLayers.Spots(10) }"), "off").toEqual([0, 0]);
   const late = loggedIn(WORLD + KEPT);

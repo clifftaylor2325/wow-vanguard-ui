@@ -300,8 +300,10 @@ local function place(card)
 end
 
 -- Shows the card (asking for the listed zones' quest lines, which repaint it as they come); nothing while the module is off.
+-- The zones the game folded are opened first (QT.OpenFolds), as the quest log does, since a folded zone hides its quests.
 function PA.Show()
   if not (PA.card and PA.scope:Running()) then return ns.Chat(L["Path is off. Switch it on under Modules > Quests."]) end
+  ns.GetModule("QuestTracker").OpenFolds()
   PA.Paint()
   PA.Request(PA.shown or {})
   place(PA.card)
