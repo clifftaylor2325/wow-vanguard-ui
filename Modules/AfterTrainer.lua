@@ -33,11 +33,12 @@ local function spellbook()
 end
 
 -- What is new in the spellbook since `before`: a spell you had no rank of, or a higher rank, in spellbook order.
+-- The catalog may have moved on since `now` was read (a repaint later), so a spell missing from `now` is skipped.
 function AT.Changes(before, now)
   local out = {}
   for _, s in ipairs(ns.ClickCastSpells.Catalog().spells) do
     local was, is = before[s.name], now[s.name]
-    if not was or is.rank > was.rank then out[#out + 1] = { name = s.name, new = is, old = was } end
+    if is and (not was or is.rank > was.rank) then out[#out + 1] = { name = s.name, new = is, old = was } end
   end
   return out
 end

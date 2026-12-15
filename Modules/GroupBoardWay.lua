@@ -3,8 +3,8 @@
 --     board knows gets Find a group, which opens the board on that dungeon alone (its filter button names it; a click
 --     on it goes back to every post).
 --   * The board remembers whom you whispered from it this session, and for which dungeon. When one of them invites
---     you, Instance prep's card shows then, in town, where you can still buy what is short: "Invited to Shadowfang
---     Keep by Thane", the dungeon's level range and the checklist (each short item's row says where to get it).
+--     you, Instance prep's card comes then (through the notice lane), in town, where you can still buy what is short:
+--     the dungeon's name, "Invited by Thane", its level range and the checklist (each short row says where to get it).
 --     An invite from anyone else, or for a post that named no dungeon, brings nothing.
 -- Nothing is sent or accepted for you. WoW Forever only, as the board is.
 
@@ -21,11 +21,11 @@ GB.WHISPER_KEEP = 30 * 60
 -- Whispers from the board, by the player's name in lower case without a realm: { dungeon, time } (this session).
 GB.whispered = {}
 
--- A player's name as the whispers are kept: lower case, without a realm ("-Realm", which has no spaces); nil for a
--- hidden or missing one.
+-- A player's name as the whispers are kept: lower case, without a realm (from the first "-" after the name: a realm
+-- may hold more hyphens, "Thane-Azjol-Nerub", but no spaces); nil for a hidden or missing one.
 local function key(name)
   name = ns.PlainText(name)
-  return name and ns.Lower(name:match("^(.-)%-[^%s%-]+$") or name) or nil
+  return name and ns.Lower(name:match("^(.-)%-%S+$") or name) or nil
 end
 
 -- Notes a whisper opened from the board (GB.Whisper), with the post's dungeon.
@@ -44,11 +44,11 @@ function GB.QuestDungeon(id)
   return GB.Dungeon(GB.Words((ns.PlainText(zone) or "") .. " " .. (ns.PlainText(title) or "")))
 end
 
--- Opens the board on one dungeon's posts alone (Find a group).
+-- Opens the board on one dungeon's posts alone (Find a group), none dimmed for your role.
 function GB.FindFor(dungeon)
   if not GB.Active() then return end
   if not GB.frame then GB.Build() end
-  GB.focus = dungeon.name
+  GB.focus, GB.filter = dungeon.name, "all"
   GB.frame.filter.text:SetText(dungeon.name)
   GB.frame:Show()
   GB.Refresh()

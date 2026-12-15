@@ -29,7 +29,7 @@ const post = (name, sender) => `table.insert(ns.GetModule("GroupBoard").entries,
 function player() {
   const addon = loggedIn(ENV);
   addon.eval("__wfgWorld.units.player.level = 24");
-  addon.eval(post("Shadowfang Keep", "TEST-ONLY Thane-Realm") + "\n" + post("The Deadmines", "TEST-ONLY Ann") + "\n" + post("Shadowfang Keep", "TEST-ONLY Bo"));
+  addon.eval(post("Shadowfang Keep", "TEST-ONLY Thane-Azjol-Nerub") + "\n" + post("The Deadmines", "TEST-ONLY Ann") + "\n" + post("Shadowfang Keep", "TEST-ONLY Bo"));
   return addon;
 }
 
@@ -48,8 +48,10 @@ it("a dungeon quest gets Find a group, which opens the board on that dungeon; th
   expect(findGroup(addon, 2), "the title names it").toEqual([true, "The Deadmines"]);
   expect(findGroup(addon, 3), "an outdoor group quest: none").toEqual([false, false]);
   findGroup(addon, 1);
+  addon.eval("ns.GetModule('GroupBoard').filter = 'role'");
   addon.click("Vanguard_QuestLog.findGroup");
-  expect(board(addon), "Shadowfang Keep's posts alone").toEqual([true, "Shadowfang Keep", ["TEST-ONLY Bo", "TEST-ONLY Thane-Realm"]]);
+  expect(board(addon), "Shadowfang Keep's posts alone").toEqual([true, "Shadowfang Keep", ["TEST-ONLY Bo", "TEST-ONLY Thane-Azjol-Nerub"]]);
+  expect(addon.eval("return ns.GetModule('GroupBoard').filter"), "none dimmed for your role").toBe("all");
   addon.click("Vanguard_GroupBoard.filter");
   expect(board(addon)[1], "every post again").toBe("All posts");
   expect(board(addon)[2].length, "all three").toBe(3);
@@ -61,8 +63,8 @@ it("a dungeon quest gets Find a group, which opens the board on that dungeon; th
 
 it("an invite from a player whispered from the board brings the door card now, for that dungeon", () => {
   const addon = player();
-  addon.eval("ns.GetModule('GroupBoard').Toggle() for i = 1, Vanguard_GroupBoard.rows.used do local b = Vanguard_GroupBoard.rows[i] if b.entry.sender == 'TEST-ONLY Thane-Realm' then b.__scripts.OnClick(b, 'LeftButton') end end");
-  expect(addon.eval("return __tells"), "the whisper to Thane").toEqual(["TEST-ONLY Thane-Realm"]);
+  addon.eval("ns.GetModule('GroupBoard').Toggle() for i = 1, Vanguard_GroupBoard.rows.used do local b = Vanguard_GroupBoard.rows[i] if b.entry.sender == 'TEST-ONLY Thane-Azjol-Nerub' then b.__scripts.OnClick(b, 'LeftButton') end end");
+  expect(addon.eval("return __tells"), "the whisper to Thane").toEqual(["TEST-ONLY Thane-Azjol-Nerub"]);
   addon.fire("PARTY_INVITE_REQUEST", "TEST-ONLY Someone", false, false, false);
   expect(addon.frame("Vanguard_PrepCard").visible, "a stranger's invite: nothing").toBe(false);
   addon.fire("PARTY_INVITE_REQUEST", "TEST-ONLY Thane", false, false, false);

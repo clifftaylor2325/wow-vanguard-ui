@@ -48,10 +48,11 @@ const townButton = (addon, key) => addon.eval(`local card = ns.GetModule("Bags")
 // Clicks a town card's button.
 const clickTown = (addon, key) => addon.eval(`local b = ns.GetModule("Bags").cards["${key}"].townButton b:GetScript("OnClick")(b)`);
 
-// Opens a town window by the game's frame name, with its event.
+// Opens a town window by the game's frame name, with its event; the cards are laid out again a frame later.
 const openWindow = (addon, name, event) => {
   addon.eval(`local f = _G["${name}"] or CreateFrame("Frame", "${name}", UIParent) f:Show()`);
   addon.fire(event);
+  addon.advance(0.01);
 };
 
 it("in a city the bag's cards are where things go: your rules first, then Best use; grays and quest items keep theirs", () => {
@@ -68,11 +69,14 @@ it("out of town, in a fight, or with the switch off, the cards are by kind again
   expect(slots(addon)[0], "away from town").toBe("Trade goods");
   addon.eval("__wfgWorld.resting = true");
   addon.fire("PLAYER_UPDATE_RESTING");
+  addon.advance(0.01);
   expect(slots(addon)[0], "into a city").toBe("Keep");
   setCombat(addon, true);
   addon.fire("PLAYER_REGEN_DISABLED");
+  addon.advance(0.01);
   expect(slots(addon)[0], "a fight starts").toBe("Trade goods");
   setCombat(addon, false);
+  addon.advance(0.01);
   expect(slots(addon)[0], "it ends").toBe("Keep");
   addon.eval('ns.Settings("Bags").town = false ns.GetModule("Bags").SectionsChanged()');
   expect(slots(addon)[0], "switched off").toBe("Trade goods");
@@ -97,8 +101,8 @@ it("Bank puts the Bank card's stacks into the bank one at a time, only while the
   expect(addon.eval("return #__wfgWorld.usedItems"), "one stack at once").toBe(1);
   addon.advance(0.5);
   expect([addon.eval("return #__wfgWorld.usedItems"), chatHas(addon, /Banked 2 stacks\./)], "the other, then the line").toEqual([2, true]);
-  openWindow(addon, "MailFrame", "MAIL_SHOW");
-  expect(townButton(addon, "town:bank"), "the mailbox open too: using an item would attach it").toBe(false);
+  openWindow(addon, "TradeFrame", "TRADE_SHOW");
+  expect(townButton(addon, "town:bank"), "a trade open too: using an item would offer it").toBe(false);
 });
 
 it("Attach sends the Mail card through its preset from that card's slots; Post runs the Post card alone", () => {
@@ -111,11 +115,16 @@ it("Attach sends the Mail card through its preset from that card's slots; Post r
   expect(townButton(addon, "town:mail:1"), "with the mailbox open").toBe("Attach");
   clickTown(addon, "town:mail:1");
   expect(addon.eval("local out = {} for _, u in ipairs(__wfgWorld.usedItems) do out[#out + 1] = u[2] end return out"), "the card's bar, not the kept one").toEqual([4]);
-  addon.eval("local AH = ns.GetModule('AuctionHelper') __run = nil AH.CanStartRun = function() return true end AH.StartRun = function() __run = AH.TickedQueue() end");
-  addon.eval("ns.GetModule('Bags').SectionsChanged()");
-  expect(townButton(addon, "town:post"), "the house can start a run").toBe("Post");
+  addon.eval(`local AH = ns.GetModule('AuctionHelper') __run, __busy = nil, true AH.unticked = { [9306] = true }
+    AH.CanStartRun = function() return not __busy end AH.StartRun = function() __run = AH.TickedQueue() end`);
+  openWindow(addon, "AuctionHouseFrame", "AUCTION_HOUSE_SHOW");
+  expect(townButton(addon, "town:post"), "the house is open, whatever it is doing").toBe("Post");
+  clickTown(addon, "town:post");
+  expect([addon.eval("return __run or false"), chatHas(addon, /The auction house is busy/)], "a busy house says so").toEqual([false, true]);
+  addon.eval("__busy = false");
   clickTown(addon, "town:post");
   expect(addon.eval("local out = {} for _, e in ipairs(__run) do out[#out + 1] = e.id end return out"), "the cloth alone is ticked").toEqual([9305]);
+  expect(addon.eval("local u = ns.GetModule('AuctionHelper').unticked return { u[9305] or false, u[9306] or false }"), "the player's own ticks come back").toEqual([false, true]);
 });
 
 it("Best use's kind of an item: keep, wear, the value choice, or none", () => {

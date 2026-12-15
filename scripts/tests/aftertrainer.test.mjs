@@ -99,4 +99,7 @@ it("the notice list's Show brings the last card back; a spell already on a bar a
   addon.advance(31);
   addon.eval("ns.Links.Open('aftertrainer:show')");
   expect(card(addon).shown, "shown again").toBe(true);
+  addon.eval(`__wfgWorld.learn(212, { name = "TEST-ONLY Quest Gift", rank = 1 }) ns.ClickCastSpells.Invalidate()
+    ns.GetModule("AfterTrainer").Paint()`);
+  expect(card(addon).lines, "a spell learned since, in neither snapshot, stays off the old card").toEqual(["TEST-ONLY Sunder Armor Rank 2 is on Bar 1 button 5"]);
 });

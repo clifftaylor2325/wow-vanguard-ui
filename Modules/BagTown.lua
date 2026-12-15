@@ -148,12 +148,16 @@ local function sellCard()
   ns.GetModule("Merchant").OfferSale(function() return BG.TownRows("town:sell") end)
 end
 
--- Post: a Posting run of the card's items alone (every other item unticked for this visit).
+-- Post: a Posting run of the card's items alone. The run takes its queue as it starts, so the player's own ticks are
+-- put back straight after; a busy house (a run going, an item on the sell card) says so instead.
 local function postCard()
-  local AH, want = ns.GetModule("AuctionHelper"), {}
+  local AH, want, ticks = ns.GetModule("AuctionHelper"), {}, {}
+  if not AH.CanStartRun() then return ns.Chat(L["The auction house is busy: finish the run or the item on the sell card first."]) end
   for _, r in ipairs(BG.TownRows("town:post")) do want[r.id] = true end
+  for id, v in pairs(AH.unticked) do ticks[id] = v end
   for _, e in ipairs(AH.BagQueue()) do AH.unticked[e.id] = not want[e.id] or nil end
   AH.StartRun()
+  AH.unticked = ticks
 end
 
 -- Attach: the preset's own send, from the card's slots alone.
@@ -190,7 +194,7 @@ end
 -- What a card's button says, when its window shows and its module runs: { label, click }; nil for none.
 function BG.TownAct(s)
   if s.key == "town:sell" and shown("MerchantFrame") and running("Merchant") then return { L["Sell"], sellCard } end
-  if s.key == "town:post" and running("AuctionHelper") and ns.GetModule("AuctionHelper").CanStartRun() then return { L["Post"], postCard } end
+  if s.key == "town:post" and shown("AuctionHouseFrame") and running("AuctionHelper") then return { L["Post"], postCard } end
   if s.key == "town:bank" and onlyBank() then return { L["Bank"], bankCard } end
   if s.preset and shown("MailFrame") then return { L["Attach"], function() mailCardSend(s.key, s.preset) end } end
 end
@@ -219,9 +223,15 @@ end
 
 -- The events that start or end the town sorting, or a card's button: resting, the town windows, a fight.
 BG.TOWN_EVENTS = { "PLAYER_UPDATE_RESTING", "MERCHANT_SHOW", "MERCHANT_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
-  "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+  "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
+  "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+
+-- Lays the cards out again a frame later, once the game's own window has shown or hidden for the same event.
+local function townChanged()
+  C_Timer.After(0, ns.Guard("timer town cards", BG.SectionsChanged))
+end
 
 -- Lays the cards out again when the town sorting or a card's button may change.
 function BG.WatchTown()
-  for _, event in ipairs(BG.TOWN_EVENTS) do ns.On(event, BG.SectionsChanged) end
+  for _, event in ipairs(BG.TOWN_EVENTS) do ns.On(event, townChanged) end
 end
