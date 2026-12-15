@@ -834,7 +834,7 @@ function T.ScreenKey()
 end
 
 -- The screen (T.ScreenKey) everything painted so far is sized for: the one this file loaded on, then the one of
--- each T.SizeForScreen.
+-- each T.SizeForScreen; nil while a screen change waits to be sized for.
 T.sizedFor = T.ScreenKey()
 
 -- Sizes asked for through T.PixelSize: frame -> { w, h, even }. Weak, so a frame that is
@@ -5148,11 +5148,14 @@ end
 
 -- The client says the screen size or its UI scale changed: ours is held at once (T.HoldScale), then everything is
 -- sized again once a frame however many of the two events arrive, and only when the screen did change
--- (T.SizeForScreen: with ours held, the events of a login or a loading screen change nothing). In a fight ours waits
--- (T.ApplyScale), and the frames are sized for the client's scale until it ends.
+-- (T.SizeForScreen: with ours held, the events of a login or a loading screen change nothing). A screen that is not
+-- the one everything is sized for when that frame comes (a real change, or ours put aside again after the hold) is
+-- forgotten first, so what was built meanwhile is sized again even if T.ApplyScale then puts the screen back. In a
+-- fight ours waits (T.ApplyScale), and the frames are sized for the client's scale until it ends.
 local function onScaleChanged()
   T.HoldScale()
   ns.Soon("screen change", function()
+    if T.ScreenKey() ~= T.sizedFor then T.sizedFor = nil end
     T.ApplyScale()
     T.SizeForScreen()
   end)
@@ -5171,6 +5174,9 @@ end
 -- RestrictedActionsDocumentation.lua IsAddOnRestrictionActive).
 ns.On("ADDON_RESTRICTION_STATE_CHANGED", function() ns.Soon("theme held", T.CatchUpHeld) end)
 ns.On("PLAYER_LOGIN", T.ApplyScale)
+-- A client that settles its scale or screen between this file's load and login: what was painted before is sized
+-- again here, once, and the login's own screen events then find nothing changed.
+ns.On("PLAYER_LOGIN", function() T.SizeForScreen() end)
 ns.On("UI_SCALE_CHANGED", onScaleChanged)
 ns.On("DISPLAY_SIZE_CHANGED", onScaleChanged)
 

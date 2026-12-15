@@ -252,18 +252,12 @@ local function newRound()
 end
 for _, event in ipairs({ "ENCOUNTER_START", "CHALLENGE_MODE_START", "PVP_MATCH_ACTIVE" }) do ns.On(event, newRound) end
 
--- Whether a UNIT_AURA's update info says every aura changed, or hides whether it did: in a fight in an instance the
--- flag is a secret boolean, which is never tested for truth, so hidden counts as a full update.
-local function fullUpdate(info)
-  return ns.IsSecret(info.isFullUpdate) or info.isFullUpdate
-end
-
 -- True when a UNIT_AURA's update info can't change what the container shows:
--- not a full update, nothing added, and nothing it shows updated or removed.
--- Without update info (an older client, or a unit change), or with ids from
+-- not a full update (A.FullUpdate: a hidden flag counts as one), nothing added, and nothing it shows
+-- updated or removed. Without update info (an older client, or a unit change), or with ids from
 -- an earlier round, it reads again.
 local function untouched(c, info)
-  if type(info) ~= "table" or fullUpdate(info) or c.anyHidden or c.round ~= round then return false end
+  if type(info) ~= "table" or A.FullUpdate(info) or c.anyHidden or c.round ~= round then return false end
   if info.addedAuras and #info.addedAuras > 0 then return false end
   return not touches(c, info.updatedAuraInstanceIDs) and not touches(c, info.removedAuraInstanceIDs)
 end
