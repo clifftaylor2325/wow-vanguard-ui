@@ -1,4 +1,4 @@
--- The Combat tools page (/vg): the game's damage meter and alerts, boss timer spots, fight history, the
+-- The Combat tools page (/vg): the watch list, the game's damage meter and alerts, boss timer spots, fight history, the
 -- Vanguard meter and the roll tracker. Core/Options.lua has the helpers and
 -- the page list.
 
@@ -115,9 +115,20 @@ local function rollRows()
   }
 end
 
--- The Combat tools page: the game's tools, boss mods and the fight panels.
+-- The Watch list (Modules/WatchList.lua): how it tells you, then this character's lines and the add row.
+local function watchRows()
+  return append({
+    { "header", L["Watch list"] },
+    { "text", L["Icons by your character: greyed with ! when a buff you keep up is missing, in colour while you have one you watch."], "note" },
+    check(L["Play a sound when one shows"], setting("WatchList", "sound")),
+    check(L["Say it aloud"], setting("WatchList", "speak")),
+    { "subhead", L["This character's lines"] },
+  }, ns.GetModule("WatchList").CardRows())
+end
+
+-- The Combat tools page: the watch list, the game's tools, boss mods and the fight panels.
 local function toolsPageRows()
-  local rows = append(gameToolRows(), bossTimerRows())
+  local rows = append(append(watchRows(), gameToolRows()), bossTimerRows())
   return append(append(append(append(rows, fightRows()), meterRows()), meterButtons()), rollRows())
 end
 

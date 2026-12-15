@@ -211,12 +211,22 @@ local function barPicker()
   return { { "header", L["Each bar"] }, O.PickerRow("bars", L["Bar"], names) }
 end
 
+-- Smart buttons (Modules/SmartButtons.lua): the row's switch, and where their keys are.
+local function smartRows()
+  return {
+    { "header", L["Smart buttons"] },
+    check(L["Show the smart buttons"], O.LiveMethod("SmartButtons", "show", "ShowRow")),
+    { "text", L["They fill themselves from your bags and spells, out of a fight. Keys: the game's Key Bindings, under Vanguard."], "note" },
+    { "text", L["A hidden row's keys still work."], "note" },
+  }
+end
+
 -- The action bar page: the shared card, the Each bar picker over one card per bar (one shows at a time), then Your
 -- keys.
 local function actionBarPageRows()
   local rows = append(actionBarRows(), barPicker())
   for n = 1, 8 do append(rows, oneBarRows(n)) end
-  return append(rows, yourKeysRows())
+  return append(append(rows, smartRows()), yourKeysRows())
 end
 
 O.AddPage({ key = "actionbars", title = L["Action bars"], icon = "NavActionBars", order = 52, rows = actionBarPageRows })

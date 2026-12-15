@@ -48,7 +48,8 @@ const CLIENT_FULL_ENV = `
   C_SwingTimer = {}
 `;
 it("client capability probe: what this client has, and /vg status says so", () => {
-  expectErrors("aura icon: eval:3: TEST-ONLY: no cooldown frames", "module PlayerAuras: eval:3: TEST-ONLY: no cooldown frames", "module ActionBars: eval:3: TEST-ONLY: no cooldown frames");
+  expectErrors("aura icon: eval:3: TEST-ONLY: no cooldown frames", "module PlayerAuras: eval:3: TEST-ONLY: no cooldown frames", "module ActionBars: eval:3: TEST-ONLY: no cooldown frames",
+    "module SmartButtons: eval:3: TEST-ONLY: no cooldown frames");
   const full = loggedIn(UNITS_ENV + CLIENT_FULL_ENV);
   expect(full.eval("return ns.Client.has"), "a client with everything: every flag is true").toEqual({ ...Object.fromEntries(CLIENT_KEYS.map((k) => [k, true])), secureSnippets: true });
   full.slash("status");
