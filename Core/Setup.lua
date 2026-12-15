@@ -111,12 +111,14 @@ S.PIXEL = { key = "pixel", text = L["Pixel-perfect (sharpest)"] }
 -- Raid frame styles: the Raid page's Style choices, and the short name under each style's tile in setup.
 S.STYLES = { { "soft", L["Class colors, softened"], L["Softened"] }, { "dark", L["Dark, class-colored names"], L["Dark"] },
   { "class", L["Class colors, bright"], L["Bright"] } }
--- The theme variants the look step offers (General → Look → Theme variant has the others), what each one's hint says,
--- and the hint while another variant, picked in /vg, is in use. The names are the options row's (variantName).
+-- The theme variants the look step offers as rows (General → Look → Theme variant has every one), what each one's hint
+-- says, the hint while another variant, picked in /vg, is in use, and the line under them that names the others.
+-- The names are the options row's (variantName, moreLooks).
 local VARIANT = { offered = { "default", "classic" },
-  hints = { default = L["Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."],
+  hints = { default = L["Vanguard's own slate panels and brass."],
     classic = L["Dark leather and bronze, gold-cream text and window ornaments. The round minimap shows after the reload setup offers at Done."] },
-  other = L["Your theme now: {name}. Pick one here to change it, or keep it."] }
+  other = L["Your theme now: {name}. Pick one here to change it, or keep it."],
+  more = L["More looks in /vg, under General → Look → Theme variant: {names}."] }
 
 -- A variant's name as the options row that sets it names it (its choices are { value, name }; the theme keeps its
 -- variant to one of them, Core/Theme.lua).
@@ -124,6 +126,17 @@ local function variantName(row, key)
   for _, c in ipairs(row[3]) do
     if c[1] == key then return c[2] end
   end
+end
+
+-- The line under the theme rows that names every look the rows leave out, in the options row's order and words,
+-- so a player knows there are more than two and where to find them.
+local function moreLooks(row)
+  local offered, names = {}, {}
+  for _, key in ipairs(VARIANT.offered) do offered[key] = true end
+  for _, c in ipairs(row[3]) do
+    if not offered[c[1]] then names[#names + 1] = c[2] end
+  end
+  return ns.Format(VARIANT.more, { names = table.concat(names, ", ") })
 end
 
 -- The style tiles on the Look step: a raid tile's default size, side by side this far apart.
@@ -788,7 +801,8 @@ local function lookHeight(page)
     tallest = math.max(tallest, page.variantHint:GetStringHeight())
   end
   local rows = #page.variants * (T.BUTTON_H + T.SPACE.tight)
-  return -LOOK_Y.variantCaption + page.variantCaption:GetStringHeight() + T.SPACE.gap + rows + tallest
+  local more = T.SPACE.gap + page.moreLooks:GetStringHeight()
+  return -LOOK_Y.variantCaption + page.variantCaption:GetStringHeight() + T.SPACE.gap + rows + tallest + more
 end
 
 -- How tall the move step stands: its lines, a gap apart.
@@ -1167,13 +1181,15 @@ local function variantRows(page)
 end
 
 -- The theme under the raid frame styles: Slate and brass and Classic look (General → Look → Theme variant's row sets
--- them, so the Change history and Undo setup cover it), then the hint for the one in use.
+-- them, so the Change history and Undo setup cover it), then the hint for the one in use and the line naming the others.
 local function variantPicker(page)
   page.variantRow, page.variants = (ns.Options.FindRow("general", "Theme variant")), {}
   page.variantCaption = W.Label(page, page.variantRow[2], "label", "text")
   page.variantCaption:SetPoint("TOPLEFT", 0, LOOK_Y.variantCaption)
   page.variantHint = pageLabel(page, "", "small", "text2")
   page.variantHint:SetPoint("TOPLEFT", variantRows(page), "BOTTOMLEFT", 0, -T.SPACE.tight)
+  page.moreLooks = pageLabel(page, moreLooks(page.variantRow), "small", "text")
+  page.moreLooks:SetPoint("TOPLEFT", page.variantHint, "BOTTOMLEFT", 0, -T.SPACE.gap)
 end
 
 -- The look step: the accent presets, the raid frame style, then the theme variant (Calm HUD and the readability
