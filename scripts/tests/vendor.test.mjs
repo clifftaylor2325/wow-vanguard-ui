@@ -115,7 +115,7 @@ it("/vg stock says where to buy, /vg vendors counts and clear forgets", () => {
   addon.slash("stock 4540 20");
   addon.slash("stock 2589 5");
   addon.slash("stock");
-  expect(chatHas(addon, /Keep 20 × TEST-ONLY Bread — sold by Thomas Miller \(Elwynn Forest, Goldshire\)$/), "where to buy").toBe(true);
+  expect(chatHas(addon, /Keep 20 × TEST-ONLY Bread — sold by Thomas Miller \(Elwynn Forest, Goldshire\)( Show)?$/), "where to buy").toBe(true);
   expect(chatHas(addon, /Keep 5 × Linen Cloth$/), "nothing for an item no merchant was seen selling").toBe(true);
   addon.slash("vendors");
   expect(chatHas(addon, /1 merchant\(s\) remembered, selling 2 item\(s\)\./), "one merchant, two items").toBe(true);

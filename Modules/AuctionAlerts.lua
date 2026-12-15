@@ -99,6 +99,9 @@ local function maxPrice(id)
   return best, unnamed
 end
 
+-- The highest max price an alert rings at for an item, as maxPrice gives it (Item rules reads it).
+AH.AlertMax = maxPrice
+
 -- Alerting -----------------------------------------------------------------------------------
 
 -- Item id seen at a price per unit, against an alert's max price: at or under it, it rings (on the

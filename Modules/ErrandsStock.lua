@@ -91,20 +91,27 @@ local function amountBox(row)
   return box
 end
 
--- One line of a row's text, in its band between the icon and the amount box (at the icon's top or bottom): it fits
--- the band on one line (T.FitText), shrinking a little when long (a merchant's name, a translation), then cut short.
+-- One line of a row's text, in its band between the icon and the amount box, or Show while it shows (at the icon's top
+-- or bottom; bandsEnd): it fits the band on one line (T.FitText), shrinking a little when long (a merchant's name, a
+-- translation), then cut short.
 local function rowLine(row, edge, y, role, color)
   local band = CreateFrame("Frame", nil, row)
   band:SetHeight(SW.LINE_H)
   band:SetPoint(edge .. "LEFT", row.icon, edge .. "RIGHT", T.SPACE.gap, y)
-  band:SetPoint("RIGHT", row.amount, "LEFT", -T.SPACE.gap, 0)
+  row.bands[#row.bands + 1] = band
   local fs = T.FitText(T.Text(row:CreateFontString(nil, "OVERLAY"), role, color), band, 0)
   fs:SetJustifyH("LEFT")
   return fs
 end
 
+-- Ends a row's text bands short of Show while it shows, else of the amount box.
+local function bandsEnd(row)
+  for _, band in ipairs(row.bands) do band:SetPoint("RIGHT", row.show:IsShown() and row.show or row.amount, "LEFT", -T.SPACE.gap, 0) end
+end
+
 -- The text side of a row: the item's name over where to buy it, between the icon and the amount box.
 local function rowText(row)
+  row.bands = {}
   row.name = rowLine(row, "TOP", 2, "label", "text")
   row.where = rowLine(row, "BOTTOM", -2, "small", "muted")
 end
@@ -117,7 +124,30 @@ local function removeButton(row)
   row.remove:SetScript("OnClick", ns.Guard("click stock remove", function(self) SW.Remove(self:GetParent().id) end))
 end
 
--- One row, made on demand: a list row with the icon, the name and where to buy it, the amount and Remove.
+-- A row's tooltip: where to get the item (Modules/WhereToGet.lua), for as many as you are short of.
+local function rowTip(row)
+  if not row.id then return end
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  local have = ns.PlainNumber(ns.CallIf(C_Item, "GetItemCount", row.id)) or 0
+  ns.WhereToGet.AddLines(GameTooltip, row.id, (ER.StockList()[row.id] or 0) - have)
+  GameTooltip:Show()
+end
+
+-- A row's tooltip on hover, gone when the mouse leaves; returns the row.
+local function hoverTip(row)
+  row:HookScript("OnEnter", ns.Guard("hover stock row", rowTip))
+  row:HookScript("OnLeave", ns.Guard("leave stock row", function() GameTooltip:Hide() end))
+  return row
+end
+
+-- A row's Show button (Places), left of the amount box: the arrow on the merchant who sells the item.
+local function showButton(row)
+  row.show = ns.Places.Button(row)
+  row.show:SetPoint("RIGHT", row.amount, "LEFT", -T.SPACE.gap, 0)
+end
+
+-- One row, made on demand: a list row with the icon, the name and where to buy it, Show, the amount and Remove; its
+-- tooltip is where to get the item.
 local function makeRow(parent)
   local row = W.Row(parent, SW.ROW_H, { width = LIST_W })
   row.icon = T.Crop(row:CreateTexture(nil, "ARTWORK"))
@@ -126,8 +156,9 @@ local function makeRow(parent)
   removeButton(row)
   row.amount = amountBox(row)
   row.amount:SetPoint("RIGHT", row.remove, "LEFT", -T.SPACE.gap, 0)
+  showButton(row)
   rowText(row)
-  return row
+  return hoverTip(row)
 end
 
 -- Fills row i with an item: its icon, name, where to buy it and the amount kept.
@@ -135,6 +166,8 @@ local function paintRow(row, i, id)
   row.id = id
   row:SetPoint("TOPLEFT", SW.frame.list.child, "TOPLEFT", 0, -(i - 1) * (SW.ROW_H + SW.ROW_GAP))
   row.icon:SetTexture(C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil)
+  ns.Places.SetButton(row.show, ER.SellerSpot(id))
+  bandsEnd(row)
   row.name:SetText(ER.ItemName(id))
   row.where:SetText(ER.WhereToBuy(id) or SW.NOT_SEEN)
   row.amount:SetText(tostring(ER.StockList()[id]))

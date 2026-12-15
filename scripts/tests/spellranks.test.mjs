@@ -148,8 +148,8 @@ it("trainer memory keeps what a trainer teaches and at what level, and /vg train
   addon.eval("__wfgWorld.units.player.level = 5");
   addon.slash("trainers next");
   expect(chatHas(addon, /Trainers you've visited teach, in the next levels:/), "a header").toBe(true);
-  expect(chatHas(addon, /Level 6: TEST-ONLY Fireball Rank 3 \(Archmage Test, Elwynn Forest, Goldshire\)$/), "level 6").toBe(true);
-  expect(chatHas(addon, /Level 8: TEST-ONLY Frostbolt Rank 4 \(Archmage Test, Elwynn Forest, Goldshire\)$/), "level 8").toBe(true);
+  expect(chatHas(addon, /Level 6: TEST-ONLY Fireball Rank 3 \(Archmage Test, Elwynn Forest, Goldshire\) Show$/), "level 6, with Show (Places)").toBe(true);
+  expect(chatHas(addon, /Level 8: TEST-ONLY Frostbolt Rank 4 \(Archmage Test, Elwynn Forest, Goldshire\) Show$/), "level 8").toBe(true);
   addon.eval("__wfgWorld.units.player.level = 1");
   addon.slash("trainers next");
   expect(count(addon, /Level 8: TEST-ONLY Frostbolt/), "a service more than five levels ahead is left out").toBe(1);

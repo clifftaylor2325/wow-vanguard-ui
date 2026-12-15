@@ -341,12 +341,17 @@ function SR.NextStep(skill, maxRank, level)
   return found
 end
 
+-- A service's chat line, ending in Show (Places) when the spot of the trainer who taught it is known.
+local function serviceLine(s)
+  return SR.Text(s) .. (s.trainer and ns.Places.Link("trainer", s.trainer, s.zone) or "")
+end
+
 -- Says the upcoming services after fromLevel, up to SR.LINES of them; header first.
 local function sayUpcoming(fromLevel, header)
   local list = SR.Upcoming(fromLevel)
   if #list == 0 then return false end
   ns.Chat(header)
-  for i = 1, math.min(#list, SR.LINES) do ns.Chat(SR.Text(list[i])) end
+  for i = 1, math.min(#list, SR.LINES) do ns.Chat(serviceLine(list[i])) end
   return true
 end
 

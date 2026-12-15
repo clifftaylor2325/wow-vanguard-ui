@@ -17,6 +17,7 @@ O.TAB_GROUPS = {
     { L["HUD"], { "HUD", "Bars", "Calm HUD", "HUD layout" } },
     { L["Layout"], { "Layout", "What you play" } },
     { L["Common problems"], { "Common problems" } },
+    { L["Remembered"], { "What Vanguard remembers" } },
   },
   unitframes = {
     { L["Frames"], { "Unit frames" } },

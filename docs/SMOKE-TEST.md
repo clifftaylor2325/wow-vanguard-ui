@@ -9398,6 +9398,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title.
 - If it fails, paste: the step id, a screenshot, and what these two print with the bag open: `/run for _,f in ipairs(ContainerFrameSettingsManager:GetBagsShown())do local b=f.Items and f.Items[1] print(f:GetName(),f:IsShown(),f:IsVisible(),f:GetAlpha(),b and b:IsShown(),b and b:GetAlpha(),b and b:GetLeft())end` and `/run local f,c=ContainerFrame6,ContainerFrameContainer print(f:DoesClipChildren(),f:GetWidth(),f:GetHeight(),c:DoesClipChildren(),c:GetAlpha(),c:GetScale(),f:GetEffectiveScale(),UIParent:GetEffectiveScale())`
 
+### 33.1238 Places remembers where you met each NPC (WoW Forever and Retail)
+
+- Do: visit a merchant, a trainer (WoW Forever), the bank, the auction house, a flight master and a mailbox in one city. Walk away, then type `/vg stock` with an item on Keep stocked that the merchant sells, and click **Show** after its "Sold by" line.
+- Expect: the game's waypoint arrow points to the spot where you stood at that merchant; pointing at the merchant later adds "Your merchant", when you were last there, and what on Keep stocked you are short of and buy there. Nothing is noted while you are in a fight.
+- If it fails, paste: the step id, a screenshot, and `/dump VanguardDB.places and VanguardDB.places.next`.
+
+### 33.1239 Show buttons on Keep stocked, ranks and the Town run card (WoW Forever and Retail)
+
+- Do: open Keep stocked (`/vg stock` panel) with an item a remembered merchant sells, type `/vg ranks` on a character with spells waiting, and open the Town run card with a trainer, mailbox or auction reason. Switch Game windows → Merchants → **What you use an NPC for** off and point at the merchant again.
+- Expect: each row or line with a place has a **Show** button or link that sets the waypoint; the row's figures stop short of the button, none cut or drawn over. With the switch off, the merchant's tooltip has no Places lines.
+- If it fails, paste: the step id and a screenshot.
+
+### 33.1240 Where to get it, one ladder for what you are short of (WoW Forever and Retail)
+
+- Do: queue a craft whose reagents you lack, some in your bank and some on another character. Point at the craft queue's short note, click it, then type `/vg where` and shift-click a reagent. Click **Leave a note** on the other character's line, then log in on that character.
+- Expect: the tooltip and chat list bags, bank (with when it was read), the other character, merchants (with Show) and the auction price (with Buy list), nearest first; the other character's Town run card names the note until they send the items.
+- If it fails, paste: the step id, a screenshot, and `/vg where` output.
+
+### 33.1241 Item rules shows one item's rules and their clashes (WoW Forever and Retail)
+
+- Do: put an item on your sell list and on Keep stocked, pick it up and choose the bags' Groups menu → **Rules for held item**. Untick Keep stocked in the window, then try `/vg rules` with the item shift-clicked.
+- Expect: the window shows the item, its three switches ticked as they are, mail presets, bag group and price alert lines with whose rule each is, and "Sold and kept stocked" in the warning colour until you untick it.
+- If it fails, paste: the step id and a screenshot.
+
+### 33.1242 What Vanguard remembers lists and forgets (WoW Forever and Retail)
+
+- Do: type `/vg remembers` (General → Remembered). Read the rows, click **Open** on the ledger row, then **Forget...** on Recent waypoints and answer Yes.
+- Expect: every row shows a count, when it was last brought up to date and whose it is, under three labels, nothing cut short; Open shows the ledger window; Forget empties only that row, which then reads 0.
+- If it fails, paste: the step id and a screenshot.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

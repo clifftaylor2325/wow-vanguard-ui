@@ -133,6 +133,7 @@ local function vendorRows()
     { "subhead", L["Merchants"] },
     check(L["Where an item is sold"], setting("VendorMemory", "tooltip")),
     check(L["Remember what merchants sell"], setting("VendorMemory", "remember")),
+    check(L["What you use an NPC for"], setting("Places", "tooltip")),
   }
 end
 

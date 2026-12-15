@@ -405,6 +405,9 @@ local function wanted(name, words)
   return not any
 end
 
+-- Whether an item's name fits a preset's words (Item rules reads it).
+MT.Wanted = wanted
+
 -- The name of the item in a bag slot that can go in the mail ("" for an empty slot, a soulbound item the
 -- game refuses, or a locked one, such as an item already attached).
 local function slotName(bag, slot)

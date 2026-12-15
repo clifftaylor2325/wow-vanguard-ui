@@ -275,6 +275,14 @@ local function sayWaypoint(mapID, x, y, title)
   ns.Chat(ns.Format(L["Waypoint: {spot} ({title})."], { spot = spot, title = title }))
 end
 
+-- Puts a titled waypoint at a spot, points the arrow at it and says where in chat (Places' Show button); false when this
+-- client or that map can't hold one.
+function WP.PointAt(mapID, x, y, title)
+  if not (canWaypoint() and setTitled(mapID, x, y, title)) then return false end
+  sayWaypoint(mapID, x, y, title)
+  return true
+end
+
 -- /way and /vg way: "clear", or [zone] x y [title]. The second value from WP.Parse is what chat says when it fails.
 function WP.Command(rest)
   rest = rest or ""

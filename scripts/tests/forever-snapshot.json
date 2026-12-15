@@ -69,6 +69,7 @@
     {"name":"Inventory","enabled":true},
     {"name":"Upgrades","enabled":true},
     {"name":"VendorMemory","enabled":true},
+    {"name":"Places","enabled":true},
     {"name":"SpellRanks","enabled":true},
     {"name":"TownRun","enabled":true},
     {"name":"LevelUpCard","enabled":true},
