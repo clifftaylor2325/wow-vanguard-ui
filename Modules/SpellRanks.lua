@@ -66,6 +66,8 @@ local function slotLabel(slot)
   end
   return ns.Format(L["Action slot {slot}"], { slot = slot })
 end
+-- The same words for After the trainer's card (Modules/AfterTrainer.lua).
+SR.SlotLabel = slotLabel
 
 -- "Bar 2 button 5: Frostbolt Rank 2 -> Rank 4".
 function SR.Describe(s)

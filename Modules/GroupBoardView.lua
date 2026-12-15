@@ -299,18 +299,21 @@ function GB.Changed()
   ns.Soon("groupboard", GB.Refresh)
 end
 
--- The filter button: all posts, then looking for more, then looking for a group, then needs my role.
+-- The filter button: all posts, then looking for more, then looking for a group, then needs my role; on one dungeon
+-- (Find a group), back to all posts.
 function GB.CycleFilter()
-  GB.filter = GB.FILTERS[GB.filter][1]
+  GB.filter = GB.focus and "all" or GB.FILTERS[GB.filter][1]
+  GB.focus = nil
   GB.frame.filter.text:SetText(GB.FILTERS[GB.filter][2])
   GB.Refresh()
 end
 
--- Opens or closes the board (built the first time); says so when the module is off.
+-- Opens or closes the board (built the first time), opening on every post; says so when the module is off.
 function GB.Toggle()
   if not GB.Active() then return ns.Chat(L["The group board is off (/vg > Modules)."]) end
   if not GB.frame then GB.Build() end
   if GB.frame:IsShown() then return GB.frame:Hide() end
+  if GB.focus then GB.CycleFilter() end
   GB.frame:Show()
   GB.Refresh()
 end

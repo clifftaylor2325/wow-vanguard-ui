@@ -131,6 +131,7 @@ Core/GameMenu.lua
 Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
+Core/LineCard.lua
 Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua
@@ -191,6 +192,7 @@ Modules/Bags.lua
 Modules/BagSections.lua
 Modules/BagCards.lua
 Modules/BagHaul.lua
+Modules/BagTown.lua
 Modules/BagRibbon.lua
 Modules/BagPouches.lua
 Modules/BagCategories.lua
@@ -304,6 +306,7 @@ Modules/TownRun.lua
 Modules/WhereToGet.lua
 Modules/ItemRules.lua
 Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/AfterTrainer.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
 Modules/FairTrade.lua
 Modules/NeverFull.lua
@@ -329,3 +332,4 @@ Modules/Coexist.lua
 Modules/GroupBoard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupFit.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupBoardView.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/GroupBoardWay.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]

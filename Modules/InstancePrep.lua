@@ -457,6 +457,18 @@ function PR.ShowAtDoor()
   present(rows, joined(lines, PR.RaidLines()))
 end
 
+-- An invite from a player you whispered from the group board for a dungeon (Modules/GroupBoardWay.lua): the card now,
+-- in town, where you can still buy what is short: the dungeon, who invited you, its level range, and the checklist
+-- (each short item's row says where to get it). Shown packed or not, as the invite is the moment to pack.
+function PR.ShowOnInvite(dungeon, who)
+  if not PR.Running() then return end
+  local range = dungeon.min == dungeon.max and tostring(dungeon.min) or string.format("%d-%d", dungeon.min, dungeon.max)
+  local lines = { { dungeon.name, "head" }, { ns.Format(L["Levels {range}"], { range = range }) } }
+  if who then table.insert(lines, 2, { ns.Format(L["Invited by {name}"], { name = who }) }) end
+  present(PR.Rows(), lines, false)
+  ns.Witness("33.1247")
+end
+
 -- Called up (a ready check, or /vg prep, which the player asked for: `asked`): supplies, buff checks, the raid list
 -- and the dungeon card; with nothing short it says "Everything's packed."
 function PR.ShowOnDemand(asked)

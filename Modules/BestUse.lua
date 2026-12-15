@@ -93,26 +93,32 @@ end
 
 -- Value -----------------------------------------------------------------------------------------
 
--- What `count` of an item fetch each way, as { text, copper } choices with a value: at auction (unless it is bound),
--- disenchanted (gear, while disenchant values show for you) and at a merchant.
+-- What `count` of an item fetch each way, as { text, copper, kind } choices with a value: at auction (unless it is
+-- bound), disenchanted (gear, while disenchant values show for you) and at a merchant.
 local function choices(link, id, count, bound)
   local AP, out = ns.AuctionPrices, {}
   local worth, disenchant = not bound and AP.Worth(id), AP.DisenchantOn() and AP.Disenchant(link)
   local vendor = ns.GetModule("Tooltips").SellPrice(link)
-  if worth then out[#out + 1] = { L["auction it (~{money})"], math.floor(worth * count * (1 - BU.CUT)) } end
-  if disenchant then out[#out + 1] = { L["disenchant it (~{money})"], disenchant } end
-  if vendor then out[#out + 1] = { L["sell it to a merchant ({money})"], vendor * count } end
+  if worth then out[#out + 1] = { L["auction it (~{money})"], math.floor(worth * count * (1 - BU.CUT)), "auction" } end
+  if disenchant then out[#out + 1] = { L["disenchant it (~{money})"], disenchant, "disenchant" } end
+  if vendor then out[#out + 1] = { L["sell it to a merchant ({money})"], vendor * count, "merchant" } end
   return out
 end
 
 -- The choice that fetches most, when there are two or more to choose between; nil otherwise.
-local function valueVerdict(link, id, count, bound)
+local function bestChoice(link, id, count, bound)
   local list, best = choices(link, id, count, bound), nil
   if #list < 2 then return nil end
   for _, c in ipairs(list) do
     if not best or c[2] > best[2] then best = c end
   end
-  return ns.Format(best[1], { money = money(best[2]) })
+  return best
+end
+
+-- The verdict on value alone: the choice that fetches most, as words.
+local function valueVerdict(link, id, count, bound)
+  local best = bestChoice(link, id, count, bound)
+  return best and ns.Format(best[1], { money = money(best[2]) })
 end
 
 -- The verdict ----------------------------------------------------------------------------------
@@ -133,6 +139,22 @@ function BU.Verdict(link, count, bound)
   local wear = wearVerdict(link)
   if wear then return wear, "good" end
   return valueVerdict(link, id, count or 1, bound or bindsOnPickup(link)), "text2"
+end
+
+-- Where an item is going, for the bag's town cards (Modules/BagTown.lua): "keep" when the stock list or the craft
+-- queue still wants it, "wear" when it beats what you wear, else the value verdict's kind ("auction", "disenchant",
+-- "merchant"); nil for one the client hasn't loaded, one you wear, or one with no choice to make.
+---@param link string|nil an item link
+---@param count number|nil
+---@param bound boolean|nil
+---@return string|nil kind
+function BU.Kind(link, count, bound)
+  local id = itemID(link)
+  if not id or not C_Item.GetItemInfo(link) or worn(link) then return nil end
+  if keepVerdict(id) then return "keep" end
+  if wearVerdict(link) then return "wear" end
+  local best = bestChoice(link, id, count or 1, bound or bindsOnPickup(link))
+  return best and best[3]
 end
 
 -- Showing ---------------------------------------------------------------------------------------

@@ -9428,6 +9428,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: every row shows a count, when it was last brought up to date and whose it is, under three labels, nothing cut short; Open shows the ledger window; Forget empties only that row, which then reads 0.
 - If it fails, paste: the step id and a screenshot.
 
+### 33.1243 Sorted for town groups the bag by where each item goes (WoW Forever and Retail)
+
+- Do: with Bags → **Cards by destination in town** on, an item on your sell list, one on Keep stocked, one marked **Goes to the bank** in Item rules (`/vg rules`), a mail preset with a word that matches a bag item, and some green items, stand in a city or an inn and open the bag. Then leave town and open it again, and once start a fight in town with the bag open.
+- Expect: in town the bag's first cards read Keep, Sell, Bank, Mail to <name> and Post, each holding only its items (a stocked item stays under Keep even when it is on the sell list); grey and quest items keep their usual cards. Outside town, and while the fight lasts, the bag shows its usual cards.
+- If it fails, paste: the step id, a screenshot of the bag, and `/dump VanguardCharDB.bankList`.
+
+### 33.1244 The town cards' buttons do the errand (WoW Forever and Retail)
+
+- Do: with the cards from 33.1243, open a merchant and press **Sell** on the Sell card; open the bank and press **Bank** on the Bank card; open a mailbox, type the preset's name in To and press **Attach**; open the auction house and press **Post** on the Post card.
+- Expect: each card's button shows only while its window is open, fits its label, and does its errand: Sell asks before selling those items, Bank moves the Bank card's stacks into the bank one at a time with "Banked N stacks." in chat, Attach puts only that card's items in the letter, and Post starts the posting run with only the Post card's items ticked.
+- If it fails, paste: the step id, a screenshot and `/vg errors`.
+
+### 33.1245 After the trainer shows where each new spell went (WoW Forever)
+
+- Do: with After the trainer on (Modules → Town and gear), learn a new rank of a spell that sits on an action bar and a spell you never had at a trainer, then close the trainer. Press **Swap** on the rank's line and **Place** on the new spell's line. Later spend a talent point on a talent that teaches a spell.
+- Expect: a notice "N new spells or ranks" comes within a moment of closing the trainer; its card lists each spell with where it is ("Bar 1 button 3 still holds Rank 2" or "is not on a bar"), Swap puts the new rank on that button and Place puts the spell on an empty button, each saying so in chat. The talent's spell gets the same card titled "New from your talents". Nothing changes buttons in a fight.
+- If it fails, paste: the step id, a screenshot of the card and `/vg errors`.
+
+### 33.1246 Find a group from the quest log (WoW Forever)
+
+- Do: open the quest log on a quest in a dungeon (one the dungeon card lists) and press **Find a group** under its text. Then press the group board's filter button once.
+- Expect: the button shows only on dungeon quests; it opens the group board showing only posts for that dungeon, its filter reading the dungeon's name; one press of the filter goes back to all posts.
+- If it fails, paste: the step id and a screenshot of the quest log and the board.
+
+### 33.1247 The door card at an invite from a board whisper (WoW Forever)
+
+- Do: whisper a player from a group board post for a dungeon (the board's Whisper), and accept their party invite when it comes.
+- Expect: when the invite comes, the door card shows the dungeon's name, "Invited by <name>" and its level range, with the usual prep rows (reagents, repairs, bags). An invite from someone you didn't whisper from the board shows no card.
+- If it fails, paste: the step id, a screenshot and `/vg errors`.
+
 ### 33.1260 `/vg probe journal` inside a dungeon (WoW Forever)
 
 - Do: inside a dungeon, out of combat, with the game's dungeon journal window closed, type `/vg probe journal`; wait a few seconds and type it again (loot the client had not loaded shows the second time). Press Ctrl+C in the copy box and paste the text to Claude. If you can, do the same once out in the world.

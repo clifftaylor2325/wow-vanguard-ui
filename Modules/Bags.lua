@@ -17,7 +17,7 @@ local vgWell = ns.FrameState("vgBankWell")
 local T = ns.Theme
 
 local BG = ns.Module("Bags", {
-  defaults = { combined = true, bank = true, sections = true, ribbon = true, categories = {} },
+  defaults = { combined = true, bank = true, sections = true, ribbon = true, town = true, categories = {} },
 })
 
 -- The combined bag's inner padding: its slots, section headers, Sort button and
@@ -437,6 +437,7 @@ local function watchLayout(frame)
   BG.WatchSections(frame)
   BG.WatchOpen()
   BG.WatchHaul(frame)
+  BG.WatchTown()
   BG.WatchPouches(frame)
   BG.WatchSearch(frame)
   if type(_G.BankPanel) == "table" then BG.WatchBankSearch(_G.BankPanel) end

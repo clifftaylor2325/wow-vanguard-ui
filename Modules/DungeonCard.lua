@@ -148,10 +148,15 @@ local function onMap(mapID)
 end
 
 -- Whether a log entry belongs on the card: on this dungeon's map when inside one that lists quests, else tagged as a dungeon quest.
-local function wanted(info, onThisMap, tags)
+local function wanted(info, onThisMap)
   if onThisMap then return onThisMap[info.questID] == true end
-  local tag = call(C_QuestLog, "GetQuestTagInfo", info.questID)
-  return type(tag) == "table" and tags[ns.PlainNumber(tag.tagID) or 0] == true
+  return DC.IsDungeonQuest(info.questID)
+end
+
+-- Whether a quest in your log is a dungeon or raid quest (the game's tag), for the quest log's Find a group.
+function DC.IsDungeonQuest(questID)
+  local tag = call(C_QuestLog, "GetQuestTagInfo", questID)
+  return type(tag) == "table" and tagSet()[ns.PlainNumber(tag.tagID) or 0] == true
 end
 
 -- Whether a quest is ready to turn in, asked as the quest log asks (QuestInfo has no completion field).
@@ -175,10 +180,10 @@ end
 
 -- Your log's quests for the card, lowest level first.
 function DC.Quests(inside)
-  local out, onThisMap, tags = {}, inside and onMap(mapNow()), tagSet()
+  local out, onThisMap = {}, inside and onMap(mapNow())
   for i = 1, ns.PlainNumber((call(C_QuestLog, "GetNumQuestLogEntries"))) or 0 do
     local e = entry(call(C_QuestLog, "GetInfo", i))
-    if e and wanted(e, onThisMap, tags) then out[#out + 1] = e end
+    if e and wanted(e, onThisMap) then out[#out + 1] = e end
   end
   table.sort(out, byLevel)
   return out
