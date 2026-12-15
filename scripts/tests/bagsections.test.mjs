@@ -866,7 +866,7 @@ it("the bag's Groups button makes groups, files the held item, sends to the bank
   // The chat so far, as one string.
   const chat = () => Array.from(addon.chat()).join("\n");
   openTool(addon, "groups");
-  expect(menuRows(addon), "only New group before any exists").toEqual(["New group..."]);
+  expect(menuRows(addon), "only New group before any exists, and the held item's rules").toEqual(["New group...", "Rules for held item"]);
   addon.click("Vanguard_Menu.items[1]");
   addon.eval("Vanguard_TextEdit:SetText('Food items') Vanguard_TextDialog.primary:Click()");
   expect(addon.eval("return Vanguard_TextDialog:IsShown()"), "Create closes the name box, as the other Create buttons do").toBe(false);
@@ -874,7 +874,7 @@ it("the bag's Groups button makes groups, files the held item, sends to the bank
   addon.eval("ns.GetModule('Bags').NewGroup('food-ITEMS') ns.GetModule('Bags').NewGroup('   ')");
   expect(chat(), "the same name twice is refused").toMatch(/food-ITEMS already exists/);
   openTool(addon, "groups");
-  expect(menuRows(addon), "four actions per group, then taking the held item out").toEqual(["New group...", "Put held item in Food-items", "Send Food-items to the bank", "Make Food-items first", "Delete Food-items", "Take held item out of its group"]);
+  expect(menuRows(addon), "four actions per group, then taking the held item out").toEqual(["New group...", "Put held item in Food-items", "Send Food-items to the bank", "Make Food-items first", "Delete Food-items", "Take held item out of its group", "Rules for held item"]);
   addon.click("Vanguard_Menu.items[2]");
   expect(chat(), "nothing in hand").toMatch(/Pick an item up first/);
   addon.eval("__wfgWorld.cursor = { type = 'item', id = 159 }");

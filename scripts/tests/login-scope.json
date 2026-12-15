@@ -540,6 +540,9 @@
       "options: the Modules page is grouped like the nav, and a filter shows the ones on or off"
     ],
     "scripts/tests/pasteanything.test.mjs": [],
+    "scripts/tests/places.test.mjs": [
+      "Instance prep's door card rows show the ladder on hover"
+    ],
     "scripts/tests/platebuffs.test.mjs": [],
     "scripts/tests/platepaint.test.mjs": [],
     "scripts/tests/plates.test.mjs": [

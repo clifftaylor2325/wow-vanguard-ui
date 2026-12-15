@@ -82,9 +82,10 @@ local function trainerReason()
   if not (SR and SR.settings.trainerMemory and level) then return nil end
   local list = SR.Waiting(level)
   if #list == 0 then return nil end
-  local where = SR.Where(SR.Latest(list))
+  local latest = SR.Latest(list)
+  local where = SR.Where(latest)
   local one, many = L["1 spell waiting at your trainer · {money}"], L["{count} spells waiting at your trainer · {money}"]
-  return { text = TR.Counted(#list, one, many, { money = money(SR.Cost(list)) }),
+  return { text = TR.Counted(#list, one, many, { money = money(SR.Cost(list)) }), place = ns.Places.Find("trainer", latest.trainer, latest.zone),
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }), figure = #list }
 end
 
@@ -161,17 +162,22 @@ local function endedAuctions()
   return n
 end
 
+-- The mailbox you used in the zone you're in (Places), for a reason's Show, or nil.
+local function mailboxHere()
+  return ns.Places.InZone("mailbox", ns.PlainText(ns.Client.Call("GetZoneText")))
+end
+
 -- Auctions that ended (while the auction helper keeps its ledger).
 local function auctionReason()
   local n = running("AuctionHelper") and endedAuctions()
   if not n or n.sold + n.back == 0 then return nil end
   local one, many = L["1 auction ended: {sold} sold, {back} came back"], L["{count} auctions ended: {sold} sold, {back} came back"]
-  return { text = TR.Counted(n.sold + n.back, one, many, n), figure = n.sold + n.back }
+  return { text = TR.Counted(n.sold + n.back, one, many, n), figure = n.sold + n.back, place = mailboxHere() }
 end
 
 -- Mail waiting: the game says only that some waits, so the line has no count.
 local function mailReason()
-  if ns.PlainCall("HasNewMail") == true then return { text = L["Mail is waiting"], figure = 1 } end
+  if ns.PlainCall("HasNewMail") == true then return { text = L["Mail is waiting"], figure = 1, place = mailboxHere() } end
 end
 
 -- How many quests in your log are ready to turn in (headers, and anything the client hides, left out).
@@ -401,11 +407,20 @@ local function craftReason()
     where = where and ns.Format(L["A trainer you know teaches the next step: {where}"], { where = where }) }
 end
 
+-- Notes your other characters left you (Where to get it: send them an item), with the mailbox's Show.
+local function noteReason()
+  local notes, names = ns.WhereToGet.MyNotes(), {}
+  if #notes == 0 then return nil end
+  for i, n in ipairs(notes) do names[i] = ns.Format(L["{count} {item} to {name}"], { count = n.n, item = ns.ItemName(n.id), name = n.to or "?" }) end
+  local one, many = L["1 note from your characters: send by mail"], L["{count} notes from your characters: send by mail"]
+  return { text = TR.Counted(#notes, one, many), where = TR.Names(names), figure = #notes, place = mailboxHere() }
+end
+
 -- The reasons in the order they are listed; past TR.MOST the later ones drop. Running out of ammo stops you
--- fighting, so it follows worn gear; food and water follow Keep stocked; a profession's cap comes last, as you can
--- play on without it.
+-- fighting, so it follows worn gear; food and water follow Keep stocked; a profession's cap comes next, as you can
+-- play on without it, and notes from your other characters last.
 TR.REASONS = { trainerReason, sellReason, durabilityReason, ammoReason, stockReason, mealReason, auctionReason, mailReason,
-  questReason, craftReason }
+  questReason, craftReason, noteReason }
 
 -- Whether the reason in place `slot` stays off the card: set aside at a figure it hasn't grown past. A reason that went
 -- away or grew forgets it was set aside, so it comes back.
@@ -476,36 +491,48 @@ local function asideButton(i)
   TR.card.asides[i] = b
 end
 
--- Line i of the card: a font string that wraps inside the card, and its "Not for this reason" button.
+-- Line i of the card: a font string that wraps inside the card, its "Not for this reason" button and its Show (Places).
 local function cardLine(i)
   local fs = TR.card:CreateFontString(nil, "OVERLAY")
   fs:SetJustifyH("LEFT")
   TR.card.lines[i] = fs
   asideButton(i)
+  TR.card.shows[i] = ns.Places.Button(TR.card)
   return fs
 end
 
 -- The card's lines: each reason (with its place in TR.REASONS, for its button), and under it where it points
--- (muted); a line when there are none.
+-- (muted); a line when there are none. A reason's spot (Places) goes on its last line, for the Show button.
 local function cardTexts(reasons)
   local out = {}
   for _, r in ipairs(reasons) do
-    out[#out + 1] = { r.text, "text", r.slot }
-    if r.where then out[#out + 1] = { r.where, "text2" } end
+    out[#out + 1] = { r.text, "text", r.slot, not r.where and r.place or nil }
+    if r.where then out[#out + 1] = { r.where, "text2", nil, r.place } end
   end
   if #out == 0 then out[1] = { L["Nothing calls you to town right now."], "text2" } end
   return out
 end
 
--- Line i's button, beside a reason's line y units down the card (its top on the line's top), or hidden; the line's
--- text stops short of it.
+-- Line i's Show button (Places), for a line that points at a spot: `right` units in from the card's right edge, its top on
+-- the line's top; returns the room it takes (none while hidden).
+local function paintShow(i, line, y, right)
+  local b = TR.card.shows[i]
+  ns.Places.SetButton(b, line and line[4])
+  if not b:IsShown() then return 0 end
+  b:ClearAllPoints()
+  b:SetPoint("TOPRIGHT", -right, -y)
+  return b:GetWidth() + T.SPACE.gap
+end
+
+-- Line i's buttons, beside a reason's line y units down the card (their tops on the line's top), or hidden: the cross
+-- at the right edge, Show left of it; the line's text stops short of them.
 local function paintAside(i, line, y)
   local b, slot = TR.card.asides[i], line and line[3]
   TR.card.slots[i] = slot
   b:SetShown(slot ~= nil)
   b:SetPoint("TOPRIGHT", -TR.PAD, -y)
-  local room = TR.WIDTH - 2 * TR.PAD - (slot and (T.CONTROL.tile + TR.PAD) or 0)
-  TR.card.lines[i]:SetWidth(room)
+  local right = TR.PAD + (slot and (T.CONTROL.tile + TR.PAD) or 0)
+  TR.card.lines[i]:SetWidth(TR.WIDTH - TR.PAD - right - paintShow(i, line, y, right))
 end
 
 -- Shows line i on its font string y units down the card, or hides it; returns the height it takes.
@@ -517,7 +544,7 @@ local function paintLine(i, line, y)
   T.Text(fs, line[2] == "text" and "label" or "small", line[2])
   fs:SetText(line[1])
   fs:SetPoint("TOPLEFT", TR.PAD, -y)
-  return math.max(line[2] == "text" and TR.ROW or 0, math.ceil(fs:GetStringHeight()) + T.SPACE.tight)
+  return math.max(line[2] == "text" and TR.ROW or 0, line[4] and T.CONTROL_H + T.SPACE.tight or 0, math.ceil(fs:GetStringHeight()) + T.SPACE.tight)
 end
 
 -- Paints the card from the reasons and sizes it to fit.
@@ -536,7 +563,7 @@ local function buildCard()
   T.Panel(f, { shadow = true })
   f:SetSize(TR.WIDTH, TR.TOP + TR.ROW + TR.PAD)
   f:SetClampedToScreen(true)
-  f.lines, f.asides, f.slots = {}, {}, {}
+  f.lines, f.asides, f.slots, f.shows = {}, {}, {}, {}
   local parts = ns.WindowTitle(f, L["Town run"], { kind = "card", count = "", onClose = T.FadeOut, escape = true })
   f.count = parts.count
   f:Hide()

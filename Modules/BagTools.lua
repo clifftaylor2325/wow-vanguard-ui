@@ -57,13 +57,14 @@ local function addGroupRows(out, name)
   out[#out + 1] = { "delete:" .. name, ns.Format(L["Delete {name}"], { name = name }) }
 end
 
--- The Groups menu: a new group, then for each group of yours what can be done with it, and (with any
--- group) taking the held item out of its group.
+-- The Groups menu: a new group, then for each group of yours what can be done with it, (with any group) taking the
+-- held item out of its group, and the held item's rules (Modules/ItemRules.lua).
 local function groupChoices()
   local out = { { "new:", L["New group..."] } }
   local sections = BG.CategorySections()
   for _, section in ipairs(sections) do addGroupRows(out, section.label) end
   if #sections > 0 then out[#out + 1] = { "remove:", L["Take held item out of its group"] } end
+  out[#out + 1] = { "rules:", L["Rules for held item"] }
   return out
 end
 
@@ -73,6 +74,7 @@ local function groupAct(value)
   if verb == "new" then return ns.AskText(L["New group name"], BG.NewGroup, L["Create"]) end
   if verb == "add" then return BG.AddHeld(name) end
   if verb == "remove" then return BG.RemoveHeld() end
+  if verb == "rules" then return ns.ItemRules.OpenHeld() end
   BG.GroupAction(verb, name)
 end
 

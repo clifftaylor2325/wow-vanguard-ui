@@ -493,6 +493,27 @@ local function addButtons(f)
   placeButtons(f)
 end
 
+-- The note's tooltip: where to get each reagent still short (Modules/WhereToGet.lua), at most WG.MOST of them.
+local function shortTip(hit)
+  local short, WG = CQ.Short(), ns.WhereToGet
+  if #short == 0 then return end
+  GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+  GameTooltip:SetText(L["Where to get it"])
+  for i = 1, math.min(#short, WG.MOST) do WG.AddLines(GameTooltip, short[i].id, short[i].short) end
+  GameTooltip:AddLine(L["Click: say it in chat, with the buttons."], T.RGB("muted"))
+  GameTooltip:Show()
+end
+
+-- The note's hover and click area: its tooltip is the shortage ladder, a click says it in chat.
+local function noteHit(f)
+  local hit = CreateFrame("Button", nil, f)
+  hit:SetAllPoints(f.note)
+  f.noteHit = hit
+  hit:SetScript("OnEnter", ns.Guard("hover craft queue short", shortTip))
+  hit:SetScript("OnLeave", ns.Guard("leave craft queue short", function() GameTooltip:Hide() end))
+  hit:SetScript("OnClick", ns.Guard("click craft queue short", function() ns.WhereToGet.SayAll(CQ.Short()) end))
+end
+
 -- The list's scroll view and the note under it (small text, wrapped inside the panel).
 local function addList(f)
   f.list = ns.ScrollView(f, { width = CQ.LIST_WIDTH })
@@ -503,6 +524,7 @@ local function addList(f)
   f.note:SetPoint("TOPLEFT", f.list, "BOTTOMLEFT", T.SPACE.tight, -T.SPACE.tight)
   f.note:SetWidth(CQ.WIDTH - 2 * CQ.PAD - T.SPACE.tight)
   f.note:SetJustifyH("LEFT")
+  noteHit(f)
 end
 
 -- Builds the panel (once, out of combat; hidden): a card with the heading, the list, the note and the buttons.

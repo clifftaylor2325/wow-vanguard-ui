@@ -31,7 +31,7 @@ IV.MAX_NAMES = 6
 -- The store -------------------------------------------------------------------------------
 
 -- This realm and side's characters: VanguardDB.inventory[home key (ns.Home.Key)] = { [name] = record },
--- where a record is { class, bags = { [itemID] = count }, bank = { ... }, updated = time read }.
+-- where a record is { class, bags = { [itemID] = count }, bank = { ... }, updated = time read, bankRead = when the bank was }.
 -- Characters kept under the older "<realm> - <faction>" key move to it once (ns.Home.Adopt).
 function IV.Characters()
   VanguardDB.inventory = type(VanguardDB.inventory) == "table" and VanguardDB.inventory or {}
@@ -109,7 +109,7 @@ end
 -- so the remembered bank stays until a real one arrives. A bought tab always has slots, even when it holds nothing.
 function IV.ReadBank(mine)
   local tabs = IV.BankBags()
-  if #tabs > 0 and slotTotal(tabs) > 0 then mine.bank = countIn(tabs) end
+  if #tabs > 0 and slotTotal(tabs) > 0 then mine.bank, mine.bankRead = countIn(tabs), ns.AuctionPrices.Now() end
 end
 
 -- Notes this character's level, money and rested XP (as a percent of a level) on its record.
