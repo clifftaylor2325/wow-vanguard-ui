@@ -74,7 +74,7 @@ const themeRows = (addon) => addon.eval(`local p = Vanguard_Setup.pages.look loc
 it("setup look step: a theme choice of Slate and brass or Classic look, set at once through the options row, listed on All set, and Undo puts it back", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "__wfgStub.setScreen(1600, 900)", { firstRun: true });
   addon.eval("ns.Setup.Next() ns.Setup.Next()");
-  expect(themeRows(addon), "Slate and brass, the variant in use, is picked").toEqual([[["Slate and brass", true], ["Classic look", false]], "Vanguard's own slate panels and brass. Theme variant under General in /vg has more looks."]);
+  expect(themeRows(addon), "Slate and brass, the variant in use, is picked").toEqual([[["Slate and brass", true], ["Classic look", false]], "Vanguard's own slate panels and brass."]);
   addon.eval('__click("Slate and brass")');
   expect(addon.eval("return VanguardDB.profiles['Default backup'] == nil"), "picking the variant in use changes nothing, so no backup").toBe(true);
   addon.eval('__click("Classic look")');
@@ -85,13 +85,18 @@ it("setup look step: a theme choice of Slate and brass or Classic look, set at o
   addon.eval("local b = Vanguard_Setup.pages.done.undo b:GetScript('OnClick')(b) Vanguard_Question.confirm:GetScript('OnClick')(Vanguard_Question.confirm)");
   expect(addon.eval("return ns.Theme.Settings().variant"), "Undo setup puts the variant back").toBe("default");
 });
+it("setup look step: a line under the theme rows names the six other looks and where /vg keeps them", () => {
+  const addon = loggedIn(CLICK_LUA, { firstRun: true });
+  addon.eval("ns.Setup.Next() ns.Setup.Next()");
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return { p.moreLooks:GetText(), p.moreLooks:IsVisible() == true }")).toEqual(["More looks in /vg, under General → Look → Theme variant: High contrast, Vellum and ink, Midnight, Obsidian, Moss, Ash and ember.", true]);
+});
 it("setup look step: another variant picked in /vg marks neither row and is named in the hint, and the window stays tall enough for it", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval("ns.Theme.Settings().variant = 'midnight'");
   addon.slash("setup");
   addon.eval("ns.Setup.Next() ns.Setup.Next()");
   expect(themeRows(addon), "neither row is picked; the hint names Midnight").toEqual([[["Slate and brass", false], ["Classic look", false]], "Your theme now: Midnight. Pick one here to change it, or keep it."]);
-  expect(addon.eval("local p = Vanguard_Setup.pages.look return p.variantHint:GetBottom() >= p:GetBottom() - 0.01 and p.variantCaption:GetTop() < p.styles[1].text:GetBottom()"), "the hint stays inside the page, the caption under the tiles' names").toBe(true);
+  expect(addon.eval("local p = Vanguard_Setup.pages.look return p.moreLooks:GetBottom() >= p:GetBottom() - 0.01 and p.variantCaption:GetTop() < p.styles[1].text:GetBottom()"), "the hint and the more looks line stay inside the page, the caption under the tiles' names").toBe(true);
   for (let i = 0; i < 7; i += 1) setupClick(addon, "next");
   expect(addon.eval("return Vanguard_Setup.pages.done.question:GetText()"), "a run that kept the variant lists no theme change").toBe("All set. This run changed nothing: Done closes setup.");
 });

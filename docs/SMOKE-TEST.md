@@ -9368,6 +9368,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: every card shows its rows under its title (General, Layout starts with Setup, Run setup and What's new; Raid frames shows its Preview and Raid roster cards each in their own space), nothing sits on top of another card, and the footer shows no "errors caught" line. Clicking a switch's pill still flips it.
 - If it fails, paste: a screenshot of the page and `/vg errors`.
 
+### 33.1233 Setup names the other looks (WoW Forever and Retail)
+
+- Do: type `/vg setup` and press Next to the Look step. Read the lines under the **Theme variant** rows, at your usual text size and at Larger text.
+- Expect: under the hint for the theme in use, a line reads "More looks in /vg, under General → Look → Theme variant: High contrast, Vellum and ink, Midnight, Obsidian, Moss, Ash and ember." It sits inside the window, clear of Back and Next, and overlaps nothing.
+- If it fails, paste: a screenshot of the Look step and the step id.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
