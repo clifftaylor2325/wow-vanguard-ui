@@ -1,6 +1,7 @@
 -- The game's own new tools in the Vanguard look, and placed to fit the
 -- Centered layout:
---   * the Cooldown Manager's rows sit in the gap between the player and
+--   * the Cooldown Manager's rows (in the game's look too: its own spots for
+--     them lie on Vanguard's bars) sit in the gap between the player and
 --     target frames, above the swing timer (on a screen taller than 768 units
 --     the main row gets a wider line of its own under your frames), a row
 --     wider than its spot shrunk
@@ -401,7 +402,8 @@ function GT.Enable(settings)
   if settings.meter then watchMeter() end
   if not settings.place then return end
   ns.OutOfCombat(function()
-    if settings.cooldowns then for _, name in ipairs(GT.VIEWERS) do place(name) end end
+    -- The rows in the game's look too: its own spots for them were drawn over its action bars, where Vanguard's stand.
+    for _, name in ipairs(GT.VIEWERS) do place(name) end
     if settings.meter then place("DamageMeter") end
   end)
 end

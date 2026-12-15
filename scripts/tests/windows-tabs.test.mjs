@@ -594,6 +594,46 @@ it("character pane model area: the strip above the model and the model scene's b
   expect(addon.eval("return ns.errors[1] == nil"), "nothing reported").toBe(true);
 });
 
+it("character pane model area: the zoom, turn and reset buttons stand a gap apart, also after the game lays them out again", () => {
+  const addon = loggedIn(PANE_ENV + `
+    PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", CharacterFrame)
+    PaperDollFrame.CharacterModelScene = CreateFrame("Frame", nil, PaperDollFrame)
+    local controls = CreateFrame("Frame", nil, PaperDollFrame.CharacterModelScene) PaperDollFrame.CharacterModelScene.ControlFrame = controls
+    controls:SetPoint("TOP", PaperDollFrame.CharacterModelScene, "TOP", 0, -4)
+    __keys = { "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }
+    for _, key in ipairs(__keys) do
+      local b = CreateFrame("Button", nil, controls) b:SetSize(32, 32) b.Icon = b:CreateTexture(nil, "ARTWORK") controls[key] = b
+    end
+    -- TEST-ONLY: ModelSceneControlFrameMixin:UpdateLayout as the client has it: the shown buttons edge to edge.
+    function controls:UpdateLayout()
+      local last
+      for _, key in ipairs(__keys) do
+        local b = self[key]
+        if b:IsShown() then
+          b:ClearAllPoints()
+          if last then b:SetPoint("LEFT", last, "RIGHT", 0, 0) else b:SetPoint("LEFT", self, "LEFT", 0, 0) end
+          last = b
+        end
+      end
+      self:SetSize(2 + 5 * 32, 32)
+    end
+    controls:UpdateLayout()
+  `);
+  addon.eval("CharacterFrame:Show()");
+  // Each button's offset from the right edge of the one before it (false when it hangs on anything else), and the row's width.
+  const gaps = () => addon.eval(`local c, out = PaperDollFrame.CharacterModelScene.ControlFrame, {}
+    for i = 2, #__keys do
+      local _, rel, relPoint, x = c[__keys[i]]:GetPointByName("LEFT")
+      out[#out + 1] = rel == c[__keys[i - 1]] and relPoint == "RIGHT" and x
+    end
+    return { out, c:GetWidth() }`);
+  expect(gaps(), "a 4-unit gap between each pair, the row as wide as the five and their gaps").toEqual([[4, 4, 4, 4], 176]);
+  addon.eval("PaperDollFrame.CharacterModelScene.ControlFrame:UpdateLayout()");
+  expect(gaps(), "the game laying them out again keeps the gaps").toEqual([[4, 4, 4, 4], 176]);
+  expect(addon.eval("local c = PaperDollFrame.CharacterModelScene.ControlFrame c.zoomInButton:Hide() c.zoomOutButton:Hide() c:UpdateLayout() local _, rel, _, x = c.rotateRightButton:GetPointByName('LEFT') return { rel == c.rotateLeftButton and x, c:GetWidth() }"), "a scene that can't zoom spaces the three it shows").toEqual([4, 104]);
+  expect(addon.eval("return ns.errors[1] == nil"), "nothing reported").toBe(true);
+});
+
 it("character pane honor tab: the line and glow faded, the ring, badge and texts kept", () => {
   const addon = loggedIn(PANE_ENV + `
     PVPRankFrame = CreateFrame("Frame", "PVPRankFrame", CharacterFrame)
