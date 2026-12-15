@@ -488,6 +488,27 @@ function QP.Watermark(f)
   return f.crest
 end
 
+-- Pins on the world map ------------------------------------------------------------------------------
+
+-- The world map canvas's zoom (1 when the map won't say): a pin on the canvas is scaled by it, so it undoes it.
+local function canvasScale(map)
+  local scale = type(map.GetCanvasScale) == "function" and ns.PlainNumber(map:GetCanvasScale())
+  return (scale and scale > 0) and scale or 1
+end
+
+-- Puts a pin (Quest guidance's quest starts, Map layers' spots) on the world map's canvas at x, y (fractions of the
+-- map, from its top left), at a steady size: scaled against the canvas's zoom (its border painted again for the new
+-- scale), and its offset (in the pin's own, scaled units) made up for.
+function QP.PlaceOnCanvas(p, map, x, y)
+  local canvas, scale = map:GetCanvas(), canvasScale(map)
+  p:ClearAllPoints()
+  p:SetScale(1 / scale)
+  T.RepaintFrame(p)
+  p:SetPoint("CENTER", canvas, "TOPLEFT", x * canvas:GetWidth() * scale, -y * canvas:GetHeight() * scale)
+  p:SetFrameLevel(canvas:GetFrameLevel() + 20)
+  p:Show()
+end
+
 -- A pool of widgets made on demand by make(parent), shown in order, the rest hidden.
 function QP.Pool(parent, make)
   local pool = { used = 0 }

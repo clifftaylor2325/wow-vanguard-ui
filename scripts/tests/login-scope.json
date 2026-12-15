@@ -772,6 +772,7 @@
       "what's this: an open game window wins over the frame under it, and a click opens Game windows",
       "what's this: the card sits right of the pointer, and left of it near the screen's right edge"
     ],
+    "scripts/tests/wherenext.test.mjs": [],
     "scripts/tests/windows-all.test.mjs": [],
     "scripts/tests/windows-later.test.mjs": [],
     "scripts/tests/windows-map.test.mjs": [],

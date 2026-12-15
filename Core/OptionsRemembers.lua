@@ -1,5 +1,5 @@
 -- What Vanguard remembers: the General page's last tab lists everything Vanguard keeps about your play, one line each
--- (merchants, trainers, places, your characters' items, auction prices and the ledger, quests turned in, your lists,
+-- (merchants, trainers, places, your finds, your characters' items, auction prices and the ledger, quests turned in, your lists,
 -- notes for your characters, recent waypoints): how many, whose it is (this character, this realm and side, the
 -- account, the profile), how fresh when it keeps a time, and Forget, which asks first. The auction ledger's line also
 -- opens the ledger, wherever you are. /vg remembers opens the tab. Nothing here is new data: each line reads the store
@@ -71,6 +71,10 @@ R.MEMORIES = {
     return { ns.Format(L["Places you used: {count}"], { count = n }), "account", at, ns.Places.Forget }
   end,
   function()
+    local n, at = ns.MapFinds.Count()
+    return { ns.Format(L["Herbs, ore and chests you found: {count}"], { count = n }), "account", at, ns.MapFinds.Forget }
+  end,
+  function()
     local chars = ns.GetModule("Inventory").Characters()
     local label = ns.Format(L["Your characters' bags and banks: {count}"], { count = size(chars) })
     return { label, "home", newest(chars, "updated"), function() VanguardDB.inventory[ns.Home.Key()] = nil end }
@@ -113,7 +117,7 @@ R.MEMORIES = {
 }
 
 -- The groups the memories are listed in: a label each, and how many memories (in R.MEMORIES' order) it takes.
-R.GROUPS = { { L["Places and people"], 5 }, { L["The auction house"], 3 }, { L["Your lists"], 4 } }
+R.GROUPS = { { L["Places and people"], 4 }, { L["Your characters"], 2 }, { L["The auction house"], 3 }, { L["Your lists"], 4 } }
 
 -- Which group memory i is in (the last for any past the counts).
 local function groupOf(i)

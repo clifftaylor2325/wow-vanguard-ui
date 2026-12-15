@@ -121,7 +121,12 @@ it("waypoints: the world map shows your coordinates and the cursor's, ten times 
   late.fire("ADDON_LOADED", "Blizzard_WorldMap");
   expect(late.eval("return Vanguard_MapCoords ~= nil and Vanguard_MapCoords:GetParent() == WorldMapFrame"), "it joins the map when the map loads, once").toBe(true);
   const off = loggedIn(MAP_ENV + WORLD_MAP_ENV, { savedVariables: "VanguardDB.profiles = { Default = { Waypoints = { mapCoords = false } } }" });
-  expect(off.eval("return Vanguard_MapCoords == nil"), "switched off: no line").toBe(true);
+  off.eval("WorldMapFrame:Show()");
+  off.update(0.2);
+  expect(off.eval("return ns.GetModule('Waypoints').mapLine:GetText()"), "switched off: an empty line").toBe("");
+  off.eval("ns.Settings('Waypoints').mapCoords = true");
+  off.update(0.2);
+  expect(off.eval("return ns.GetModule('Waypoints').mapLine:GetText()"), "switched on again (Map layers' menu): the line comes back at once").toBe("You 45.7, 12.3     Cursor 40.0, 52.5");
 });
 
 // TEST-ONLY SuperTrackedFrame, the game's floating waypoint pin: its Icon, DistanceText and the UpdateIcon the game

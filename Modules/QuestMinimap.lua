@@ -77,11 +77,12 @@ local function rotated(east, north)
   return east * c + north * s, north * c - east * s
 end
 
--- The table scale() fills: one, used again by every redraw (five a second).
+-- The table QM.Scale fills: one, used again by every redraw (five a second).
 QM.scale = {}
 
--- The yards per minimap half-width, the map's size and your spot (in QM.scale), or nil when the client won't say one of them.
-local function scale(mapID)
+-- The yards per minimap half-width, the map's size and your spot (in QM.scale), or nil when the client won't say one
+-- of them. Map layers' minimap marks (Modules/MapLayersMinimap.lua) place theirs by it too.
+function QM.Scale(mapID)
   local radius = ns.PlainNumber(ns.CallIf(C_Minimap, "GetViewRadius"))
   local w, h, known = ns.QuestArrow.WorldSize(mapID)
   local px, py = ns.QuestArrow.PlayerSpot(mapID)
@@ -159,7 +160,7 @@ end
 
 -- Redraws the marks for the spots read last; none when switched off, with no spots, or when the client won't give the scale or the minimap's size.
 function QM.Draw()
-  local s = QM.settings.show and QM.mapID and #QM.spots > 0 and scale(QM.mapID)
+  local s = QM.settings.show and QM.mapID and #QM.spots > 0 and QM.Scale(QM.mapID)
   local width, n = ns.PlainNumber(QM.layer:GetWidth()), 0
   -- A minimap the client has not sized yet (or one too small for a mark) has no room: dividing by its reach gave NaN offsets.
   for _, sp in ipairs(s and width and width > QM.SIZE and QM.spots or {}) do

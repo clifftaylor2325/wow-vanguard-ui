@@ -104,24 +104,10 @@ local function makePin(canvas)
   return p
 end
 
--- The world map canvas's zoom (1 when the map won't say): a pin on the canvas is scaled by it, so it undoes it.
-local function canvasScale(map)
-  local scale = type(map.GetCanvasScale) == "function" and ns.PlainNumber(map:GetCanvasScale())
-  return (scale and scale > 0) and scale or 1
-end
-
--- Puts a pin on the map's canvas at the start's spot (fractions of the map, from its top left), at a steady size:
--- scaled against the canvas's zoom (its border painted again for the new scale), and its offset (in the pin's own,
--- scaled units) made up for.
+-- Puts a pin on the map's canvas at the start's spot.
 local function placePin(p, map, mapID, start)
   p.start, p.mapID = start, mapID
-  local canvas, scale = map:GetCanvas(), canvasScale(map)
-  p:ClearAllPoints()
-  p:SetScale(1 / scale)
-  T.RepaintFrame(p)
-  p:SetPoint("CENTER", canvas, "TOPLEFT", start.x * canvas:GetWidth() * scale, -start.y * canvas:GetHeight() * scale)
-  p:SetFrameLevel(canvas:GetFrameLevel() + 20)
-  p:Show()
+  QP.PlaceOnCanvas(p, map, start.x, start.y)
 end
 
 -- Draws the pins for the map the world map shows (or none: see QG.DrawsPins), at most QG.MAX_PINS.

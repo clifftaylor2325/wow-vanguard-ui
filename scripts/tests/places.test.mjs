@@ -392,12 +392,12 @@ it("What Vanguard remembers lists each memory with whose it is and how fresh, an
   addon.eval("VanguardCharDB.sellList = { [2589] = true } ns.WhereToGet.LeaveNote('Thane', 2589, 3) __now = __now + 3 * 86400");
   expect(memories(addon), "every memory").toEqual([
     "Merchants: 2 · items they sell: 2 | the account · 3 days ago", "Spells your trainers teach: 0 | the account",
-    "Places you used: 2 | the account · 3 days ago", "Your characters' bags and banks: 3 | this realm and side · 3 days ago",
+    "Places you used: 2 | the account · 3 days ago", "Herbs, ore and chests you found: 0 | the account", "Your characters' bags and banks: 3 | this realm and side · 3 days ago",
     "Quests turned in: 0 | the account", "Items with an auction price: 1 | this realm and side · 3 days ago",
     "Auction ledger entries: 0 | this realm and side", "Items not for sale: 0 | the account", "Items on your sell list: 1 | this character",
     "Items on Keep stocked: 0 | this character", "Notes for your characters: 1 | this realm and side · 3 days ago", "Recent waypoints: 0 | the profile",
   ]);
-  expect(Object.values(addon.eval("local out = {} for _, row in ipairs(ns.Options.Remembers.Rows()) do if row[1] == 'subhead' then out[#out + 1] = row[2] end end return out")), "in three groups").toEqual(["Places and people", "The auction house", "Your lists"]);
+  expect(Object.values(addon.eval("local out = {} for _, row in ipairs(ns.Options.Remembers.Rows()) do if row[1] == 'subhead' then out[#out + 1] = row[2] end end return out")), "in four groups").toEqual(["Places and people", "Your characters", "The auction house", "Your lists"]);
   addon.slash("remembers");
   expect(addon.eval("return ns.Options.current"), "the General page").toBe("general");
   expect(addon.textFit(null).filter((f) => /Merchants|Forget|account/.test(f.text)), "the rows fit").toEqual([]);
@@ -405,7 +405,7 @@ it("What Vanguard remembers lists each memory with whose it is and how fresh, an
   addon.click("Vanguard_Question.confirm");
   expect(memories(addon)[0], "merchants forgotten").toBe("Merchants: 0 · items they sell: 0 | the account");
   addon.eval("for _, line in ipairs(ns.Options.Remembers.Lines()) do line[4]() end");
-  expect(memories(addon).map((m) => m.match(/: (\d+)/)[1]), "everything forgotten").toEqual(Array(12).fill("0"));
+  expect(memories(addon).map((m) => m.match(/: (\d+)/)[1]), "everything forgotten").toEqual(Array(13).fill("0"));
 });
 
 it("the ledger's memory opens the ledger anywhere, and a memory that fails to read is skipped", () => {
@@ -414,7 +414,7 @@ it("the ledger's memory opens the ledger anywhere, and a memory that fails to re
   addon.eval("for _, line in ipairs(ns.Options.Remembers.Lines()) do if line[5] then line[5]() end end");
   expect(addon.frame("Vanguard_LedgerWindow").visible, "the ledger").toBe(true);
   addon.eval("table.insert(ns.Options.Remembers.MEMORIES, function() error('TEST-ONLY broken memory') end)");
-  expect(memories(addon).length, "the rest still show").toBe(12);
+  expect(memories(addon).length, "the rest still show").toBe(13);
   addon.eval("ns.Options.Remembers.ForgetLedger()");
 });
 

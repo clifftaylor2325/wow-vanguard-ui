@@ -46,11 +46,20 @@ local function scrollArea(f, x, w, h)
   return view, view.child
 end
 
+-- The Where next button left of the close button (as tall as it, centred on it, as wide as its label needs): Path's
+-- card (Modules/Path.lua), shown by QL.Refresh only while that module runs.
+local function addWhereNext(f)
+  f.whereNext = ns.WidenToLabel(W.Button(f, L["Where next"], function() ns.Path.Toggle() end, 64))
+  f.whereNext:SetHeight(T.CONTROL_H)
+  f.whereNext:SetPoint("RIGHT", f.close, "LEFT", -T.SPACE.tight, 0)
+end
+
 -- The title with the quest count and the close button along the top (Escape closes the window too; the title also
 -- brings the corner brackets), and the crest behind the top-right corner.
 local function addTop(f)
   f.count = ns.WindowTitle(f, L["Quest log"], { count = "", onClose = function() f:Hide() end, escape = true }).count
   QP.Watermark(f)
+  addWhereNext(f)
 end
 
 -- A text on the details side, wrapping to its width.
@@ -303,6 +312,7 @@ function QL.Refresh()
   local count = QL.Count()
   f.count:SetText(ns.Format(count == 1 and L["{count} quest"] or L["{count} quests"], { count = count }))
   f.empty:SetShown(#entries == 0)
+  f.whereNext:SetShown(ns.ModuleLive("Path"))
   f.lines.Reset()
   f.zones.Reset()
   f.listScroll:Fit(paintList(f, entries))

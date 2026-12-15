@@ -9518,6 +9518,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the coin and the green go into your bags; the grey stays on the corpse. With **Best loot first when bags are full** unticked (Bars and bags), the loot is taken as before. Note whether the game's own auto-loot took a slot before Vanguard did.
 - If it fails, paste: what was taken, the step id and `/vg errors`.
 
+### 33.1275 Path: where next (WoW Forever)
+
+- Do: on a character between levels 10 and 50, open the quest log and press **Where next** at its top (or type `/vg path`). Visit a zone that the card names, then open it again. Untick Path on the Modules page (Quests) and press `/vg path`.
+- Expect: a card beside the quest log titled "Where next · level <yours>" lists up to four zones with their level ranges, each with the quests you hold there, the quests to pick up at how many camps and whether you know its flight point, then dungeons in range and, when you hold grey quests, "You have outgrown ..." with **Show** (opens that quest). Note whether zones you are not in show quests to pick up, and whether the level ranges match the game's map. With Path off chat says "Path is off. Switch it on under Modules > Quests." The Level-up card at your next level names the zones with **Zones**.
+- If it fails, paste: a screenshot of the card, the step id, `/vg probe zones` and `/vg errors`.
+
+### 33.1276 Path: Take me (WoW Forever)
+
+- Do: on the Where next card press **Take me** beside a zone.
+- Expect: the game's arrow points at a quest giver in that zone (the nearest camp's first pick-up); the map shows the waypoint there.
+- If it fails, paste: the zone, where the arrow pointed, the step id and `/vg errors`.
+
+### 33.1277 Map layers: the Layers menu (WoW Forever and Retail)
+
+- Do: open the world map and press **Layers** at its bottom left. Untick each switch in turn, then tick them back. Untick **Coordinates on the world map**.
+- Expect: a menu with Flight points, Dungeon doors, Your places, Your finds, On the minimap too and Coordinates on the world map, all ticked; each untick takes its pins (or the minimap marks, or the coordinates line) away at once and the tick brings them back. The same switches are on the Map page.
+- If it fails, paste: a screenshot of the map with the menu, the step id and `/vg errors`.
+
+### 33.1278 Map layers: pins on the map and minimap (WoW Forever and Retail)
+
+- Do: open the world map on a zone with a flight master you have found and one you have not, a dungeon entrance and a mailbox you have used. Hover each pin, then click one. Look at the minimap near them. Start a fight with the map open.
+- Expect: the found flight point's pin is full, the unfound one faint ("Flight point · not found yet"); the door reads "Dungeon entrance", the mailbox "Mailbox" with when you were last there. The click points the game's arrow at that pin. The minimap shows small marks for them. In the fight the pins go and come back after it. With OpenMap drawing the map there are no pins.
+- If it fails, paste: a screenshot of the map, the step id and `/vg errors`.
+
+### 33.1279 Map layers: your finds (WoW Forever)
+
+- Do: gather a herb, mine a vein or open a chest (one you see in the world, not one in your bags), out of a fight. Open the world map on that zone. Do it on a second character near the same spot. Open General → Remembered.
+- Expect: a pin at the spot, "Peacebloom" or the vein's name, "found once", then "found 2 times" after the second character's. Remembered lists "Herbs, ore and chests you found" with the count; **Forget...** empties it and the pins go. Note whether a quest object you click (a crate, a sack) also leaves a pin.
+- If it fails, paste: what you gathered, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

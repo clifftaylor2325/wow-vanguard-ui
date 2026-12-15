@@ -11,7 +11,7 @@ import { chatHas, loggedIn } from "./helpers.mjs";
 
 // The modules only WoW Forever has: vanilla's systems (swing timer, five-second rule, spell ranks, the
 // talent tree) and the guides built on vanilla's quests and groups.
-const FOREVER_ONLY = ["PowerTicks", "SwingTimer", "UnitExtras", "TalentPlanner", "QuestGuide", "SpellRanks", "LevelUpCard", "AfterTrainer", "GroupBoard"];
+const FOREVER_ONLY = ["PowerTicks", "SwingTimer", "UnitExtras", "TalentPlanner", "QuestGuide", "SpellRanks", "LevelUpCard", "AfterTrainer", "GroupBoard", "Path"];
 
 // ns.ModuleNames() on WoW Forever before the gate: the gate must leave it exactly as it was.
 const FOREVER_MODULES = [
@@ -20,9 +20,9 @@ const FOREVER_MODULES = [
   "SpecialBars", "Minimap", "Waypoints", "MinimapButtons", "Chat", "ChatExtras", "ChatWatch", "ChatFilter", "ChatHistory",
   "ChatWindows", "ChatBubbles", "Bags", "InfoStrip", "BrokerStrip", "MenuStrip", "HudText", "Merchant", "Errands", "InstancePrep",
   "TalentPlanner", "AutoAccept", "Quiet", "QuestDialog", "QuestAuto", "QuestTracker", "QuestLog", "QuestHistory",
-  "QuestGuide", "QuestArrow", "QuestMinimap", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
+  "QuestGuide", "QuestArrow", "QuestMinimap", "Path", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
   "CooldownGlow", "CooldownKeys", "FightHistory", "Meter", "Rolls", "CraftQueue", "MailTools", "OfficerLoot",
-  "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "Places", "SpellRanks", "TownRun", "LevelUpCard", "AfterTrainer", "BestUse", "FairTrade", "NeverFull",
+  "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "Places", "MapLayers", "SpellRanks", "TownRun", "LevelUpCard", "AfterTrainer", "BestUse", "FairTrade", "NeverFull",
   "SmartButtons", "WatchList",
   "Nameplates", "Situations", "WhatsThis", "ChangeHistory", "Postcard", "Noticed", "MoveIn", "PointBack", "ClickCast", "Coexist", "GroupBoard",
 ];

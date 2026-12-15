@@ -362,9 +362,10 @@ function WP.MapText(map)
   return table.concat(parts, "     ")
 end
 
--- The line under the open world map, from where you and the cursor are.
+-- The line under the open world map, from where you and the cursor are; empty with the coordinates switched off (Map
+-- layers' menu switches them while the map shows).
 function WP.PaintMapLine()
-  WP.mapLine:SetText(WP.MapText(_G.WorldMapFrame))
+  WP.mapLine:SetText(WP.settings.mapCoords and WP.MapText(_G.WorldMapFrame) or "")
   WP.clearButton:SetShown(WP.Current() ~= nil)
 end
 
@@ -483,6 +484,5 @@ function WP.Enable(settings)
   ns.On("USER_WAYPOINT_UPDATED", WP.OnWaypoint)
   if settings.slash then WP.claimed = claimWay() end
   if settings.pin then skinPin() end
-  if not settings.mapCoords then return end
   if _G.WorldMapFrame then buildMapLine(_G.WorldMapFrame) else ns.On("ADDON_LOADED", WP.OnLoaded) end
 end

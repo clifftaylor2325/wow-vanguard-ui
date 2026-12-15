@@ -1,5 +1,5 @@
 -- Level-up card: what a new level changed, on one card in the notice lane (Core/Notices.lua), shown when the fight
--- you levelled in ends. "Level 24" over at most five lines, each only when it has something to say:
+-- you levelled in ends. "Level 24" over at most six lines, each only when it has something to say:
 --   * spells at your trainer now and what they cost, the gold you have and the trainer you used (trainer memory,
 --     Modules/SpellRanks.lua, as Town run's trainer line reads it);
 --   * gear that this level lets you wear and that you already hold: in your bags and bank and your other characters'
@@ -9,6 +9,7 @@
 --     the Talents page;
 --   * the dungeons whose level range starts at this level (the group board's own table, Modules/GroupBoard.lua), with
 --     how many posts on the board name them and Board to open it, while the board runs;
+--   * the zones that fit the new level, with Zones to open Path's Where next card (Modules/Path.lua), while it runs;
 --   * an empty bag slot among the four.
 -- Nothing to say, no card. The notice list (/vg notices) shows the last card again. Before the level, the XP bar's
 -- tooltip says what training at the next level costs (Modules/DataBars.lua asks LU.TrainingLine). One switch; no saved
@@ -199,8 +200,13 @@ local function bagLine()
   return { text = counted(n, L["An empty bag slot"], L["{count} empty bag slots"]) }
 end
 
+-- The zones that fit the new level, with Zones to open Path's Where next card (Modules/Path.lua), while it runs.
+local function pathLine(span)
+  return ns.Path.LevelLine(span)
+end
+
 -- The lines in the order they are listed; each takes the levels the card covers ({ from, to }).
-LU.LINES = { trainerLine, gearLine, talentLine, dungeonLine, bagLine }
+LU.LINES = { trainerLine, gearLine, talentLine, dungeonLine, pathLine, bagLine }
 
 -- What the levels from `from` (not included) to `to` changed: the lines that have something to say.
 function LU.Lines(from, to)
