@@ -485,6 +485,14 @@ it("a pouch window that shuts with nothing laying the bag out after it: a frame 
   expect([shown(addon), herbCard(addon)], "the next frame: the bag without the pouch's card").toEqual([[true, false, false], false]);
 });
 
+it("a docked pouch window draws its slots past its own edges, and clips again once given back", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + "__herb:SetClipsChildren(true)");
+  act(addon, "ToggleBackpack()");
+  expect(addon.eval("return __herb:DoesClipChildren()"), "docked: nothing of its slots cut off").toBe(false);
+  act(addon, "ToggleBackpack()");
+  expect([shown(addon)[1], addon.eval("return __herb:DoesClipChildren()")], "the bag closed: the pouch shut, as the game made it").toEqual([false, true]);
+});
+
 it("a pouch window given back to the game shows every slot again, the ones its folded card hid too", () => {
   const addon = loggedIn(BAG_ENV + POUCH_ENV + CLICK_LUA);
   act(addon, "ToggleBackpack()");

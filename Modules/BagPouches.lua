@@ -23,8 +23,8 @@ local L = ns.L
 
 local BG = ns.GetModule("Bags")
 
--- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, faded = { part -> alpha },
--- deaf = { part -> true } } (pouch -> that).
+-- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, clips, faded = { part ->
+-- alpha }, deaf = { part -> true } } (pouch -> that).
 local vgDocked = ns.FrameState("vgPouchDocked")
 
 -- The strata a docked pouch window takes: one above the bag windows' MEDIUM (ContainerFrame.xml).
@@ -118,10 +118,16 @@ end
 -- Whether each pouch window's closing is watched (pouch -> true).
 local vgCloseWatched = ns.FrameState("vgPouchCloseWatched")
 
+-- The cards laid out again, while the bag shows them (the plain grid and a shut bag have no pouch card to drop).
+local function relayCards()
+  local frame = BG.sectionFrame
+  if frame and frame:IsShown() and BG.Sectioned(frame) then BG.SectionsChanged() end
+end
+
 -- A pouch window shut: a frame later, once the game is done closing it, the cards are laid out again without its
 -- card, so nothing is left in the bag that shows no slots.
 local function pouchClosed()
-  ns.Soon("bag pouch closed", BG.SectionsChanged)
+  ns.Soon("bag pouch closed", relayCards)
 end
 
 -- Watches a pouch window's closing once a session (a hook: the window's own scripts stay the game's).
@@ -135,14 +141,17 @@ end
 local function dockedState(pouch)
   watchClose(pouch)
   if not vgDocked[pouch] then
-    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), faded = {}, deaf = {} }
+    local clips = pouch:DoesClipChildren() == true
+    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), clips = clips, faded = {}, deaf = {} }
   end
   return vgDocked[pouch]
 end
 
--- Docks a pouch window under its card: its look hidden, the window over the card's area, raised one strata.
+-- Docks a pouch window under its card: its look hidden, the window over the card's area, raised one strata, and
+-- drawing its slots wherever they are placed (a window that cuts its children off at its edges draws none of them).
 function BG.DockPouch(pouch, card)
   quietWindow(pouch, dockedState(pouch))
+  pouch:SetClipsChildren(false)
   pouch:EnableMouse(false)
   pouch:ClearAllPoints()
   pouch:SetAllPoints(card)
@@ -156,6 +165,7 @@ local function undock(pouch, state)
   for part, alpha in pairs(state.faded) do part:SetAlpha(alpha) end
   for part in pairs(state.deaf) do part:EnableMouse(true) end
   pouch:EnableMouse(state.mouse)
+  pouch:SetClipsChildren(state.clips)
   pouch:SetFrameStrata(state.strata)
   vgDocked[pouch] = nil
   for _, button in pouch:EnumerateValidItems() do button:Show() end

@@ -797,6 +797,8 @@ function methods:SetScrollChild(child)
 end
 -- Records whether a frame clips its children.
 function methods:SetClipsChildren(on) self.__clips = on == true end
+-- Whether a frame clips its children.
+function methods:DoesClipChildren() return self.__clips == true end
 
 -- Runs a script on each shown frame under a widget: the client fires OnShow and
 -- OnHide down the tree when a frame's visibility changes (a dialog's buttons too).
