@@ -73,6 +73,16 @@ local function allQuests()
   return out
 end
 
+-- A quest's zone header and title in your log (the group board's Find a group reads the dungeon from them); nil for
+-- one not in the log.
+function QL.ZoneOf(id)
+  local zone
+  for _, e in ipairs(logEntries()) do
+    if e.header then zone = e.title end
+    if e.id == id then return zone, e.title end
+  end
+end
+
 -- How many quests you have (headers aside).
 function QL.Count()
   return #allQuests()

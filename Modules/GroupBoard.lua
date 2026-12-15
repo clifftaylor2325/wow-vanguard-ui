@@ -330,8 +330,10 @@ function GB.Dimmed(e)
   return GB.filter == "role" and not GB.NeedsMe(e)
 end
 
--- Whether the board shows a post: its kind passes the filter, and it fits your level when that switch is on.
+-- Whether the board shows a post: on one dungeon (Find a group, GB.focus) a post for it; else its kind passes the
+-- filter, and it fits your level when that switch is on.
 local function shows(e, level)
+  if GB.focus then return e.dungeon ~= nil and e.dungeon.name == GB.focus end
   local kind = GB.FILTER_KIND[GB.filter]
   if kind and e.kind ~= kind then return false end
   return not GB.settings.mine or GB.Fits(e, level)
@@ -385,8 +387,10 @@ function GB.Template(e)
 end
 
 -- Opens a whisper to the post's sender with the message filled in (the game's own call, from a
--- click only); you read it and press Enter. A client without that call opens an empty whisper.
+-- click only); you read it and press Enter. A client without that call opens an empty whisper. The board remembers
+-- the whisper for its invite (Modules/GroupBoardWay.lua).
 function GB.Whisper(e)
+  GB.NoteWhisper(e)
   local util = type(ChatFrameUtil) == "table" and ChatFrameUtil.SendTellWithMessage
   if type(util) == "function" then return util(e.sender, GB.Template(e)) end
   ns.GetModule("ChatWatch").Whisper(e.sender)
@@ -446,5 +450,6 @@ function GB.Enable(settings, scope)
   GB.settings = settings
   GB.LoadWords()
   for event in pairs(GB.EVENTS) do scope:On(event, GB.OnChat) end
+  scope:On("PARTY_INVITE_REQUEST", GB.OnInvite)
   if GB.frame then GB.Adopt(GB.frame) end
 end

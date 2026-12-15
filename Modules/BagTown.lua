@@ -110,6 +110,7 @@ end
 -- A grouping of the bag starts: whether it sorts for town, with the presets read once and an empty answer cache.
 function BG.TownBegin()
   BG.town = BG.InTown() and { presets = BG.TownPresets(), seen = {} } or nil
+  if BG.town then ns.Witness("33.1243") end
 end
 
 -- The town card of what a slot holds (its container info), or nil: not in town, a gray, a quest item, or no card.
@@ -202,6 +203,7 @@ local function paintTownButton(card, s, act)
   b:SetPoint("RIGHT", card, "TOPRIGHT", -BG.CARD.pad, -(BG.CARD.pad + BG.headers[s.key]:GetHeight() / 2))
   b:SetScript("OnClick", ns.Guard("click town card", function() act[2]() end))
   card.extraWidth = b:GetWidth() + T.SPACE.gap
+  ns.Witness("33.1244")
 end
 
 -- A town card's button, made once per card; shown with its window, and the band leaves it the room only then.

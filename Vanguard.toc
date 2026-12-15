@@ -328,3 +328,4 @@ Modules/Coexist.lua
 Modules/GroupBoard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupFit.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupBoardView.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/GroupBoardWay.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]

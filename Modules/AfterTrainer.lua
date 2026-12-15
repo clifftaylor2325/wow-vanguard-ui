@@ -161,7 +161,7 @@ local function showCard()
   AT.Paint()
   ns.Theme.FadeIn(AT.card)
   ns.AutoHide(AT.card, AT.STAY)
-  ns.Witness("33.1243", AT.card:IsShown(), "the After the trainer card did not show")
+  ns.Witness("33.1245", AT.card:IsShown(), "the After the trainer card did not show")
   return true
 end
 

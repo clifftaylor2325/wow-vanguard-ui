@@ -1,0 +1,73 @@
+-- Group board, On your way: the quest log and the board joined, and the door card brought forward to the invite.
+--   * A dungeon quest in your quest log (one the game tags Dungeon or Raid) whose zone or title names a dungeon the
+--     board knows gets Find a group, which opens the board on that dungeon alone (its filter button names it; a click
+--     on it goes back to every post).
+--   * The board remembers whom you whispered from it this session, and for which dungeon. When one of them invites
+--     you, Instance prep's card shows then, in town, where you can still buy what is short: "Invited to Shadowfang
+--     Keep by Thane", the dungeon's level range and the checklist (each short item's row says where to get it).
+--     An invite from anyone else, or for a post that named no dungeon, brings nothing.
+-- Nothing is sent or accepted for you. WoW Forever only, as the board is.
+
+local ADDON, ns = ...
+
+local GB = ns.GetModule("GroupBoard")
+
+-- WoW Forever only: the board isn't registered on another client, and neither is this.
+if not ns.ClientAllows(GB) then return end
+
+-- Seconds a whisper from the board is remembered for its invite.
+GB.WHISPER_KEEP = 30 * 60
+
+-- Whispers from the board, by the player's name in lower case without a realm: { dungeon, time } (this session).
+GB.whispered = {}
+
+-- A player's name as the whispers are kept: lower case, without a realm ("-Realm", which has no spaces); nil for a
+-- hidden or missing one.
+local function key(name)
+  name = ns.PlainText(name)
+  return name and ns.Lower(name:match("^(.-)%-[^%s%-]+$") or name) or nil
+end
+
+-- Notes a whisper opened from the board (GB.Whisper), with the post's dungeon.
+function GB.NoteWhisper(e)
+  local k = key(e.sender)
+  if k then GB.whispered[k] = { dungeon = e.dungeon, time = GetTime() } end
+end
+
+-- The quest log ---------------------------------------------------------------------------------
+
+-- The dungeon a quest in your log is for, as { name, min, max }: a dungeon quest whose zone or title names one the
+-- board knows; nil otherwise, or while the board is off.
+function GB.QuestDungeon(id)
+  if not (GB.Active() and ns.DungeonCard.IsDungeonQuest(id)) then return nil end
+  local zone, title = ns.GetModule("QuestLog").ZoneOf(id)
+  return GB.Dungeon(GB.Words((ns.PlainText(zone) or "") .. " " .. (ns.PlainText(title) or "")))
+end
+
+-- Opens the board on one dungeon's posts alone (Find a group).
+function GB.FindFor(dungeon)
+  if not GB.Active() then return end
+  if not GB.frame then GB.Build() end
+  GB.focus = dungeon.name
+  GB.frame.filter.text:SetText(dungeon.name)
+  GB.frame:Show()
+  GB.Refresh()
+  ns.Witness("33.1246")
+end
+
+-- The invite --------------------------------------------------------------------------------------
+
+-- The whisper an invite answers: one from the board in the last GB.WHISPER_KEEP seconds, for a dungeon; else nil.
+function GB.WhisperFor(name)
+  local k = key(name)
+  local w = k and GB.whispered[k]
+  if w and w.dungeon and GetTime() - w.time <= GB.WHISPER_KEEP then return w end
+end
+
+-- Someone invites you: when you whispered them from the board for a dungeon, the door card now.
+function GB.OnInvite(_, who)
+  local w = GB.WhisperFor(who)
+  if not w then return end
+  GB.whispered[key(who)] = nil
+  ns.GetModule("InstancePrep").ShowOnInvite(w.dungeon, ns.PlainText(who))
+end
