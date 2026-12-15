@@ -200,6 +200,11 @@ local FRAME_SCRIPTS = {
   "OnMouseUp", "OnMouseWheel", "OnReceiveDrag", "OnShow", "OnSizeChanged", "OnUpdate",
 }
 
+-- Textures and font strings are script regions: the mouse scripts, OnShow and OnHide
+-- (SimpleScriptRegionAPIDocumentation.lua on both clients gives them HasScript, HookScript and SetScript; Cliff's
+-- 1.2.0 bug log shows a font string answering HasScript("OnEnter") true).
+local REGION_SCRIPTS = { "OnEnter", "OnHide", "OnLeave", "OnMouseDown", "OnMouseUp", "OnShow" }
+
 return {
   methods = {
     Frame = set(REGION, FRAME),
@@ -219,6 +224,8 @@ return {
     Font = set(FONT, FONT_OBJECT),
   },
   scripts = {
+    Texture = set(REGION_SCRIPTS),
+    FontString = set(REGION_SCRIPTS),
     Frame = set(FRAME_SCRIPTS),
     Button = set(FRAME_SCRIPTS, { "OnClick", "OnDisable", "OnDoubleClick", "OnEnable", "PostClick", "PreClick" }),
     StatusBar = set(FRAME_SCRIPTS, { "OnMinMaxChanged", "OnValueChanged" }),

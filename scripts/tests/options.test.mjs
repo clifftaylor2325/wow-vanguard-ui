@@ -1634,6 +1634,27 @@ it("options: the nav is a list of rows (T.ROW): the current page's row shows the
   expect(tallest <= height, "no nav row is taller than a list row").toBe(true);
 });
 
+// Every card of every page, on each of its tabs: "<page>/<tab>/<title>" and its height.
+const EVERY_CARD_LUA = `local out = {}
+  for _, p in ipairs(ns.Options.PAGES) do
+    ns.Options.Show(p.key)
+    for tab = 1, 20 do
+      if tab > 1 and not ns.Options.ShowTab(tab) then break end
+      local v for _, c in ipairs({ Vanguard_Options:GetChildren() }) do if c.cards and c:IsShown() then v = c end end
+      local s = v.sheets[v.tab]
+      for _, card in ipairs(s.cards) do out[#out + 1] = { p.key .. "/" .. tostring(s.tabName) .. "/" .. tostring(card.title and card.title:GetText()), card.height } end
+      if not v.sheets[2] then break end
+    end
+  end return out`;
+
+it("options 1.2.0: every card on every page and tab holds its rows (a text row's hover hook stopped the card at its title)", () => {
+  const addon = loggedIn(CLICK_LUA);
+  const cards = addon.eval(EVERY_CARD_LUA);
+  expect(cards.length, "every page's cards were visited").toBeGreaterThan(100);
+  expect(cards.filter((c) => c[1] <= 20).map((c) => c[0]), "no card is only its title band (General's Layout and Common problems, Raid frames' cards were in 1.2.0)").toEqual([]);
+  expect(addon.eval('local fs = UIParent:CreateFontString() return { fs:HasScript("OnEnter"), fs:IsObjectType("Frame") == true }'), "a font string has OnEnter as the client's does, and is no frame").toEqual([true, false]);
+});
+
 it("options: a card's title (on a page of one card; tabs name the cards of the others) is a header band in the card title step: an 18 high band 12 in from the card's edge and as wide as the card's inside (style guide H1)", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.eval('ns.Options.Show("talents")');

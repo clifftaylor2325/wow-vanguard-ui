@@ -987,6 +987,14 @@ end
 function methods:GetAttribute(k) return self.__attributes[k] end
 function methods:GetName() return self.__name end
 function methods:GetObjectType() return self.__kind end
+-- Whether the widget is of this type or one it inherits, as the client answers: every frame kind is a Frame (the
+-- kinds with GetChildren), a CheckButton is a Button, and every widget is a Region.
+function methods:IsObjectType(name)
+  local kind = self.__kind
+  if name == kind or name == "Region" then return true end
+  if name == "Frame" then return hasMethod(kind, false, "GetChildren") end
+  return name == "Button" and kind == "CheckButton"
+end
 function methods:GetScrollChild() return self.__scrollChild end
 function methods:GetParent() return self.__parent end
 -- The frames parented to this one (not its textures or font strings), as the client returns them.

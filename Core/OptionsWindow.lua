@@ -535,9 +535,9 @@ end
 -- closing), as leaving. Moving onto the row's own control (a slider, a dropdown) is not leaving: the row's OnLeave fires
 -- then, so a leave counts only once the mouse is off the row, and the controls' OnLeave asks the same; a part that took
 -- no mouse (a switch's track) keeps taking none, so its clicks still reach the row. A row drawn as plain text (a font
--- string) has no hover.
+-- string) has no hover: the client gives font strings and textures OnEnter too, but no children, so only a frame counts.
 function O.WatchHover(w, row)
-  if not (w.HasScript and w:HasScript("OnEnter")) then return end
+  if not w:IsObjectType("Frame") then return end
   -- Tells each function whether the mouse is over the row now.
   local function tell(over)
     for _, fn in ipairs(O.ROW_HOVER) do fn(row, over) end
