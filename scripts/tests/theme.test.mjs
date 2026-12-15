@@ -846,32 +846,98 @@ it("pixel sizes are rounded again after a UI scale, screen or frame scale change
   setCombat(addon, false);
   expect(size().map((n) => Math.round(n * 1e6) / 1e6), "then at scale 0.8: 112.5 x 45 pixels become 113 x 45").toEqual([113, 45]);
   expect(addon.eval("return __scaled"), "and the OnScale listeners run once").toBe(1);
-  addon.fire("DISPLAY_SIZE_CHANGED");
-  addon.fire("DISPLAY_SIZE_CHANGED");
-  addon.update(0.1);
-  expect(addon.eval("return __scaled"), "a burst of changes rounds once").toBe(2);
-  addon.eval("ns.SetMoverScale('minimap', 1.5)");
-  addon.update(0.1);
-  expect(addon.eval("return __scaled"), "a frame's own scale (unlock mode) rounds again too").toBe(3);
+  // How many roundings `act` caused in the two frames after it (a screen change rounds on the frame after its own). The
+  // frames before let an earlier rounding's follow-up pass: its listeners place the movers again, which rounds once more.
+  const rounded = (act) => {
+    addon.update(0.1);
+    addon.update(0.1);
+    const before = addon.eval("return __scaled");
+    act();
+    addon.update(0.1);
+    addon.update(0.1);
+    return addon.eval("return __scaled") - before;
+  };
+  // The client says the screen changed twice in one frame.
+  const burst = () => ["DISPLAY_SIZE_CHANGED", "DISPLAY_SIZE_CHANGED"].forEach((event) => addon.fire(event));
+  expect(rounded(() => { addon.eval("UIParent:SetScale(0.9)"); burst(); }), "a burst of changes rounds once").toBe(1);
+  expect(rounded(burst), "the same events with the screen as it was round nothing").toBe(0);
+  expect(rounded(() => addon.eval("ns.SetMoverScale('minimap', 1.5)")), "a frame's own scale (unlock mode) rounds once too").toBe(1);
 });
 
-it("a screen size and a UI scale change in one frame repaint the theme once; pixel-perfect scale's own repaint is the only one", () => {
+it("a screen size and a UI scale change in one frame repaint the theme once, and only when the screen did change; pixel-perfect scale's own repaint is the only one", () => {
   const addon = loggedIn("__repaints = 0 ns.Theme.OnChanged(function() __repaints = __repaints + 1 end)");
-  // Fires both events, lets the frame pass and says how many repaints the theme did since.
-  const repaints = () => {
-    addon.eval("__repaints = 0");
+  // Runs `change` (Lua: what the client did to the screen), fires both events, lets the frame pass and says how many
+  // repaints the theme did since.
+  const repaints = (change = "") => {
+    addon.eval(`__repaints = 0 ${change}`);
     addon.fire("DISPLAY_SIZE_CHANGED");
     addon.fire("UI_SCALE_CHANGED");
     expect(addon.eval("return __repaints"), "nothing repaints before the frame ends").toBe(0);
     addon.update(0.1);
     return addon.eval("return __repaints");
   };
-  expect(repaints(), "with the client's own scale: one repaint").toBe(1);
+  expect(repaints(), "the screen as it was (the events of a login or a loading screen): none").toBe(0);
+  expect(repaints("UIParent:SetScale(0.9)"), "the client's own scale changed: one repaint").toBe(1);
+  expect(repaints("UIParent:SetSize(1600, 1080)"), "the screen's size changed: one").toBe(1);
   addon.eval("ns.Theme.Settings().pixelScale = true");
   expect(repaints(), "with pixel-perfect scale on: one, from setting the scale").toBe(1);
+  addon.eval("UIParent:SetScale(0.9)");
+  addon.fire("UI_SCALE_CHANGED");
+  expect(addon.eval("return UIParent:GetScale() == ns.Theme.PixelScale()"), "the client put its own scale back: ours is set again at once, so nothing built this frame is sized for the client's").toBe(true);
+  expect(repaints("UIParent:SetScale(0.9)"), "and that leaves everything sized as it was: no repaint").toBe(0);
+  addon.eval("__repaints = 0");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.eval("UIParent:SetScale(0.9)");
+  addon.update(0.1);
+  expect([addon.eval("return __repaints"), addon.eval("return UIParent:GetScale() == ns.Theme.PixelScale()")], "the client's scale put back after ours was held: what was built meanwhile is sized again, once ours is back").toEqual([1, true]);
   setCombat(addon, true);
-  expect(repaints(), "in a fight the scale waits, so the repaint stays here: one").toBe(1);
+  expect(repaints("UIParent:SetScale(0.9)"), "in a fight the scale waits, so the repaint is for the client's scale: one").toBe(1);
+  addon.eval("__repaints = 0");
   setCombat(addon, false);
+  expect([addon.eval("return __repaints"), addon.eval("return UIParent:GetScale() == ns.Theme.PixelScale()")], "after it ours is set and everything sized for it: one more").toEqual([1, true]);
+});
+
+// Cliff's bug log, 2026-12-10 to 12-14: "screen change: Core/Theme.lua: script ran too long" four times, each a second
+// after a login or a reload inside a dungeon. The client sends its screen and scale events then with nothing changed,
+// and the walk over every painted frame they started ran past the client's time limit for one script there.
+it("the screen and scale events a login sends, with the screen as it loaded, walk no painted frame, with pixel-perfect scale on or off", () => {
+  for (const pixelScale of [false, true]) {
+    const addon = loggedIn(`ns.Theme.Settings().pixelScale = ${pixelScale}
+      __walks = 0
+      local repaint = ns.Theme.Repaint
+      -- TEST-ONLY spy: every walk over the painted frames (T.Refresh's and T.Rescale's) goes through T.Repaint.
+      ns.Theme.Repaint = function() __walks = __walks + 1 return repaint() end`);
+    // The login's own work settles first (placing the movers rounds the pixel sizes once).
+    addon.update(0.1);
+    addon.update(0.1);
+    expect(addon.eval("return UIParent:GetScale() == ns.Theme.PixelScale()"), `pixel-perfect scale ${pixelScale}: the login set it`).toBe(pixelScale);
+    addon.eval("__walks = 0");
+    addon.fire("DISPLAY_SIZE_CHANGED");
+    addon.fire("UI_SCALE_CHANGED");
+    addon.update(0.1);
+    addon.update(0.1);
+    expect(addon.eval("return __walks"), `pixel-perfect scale ${pixelScale}: the login's events walk nothing`).toBe(0);
+  }
+});
+
+it("a client that settles its scale between the addon's load and login has everything sized for it at login, and the login's events then walk nothing", () => {
+  // Before login: a frame sized at the scale the file loaded on, then the client's scale settles at another.
+  const addon = loggedIn(`__walks = 0
+    local repaint = ns.Theme.Repaint
+    -- TEST-ONLY spy, as above.
+    ns.Theme.Repaint = function() __walks = __walks + 1 return repaint() end
+    TEST_Early = ns.Theme.PixelSize(CreateFrame("Frame", nil, UIParent), 100, 40)
+    UIParent:SetScale(0.8)`);
+  expect(addon.eval("return __walks") > 0, "the login sizes again what the load painted").toBe(true);
+  addon.update(0.1);
+  addon.update(0.1);
+  expect(addon.eval("local k = UIParent:GetEffectiveScale() * 1080 / 768 return TEST_Early:GetWidth() * k"), "100 units at scale 0.8: 112.5 pixels become 113").toBeCloseTo(113, 6);
+  addon.eval("__walks = 0");
+  addon.fire("DISPLAY_SIZE_CHANGED");
+  addon.fire("UI_SCALE_CHANGED");
+  addon.update(0.1);
+  addon.update(0.1);
+  expect(addon.eval("return __walks"), "the login's events walk nothing").toBe(0);
 });
 
 it("screen, scale and key changes in a fight queue their after-fight work once, however often they fire", () => {
