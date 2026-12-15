@@ -199,6 +199,27 @@ function ns.PlainMouse(f)
   return click, hover
 end
 
+-- Hooks one of a frame's mouse scripts and gives the frame back the mouse it had. The client turns a frame's mouse on
+-- (clicks and motion) when a mouse script is hooked on it, so a plain part (a switch's track inside its options row)
+-- would catch the clicks meant for the frame under it. False, with nothing hooked, when the client holds the frame's
+-- mouse secret (what it had could not be given back) or refuses the hook (a forbidden frame, a handler it keeps). A
+-- protected frame in a fight keeps what the hook gave it, as the client refuses the change there. Calm HUD's hover
+-- (Core/Visibility.lua, hookMouse) follows the same rule with its own copy.
+---@param f table
+---@param script string  "OnEnter", "OnLeave" and the like
+---@param fn function
+---@return boolean
+function ns.HookKeepingMouse(f, script, fn)
+  local click, hover = ns.PlainMouse(f)
+  if click == nil or not pcall(f.HookScript, f, script, fn) then return false end
+  local nowClick, nowHover = ns.PlainMouse(f)
+  if (nowClick ~= click or nowHover ~= hover) and not ns.FrameWaits(f) then
+    f:SetMouseClickEnabled(click)
+    f:SetMouseMotionEnabled(hover)
+  end
+  return true
+end
+
 -- Calls t[name](...) if the client has it, else returns nil. Pass _G as t for a global function.
 ---@param t table|nil
 ---@param name string

@@ -533,8 +533,9 @@ end
 
 -- Tells O.ROW_HOVER's functions when the mouse enters or leaves a row, and when the row hides under it (the window
 -- closing), as leaving. Moving onto the row's own control (a slider, a dropdown) is not leaving: the row's OnLeave fires
--- then, so a leave counts only once the mouse is off the row, and the controls' OnLeave asks the same. A row drawn as
--- plain text (a font string) has no hover.
+-- then, so a leave counts only once the mouse is off the row, and the controls' OnLeave asks the same; a part that took
+-- no mouse (a switch's track) keeps taking none, so its clicks still reach the row. A row drawn as plain text (a font
+-- string) has no hover.
 function O.WatchHover(w, row)
   if not (w.HasScript and w:HasScript("OnEnter")) then return end
   -- Tells each function whether the mouse is over the row now.
@@ -545,7 +546,7 @@ function O.WatchHover(w, row)
   local function left() tell(ns.IsTrue(w:IsMouseOver())) end
   w:HookScript("OnEnter", ns.Guard("row hover", function() tell(true) end))
   w:HookScript("OnLeave", ns.Guard("row hover", left))
-  for _, child in ipairs({ w:GetChildren() }) do child:HookScript("OnLeave", ns.Guard("row hover", left)) end
+  for _, child in ipairs({ w:GetChildren() }) do ns.HookKeepingMouse(child, "OnLeave", ns.Guard("row hover", left)) end
   w:HookScript("OnHide", ns.Guard("row hover", function() tell(false) end))
 end
 
