@@ -158,13 +158,31 @@ it("a pushed tag must be on main, and both release events run the shared content
   const version = jobText(workflow("release.yml"), "version");
   expect(version).toContain('git merge-base --is-ancestor HEAD origin/main || { echo "tag $GITHUB_REF_NAME is not on main"; exit 1; }');
   expect(version).toMatch(/^ {10}fetch-depth: 0$/m);
-  expect(runBlocks(stepNamed(version, "Release content"))).toEqual(["node scripts/release-local.mjs --check-content"]);
+  expect(runBlocks(stepNamed(version, "Release content"))).toEqual(['node scripts/release-lane.mjs --lane="$LANE" --check']);
   expect(version.indexOf("is-ancestor"), "the ancestry test sits in the push branch").toBeLessThan(version.indexOf("else"));
 });
 
-it("a version with a hyphen is a GitHub pre-release only: Publish adds --prerelease and the stores job is skipped", () => {
+it("two lanes: a hand-started release picks beta (the default) or release, and a pushed tag is the tag lane", () => {
   const text = workflow("release.yml");
-  expect(jobText(text, "listings")).toMatch(/^ {4}if: \$\{\{ !contains\(needs\.version\.outputs\.tag, '-'\) \}\}$/m);
+  expect(text).toMatch(/^ {6}lane:\n(?: {8}.*\n)*? {8}type: choice\n {8}options:\n {10}- beta\n {10}- release\n {8}default: beta$/m);
+  const version = jobText(text, "version");
+  expect(version.match(/^ {10}LANE: \$\{\{ inputs\.lane \|\| 'tag' \}\}$/gm), "the tag step and the content step").toHaveLength(2);
+  expect(runBlocks(version).join("\n"), "the lane never sits inside a script's text").not.toContain("inputs.");
+});
+
+it("two lanes: the tag comes from the lane script, after the version job's own refusals and Node's setup", () => {
+  const version = jobText(workflow("release.yml"), "version");
+  const check = runBlocks(version)[0];
+  expect(check).toContain('tag=$(node scripts/release-lane.mjs --lane="$LANE" --tag)');
+  expect(check).toContain('echo "tag=$tag" >> "$GITHUB_OUTPUT"');
+  expect(check.indexOf("already exists"), "a released version is refused before a tag is worked out").toBeLessThan(check.indexOf("--tag"));
+  expect(version.indexOf("actions/setup-node")).toBeLessThan(version.indexOf("- id: check"));
+});
+
+it("a tag with a hyphen is a GitHub pre-release: Publish adds --prerelease, and of those only a beta reaches the stores", () => {
+  const text = workflow("release.yml");
+  const stores = "    if: ${{ !contains(needs.version.outputs.tag, '-') || contains(needs.version.outputs.tag, '-beta') }}";
+  expect(jobText(text, "listings").split("\n")).toContain(stores);
   const publish = runBlocks(stepNamed(jobText(text, "release"), "Publish")).join("\n");
   expect(publish).toContain('case "$RELEASE_TAG" in *-*) pre="--prerelease"');
   expect(publish).toContain("--notes-file dist/release-notes.md $pre");

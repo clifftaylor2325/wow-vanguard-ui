@@ -1,17 +1,39 @@
 name: release
 
-# Publish a GitHub release with the addon zip attached, either by pushing a
-# tag like v0.3.0 (matching ## Version in Vanguard.toc) or by running
-# this workflow from the Actions tab on main, which tags the commit
-# v<TOC version> itself. lua-suite.yml runs first: the raid bench and the
-# checks. For now it runs without the tests (Cliff, 2026-11-10: the suite
-# takes 45 to 60 minutes and is out of CI until it is fast again), so the
-# tests are the release's author's to run before the tag: a hand-started
-# full suite on main, or scripts/release-local.mjs.
+# Publish a GitHub release with the addon zip attached, and the same tag on
+# CurseForge and Wago. Three ways in:
+#
+# - The beta lane: run this workflow from the Actions tab on main with lane
+#   "beta" (the default). It tags the commit v<TOC version>-beta<N>, makes a
+#   GitHub pre-release and uploads a beta file to both stores, which only
+#   players who chose beta in their app get. It asks for the changelog section
+#   and the What's new entry but no in-game result: the beta is where the build
+#   is played.
+# - The release lane: run it on main with lane "release". It tags the commit
+#   v<TOC version> for everyone, and is refused until a beta of this version
+#   has shipped, the files players get are the same as that beta's, and Test
+#   mode results for this version are in docs/smoke-results.json with nothing
+#   failed (scripts/lib/release-lanes.mjs).
+# - A pushed tag like v0.3.0 (matching ## Version in Vanguard.toc): the route
+#   for a fix that cannot wait, checked as before the lanes.
+#
+# lua-suite.yml runs first: the raid bench and the checks. For now it runs
+# without the tests (Cliff, 2026-11-10: the suite takes 45 to 60 minutes and
+# is out of CI until it is fast again), so the tests are the release's
+# author's to run before the tag: a hand-started full suite on main, or
+# scripts/release-local.mjs.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      lane:
+        description: "beta: a pre-release, and a beta file on the stores. release: the newest beta, for everyone"
+        type: choice
+        options:
+          - beta
+          - release
+        default: beta
 
 permissions:
   contents: read
@@ -27,7 +49,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # The lane reaches the scripts through the environment, never inside the script's text. A pushed tag has no
+      # lane input: it is the "tag" lane.
       - id: check
+        env:
+          LANE: ${{ inputs.lane || 'tag' }}
         run: |
           toc=$(sed -n 's/^## Version:[[:space:]]*//p' Vanguard.toc | tr -d '\r')
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
@@ -39,14 +68,16 @@ jobs:
               echo "v$toc already exists; bump ## Version first"; exit 1
             fi
           fi
-          echo "tag=v$toc" >> "$GITHUB_OUTPUT"
+          tag=$(node scripts/release-lane.mjs --lane="$LANE" --tag)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # The same content refusals as scripts/release-local.mjs (an unreleased changelog heading, no
-      # What's new entry, missing in-game results), on a pushed tag and on a manual run alike.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
+      # What's new entry, missing in-game results) for a pushed tag; the beta lane asks for no in-game
+      # result, and the release lane adds the promotion checks (a beta shipped, the same files, Test
+      # mode results in with nothing failed).
       - name: Release content
-        run: node scripts/release-local.mjs --check-content
+        env:
+          LANE: ${{ inputs.lane || 'tag' }}
+        run: node scripts/release-lane.mjs --lane="$LANE" --check
 
   suite:
     name: Suite
@@ -83,8 +114,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.version.outputs.tag }}
-        # On a manual run, --target creates the tag at this commit. A version with a "-" in it
-        # (1.0.0-rc1) is a pre-release on GitHub and never reaches the stores (the listings job).
+        # On a manual run, --target creates the tag at this commit. A tag with a "-" in it
+        # (v1.3.0-beta1, v1.0.0-rc1) is a pre-release on GitHub; of those only a beta reaches the
+        # stores, as a beta file (the listings job).
         run: |
           case "$RELEASE_TAG" in *-*) pre="--prerelease" ;; *) pre="" ;; esac
           gh release create "$RELEASE_TAG" dist/*.zip --title "$RELEASE_TAG" --target "$GITHUB_SHA" --notes-file dist/release-notes.md $pre
@@ -92,12 +124,14 @@ jobs:
   # After the GitHub release exists, send the same tag to CurseForge and Wago with the BigWigs
   # packager, which builds from .pkgmeta (the files the release zip holds) and reads the project
   # IDs from Vanguard.toc. It needs the repository secrets CF_API_KEY and WAGO_API_TOKEN and skips
-  # itself while either is missing, and for a pre-release (a "-" in the tag), which the packager
-  # would otherwise upload as a full release. A failure here leaves the GitHub release as it is.
+  # itself while either is missing. The packager files a tag with "beta" in it as a beta on both
+  # stores and any other tag as a full release, so a beta lane tag is uploaded (as a beta) and any
+  # other tag with a "-" in it (v1.0.0-rc1) is skipped here: it would go out to everyone. A failure
+  # here leaves the GitHub release as it is.
   listings:
     name: CurseForge and Wago
     needs: [version, release]
-    if: ${{ !contains(needs.version.outputs.tag, '-') }}
+    if: ${{ !contains(needs.version.outputs.tag, '-') || contains(needs.version.outputs.tag, '-beta') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

@@ -187,7 +187,7 @@ function gitState(tag) {
 }
 
 // The release-content state, read from the files alone (no git, no environment).
-function contentState() {
+export function contentState() {
   const toc = read("Vanguard.toc");
   const version = tocVersion(toc);
   return {
