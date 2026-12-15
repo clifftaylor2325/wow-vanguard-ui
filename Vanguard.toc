@@ -131,6 +131,7 @@ Core/GameMenu.lua
 Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
+Core/LineCard.lua
 Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua
@@ -304,6 +305,7 @@ Modules/TownRun.lua
 Modules/WhereToGet.lua
 Modules/ItemRules.lua
 Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/AfterTrainer.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
 Modules/FairTrade.lua
 Modules/Nameplates.lua
