@@ -2,8 +2,8 @@
 // scripts/fixtures/forever-api-docs.json is the last copy read; scripts/patch-watch.mjs reads the docs again (the
 // scheduled workflow .github/workflows/patch-watch.yml does, daily) and this file compares the two, kept to the calls
 // and events the addon's own Lua uses: one that went away, a value newly marked as hidden, a new restriction, a
-// changed signature, or a structure it hands the addon that changed. Each finding names where the addon uses it.
-// Everything here is pure.
+// changed signature, a structure it hands the addon that changed, or one the docs did not list before that arrives
+// with a mark. Each finding names where the addon uses it. Everything here is pure.
 
 import { hidesItself, hidesValues, mentionedEvents, mentionedNames, parseItems } from "./api-docs.mjs";
 
@@ -33,6 +33,10 @@ export function usesOf(files) {
 
 // What changed in one entry ----------------------------------------------------------------------------------------
 
+// Text from the docs made safe for the report, which a workflow posts as an issue: the docs are someone else's words,
+// so nothing in them may close a code span, mention a user, open a tag or make a link.
+export const plain = (text) => String(text).replace(/[`@<]/g, "").replace(/\]\(/g, "] (");
+
 // The marks that hide values on a digest entry: its own, and each item's own as "returnName:Mark".
 function hideMarks(entry, key) {
   const items = parseItems(entry[key]).filter(hidesItself);
@@ -54,9 +58,19 @@ function entryNotes(was, now, key) {
   const notes = [];
   const hidden = fresh(hideMarks(was, key), hideMarks(now, key));
   const restricted = fresh(otherMarks(was), otherMarks(now));
-  if (hidden.length) notes.push({ kind: "hidden", text: `newly marked ${hidden.join(", ")}` });
-  if (restricted.length) notes.push({ kind: "restricted", text: `new mark ${restricted.join(", ")}` });
-  if (signature(was) !== signature(now)) notes.push({ kind: "changed", text: `was \`${signature(was)}\`, now \`${signature(now)}\`` });
+  if (hidden.length) notes.push({ kind: "hidden", text: `newly marked ${plain(hidden.join(", "))}` });
+  if (restricted.length) notes.push({ kind: "restricted", text: `new mark ${plain(restricted.join(", "))}` });
+  if (signature(was) !== signature(now)) notes.push({ kind: "changed", text: `was \`${plain(signature(was))}\`, now \`${plain(signature(now))}\`` });
+  return notes;
+}
+
+// The notes for an entry the last copy did not list (a call the addon looks for before it uses it, now documented):
+// only its marks are news, since a call that is merely new changes nothing for the addon.
+function arrivalNotes(now, key) {
+  const [hidden, restricted] = [hideMarks(now, key), otherMarks(now)];
+  const notes = [];
+  if (hidden.length) notes.push({ kind: "hidden", text: `new in the docs, marked ${plain(hidden.join(", "))}` });
+  if (restricted.length) notes.push({ kind: "restricted", text: `new in the docs, with ${plain(restricted.join(", "))}` });
   return notes;
 }
 
@@ -84,7 +98,7 @@ function changedStructures(was, now) {
 // The note for the changed structures an entry hands the addon, null when it reaches none of them.
 function structureNote(now, line, changed) {
   const names = [...reached(now, line)].filter((name) => changed.has(name)).sort();
-  return names.length ? { kind: "changed", text: `its structure ${names.join(", ")} changed` } : null;
+  return names.length ? { kind: "changed", text: `its structure ${plain(names.join(", "))} changed` } : null;
 }
 
 // Findings ---------------------------------------------------------------------------------------------------------
@@ -92,13 +106,17 @@ function structureNote(now, line, changed) {
 // A list's own entry for a name (a name such as "constructor" is no entry).
 const own = (list, name) => (Object.hasOwn(list, name) ? list[name] : undefined);
 
+// The notes for one name between two copies: gone, arrived with a mark, or what changed in it and under it.
+function notesFor(ctx, was, now) {
+  if (!was) return now ? arrivalNotes(now, ctx.key) : [];
+  if (!now) return [{ kind: "gone", text: "no longer in the docs" }];
+  const extra = structureNote(ctx.now, now[ctx.key], ctx.changed);
+  return [...entryNotes(was, now, ctx.key), ...(extra ? [extra] : [])];
+}
+
 // One used name of one list, compared: null when nothing about it changed, else { type, name, notes, uses }.
 function findingFor(ctx, name, places) {
-  const [was, now] = [own(ctx.was[ctx.list], name), own(ctx.now[ctx.list], name)];
-  if (!was) return null;
-  if (!now) return { type: ctx.type, name, notes: [{ kind: "gone", text: "no longer in the docs" }], uses: places };
-  const extra = structureNote(ctx.now, now[ctx.key], ctx.changed);
-  const notes = [...entryNotes(was, now, ctx.key), ...(extra ? [extra] : [])];
+  const notes = notesFor(ctx, own(ctx.was[ctx.list], name), own(ctx.now[ctx.list], name));
   return notes.length ? { type: ctx.type, name, notes, uses: places } : null;
 }
 
@@ -137,13 +155,13 @@ function usesText(uses) {
 }
 
 // One finding as a list line.
-const findingLine = (f) => `- \`${f.name}\` (${f.type}): ${f.notes.map((note) => note.text).join("; ")}. Used at ${usesText(f.uses)}`;
+const findingLine = (f) => `- \`${plain(f.name)}\` (${f.type}): ${f.notes.map((note) => note.text).join("; ")}. Used at ${usesText(f.uses)}`;
 
 // The section a finding is filed under.
 const sectionOf = (finding) => SECTIONS.find(([kind]) => finding.notes.some((note) => note.kind === kind))[0];
 
 // A docs copy as text: its build and the first seven characters of its commit.
-const copyText = (source) => `${source.build} (${String(source.commit).slice(0, 7)})`;
+const copyText = (source) => `${plain(source.build)} (${plain(source.commit).slice(0, 7)})`;
 
 // The report's sections for some findings, each a heading and its lines; a section with none is left out.
 function sectionLines(findings) {

@@ -56,7 +56,7 @@ function stubFetch(curseforgeStatus = 200) {
   const calls = [];
   vi.stubGlobal("fetch", async (url, options = {}) => {
     calls.push({ url, options });
-    if (url.startsWith("https://api.github.com/")) return answer(RELEASES);
+    if (url.startsWith("https://api.github.com/")) return answer(url.endsWith("&page=1") ? RELEASES : []);
     const mods = JSON.parse(options.body).modIds.map((id) => ({ id, downloadCount: id === 42 ? 7 : 880 }));
     return answer({ data: mods }, curseforgeStatus);
   });
@@ -67,13 +67,26 @@ it("a run reads the releases with the token and CurseForge with the key, one req
   const calls = stubFetch();
   const env = { GITHUB_REPOSITORY: "TEST-ONLY/repo", GITHUB_TOKEN: "TEST-ONLY-token", CURSEFORGE_API_KEY: "TEST-ONLY-key", WATCHED_CURSEFORGE_IDS: "42" };
   const text = await report(env, "2026-12-15");
-  expect(calls.map((c) => c.url)).toEqual(["https://api.github.com/repos/TEST-ONLY/repo/releases?per_page=100", "https://api.curseforge.com/v1/mods"]);
+  expect(calls.map((c) => c.url)).toEqual(["https://api.github.com/repos/TEST-ONLY/repo/releases?per_page=100&page=1", "https://api.curseforge.com/v1/mods"]);
   expect(calls[0].options.headers.authorization).toBe("Bearer TEST-ONLY-token");
   expect(calls[1].options).toMatchObject({ method: "POST", headers: { "x-api-key": "TEST-ONLY-key" } });
   expect(JSON.parse(calls[1].options.body).modIds).toEqual([Number(ownProjectId()), 42]);
   expect(text).toContain("| GitHub | all 7 releases | 32 |\n");
   expect(text).toContain("| CurseForge | Vanguard | 880 |\n| CurseForge | project 42 | 7 |\n");
   expect(text, "the key never reaches the report").not.toContain("TEST-ONLY-key");
+});
+
+it("past a hundred releases every page is read, until one comes back short", async () => {
+  const calls = [];
+  // A release with one download of its one file.
+  const one = (n) => ({ tag_name: `v0.0.${n}`, published_at: "2026-12-01T00:00:00Z", assets: [{ download_count: 1 }] });
+  vi.stubGlobal("fetch", async (url) => {
+    calls.push(url);
+    return answer(Array.from({ length: url.endsWith("&page=3") ? 4 : 100 }, (_, i) => one(i)));
+  });
+  const text = await report({ GITHUB_REPOSITORY: "TEST-ONLY/repo" }, "2026-12-15");
+  expect(calls.map((url) => url.split("&page=")[1])).toEqual(["1", "2", "3"]);
+  expect(text).toContain("| GitHub | all 204 releases | 204 |\n");
 });
 
 it("without a key CurseForge is left out with a note, and a source that refuses is a note, not a failed run", async () => {

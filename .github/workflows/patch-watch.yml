@@ -66,11 +66,11 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TOUCHED: ${{ steps.watch.outputs.touched }}
-          COMMIT: ${{ steps.watch.outputs.commit }}
         with:
           script: |
-            const marker = `<!-- docs ${process.env.COMMIT} -->`;
-            const body = `${require("fs").readFileSync(`${process.env.RUNNER_TEMP}/patch-watch.md`, "utf8")}\n${marker}\n`;
+            const report = require("fs").readFileSync(`${process.env.RUNNER_TEMP}/patch-watch.md`, "utf8");
+            const marker = `<!-- report ${require("crypto").createHash("sha256").update(report).digest("hex")} -->`;
+            const body = `${report}\n${marker}\n`;
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "patch-watch" });
             if (Number(process.env.TOUCHED) === 0) {
               for (const issue of open) {
@@ -82,7 +82,7 @@ jobs:
             if (!open.length) return github.rest.issues.create({ ...context.repo, title: "Patch watch: the game's API docs changed under Vanguard", body, labels: ["patch-watch"] });
             if ((open[0].body ?? "").includes(marker)) return;
             await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, body });
-            await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body: "The docs changed again; the report above is the new one." });
+            await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body: "The findings changed; the report above is the new one." });
 
   counts:
     name: Download counts

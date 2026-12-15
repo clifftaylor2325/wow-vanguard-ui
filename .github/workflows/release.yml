@@ -12,8 +12,8 @@ name: release
 # - The release lane: run it on main with lane "release". It tags the commit
 #   v<TOC version> for everyone, and is refused until a beta of this version
 #   has shipped, the files players get are the same as that beta's, and Test
-#   mode results for this version are in docs/smoke-results.json with nothing
-#   failed (scripts/lib/release-lanes.mjs).
+#   mode results for this version, recorded since that beta shipped, are in
+#   docs/smoke-results.json with nothing failed (scripts/lib/release-lanes.mjs).
 # - A pushed tag like v0.3.0 (matching ## Version in Vanguard.toc): the route
 #   for a fix that cannot wait, checked as before the lanes.
 #
@@ -125,13 +125,13 @@ jobs:
   # packager, which builds from .pkgmeta (the files the release zip holds) and reads the project
   # IDs from Vanguard.toc. It needs the repository secrets CF_API_KEY and WAGO_API_TOKEN and skips
   # itself while either is missing. The packager files a tag with "beta" in it as a beta on both
-  # stores and any other tag as a full release, so a beta lane tag is uploaded (as a beta) and any
-  # other tag with a "-" in it (v1.0.0-rc1) is skipped here: it would go out to everyone. A failure
-  # here leaves the GitHub release as it is.
+  # stores and any other tag as a full release, so the beta lane's tag is uploaded (as a beta) and
+  # any other tag with a "-" in it (a pushed v1.0.0-rc1) is skipped here: it would go out to
+  # everyone. A failure here leaves the GitHub release as it is.
   listings:
     name: CurseForge and Wago
     needs: [version, release]
-    if: ${{ !contains(needs.version.outputs.tag, '-') || contains(needs.version.outputs.tag, '-beta') }}
+    if: ${{ !contains(needs.version.outputs.tag, '-') || inputs.lane == 'beta' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -147,6 +147,18 @@ jobs:
           node-version-file: .nvmrc
       # dist/pkgmeta.yaml adds the release notes as the stores' changelog, as in the local route.
       - run: node scripts/release-local.mjs --notes-only
+      # A promoted release sits on the commit its beta tagged, and the packager uploads the tag at
+      # HEAD that sorts last by name, which is the beta (release.sh, "Get the tag for the HEAD": on
+      # a hand-started run GITHUB_REF is the branch, so nothing tells it which tag was meant). So
+      # the other tags at this commit are dropped from this checkout alone; they stay on GitHub.
+      - name: Leave the packager only the tag being released
+        env:
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          for tag in $(git tag --points-at HEAD); do
+            [ "$tag" = "$RELEASE_TAG" ] || git tag -d "$tag"
+          done
+          test "$(git tag --points-at HEAD)" = "$RELEASE_TAG"
       - name: Upload with the packager
         if: ${{ env.CF_API_KEY != '' && env.WAGO_API_TOKEN != '' }}
         uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0

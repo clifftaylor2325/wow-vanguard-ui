@@ -2,10 +2,10 @@
 // wave ships as v<version>-beta<N>, a pre-release on GitHub and a beta file on CurseForge and Wago, which only
 // players who chose beta in their app get; it needs no in-game results, because the beta is where the build is
 // played. release: v<version>, for everyone, is that beta promoted: it is refused until a beta of this version has
-// shipped, the files players get are the same as that beta's, and Test mode results for this version are in
-// docs/smoke-results.json with nothing failed. tag: a pushed v<version> tag, the route for a fix that cannot wait
-// (and scripts/release-local.mjs's), checked as before the lanes. Everything here is pure; scripts/release-lane.mjs
-// reads git and the files.
+// shipped, the files players get are the same as that beta's, and Test mode results for this version, recorded
+// since that beta shipped, are in docs/smoke-results.json with nothing failed. tag: a pushed v<version> tag, the
+// route for a fix that cannot wait (and scripts/release-local.mjs's), checked as before the lanes. Everything here
+// is pure; scripts/release-lane.mjs reads git and the files.
 
 export const LANES = ["beta", "release", "tag"];
 
@@ -47,24 +47,33 @@ function someOf(names) {
   return names.slice(0, FILES_SHOWN).join(", ") + (more > 0 ? ` and ${more} more` : "");
 }
 
-// Why a version's results do not allow a promotion: no Test mode result for it, or a step that failed on it.
-function resultProblems(version, ledger) {
-  const results = [...buildResults(ledger, version).values()];
+// Whether a build's Test mode results were recorded since a beta shipped: one of them is not in the ledger as the
+// beta's tag has it (`before`), or reads differently there. Every beta of a version plays as that version, so the
+// ledger's build alone cannot tell results of this beta from an earlier one's.
+function playedSince(results, before) {
+  const had = new Set(before.map((entry) => JSON.stringify(entry)));
+  return results.some((entry) => String(entry.note).startsWith("Test mode") && !had.has(JSON.stringify(entry)));
+}
+
+// Why a version's results do not allow a promotion: no Test mode result recorded since the beta, or a failed step.
+function resultProblems(s) {
+  const results = [...buildResults(s.ledger, s.version).values()];
   const failed = results.filter((entry) => entry.result === "fail").map((entry) => entry.step);
-  const played = results.some((entry) => String(entry.note).startsWith("Test mode"));
+  const how = "play it with Test mode on, then run node scripts/test-mode-results.mjs";
   const out = [];
-  if (!played) out.push(`docs/smoke-results.json has no Test mode result for ${version}: play the beta with Test mode on, then run node scripts/test-mode-results.mjs`);
-  if (failed.length) out.push(`${version} has failed steps in docs/smoke-results.json: ${someOf(failed)}; fix them and ship a new beta`);
+  if (!playedSince(results, s.ledgerAtBeta)) out.push(`docs/smoke-results.json has no Test mode result for ${s.version} recorded since ${s.beta} shipped: ${how}`);
+  if (failed.length) out.push(`${s.version} has failed steps in docs/smoke-results.json: ${someOf(failed)}; fix them and ship a new beta`);
   return out;
 }
 
 // Why the newest beta cannot be promoted to everyone: strings, empty when it can. `s`: { version, beta (its tag or
-// null), changed (shippedChanges between the beta and the commit being released), ledger }.
+// null), changed (shippedChanges between the beta and the commit being released), ledger, ledgerAtBeta (the ledger
+// as the beta's tag has it) }.
 export function promoteProblems(s) {
   if (!s.beta) return [`no beta of ${s.version} has shipped: run the release workflow with the beta lane first`];
   const out = [];
   if (s.changed.length) out.push(`${s.changed.length} file(s) players get differ from ${s.beta}: ${someOf(s.changed)}; ship a new beta of this commit first`);
-  return [...out, ...resultProblems(s.version, s.ledger)];
+  return [...out, ...resultProblems(s)];
 }
 
 // A lane's refusals: strings, empty when it may run. `content` is the release-content state with its own problems

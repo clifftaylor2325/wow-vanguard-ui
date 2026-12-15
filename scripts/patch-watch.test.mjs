@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { digestText } from "./lib/api-docs.mjs";
-import { changeCounts, patchFindings, patchReport, usesOf } from "./lib/patch-watch.mjs";
+import { changeCounts, patchFindings, patchReport, plain, usesOf } from "./lib/patch-watch.mjs";
 import { DIGEST, DOCS, addonFiles, docTexts, outputLines, root, sourceOf, watch } from "./patch-watch.mjs";
 
 // The digest before: three calls, two events and a structure.
@@ -62,6 +62,34 @@ it("a finding is a used call or event that went away, gained a mark or changed; 
   expect(findings[2].notes.map((n) => n.text)).toEqual(["new mark HasRestrictions", "its structure TestOnlyInner changed"]);
   expect(findings[3].notes[0].text).toBe("was `(who:cstring, guid:WOWGUID)`, now `(who:cstring, far:bool, guid:WOWGUID)`");
   expect(patchFindings(WAS, WAS, usesOf(FILES))).toEqual([]);
+});
+
+it("a used call or event the last copy did not list is a finding when it arrives with a mark, and none without", () => {
+  const arrived = {
+    ...NOW,
+    functions: { ...NOW.functions, "C_TestOnly.Gone": { args: "", returns: "n:number[ConditionalSecret]", marks: ["HasRestrictions", "SecretReturns"] } },
+    events: { ...NOW.events, TEST_ONLY_NEW: { payload: "n:number", marks: [] }, TEST_ONLY_HIT: { payload: "", marks: ["SecretPayloads"] } },
+  };
+  const before = { ...WAS, functions: { "C_TestOnly.Same": WAS.functions["C_TestOnly.Same"] }, events: {} };
+  const files = [...FILES, { file: "Core/TestOnlyNew.lua", text: 'ns.On("TEST_ONLY_NEW", f)' }];
+  const findings = patchFindings(before, arrived, usesOf(files));
+  expect(findings.map((f) => `${f.name}: ${f.notes.map((n) => n.text).join("; ")}`)).toEqual([
+    "C_TestOnly.Gone: new in the docs, marked SecretReturns, n:ConditionalSecret; new in the docs, with HasRestrictions",
+    "C_TestOnly.Hidden: new in the docs, marked SecretWhenUnitIdentityRestricted, text:ConditionalSecret",
+    "C_TestOnly.Info: new in the docs, with HasRestrictions, SecretArguments=AllowedWhenUntainted",
+    "TEST_ONLY_HIT: new in the docs, marked SecretPayloads",
+  ]);
+  expect(patchReport(before, arrived, findings).match(/^### .*$/gm)).toEqual(["### Newly hidden", "### Newly restricted"]);
+});
+
+it("words from the docs cannot close a code span, mention anyone, open a tag or make a link in the report", () => {
+  expect(plain("1.2.3 (4) `x` @someone <img src=y> [a](b)")).toBe("1.2.3 (4) x someone img src=y> [a] (b)");
+  const was = { ...WAS, source: { ...WAS.source, build: "0.0.1 @TEST-ONLY" } };
+  const now = { ...NOW, source: { ...NOW.source, build: "<b>0.0.2`" }, events: { ...NOW.events, TEST_ONLY_HIT: { payload: "who:cstring`, @far:bool", marks: [] } } };
+  const report = patchReport(was, now, patchFindings(was, now, usesOf(FILES)));
+  expect(report.split("\n")[0]).toBe("Blizzard's API docs for the WoW Forever client changed: 0.0.1 TEST-ONLY (aaaaaaa) to b>0.0.2 (bbbbbbb).");
+  expect(report).toContain("- `TEST_ONLY_HIT` (event): was `(who:cstring, guid:WOWGUID)`, now `(who:cstring, far:bool)`. Used at");
+  expect(report).not.toMatch(/@|<b>/);
 });
 
 it("the report says which copies were compared and files each finding under its worst note, with where it is used", () => {

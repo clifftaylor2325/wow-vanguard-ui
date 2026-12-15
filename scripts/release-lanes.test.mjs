@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, expect, it, vi } from "vitest";
 import { LANES, betaNumbers, laneProblems, laneTag, newestBeta, promoteProblems, shippedChanges } from "./lib/release-lanes.mjs";
-import { main, parseLaneArgs, promoteState, shippedBlobs } from "./release-lane.mjs";
+import { ledgerAt, main, parseLaneArgs, promoteState, shippedBlobs } from "./release-lane.mjs";
 import { contentState, releaseContentProblems, root } from "./release-local.mjs";
 
 afterEach(() => vi.restoreAllMocks());
@@ -15,8 +15,8 @@ const TAGS = ["v1.2.1", "v1.3.0-beta1", "v1.3.0-beta10", "v1.3.0-beta9", "v1.3.0
 // A ledger entry for a step on a build; Test mode writes notes that start "Test mode".
 const entry = (step, build, result, note = "Test mode, played on a client") => ({ step, build, date: "2026-12-15", result, note });
 
-// A promotion state that nothing refuses.
-const CLEAN = { version: "1.3.0", beta: "v1.3.0-beta2", changed: [], ledger: [entry("2.1", "1.3.0", "pass")] };
+// A promotion state that nothing refuses: the beta shipped, then a Test mode result for the version was recorded.
+const CLEAN = { version: "1.3.0", beta: "v1.3.0-beta2", changed: [], ledger: [entry("2.1", "1.3.0", "pass")], ledgerAtBeta: [] };
 
 // The release-content state of a version that nothing refuses, with one in-game result still missing.
 const CONTENT = { tocVersion: "1.3.0", changelog: { version: "1.3.0", rest: "" }, whatsNew: true, unrecorded: ["33.1260"], coreUnpassed: [] };
@@ -74,6 +74,15 @@ it("a version nobody played with Test mode is not promoted: results recorded by 
   const ledger = [entry("2.1", "1.3.0", "pass", "checked by hand"), entry("2.1", "1.2.1", "pass")];
   expect(promoteProblems({ ...CLEAN, ledger }).join("\n")).toContain("no Test mode result for 1.3.0");
   expect(promoteProblems({ ...CLEAN, ledger: [] }).join("\n")).toContain("no Test mode result for 1.3.0");
+});
+
+it("results recorded before the newest beta shipped do not promote it: every beta of a version plays as that version", () => {
+  const first = [entry("2.1", "1.3.0", "pass")];
+  const [problem] = promoteProblems({ ...CLEAN, ledger: first, ledgerAtBeta: first });
+  expect(problem).toContain("no Test mode result for 1.3.0 recorded since v1.3.0-beta2 shipped");
+  expect(promoteProblems({ ...CLEAN, ledger: [...first, entry("3.1", "1.3.0", "partial")], ledgerAtBeta: first }), "a new step's result").toEqual([]);
+  const again = [{ ...first[0], note: "Test mode, played on a client: seen twice" }];
+  expect(promoteProblems({ ...CLEAN, ledger: again, ledgerAtBeta: first }), "the same step, played again").toEqual([]);
 });
 
 it("a failed step refuses the promotion until a later entry for that step and build replaces it", () => {
@@ -146,8 +155,21 @@ it("the files players get at a ref are the release zip's: the TOC and what it lo
 
 it("the promotion state names the newest beta and the files that differ between it and HEAD", () => {
   const refs = { "v9.9.9-beta2": new Map([["Core/A.lua", "1"]]), HEAD: new Map([["Core/A.lua", "2"], ["Core/B.lua", "3"]]) };
-  const state = promoteState("9.9.9", ["v9.9.9-beta1", "v9.9.9-beta2"], (ref) => refs[ref]);
-  expect(state).toMatchObject({ version: "9.9.9", beta: "v9.9.9-beta2", changed: ["Core/A.lua", "Core/B.lua"] });
+  const before = [entry("2.1", "9.9.9", "pass")];
+  const git = {
+    // A ref's shipped files, TEST-ONLY.
+    blobs: (ref) => refs[ref],
+    // The ledger at the beta's tag, TEST-ONLY.
+    ledger: (ref) => (ref === "v9.9.9-beta2" ? before : null),
+  };
+  const state = promoteState("9.9.9", ["v9.9.9-beta1", "v9.9.9-beta2"], git);
+  expect(state).toMatchObject({ version: "9.9.9", beta: "v9.9.9-beta2", changed: ["Core/A.lua", "Core/B.lua"], ledgerAtBeta: before });
   expect(Array.isArray(state.ledger)).toBe(true);
-  expect(promoteState("9.9.9", [])).toMatchObject({ beta: null, changed: [] });
+  expect(promoteState("9.9.9", [])).toMatchObject({ beta: null, changed: [], ledgerAtBeta: [] });
+});
+
+it("the ledger as a ref has it is read from git, and a ref without one has none", () => {
+  expect(ledgerAt("HEAD").length).toBeGreaterThan(0);
+  expect(ledgerAt("HEAD")[0]).toHaveProperty("step");
+  expect(ledgerAt("refs/tags/TEST-ONLY-no-such-tag")).toEqual([]);
 });

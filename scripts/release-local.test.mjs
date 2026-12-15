@@ -56,6 +56,13 @@ it("every way a release can be unready is named", () => {
   for (const part of ["uncommitted", "not main", "not origin/main", "does not exist here", "already on origin", "CHANGELOG", "WhatsNewNotes", "WAGO_API_TOKEN"]) expect(text).toContain(part);
 });
 
+it("another tag on the release commit stops the publish: the packager would upload it in the release's place", () => {
+  expect(preflightProblems({ ...READY, headTags: ["v0.7.0"] })).toEqual([]);
+  const [one] = preflightProblems({ ...READY, headTags: ["v0.7.0", "v0.7.0-beta2"] });
+  expect(one).toContain("v0.7.0-beta2 also points at HEAD");
+  expect(preflightProblems({ ...READY, headTags: ["v0.7.0-beta1", "v0.7.0", "v0.7.0-beta2"] })[0]).toContain("v0.7.0-beta1, v0.7.0-beta2 also point at HEAD");
+});
+
 it("a tag on another commit, an unreleased changelog heading and a detached HEAD are caught", () => {
   expect(preflightProblems({ ...READY, tagCommit: "c".repeat(40) }).join()).toContain("not at HEAD");
   expect(preflightProblems({ ...READY, changelog: { version: "0.7.0", rest: "(not released yet)" } }).join()).toContain("CHANGELOG");

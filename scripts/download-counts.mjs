@@ -26,10 +26,20 @@ async function getJson(url, options) {
   return response.json();
 }
 
-// The repository's releases, newest first (the first hundred).
-function fetchReleases(env) {
+// The most releases one request returns, and the most requests one run makes (the beta lane adds a release for
+// every merge wave, so one page stops being all of them).
+const PAGE = { size: 100, most: 20 };
+
+// The repository's releases, newest first: every page, until one comes back short.
+async function fetchReleases(env) {
   const headers = { accept: "application/vnd.github+json", ...(env.GITHUB_TOKEN ? { authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}) };
-  return getJson(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/releases?per_page=100`, { headers });
+  const all = [];
+  for (let page = 1; page <= PAGE.most; page++) {
+    const some = await getJson(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/releases?per_page=${PAGE.size}&page=${page}`, { headers });
+    all.push(...some);
+    if (some.length < PAGE.size) break;
+  }
+  return all;
 }
 
 // CurseForge's mod objects for some project ids (one POST for all of them).

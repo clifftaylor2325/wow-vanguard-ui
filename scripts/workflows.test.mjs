@@ -181,12 +181,23 @@ it("two lanes: the tag comes from the lane script, after the version job's own r
 
 it("a tag with a hyphen is a GitHub pre-release: Publish adds --prerelease, and of those only a beta reaches the stores", () => {
   const text = workflow("release.yml");
-  const stores = "    if: ${{ !contains(needs.version.outputs.tag, '-') || contains(needs.version.outputs.tag, '-beta') }}";
+  const stores = "    if: ${{ !contains(needs.version.outputs.tag, '-') || inputs.lane == 'beta' }}";
   expect(jobText(text, "listings").split("\n")).toContain(stores);
   const publish = runBlocks(stepNamed(jobText(text, "release"), "Publish")).join("\n");
   expect(publish).toContain('case "$RELEASE_TAG" in *-*) pre="--prerelease"');
   expect(publish).toContain("--notes-file dist/release-notes.md $pre");
   expect(publish).not.toContain("--generate-notes");
+});
+
+it("two lanes: before the packager runs, every tag at the commit but the one being released is dropped from the checkout", () => {
+  const listings = jobText(workflow("release.yml"), "listings");
+  const only = stepNamed(listings, "Leave the packager only the tag being released");
+  expect(only).toContain("RELEASE_TAG: ${{ needs.version.outputs.tag }}");
+  const [run] = runBlocks(only);
+  expect(run).toContain('[ "$tag" = "$RELEASE_TAG" ] || git tag -d "$tag"');
+  expect(run).toContain('test "$(git tag --points-at HEAD)" = "$RELEASE_TAG"');
+  expect(run, "a tag is only ever dropped here, never pushed").not.toMatch(/push|--delete/);
+  expect(listings.indexOf("Leave the packager only")).toBeLessThan(listings.indexOf("Upload with the packager"));
 });
 
 it("the store upload gets the local route's release notes through -m dist/pkgmeta.yaml", () => {
@@ -745,6 +756,8 @@ it("patch watch hands the docs' words to its issue step as a file and through th
   const issue = stepNamed(text, "Keep the patch-watch issue");
   expect(issue).toContain("TOUCHED: ${{ steps.watch.outputs.touched }}");
   expect(issue.split("script: |")[1], "no expression inside the script").not.toContain("${{");
+  expect(issue, "the issue is rewritten when the findings differ, not when the mirror has a new commit").toContain('createHash("sha256").update(report)');
+  expect(issue).not.toContain("COMMIT");
   expect(stepNamed(text, "Add them to the download-counts issue")).not.toContain("${{");
 });
 

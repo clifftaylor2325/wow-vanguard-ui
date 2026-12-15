@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { addonName, expectedEntries } from "./check-zip.mjs";
 import { LANES, laneProblems, laneTag, newestBeta, shippedChanges } from "./lib/release-lanes.mjs";
-import { readLedger } from "./lib/smoke-results.mjs";
+import { LEDGER, readLedger } from "./lib/smoke-results.mjs";
 import { contentState, releaseContentProblems, root } from "./release-local.mjs";
 
 // What a git command prints, as lines.
@@ -26,11 +26,24 @@ export function shippedBlobs(ref) {
   return new Map(blobs.map((m) => [m[2], m[1]]));
 }
 
-// The promotion state for a version: its newest beta tag, the shipped files that differ from it, and the ledger.
-// `blobsOf` reads a ref's shipped files (a test passes its own).
-export function promoteState(version, tags = gitLines("tag", "--list"), blobsOf = shippedBlobs) {
+// The in-game results ledger as a ref has it, empty when the ref has none.
+export function ledgerAt(ref) {
+  try {
+    return JSON.parse(execFileSync("git", ["show", `${ref}:${LEDGER}`], { cwd: root, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }));
+  } catch {
+    return [];
+  }
+}
+
+// How promoteState reads a ref: the files players get at it, and its ledger. A test passes its own.
+const GIT = { blobs: shippedBlobs, ledger: ledgerAt };
+
+// The promotion state for a version: its newest beta tag, the shipped files that differ from it, the ledger now and
+// the ledger as that beta's tag has it.
+export function promoteState(version, tags = gitLines("tag", "--list"), git = GIT) {
   const beta = newestBeta(version, tags);
-  return { version, beta, changed: beta ? shippedChanges(blobsOf(beta), blobsOf("HEAD")) : [], ledger: readLedger(root) };
+  const changed = beta ? shippedChanges(git.blobs(beta), git.blobs("HEAD")) : [];
+  return { version, beta, changed, ledger: readLedger(root), ledgerAtBeta: beta ? git.ledger(beta) : [] };
 }
 
 // The command line as { lane, tag, check }, lane null when it is not one of LANES.

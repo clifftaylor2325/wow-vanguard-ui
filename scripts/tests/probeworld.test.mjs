@@ -222,10 +222,18 @@ it("/vg probe groups with no results held says how to get some, and on a client 
   expect(entry(addon, "33.1262"), "seen, never checked").toMatchObject({ seen: 2, checked: 0 });
 });
 
-it("the journal probe counts as checked each time it runs, and an unknown probe word lists all ten", () => {
+it("the journal probe counts as checked only inside an instance the journal knows, and an unknown probe word lists all ten", () => {
   const addon = loggedIn("", { savedVariables: ON });
   addon.slash("probe journal");
-  expect(entry(addon, "33.1260")).toMatchObject({ seen: 1, checked: 1 });
+  expect(entry(addon, "33.1260"), "no journal at all").toMatchObject({ seen: 1, checked: 0 });
+  addon.eval(`${JOURNAL} C_EncounterJournal.GetInstanceForGameMap = function() return 0 end`);
+  addon.slash("probe journal");
+  expect(lineOf(reportText(addon), "selection:"), "the journal answers 0 for a map that is no instance").toBe("  selection: the journal's first dungeon (63)");
+  expect(entry(addon, "33.1260"), "out in the world").toMatchObject({ seen: 2, checked: 0 });
+  addon.eval(JOURNAL);
+  addon.slash("probe journal");
+  expect(lineOf(reportText(addon), "selection:")).toBe("  selection: the instance you are in (228)");
+  expect(entry(addon, "33.1260"), "inside the dungeon").toMatchObject({ seen: 3, checked: 1 });
   addon.slash("probe nonsense");
   expect(chatHas(addon, /Usage: \/vg probe \[chat\|+fight\|+last\|+legacy\|+party\|+trade\|+inspect\|+journal\|+zones\|+groups\]/)).toBe(true);
 });

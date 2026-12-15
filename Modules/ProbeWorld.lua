@@ -122,19 +122,22 @@ local function journalCount(raids)
   return count
 end
 
--- The journal's id for the instance the player is in, nil outside one or when the client hides it.
+-- The journal's id for the instance the player is in, nil outside one or when the client hides it. The journal
+-- answers 0 for a map that is no instance of its own (a continent), which is none too.
 local function hereInstance()
   local ok, _, _, _, _, _, _, _, mapID = ask("GetInstanceInfo")
   local plain = ok and ns.PlainNumber(mapID)
   if not plain then return nil end
   local found, id = ask("C_EncounterJournal.GetInstanceForGameMap", plain)
-  return found and ns.PlainNumber(id) or nil
+  local here = found and ns.PlainNumber(id)
+  return here and here > 0 and here or nil
 end
 
--- The instance the selection reads ask about: the one the player is in, else the journal's first dungeon.
+-- The instance the selection reads ask about: the one the player is in (third answer true), else the journal's
+-- first dungeon.
 local function journalInstance()
   local here = hereInstance()
-  if here then return here, "the instance you are in" end
+  if here then return here, "the instance you are in", true end
   local ok, id = ask("EJ_GetInstanceByIndex", 1, false)
   return ok and ns.PlainNumber(id) or nil, "the journal's first dungeon"
 end
@@ -186,29 +189,32 @@ local function journalSelected(out, id)
 end
 
 -- The selection part of the journal report: skipped with the journal window open, or with no instance to ask about.
+-- True when it was made for the instance the player is in.
 local function journalSelection(out)
   if journalOpen() then return add(out, "selection: not made (the journal window is open; close it and type this again)") end
-  local id, which = journalInstance()
+  local id, which, inside = journalInstance()
   if not id then return add(out, "selection: not made (no plain instance id)") end
   add(out, "selection: " .. which .. " (" .. id .. ")")
   journalSelected(out, id)
+  return inside
 end
 
--- The whole journal report, as lines.
+-- The whole journal report, as lines, and whether its selection was made for the instance the player is in.
 function P.JournalLines()
   local out = { "Vanguard journal probe", "in combat: " .. tostring(ns.InCombat()) }
   journalShape(out)
   journalHere(out)
-  journalSelection(out)
+  local inside = journalSelection(out)
   addHave(out, P.JOURNAL_HAVE)
-  return out
+  return out, inside
 end
 
--- /vg probe journal: the report in the copy box, kept in SavedVariables, and the tally in chat.
+-- /vg probe journal: the report in the copy box, kept in SavedVariables, and the tally in chat. The step is the run
+-- inside a dungeon, so only a selection made for the instance the player is in counts as its check.
 function P.Journal()
-  local lines = P.JournalLines()
+  local lines, inside = P.JournalLines()
   publish("journal", lines)
-  ns.Witness("33.1260", true)
+  ns.Witness("33.1260", inside or nil)
 end
 
 -- Zones -------------------------------------------------------------------------------------------------------------
