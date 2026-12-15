@@ -101,6 +101,8 @@ local function slotItem(bag, slot)
   local id, count = ns.PlainNumber(info.itemID), ns.PlainNumber(info.stackCount)
   if id then return id, count or 1 end
 end
+-- The same read for the bag's Sell card (Modules/BagTown.lua), which sells through MC.OfferSale.
+MC.SlotItem = slotItem
 
 -- Every bag slot whose item keep(id) accepts, as { bag, slot, id, count }.
 local function scan(keep)

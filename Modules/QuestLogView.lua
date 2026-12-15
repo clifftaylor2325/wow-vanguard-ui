@@ -118,7 +118,16 @@ local function makeObjective(parent)
   return addObjectiveLabel(watchObjective(row))
 end
 
--- The objectives under their header: a box the rows stack in, and the quest history line under it.
+-- Find a group, under the history line for a dungeon quest (WoW Forever's group board, Modules/GroupBoardWay.lua):
+-- it opens the board on the quest's dungeon.
+local function addFindGroup(f)
+  f.findGroup = ns.WidenToLabel(ns.DialogButton(f.detail, L["Find a group"], 0))
+  f.findGroup:SetPoint("TOPLEFT", f.history, "BOTTOMLEFT", 0, -TITLE_GAP)
+  f.findGroup:SetScript("OnClick", ns.Guard("click find a group", function(b) ns.GetModule("GroupBoard").FindFor(b.dungeon) end))
+  f.findGroup:Hide()
+end
+
+-- The objectives under their header: a box the rows stack in, the quest history line under it, and Find a group.
 local function addObjectives(f)
   f.objectives, f.history = detailText(f.detail, "label", "text2"), detailText(f.detail, "label", "muted")
   f.needs = detailText(f.detail, "label", "text2")
@@ -126,6 +135,7 @@ local function addObjectives(f)
   f.objectiveBox = CreateFrame("Frame", nil, f.detail)
   f.objectiveBox:SetSize(DETAIL_W, 1)
   f.objectiveRows = QP.Pool(f.objectiveBox, makeObjective)
+  addFindGroup(f)
 end
 
 -- The details side: the quest's title, text and objectives, then its reward cards.
@@ -321,7 +331,7 @@ end
 -- The reward sections under the objectives, each caption over its cards two to a row, then the money line.
 -- Returns the height of the reward rows.
 local function renderRewards(f, d)
-  f.rewards:SetPoint("TOPLEFT", f.history, "BOTTOMLEFT", 0, -REWARDS_GAP)
+  f.rewards:SetPoint("TOPLEFT", f.findGroup:IsShown() and f.findGroup or f.history, "BOTTOMLEFT", 0, -REWARDS_GAP)
   local choices, fixed = splitRewards(d.rewards)
   local rewardsH = QP.LayoutRewards(f.lay, QP.ReceiveSections(choices, fixed))
   f.money:SetPoint("TOPLEFT", f.rewards, "TOPLEFT", 0, -rewardsH - (rewardsH > 0 and QP.GAP or 0) - MONEY_GAP)
@@ -417,11 +427,19 @@ local function detailHeight(f, objectiveGaps, rewardsH)
   return h + rewardsH + (rewardsH > 0 and QP.GAP or 0) + MONEY_GAP + f.money:GetStringHeight() + MONEY_GAP
 end
 
+-- Shows Find a group for a quest the group board knows the dungeon of (while the board runs); the height it adds.
+local function renderFindGroup(f, d)
+  local GB = ns.ModuleLive("GroupBoard") and ns.GetModule("GroupBoard")
+  f.findGroup.dungeon = GB and GB.QuestDungeon(d.id) or nil
+  f.findGroup:SetShown(f.findGroup.dungeon ~= nil)
+  return f.findGroup.dungeon and TITLE_GAP + f.findGroup:GetHeight() or 0
+end
+
 -- Fills the details side with a quest and sizes its scroll to fit.
 local function renderDetails(f, d)
   f.questTitle:SetText(QP.Titled(d.level, d.title, d.id))
   f.text:SetText(QP.Plain(d.text))
-  local objectiveGaps = renderObjectives(f, d)
+  local objectiveGaps = renderObjectives(f, d) + renderFindGroup(f, d)
   local rewardsH = renderRewards(f, d)
   f.detailScroll:Fit(detailHeight(f, objectiveGaps, rewardsH))
 end

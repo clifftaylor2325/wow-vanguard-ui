@@ -57,8 +57,10 @@ function BG.PutAway()
   BG.SectionsChanged()
 end
 
--- The Fresh loot card's Put away button, made once, at the right of its title band; the band leaves it the room.
+-- The Fresh loot card's Put away button, made once, at the right of its title band; the band leaves it the room. A
+-- town card's button is Modules/BagTown.lua's.
 function BG.DressCard(card, s)
+  if s.key:find("^town:") then return BG.DressTownCard(card, s) end
   if s.key ~= "fresh" or card.putAway then return end
   local b = ns.WidenToLabel(ns.DialogButton(card, L["Put away"], 0))
   b:SetHeight(T.CONTROL_H)

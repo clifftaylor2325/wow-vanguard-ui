@@ -425,14 +425,19 @@ local function attachedNow()
   return n
 end
 
+-- Whether a slot may be attached: any slot, or with `only` ("bag:slot" -> true, the bag's Mail card) one of those.
+local function allowed(only, bag, slot)
+  return only == nil or only[bag .. ":" .. slot] == true
+end
+
 -- Attaches the bag items that fit a preset and can be mailed (a bag slot at a time, up to the game's limit,
--- counting what is already attached); how many it added.
-function MT.Attach(words)
+-- counting what is already attached), only from the slots in `only` when given; how many it added.
+function MT.Attach(words, only)
   local before = attachedNow()
   local n = before
   for bag = 0, MT.BAGS do
     for slot = 1, C_Container.GetContainerNumSlots(bag) do
-      local name = slotName(bag, slot)
+      local name = allowed(only, bag, slot) and slotName(bag, slot) or ""
       if n < MT.ATTACH and name ~= "" and wanted(name, words) then C_Container.UseContainerItem(bag, slot) n = n + 1 end
     end
   end
@@ -449,9 +454,9 @@ local function sentLine(p, count)
   return ns.Format(said, { preset = p.name, count = count, to = p.to })
 end
 
--- Sends: the Send Mail tab (open) gets the character's name and the items; you press Send. Nothing is attached
--- while a spell waits for its target, which the bag items would take.
-function MT.Send(name)
+-- Sends: the Send Mail tab (open) gets the character's name and the items (with `only`, from those slots alone: the
+-- bag's Mail card); you press Send. Nothing is attached while a spell waits for its target, which the bag items would take.
+function MT.Send(name, only)
   local p = preset(name)
   if not p then return ns.Chat(ns.Format(L["No preset called {name}. /vg mail preset lists them."], { name = tostring(name) })) end
   if ns.InCombat() or not (SendMailFrame and SendMailFrame:IsVisible()) then return ns.Chat(L["Open the Send Mail tab (out of combat) first."]) end
@@ -462,7 +467,7 @@ function MT.Send(name)
   SendMailNameEditBox:ClearFocus()
   SendMailNameEditBox:SetText(p.to)
   if attachedNow() >= MT.ATTACH then return ns.Chat(ns.Format(L["{preset}: the Send Mail tab already holds {count} items. Press Send."], { preset = p.name, count = MT.ATTACH })) end
-  ns.Chat(sentLine(p, MT.Attach(p.words)))
+  ns.Chat(sentLine(p, MT.Attach(p.words, only)))
 end
 
 -- The panel ----------------------------------------------------------------------------------

@@ -72,13 +72,14 @@ local function emptySection(bag)
   return key
 end
 
--- The section of what a slot holds: free space, fresh loot (BG.IsFresh), one of your categories, or a built-in section.
+-- The section of what a slot holds: free space, fresh loot (BG.IsFresh), in town where it is going (BG.TownOf), one of
+-- your categories, or a built-in section.
 function BG.Classify(button)
   local bag, slot = button:GetBagID(), button:GetID()
   local info = C_Container.GetContainerItemInfo(bag, slot)
   if not info then return emptySection(bag) end
   if BG.IsFresh(bag, slot) then return "fresh" end
-  return BG.CategoryOf and BG.CategoryOf(info.itemID) or builtIn(info, bag, slot)
+  return BG.TownOf(info) or BG.CategoryOf and BG.CategoryOf(info.itemID) or builtIn(info, bag, slot)
 end
 
 -- Whether the game marks this slot locked until the account is secured (its IsExtended).
@@ -115,14 +116,15 @@ local function specialSections(bySection)
   return list
 end
 
--- The sections that have buttons, in order: { key, label, buttons }; the special bags' empty slots last.
+-- The sections that have buttons, in order: { key, label, buttons }; in town its cards first, the special bags'
+-- empty slots last.
 local function ordered(bySection)
-  local list = {}
-  local all = BG.CategorySections and BG.CategorySections() or {}
+  local list, all = {}, BG.town and BG.TownSections() or {}
+  for _, s in ipairs(BG.CategorySections and BG.CategorySections() or {}) do all[#all + 1] = s end
   for _, s in ipairs(BG.SECTIONS) do all[#all + 1] = s end
   for _, s in ipairs(specialSections(bySection)) do all[#all + 1] = s end
   for _, s in ipairs(all) do
-    if bySection[s.key] then list[#list + 1] = { key = s.key, label = s.label, buttons = bySection[s.key] } end
+    if bySection[s.key] then list[#list + 1] = { key = s.key, label = s.label, buttons = bySection[s.key], preset = s.preset } end
   end
   return list
 end
@@ -131,6 +133,7 @@ end
 -- slot is in (the same signature: the same layout).
 function BG.Group(buttons)
   local bySection, keys = {}, {}
+  BG.TownBegin()
   for i, button in ipairs(buttons) do
     local key = BG.Classify(button)
     keys[i] = key
