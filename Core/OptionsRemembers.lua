@@ -118,10 +118,9 @@ R.GROUPS = { { L["Places and people"], 5 }, { L["The auction house"], 3 }, { L["
 -- Which group memory i is in (the last for any past the counts).
 local function groupOf(i)
   for g, group in ipairs(R.GROUPS) do
-    if i <= group[2] then return g end
+    if i <= group[2] or g == #R.GROUPS then return g end
     i = i - group[2]
   end
-  return #R.GROUPS
 end
 
 -- The lines as they stand: each memory's line, where this client has it, with its group (line.group).
