@@ -825,6 +825,18 @@ function T.PixelsPerUnit()
   return scaleOf(UIParent) * screenHeight() / 768
 end
 
+-- What every pixel size and layout is worked out from, as one string: a screen pixel in UI units, the screen's
+-- scale and its size in UI units. While it stays the same, nothing sized for it needs sizing again.
+---@return string
+function T.ScreenKey()
+  local w, h = UIParent:GetSize()
+  return table.concat({ pixelFactor(), T.ScreenScale(), ns.PlainNumber(w) or 0, ns.PlainNumber(h) or 0 }, " ")
+end
+
+-- The screen (T.ScreenKey) everything painted so far is sized for: the one this file loaded on, then the one of
+-- each T.SizeForScreen.
+T.sizedFor = T.ScreenKey()
+
 -- Sizes asked for through T.PixelSize: frame -> { w, h, even }. Weak, so a frame that is
 -- collected doesn't stay; a scale or screen change rounds them all again (T.Rescale).
 local pixelSized = setmetatable({}, { __mode = "k" })
@@ -5098,15 +5110,25 @@ function T.PixelScale()
   return T.PixelPerfectScale() * math.max(1, math.floor(n))
 end
 
+-- Repaints everything and rounds pixel-sized frames again for the screen now (T.ScreenKey), unless all of it is
+-- sized for this screen already: the client sends its screen and scale events at every login and loading screen
+-- with nothing changed, and walking every painted frame for those ran past the client's time limit for one script
+-- inside a dungeon ("script ran too long").
+function T.SizeForScreen()
+  if T.ScreenKey() == T.sizedFor then return end
+  T.Refresh()
+  T.Rescale()
+  T.sizedFor = T.ScreenKey()
+end
+
 -- Sets UIParent to the pixel-perfect scale when that setting is on, out of
--- combat, then resizes every border and rounds pixel-sized frames again.
+-- combat, then resizes every border and rounds pixel-sized frames again (T.SizeForScreen).
 function T.ApplyScale()
   if not T.Settings().pixelScale then return end
   ns.OutOfCombat(function()
     if not T.Settings().pixelScale then return end
     UIParent:SetScale(T.PixelScale())
-    T.Refresh()
-    T.Rescale()
+    T.SizeForScreen()
   end, "pixel scale")
 end
 
@@ -5117,15 +5139,22 @@ function T.SetPixelScale(on)
   T.ApplyScale()
 end
 
--- The screen size or the client's UI scale changed: re-apply ours and resize borders, once a frame however
--- many of the two events arrive. With pixel-perfect scale on out of a fight, T.ApplyScale repaints after it
--- sets the scale, so the repaint here would be a second one.
+-- Puts UIParent back at the pixel-perfect scale at once when that setting is on, out of a fight (in one its scale is
+-- protected): the client may have put its own scale back with the event, and a frame painted before the next frame
+-- would be sized for that one.
+function T.HoldScale()
+  if T.Settings().pixelScale and not ns.InCombat() then UIParent:SetScale(T.PixelScale()) end
+end
+
+-- The client says the screen size or its UI scale changed: ours is held at once (T.HoldScale), then everything is
+-- sized again once a frame however many of the two events arrive, and only when the screen did change
+-- (T.SizeForScreen: with ours held, the events of a login or a loading screen change nothing). In a fight ours waits
+-- (T.ApplyScale), and the frames are sized for the client's scale until it ends.
 local function onScaleChanged()
+  T.HoldScale()
   ns.Soon("screen change", function()
-    local applyRepaints = T.Settings().pixelScale and not ns.InCombat()
-    if not applyRepaints then T.Refresh() end
     T.ApplyScale()
-    T.Rescale()
+    T.SizeForScreen()
   end)
 end
 

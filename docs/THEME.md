@@ -323,7 +323,7 @@ All in the profile's `theme` table (`T.Settings()`), exported with the profile; 
 | `outline` | `""` | none | at once |
 | `textScale` | 1 | General → Look → Text size (70 % - 130 %, `T.TEXT_SCALE`; `T.TextScale()` keeps a hand-edited or imported value inside it) | at once |
 | `faction` | `"crest"` | General → Look → Faction look: `"crest"` (Crest only), `"auto"` (Crest and heading font), `"off"` | at once |
-| `pixelScale` | off | General → Look → Pixel-perfect scale | on: at once, out of combat; off: on reload. A screen size or UI scale change repaints the theme once a frame (`ns.Soon("screen change")`, however many of the two events arrive), and with this on out of a fight the repaint is the one `T.ApplyScale` does after it sets the scale |
+| `pixelScale` | off | General → Look → Pixel-perfect scale | on: at once, out of combat; off: on reload. A screen size or UI scale change repaints the theme once a frame (`ns.Soon("screen change")`, however many of the two events arrive), and with this on out of a fight the scale is put back at the event itself (`T.HoldScale`), so nothing built before the next frame is sized for the client's scale. The two events repaint nothing when the screen is then as everything was last sized for (`T.SizeForScreen` compares `T.ScreenKey()`: a screen pixel in UI units, UIParent's scale and its size): the client sends both at every login and loading screen with nothing changed. In a fight the scale waits for its end, and the repaint is for the client's scale until then |
 | `pixelMultiple` | 0 | none (the screen picks it; setup's Pixel-perfect stores 0) | with `pixelScale`, out of combat |
 | `texelSnap` | off | `/vg texelsnap` | at once |
 | `sliceRings` | off | `/vg nineslice` | on reload |
