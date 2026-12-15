@@ -91,20 +91,37 @@ it("point back: a frame the client can't place lights nothing", () => {
   expect(lit(addon)).toBe("");
 });
 
-it("point back: a row's plain parts keep taking no mouse, so a click on a switch's track still reaches its row", () => {
+it("point back: a row's parts keep the mouse they had, so a click on a switch's track still reaches its row", () => {
   const addon = loggedIn();
-  addon.eval('ns.Options.Show("modules")');
-  // Each built row's switch track and own-switch note box, as "clicks,motion" of its mouse.
-  const parts = addon.eval(`local out = {}
-    for _, w in ipairs(__wfgStub.frames) do
-      if type(w.source) == "table" and w:IsVisible() then
-        for _, key in ipairs({ "track", "ownSwitchBox" }) do
-          local part = w[key]
-          if part and part.GetObjectType and part:GetObjectType() == "Frame" then out[#out + 1] = tostring(part:IsMouseClickEnabled()) .. "," .. tostring(part:IsMouseMotionEnabled()) end
-        end
+  // Every row part's mouse ("clicks,motion") just before the row's hover is watched, against after it.
+  addon.eval(`local watch = ns.Options.WatchHover
+    TEST_ONLY_Changed, TEST_ONLY_Parts = {}, 0
+    local function mouse(c) return tostring(c:IsMouseClickEnabled()) .. "," .. tostring(c:IsMouseMotionEnabled()) end
+    ns.Options.WatchHover = function(w, row)
+      local before = {}
+      for _, c in ipairs(w.GetChildren and { w:GetChildren() } or {}) do before[c] = mouse(c) end
+      watch(w, row)
+      for c, was in pairs(before) do
+        TEST_ONLY_Parts = TEST_ONLY_Parts + 1
+        if mouse(c) ~= was then TEST_ONLY_Changed[#TEST_ONLY_Changed + 1] = c:GetObjectType() .. " " .. was .. " -> " .. mouse(c) end
       end
-    end
-    return table.concat(out, " ")`);
-  expect(parts.length, "rows with a track or a note box were built").toBeGreaterThan(0);
-  expect(parts.split(" ").filter((p) => p !== "false,false"), "no part took the mouse").toEqual([]);
+    end`);
+  for (const page of ["general", "modules", "map", "clickcast", "feedback"]) addon.eval(`ns.Options.Show("${page}")`);
+  expect(addon.eval("return TEST_ONLY_Parts"), "rows with parts were built").toBeGreaterThan(100);
+  expect(addon.eval('return table.concat(TEST_ONLY_Changed, "; ")'), "no part's mouse changed").toBe("");
+});
+
+it("point back: hooking a part keeps out of a part whose mouse is secret, one the client refuses, and a protected one in a fight", () => {
+  const addon = loggedIn();
+  // Hooks OnLeave on a new plain frame after a Lua `setup` of it: "<hooked> <clicks on afterwards>".
+  const hook = (setup) => addon.eval(`local f = CreateFrame("Frame", nil, UIParent)
+    ${setup}
+    local ok = ns.HookKeepingMouse(f, "OnLeave", function() end)
+    return tostring(ok) .. " " .. tostring(f:IsMouseClickEnabled())`);
+  expect(hook(""), "a plain part: hooked, its mouse still off").toBe("true false");
+  expect(hook("f.IsMouseClickEnabled = function() return { __secret = true } end").startsWith("false "), "a secret mouse: not hooked").toBe(true);
+  expect(hook('f.HookScript = function() error("refused") end'), "a refused hook: not hooked, no error").toBe("false false");
+  setCombat(addon, true);
+  expect(hook("f.IsProtected = function() return true, true end"), "a protected part in a fight keeps what the hook gave it").toBe("true true");
+  setCombat(addon, false);
 });
