@@ -9332,6 +9332,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: E and Button 4 have a short green bar along their foot and E's label is in the accent colour; Q's bar is amber. E's tooltip says "Over the raid frames: Renew (click casting)"; Q's adds that the key has two jobs. The list under the keyboard says "Shift-Q: ...; over the raid frames: ..." and "Shift-E: Over the raid frames: Renew". The Posting run key's tooltip says it works only at the auction house, while a Posting run is on. With Click casting off on the Modules page, the bars are gone.
 - If it fails, paste: a screenshot of the card with a tooltip, the step id and `/vg errors`.
 
+### 33.1227 Options switches take a click on the switch itself, with Point back on (WoW Forever and Retail)
+
+- Do: with Point back on (Modules page), open `/vg` → General. Click the switch itself (its pill, not the caption) of **Shadows around windows**, then click it again. Hover the row first and then the pill. On the Modules page, click the pill of **Minimap**'s switch twice, and hover its row.
+- Expect: each click on a pill flips the switch, as a click on its caption does. The row's tooltip stays up while the pointer moves from the caption onto the pill. Hovering the Minimap row still outlines the minimap, and moving off the row puts the outline away.
+- If it fails, paste: the step id, `/fstack` over the pill (the `-->` line) and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

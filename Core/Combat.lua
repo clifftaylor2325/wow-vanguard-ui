@@ -199,6 +199,21 @@ function ns.PlainMouse(f)
   return click, hover
 end
 
+-- Hooks one of a frame's mouse scripts and gives the frame back the mouse it had. The client turns a frame's mouse on
+-- (clicks and motion) when a mouse script is hooked on it, so a plain part (a switch's track inside its row) would
+-- catch the clicks meant for the frame under it. A frame whose mouse the client holds secret keeps what the hook gave
+-- it, and a protected one in a fight too (the client refuses the change there).
+---@param f table
+---@param script string  "OnEnter", "OnLeave" and the like
+---@param fn function
+function ns.HookKeepingMouse(f, script, fn)
+  local click, hover = ns.PlainMouse(f)
+  f:HookScript(script, fn)
+  if click == nil or (ns.InCombat() and ns.IsTrue(f:IsProtected())) then return end
+  f:SetMouseClickEnabled(click)
+  f:SetMouseMotionEnabled(hover)
+end
+
 -- Calls t[name](...) if the client has it, else returns nil. Pass _G as t for a global function.
 ---@param t table|nil
 ---@param name string

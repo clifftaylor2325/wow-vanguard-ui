@@ -90,3 +90,21 @@ it("point back: a frame the client can't place lights nothing", () => {
   hover(addon, 'row[1] == "module" and row[7] == "Minimap"');
   expect(lit(addon)).toBe("");
 });
+
+it("point back: a row's plain parts keep taking no mouse, so a click on a switch's track still reaches its row", () => {
+  const addon = loggedIn();
+  addon.eval('ns.Options.Show("modules")');
+  // Each built row's switch track and own-switch note box, as "clicks,motion" of its mouse.
+  const parts = addon.eval(`local out = {}
+    for _, w in ipairs(__wfgStub.frames) do
+      if type(w.source) == "table" and w:IsVisible() then
+        for _, key in ipairs({ "track", "ownSwitchBox" }) do
+          local part = w[key]
+          if part and part.GetObjectType and part:GetObjectType() == "Frame" then out[#out + 1] = tostring(part:IsMouseClickEnabled()) .. "," .. tostring(part:IsMouseMotionEnabled()) end
+        end
+      end
+    end
+    return table.concat(out, " ")`);
+  expect(parts.length, "rows with a track or a note box were built").toBeGreaterThan(0);
+  expect(parts.split(" ").filter((p) => p !== "false,false"), "no part took the mouse").toEqual([]);
+});
