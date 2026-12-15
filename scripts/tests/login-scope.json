@@ -229,6 +229,7 @@
     "scripts/tests/errors.test.mjs": [
       "Forever fixes: the newer calls for zone color, pet moods, breath bars, the minimap eye, the house icon and the build line"
     ],
+    "scripts/tests/everypull.test.mjs": [],
     "scripts/tests/extras.test.mjs": [
       "H45-3-R1: the column's spot follows a change of HUD look at once",
       "H45-3-R1: under the Tabs look the party pets and targets column's default spot rises with the party column, so tall party frames never reach it",

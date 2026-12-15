@@ -35,6 +35,9 @@ globals = {
 
 -- WoW API the addon reads. Add a name only when the addon starts using it.
 read_globals = {
+  -- Modules/SmartButtons.lua (Go fast: your mount), Modules/WatchList.lua (spoken alerts), Modules/NeverFull.lua
+  -- (dropping the cheapest item, the loot window's links, the bags-full message).
+  "C_MountJournal", "C_VoiceChat", "DeleteCursorItem", "GetLootSlotLink", "ERR_INV_FULL",
   "WOW_PROJECT_ID", "WOW_PROJECT_CAMELOT", "BackpackTokenFrame",
   -- Modules/KeybindsApply.lua: the game's label for the character key set box.
   "CHARACTER_SPECIFIC_KEYBINDINGS",

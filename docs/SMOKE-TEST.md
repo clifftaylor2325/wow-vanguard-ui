@@ -9446,6 +9446,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a copy box headed "Vanguard groups probe" with whether the group list is on, which of the game's group windows exist, its categories with their activities, your own listing, and the first three groups the client holds with their leaders (or a line saying no search results are held); and a chat line with the tally. Vanguard searches for nothing and lists nothing. This step only gathers what the client answers for a group board that reads the game's list beside chat; any answer passes.
 - If it fails, paste: the chat line and `/vg errors`.
 
+### 33.1270 Watch list: a missing buff by your character (WoW Forever and Retail)
+
+- Do: on a character that keeps a class buff up (a warrior's Battle Shout, a mage's Arcane Intellect, a priest's Fortitude), let it run out or cancel it, out of a fight. Then put it back. Do it again during a fight, then end the fight. In a dungeon, cancel it and pull.
+- Expect: a moment after it goes, its icon shows greyed with a red "!" under the middle of the screen, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
+- If it fails, paste: a screenshot, the step id, your class and `/vg errors`.
+
+### 33.1271 Watch list: speech, a line you add, and a weapon line (WoW Forever)
+
+- Do: on Combat tools → Watch list tick **Say it aloud** (the game's text to speech must have a voice) and cancel your buff. Pick a buff you have had (a proc, a food buff) from the menu under the lines, set its menu to **While you have it** and get that buff. On a rogue with Poisons, or a shaman with Rockbiter Weapon, let the poison or imbue run out.
+- Expect: the game's voice says "<buff> is missing" once, with no alert sound. The added line shows that buff's icon in colour with its time running out while you have it, and nothing after. The weapon line shows your weapon's icon greyed with "!" while it has no poison or imbue. × takes a line off; **Put back your class's lines** restores the starters.
+- If it fails, paste: a screenshot of the page, the step id and `/vg errors`.
+
+### 33.1272 Smart buttons fill themselves (WoW Forever)
+
+- Do: carry two foods, two waters (one conjured if you can), a healing and a mana potion and a bandage, and have a mount or Travel Form, Ghost Wolf or Aspect of the Cheetah. Look at the Smart buttons row above the action bars, hover each, and click Drink out of a fight. Bind Smart button: Eat in the game's Key Bindings (Vanguard) and press it. Loot a better food during a fight. Untick **Show the smart buttons** (Action bars page) and press the key again.
+- Expect: each button shows the best item you can use of its kind and how many (the conjured water among equals), a greyed picture where you have none, and its tooltip names the item or says you have none. Go fast shows your mount (a favourite first) or class travel spell and casts it. The click drinks; the key eats. The better food appears on Eat after the fight, not during it. With the row hidden the key still eats. `/vg errors` stays empty, no "action blocked".
+- If it fails, paste: a screenshot of the row, the step id and `/vg errors`.
+
+### 33.1273 Never full: drop the cheapest (WoW Forever and Retail)
+
+- Do: fill your bags (a grey item, cloth, a quest item and your hearthstone among them) and loot a corpse with more items than fit. Press **Drop it** on the card. Do it again with no grey left. Put the cheapest item on Keep stocked and do it once more.
+- Expect: the "Bags full" card names the grey stack and its worth; Drop it deletes it at once, chat says "Dropped <item>." and the rest of the loot comes into the bag. With no grey, the card names the cheapest stack and Drop it asks "Drop <item> for good?" first. A Keep stocked item, a quest item and the hearthstone are never named. In a fight the card waits until the fight ends.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1274 Never full: the best loot first (WoW Forever)
+
+- Do: with Auto-accept's faster auto-loot on (Modules → Auto-accept) and the game's auto-loot on, fill your bags to one free slot and loot a corpse with coin, a grey and a green.
+- Expect: the coin and the green go into your bags; the grey stays on the corpse. With **Best loot first when bags are full** unticked (Bars and bags), the loot is taken as before. Note whether the game's own auto-loot took a slot before Vanguard did.
+- If it fails, paste: what was taken, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

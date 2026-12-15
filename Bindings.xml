@@ -4,4 +4,10 @@
   <Binding name="CLICK Vanguard_WhatsThisKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_PostcardKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_PostcardUIKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartEat:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartDrink:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartHealth:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartMana:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartBandage:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_SmartFast:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
 </Bindings>
