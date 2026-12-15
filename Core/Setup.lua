@@ -391,6 +391,7 @@ function S.ApplyStart(key)
   for _, name in ipairs(off) do
     if ns.GetModule(name) and ns.ModuleEnabled(name) and not needed[name] then switchOff(name) end
   end
+  ns.Witness("33.1196")
 end
 
 -- Your role: your answer to What you play (Core/Role.lua), else the specialization's where the client has them, else
@@ -1151,6 +1152,7 @@ local function pickVariant(page, key)
   S.Backup()
   page.variantRow[5](key)
   refresh()
+  if key == "classic" then ns.Witness("33.1195") end
 end
 
 -- The theme rows under their caption, a gap under it and a tight gap apart, each named as the options row names it.
@@ -1472,6 +1474,7 @@ function S.UseRecommended()
   S.ApplyScreen(state.screen)
   ns.SetupGuide.UseAll()
   showStep(#state.order)
+  ns.Witness("33.1084")
 end
 
 -- Back one step (never before a profile this setup made).

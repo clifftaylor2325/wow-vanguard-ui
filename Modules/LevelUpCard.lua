@@ -85,6 +85,7 @@ function LU.TrainingLine(level)
     if s.level == level + 1 then due[#due + 1] = s end
   end
   if #due == 0 then return nil end
+  ns.Witness("33.1214")
   return { ns.Format(L["Training at level {level}"], { level = level + 1 }), money(SR.Cost(due)) }
 end
 

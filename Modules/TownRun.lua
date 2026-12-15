@@ -430,12 +430,21 @@ function TR.Reasons()
 end
 
 -- "Not for this reason": the reason in place `slot` leaves the card and the count until its figure grows or the
--- session ends; the strip and the card follow.
+-- session ends; the strip and the card follow (in a fight, once it ends, so Test mode checks only out of one).
 function TR.SetAside(slot)
   for _, r in ipairs(TR.reasons or {}) do
     if r.slot == slot then TR.aside[slot] = r.figure end
   end
   TR.Refresh()
+  if not ns.InCombat() then ns.Witness("33.1208", not TR.Listed(slot), "the reason set aside is still on the card") end
+end
+
+-- Whether the reason in place `slot` is among the reasons as last worked out.
+function TR.Listed(slot)
+  for _, r in ipairs(TR.reasons or {}) do
+    if r.slot == slot then return true end
+  end
+  return false
 end
 
 -- How many reasons there are, as last worked out (0 while off).
@@ -534,6 +543,15 @@ local function buildCard()
   return f
 end
 
+-- Test mode: the card shows the ammo forecast (docs/SMOKE-TEST.md 33.1221), or food or water far under your level or a
+-- profession at its cap (33.1222).
+local function witnessReasons()
+  for _, r in ipairs(TR.reasons or {}) do
+    local reason = TR.REASONS[r.slot]
+    if reason == ammoReason then ns.Witness("33.1221") elseif reason == mealReason or reason == craftReason then ns.Witness("33.1222") end
+  end
+end
+
 -- The lane's turn for the card: painted from the reasons as they are now and shown for a while; nothing once the
 -- module stopped meanwhile, or when the reasons went while it waited and nobody asked for it (`asked`).
 local function showCard(asked)
@@ -543,7 +561,8 @@ local function showCard(asked)
   TR.Paint()
   T.FadeIn(TR.card)
   ns.AutoHide(TR.card, TR.STAY)
-  ns.Witness("33.1160", TR.card:IsShown(), "the Town run card did not show")
+  ns.WitnessFit("33.1160", TR.card)
+  witnessReasons()
   return true
 end
 

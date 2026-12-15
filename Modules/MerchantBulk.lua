@@ -418,6 +418,7 @@ function MC.BuyNext(run)
   if buyChunk(run) then return later(MC.BUY_EVERY, function() MC.BuyNext(run) end) end
   if MC.buying == run then MC.buying = nil end
   if run.bought > 0 then ns.Chat(ns.Format(L["Bought {count} × {item} for {money}."], { count = run.bought, item = itemName(run.id or 0), money = money(run.spent) })) end
+  if run.bought > 0 then ns.Witness("9.2a") end
 end
 
 -- Starts buying packs of merchant item index; one run at a time, so an order during a run says to wait.

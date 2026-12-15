@@ -151,3 +151,18 @@ it("move in: only the left button picks, the panel keeps its own clicks, and a s
   addon.slash("movein");
   expect(addon.eval(`return ${MI}.moved`), "the open run goes on").toBe(2);
 });
+
+it("move in: Test mode's check says a piece landed on the old frame, how far off it stands, or nothing when unknown", () => {
+  const addon = moving();
+  hover(addon, "TEST_ONLY_OldTarget");
+  addon.eval(`Vanguard_MoveIn:GetScript("OnMouseUp")(Vanguard_MoveIn, "LeftButton")`);
+  addon.eval('__click("Minimap")');
+  // The check's answer for the Minimap piece on the frame picked.
+  const landed = () => addon.eval(`local m = ${MI} return { m.Landed(m.PIECES[7], m.picked) }`);
+  expect(landed()).toEqual([true]);
+  addon.eval('local f = ns.MoverFrame("minimap") local p, rel, rp, x, y = f:GetPoint(1) f:SetPoint(p, rel, rp, x + 30, y)');
+  expect(landed()[0]).toBe(false);
+  expect(landed()[1]).toMatch(/^Minimap stands \d+ x 0 units away from the frame picked$/);
+  addon.eval(`local m = ${MI} local rectOf = m.RectOf m.RectOf = function() return nil end __landed = { m.Landed(m.PIECES[7], m.picked) } m.RectOf = rectOf`);
+  expect(addon.eval("return #__landed"), "a frame the client can't place").toBe(0);
+});

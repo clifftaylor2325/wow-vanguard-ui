@@ -18,6 +18,7 @@ local function keep(kind, reading)
   list[kind] = list[kind] or {}
   table.insert(list[kind], reading)
   if #list[kind] > TM.READINGS_MAX then table.remove(list[kind], 1) end
+  ns.Witness("33.1212")
 end
 
 -- The city reading ---------------------------------------------------------------------------------
@@ -53,6 +54,19 @@ end
 
 ns.On("PLAYER_ENTERING_WORLD", soon)
 ns.On("PLAYER_UPDATE_RESTING", soon)
+
+-- Frames kept where they were left (docs/SMOKE-TEST.md 3.2): once a login or reload has settled, with a frame of this
+-- profile dragged somewhere of its own, each movable frame stands at its spot (out of a fight).
+function TM.FramesKept()
+  if TM.Active() and next(ns.Settings("positions")) ~= nil then ns.Witness("3.2", ns.MoversAtSpots()) end
+end
+
+-- After a login or reload, once the loading has settled.
+local function framesSoon()
+  if type(C_Timer) == "table" then C_Timer.After(TM.SETTLE, ns.Guard("test mode frames kept", TM.FramesKept)) end
+end
+
+ns.On("PLAYER_ENTERING_WORLD", framesSoon)
 
 -- Fights and boss pulls --------------------------------------------------------------------------------
 

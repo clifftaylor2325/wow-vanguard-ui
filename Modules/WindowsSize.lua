@@ -50,6 +50,7 @@ local function size(frame)
   if not (sized and math.abs(now - sized) < GW.SIZE.near) then vgGameScale[frame] = now end
   vgSizedScale[frame] = vgGameScale[frame] * share
   frame:SetScale(vgSizedScale[frame])
+  ns.Witness("33.1199")
 end
 
 -- Sizes a window out of combat (in a fight, when it ends), then puts the moved windows back on their saved places,

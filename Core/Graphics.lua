@@ -217,6 +217,7 @@ local function finish()
   r.ticker:Cancel()
   if #r.fps == 0 then return ns.Chat(L["Frame rate check: no readings (none are taken in a fight). Try again after it."]) end
   report(average(r.fps), #r.fps)
+  ns.Witness("1.5a")
 end
 
 -- One timer call: a reading (none in combat), and the end of the check after the last.
@@ -383,6 +384,12 @@ local function retiled()
   ns.Chat(L["The new raid tile size shows after a reload."])
 end
 
+-- After Fit my screen set the sizes: the raid tiles' reload, when their size changed, and Test mode's witness.
+local function fitted(tiles)
+  if raidTiles() ~= tiles then retiled() end
+  ns.Witness("33.1198")
+end
+
 -- Fit my screen (General → Layout, under Graphics): what setup's Screen step suggests for this screen (G.FitChoice),
 -- set through setup's own apply (which backs the profile up first and names the backup in chat), the game's UI scale
 -- kept for Undo graphics as Apply keeps it; refused in a fight, as the graphics buttons are.
@@ -394,7 +401,7 @@ function G.FitScreen()
   keep(undo, "useUiScale") keep(undo, "uiScale") keepPixel(undo)
   ns.Setup.ApplyScreen(key)
   ns.Chat(ns.Format(L["Set {sizes}. Undo graphics puts the UI scale back; the backup profile named above keeps your old sizes."], { sizes = sizes }))
-  if raidTiles() ~= tiles then retiled() end
+  fitted(tiles)
 end
 
 -- Puts kept settings back, the details before Graphics Quality as the game's Options set them,

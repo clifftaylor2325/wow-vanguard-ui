@@ -257,7 +257,7 @@ function ER.EndBankRun(why)
   ER.scope:Every("bank run", nil)
   report(run, why)
   ER.lastRun = run.kind == "take" and #run.moved > 0 and run or nil
-  if run.kind == "take" then ns.Witness("33.1215", why ~= nil or #run.moved > 0, "a bank run that moved nothing said nothing stopped it") end
+  ns.Witness(run.kind == "take" and "33.1215" or "33.1216", why ~= nil or #run.moved > 0, "a run that moved nothing said nothing stopped it")
   ER.UpdateBankButtons()
 end
 

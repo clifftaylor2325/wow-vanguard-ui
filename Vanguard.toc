@@ -120,6 +120,7 @@ Core/Slash.lua
 Core/Feedback.lua
 Core/BugLog.lua
 Core/TestMode.lua
+Core/TestModeFit.lua
 Core/TestModeSteps.lua
 Core/TestModeReadings.lua
 Core/TestModeSelfTest.lua

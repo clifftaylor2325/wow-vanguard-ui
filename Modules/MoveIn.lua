@@ -40,6 +40,8 @@ MI.PIECES = {
 -- The phase ("point", "choose", "placed"; nil while off), the frame picked or under the mouse, how many steps out the
 -- wheel took, the last placing ({ key, before }) and how many pieces moved in this run.
 MI.phase, MI.hit, MI.out, MI.last, MI.moved = nil, nil, 0, nil, 0
+-- How far (units) a placed frame may stand from its spot on the old one before Test mode calls it a problem (rounding).
+MI.NEAR = 2
 
 -- Finding the frame under the mouse ----------------------------------------------------------------------
 
@@ -153,6 +155,21 @@ function MI.Place(p, old)
   local point, x, y = ns.Layout.Anchor(lineUp(old, w * base * scale, h * base * scale, p.align), screen)
   ns.SetMoverPoint(p.key, point, point, x, y)
   return true
+end
+
+-- Test mode's check of a placing (docs/SMOKE-TEST.md 33.1202): the piece's frame stands where Place put it on the old
+-- rect, its centre on the old one's (or the corner it lines up by), within MI.NEAR units (true); else false and how
+-- far off; nil when the client can't say where the frame is.
+---@return boolean|nil ok
+---@return string|nil why
+function MI.Landed(p, old)
+  local r = MI.RectOf(ns.MoverFrame(p.key))
+  if not r then return nil end
+  local want = lineUp(old, r.w, r.h, p.align)
+  local dx, dy = math.abs(r.left - want.left), math.abs(r.bottom - want.bottom)
+  if dx <= MI.NEAR and dy <= MI.NEAR then return true end
+  local off = { piece = p.label, dx = math.floor(dx + 0.5), dy = math.floor(dy + 0.5) }
+  return false, ns.Format("{piece} stands {dx} x {dy} units away from the frame picked", off)
 end
 
 -- Put back: the last piece placed goes back to the spot, scale and links it had.
@@ -346,6 +363,7 @@ function MI.Choose(p)
   if MI.phase ~= "choose" or ns.InCombat() or not MI.Place(p, MI.picked) then return end
   MI.moved, MI.lastLabel, MI.phase = MI.moved + 1, p.label, "placed"
   paintPanel()
+  ns.Witness("33.1202", MI.Landed(p, MI.picked))
 end
 
 -- Ends the run (the cover's hide runs MI.Ended).

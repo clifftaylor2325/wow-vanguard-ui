@@ -114,7 +114,7 @@ function FT.Paint()
   if not text then return end
   f.text:SetText(text)
   f:SetHeight(f.text:GetStringHeight() + 2 * FT.PAD)
-  ns.Witness("33.1219")
+  ns.WitnessFit("33.1219", f)
 end
 
 -- A trade opened: nothing has changed yet.
@@ -127,6 +127,7 @@ end
 function FT.Changed()
   FT.changed = GetTime()
   FT.Paint()
+  ns.WitnessFit("33.1220", FT.frame)
 end
 
 -- The other player's gold in the trade, or nil when the client lacks the call or hides it.

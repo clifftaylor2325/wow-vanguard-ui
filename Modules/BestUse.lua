@@ -204,6 +204,7 @@ function BU.OnRollShown(roll)
   if not verdict then return end
   T.Text(line.text, "small", color)
   line.text:SetText(ns.Format(L["Best use: {verdict}"], { verdict = verdict }))
+  ns.WitnessFit("33.1207", line)
 end
 
 -- The game's roll windows the client has (none on a client without them).

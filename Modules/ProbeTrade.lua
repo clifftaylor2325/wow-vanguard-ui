@@ -44,4 +44,5 @@ function P.Trade()
   VanguardDB.probe.trade = lines
   ns.ShowText(L["Vanguard trade probe  Ctrl+C to copy"], table.concat(lines, "\n"))
   ns.Chat(ns.Format(L["Trade probe done: {tally}. Saved in Vanguard.lua (SavedVariables) as probe.trade."], { tally = P.Tally(lines) }))
+  ns.Witness("33.1204", lines[2] == "trade window open: true" or nil)
 end

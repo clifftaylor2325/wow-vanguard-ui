@@ -59,6 +59,7 @@ function ns.ExitWithoutSaving()
   for _, m in ipairs(movers) do ns.Try("mover changed " .. m.key, ns.MoverChanged, m.key) end
   ns.Lock()
   ns.Chat(L["Every frame is back where it was when you unlocked."])
+  ns.Witness("3.7", ns.MoversAtSpots())
 end
 
 -- While unlocked: the key's saved spot as it is now becomes the one Exit without saving puts back (Situations
