@@ -698,7 +698,9 @@ it("fallback containers skip a UNIT_AURA that changes nothing they show, and re-
   expect(aura("{ updatedAuraInstanceIDs = { 99 }, removedAuraInstanceIDs = { 98 } }"), "auras it doesn't show changed: nothing read").toEqual([0, 0]);
   expect(aura("{ updatedAuraInstanceIDs = {}, addedAuras = {} }"), "an empty update: nothing read").toEqual([0, 0]);
   expect(aura("{ updatedAuraInstanceIDs = { 1 } }")[1], "one it shows changed: read again, nothing moves").toBe(0);
-  for (const info of ["nil", "{ isFullUpdate = true }", "{ addedAuras = { {} } }", "{ removedAuraInstanceIDs = { 3 } }", "{ updatedAuraInstanceIDs = { { __secret = true } } }"]) {
+  // A fight in a dungeon hides the full-update flag (the client's secret boolean, which addon code may not test for
+  // truth: Cliff's bug log, 2026-12-11): hidden, it counts as a full update, whichever answer it hides.
+  for (const info of ["nil", "{ isFullUpdate = true }", "{ isFullUpdate = __wfgWorld.secret(true) }", "{ isFullUpdate = __wfgWorld.secret(false) }", "{ addedAuras = { {} } }", "{ removedAuraInstanceIDs = { 3 } }", "{ updatedAuraInstanceIDs = { { __secret = true } } }"]) {
     expect(aura(info)[0] > 0, `read again: ${info}`).toBe(true);
   }
   addon.eval('table.insert(__ca["HARMFUL|PLAYER"], { icon = "MY-THIRD", auraInstanceID = 5 })');
