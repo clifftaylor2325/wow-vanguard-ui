@@ -327,15 +327,20 @@ it("Item rules shows every rule on an item, whose each is, and warns when two pu
   addon.slash("rules item:2589");
   expect(rules(addon), "nothing switched on yet").toEqual({ name: "TEST-ONLY Linen", switches: [
     "On your sell list · this character [off]", "Not for sale at the auction house · the account [off]", "Keep stocked · this character [off]",
+    "Goes to the bank · this character [off]",
   ], lines: ["Mail: preset Cloth (to Thane) · the profile", "Bag group: Tailoring · the profile", "Price alert at 1s 50c or less · the account"], warnings: [] });
   addon.eval("ns.__sw = Vanguard_ItemRules.switches[1]"); addon.click("ns.__sw");
   addon.eval("ns.__sw = Vanguard_ItemRules.switches[3]"); addon.click("ns.__sw");
   addon.eval("ns.__sw = Vanguard_ItemRules.switches[2]"); addon.click("ns.__sw");
+  addon.eval("ns.__sw = Vanguard_ItemRules.switches[4]"); addon.click("ns.__sw");
   const now = rules(addon);
   expect(now.switches, "the switches put it on the lists").toEqual([
     "On your sell list · this character [on]", "Not for sale at the auction house · the account [on]", "Keep stocked (20) · this character [on]",
+    "Goes to the bank · this character [on]",
   ]);
-  expect(addon.eval("return { VanguardCharDB.sellList[2589], VanguardCharDB.stockList[2589], ns.GetModule('AuctionHelper').IsNotForSale(2589) }"), "the lists themselves").toEqual([true, 20, true]);
+  expect(addon.eval("return { VanguardCharDB.sellList[2589], VanguardCharDB.stockList[2589], ns.GetModule('AuctionHelper').IsNotForSale(2589), VanguardCharDB.bankList[2589] }"), "the lists themselves").toEqual([true, 20, true, true]);
+  addon.eval("ns.__sw = Vanguard_ItemRules.switches[4]"); addon.click("ns.__sw");
+  expect(addon.eval("return VanguardCharDB.bankList[2589] or false"), "off the bank list again").toBe(false);
   expect(now.warnings, "three clashes").toEqual([
     "Sold and kept stocked: a merchant sells what Keep stocked buys back.", "Sold and mailed: a mail preset sends what your sell list sells.",
     "Kept stocked and mailed: a mail preset sends away what Keep stocked buys.",

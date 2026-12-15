@@ -29,6 +29,7 @@ local function bagRows()
     check(L["Combined bag in sections"],
       liveMethod("Bags", "sections", "SectionsChanged")),
     check(L["Gained ribbon beside the bag"], liveMethod("Bags", "ribbon", "RibbonChanged")),
+    check(L["Cards by destination in town"], liveMethod("Bags", "town", "SectionsChanged")),
   }
 end
 

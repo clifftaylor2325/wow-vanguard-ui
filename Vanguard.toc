@@ -190,6 +190,7 @@ Modules/Bags.lua
 Modules/BagSections.lua
 Modules/BagCards.lua
 Modules/BagHaul.lua
+Modules/BagTown.lua
 Modules/BagRibbon.lua
 Modules/BagPouches.lua
 Modules/BagCategories.lua
