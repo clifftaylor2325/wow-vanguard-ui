@@ -259,7 +259,23 @@ local function rowLabel(r)
   return ns.SingleLine(label)
 end
 
--- Row i of the card: a red mark, the label, and "have / want" at the right in red.
+-- A row's tooltip, for a row that is one item: where to get what is short (Modules/WhereToGet.lua).
+local function rowTip(r)
+  if not r.id then return end
+  GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
+  ns.WhereToGet.AddLines(GameTooltip, r.id, r.need or 1)
+  GameTooltip:Show()
+end
+
+-- A row's hover: its tooltip, gone when the mouse leaves.
+local function hoverTip(r)
+  r:EnableMouse(true)
+  r:SetScript("OnEnter", ns.Guard("hover door card row", rowTip))
+  r:SetScript("OnLeave", ns.Guard("leave door card row", function() GameTooltip:Hide() end))
+end
+
+-- Row i of the card: a red mark, the label, and "have / want" at the right in red; an item's row says on hover where
+-- to get it.
 local function rowFrame(i)
   local r = CreateFrame("Frame", nil, PR.card)
   r:SetSize(PR.WIDTH - 2 * PR.PAD, PR.ROW)
@@ -268,13 +284,14 @@ local function rowFrame(i)
   r.value = T.Text(r:CreateFontString(nil, "OVERLAY"), "number", "bad")
   r.value:SetPoint("RIGHT", 0, 0)
   r.label = rowLabel(r)
+  hoverTip(r)
   return r
 end
 
 -- Shows one row on a row frame, or hides the frame when there is none.
 local function paintRow(r, row)
   r:SetShown(row ~= nil)
-  r.id = row and row.id
+  r.id, r.need = row and row.id, row and row.need
   if not row then return end
   r.label:SetText(row.label)
   r.value:SetText(row.value)

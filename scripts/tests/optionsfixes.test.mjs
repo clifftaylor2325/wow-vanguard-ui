@@ -43,11 +43,11 @@ it("common problems: every problem points to a row both clients have, in 40 char
   }
 });
 
-it("common problems: /vg fix opens General on its last tab, each problem with its fix's name", () => {
+it("common problems: /vg fix opens General on its Common problems tab, each problem with its fix's name", () => {
   const addon = loggedIn(CLICK_LUA);
   addon.slash("fix");
-  expect(addon.eval(`${VIEW} local names = {} for i, s in ipairs(view.sheets) do names[i] = s.tabName end return { ns.Options.current, names, view.sheets[#names]:IsShown() }`),
-    "General, the Common problems tab last and shown").toEqual(["general", ["Look", "HUD", "Layout", "Common problems"], true]);
+  expect(addon.eval(`${VIEW} local names = {} for i, s in ipairs(view.sheets) do names[i] = s.tabName end return { ns.Options.current, names, view.sheets[4]:IsShown() }`),
+    "General, the Common problems tab shown (What Vanguard remembers comes after it)").toEqual(["general", ["Look", "HUD", "Layout", "Common problems", "Remembered"], true]);
   const shown = problemRows(addon);
   expect(shown.length, "fifteen rows").toBe(15);
   expect(shown[0], "the first: everything too big, fixed by Fit my screen").toEqual(["Everything is too big", "Fit my screen"]);

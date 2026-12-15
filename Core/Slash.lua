@@ -68,6 +68,9 @@ local HELP = {
   { "fights", L["your DPS, length and place in each fight this session, newest first"] },
   { "meter [on|off|<kind>|<segment>|reset|report [channel] [lines]]", L["Vanguard's own meter: the top lines of the game's damage meter in a Vanguard panel (off until switched on); kinds dps hps damage healing taken interrupts dispels deaths, segments this overall previous"] },
   { "recap [say|party|raid|instance|guild]", L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] },
+  { "where <item>", L["where to get more of an item: bags, bank, your other characters, its merchant, the auction price"] },
+  { "rules <item>", L["an item's rules in one window: sell list, Not for sale, Keep stocked, mail, bag group, price alert"] },
+  { "remembers", L["what Vanguard remembers: counts, how fresh, whose it is, and Forget for each"] },
   { "vendors [clear]", L["how many merchants Vanguard remembers (for tooltips and the stock list); clear forgets them"] },
   { "ranks [swap]", L["spell ranks: bar buttons holding an older rank than you know; swap puts the newest rank there (out of combat). Off until Spell ranks is switched on"] },
   { "trainers [next|clear]", L["what the trainers you've visited teach: how many services are remembered, what the next levels bring and where, or forget them (Remember what trainers teach off until switched on)"] },
@@ -1043,6 +1046,12 @@ local COMMANDS = {
   recap = function(rest) ns.GetModule("FightHistory").RecapCommand(rest) end,
   meter = function(rest) ns.GetModule("Meter").Command(rest) end,
   vendors = function(rest) ns.GetModule("VendorMemory").Command(rest) end,
+  -- Where to get it's ladder for an item.
+  where = function(rest) ns.WhereToGet.Command(rest) end,
+  -- Item rules' window for an item.
+  rules = function(rest) ns.ItemRules.Command(rest) end,
+  -- What Vanguard remembers, on the General page.
+  remembers = function() ns.Options.Remembers.Show() end,
   ranks = function(rest) ns.GetModule("SpellRanks").RanksCommand(rest) end,
   trainers = function(rest) ns.GetModule("SpellRanks").TrainersCommand(rest) end,
   -- Town run's card, whatever the count.

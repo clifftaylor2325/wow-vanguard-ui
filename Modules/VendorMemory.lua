@@ -161,6 +161,14 @@ local function merchantCount(store)
   return n
 end
 
+-- How many merchants are remembered, how many items they sell, and when the newest was seen (0 with none): What
+-- Vanguard remembers' line (Core/OptionsRemembers.lua).
+function VM.Count()
+  local store, newest = VM.Store(), 0
+  for _, list in pairs(store.items) do newest = math.max(newest, list[1] and tonumber(list[1].t) or 0) end
+  return merchantCount(store), store.count, newest
+end
+
 -- /vg vendors [clear]: how many merchants are remembered, or forget them all (clear in any case).
 function VM.Command(rest)
   if (rest or ""):lower() == "clear" then VanguardDB.vendors = nil return ns.Chat(L["Forgot every merchant."]) end

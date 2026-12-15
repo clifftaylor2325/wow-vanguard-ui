@@ -77,6 +77,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 | `/vg bag [add\|remove\|delete\|top\|deposit ...]` | Your own bag categories: a name and its items |
 | `/vg gear` | Average item level, melee damage per second, pieces missing an enchant |
 | `/vg alts`, `/vg stock`, `/vg inventory`, `/vg vendors` | Alt overview, items to keep, characters remembered, merchants remembered |
+| `/vg where`, `/vg rules`, `/vg remembers` | Where to get more of an item, an item's rules, what Vanguard remembers |
 | `/vg junk`, `/vg sell` | Your sell list; sell every stack of one item at a merchant |
 | `/vg ranks`, `/vg trainers` | Spell ranks, what trainers teach |
 | `/vg town` | Town run: the card with your reasons to go to town (the count on the info strip opens it too) |
@@ -171,6 +172,9 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg trainers [next|clear]       what the trainers you've visited teach: how many services, the next levels and where, or forget them
 /vg town                        Town run: the card with your reasons to go to town (spells waiting at your trainer, bags, repairs, Keep stocked, auctions ended, mail, quests ready), whatever the count
 /vg notices                     what Vanguard told you this session (cards and alerts), each with its Show link; the list keeps through a /reload and starts afresh at login
+/vg where <item>                where to get more of an item: your bags, your bank and your other characters (as last read), the merchant who sells it (with Show) and the auction price, each with its button
+/vg rules <item>                the item's rules in one window: sell list, Not for sale and Keep stocked (switches), the mail presets, bag group and price alert that take it, and a warning when two rules clash
+/vg remembers                   General > Remembered: what Vanguard remembers, whose it is, how fresh, and Forget for each
 /vg vendors [clear]             how many merchants Vanguard remembers (for tooltips and the stock list); clear (any case) forgets them
 /vg prep [want <kind> <n>|setup|buffs]   the Instance prep card now; want sets how many food, bandages, potions, ammo or shards to carry; setup opens the wanted-amounts window; buffs lists your buffs and the buff check each counts for
 /vg watch [add|remove <phrase>|list|clear]   Chat watch's phrases: add one, remove one, list them, or clear them all

@@ -335,10 +335,18 @@ function ER.WhereToBuy(id)
   return list and ns.Format(L["sold by {merchant}"], { merchant = VM.Text(list[1]) }) or nil
 end
 
--- " — sold by ...", for a chat line, or "".
+-- The Places spot of the merchant seen selling an item last (for its Show), or nil.
+function ER.SellerSpot(id)
+  local VM = ns.GetModule("VendorMemory")
+  local e = VM and VM.enabled and (VM.Where(id) or {})[1]
+  return e and ns.Places.Find("vendor", e.n, e.z) or nil
+end
+
+-- " — sold by ... Show", for a chat line (Show, Places' link, when the merchant's spot is known), or "".
 local function soldBy(id)
-  local where = ER.WhereToBuy(id)
-  return where and (" — " .. where) or ""
+  local where, spot = ER.WhereToBuy(id), ER.SellerSpot(id)
+  if not where then return "" end
+  return " — " .. where .. (spot and (" " .. ns.Links.Text("place:" .. spot, L["Show"])) or "")
 end
 
 -- The Keep stocked list, { [itemID] = how many }: this character's own (VanguardCharDB), never the

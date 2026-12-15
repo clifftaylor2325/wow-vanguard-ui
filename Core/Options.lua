@@ -764,6 +764,8 @@ O.MODULE_INFO = {
   Upgrades = { L["Gear upgrades"], L["Compares gear with what you wear by stat weights for your class and role: a tooltip line, arrows in the bag and on quest rewards, and the auction house's Upgrades list."] },
   SpellRanks = { L["Spell ranks"], L["Notices older spell ranks on your bars and swaps them when you ask; remembers what trainers teach and at what level (both off until switched on)."] },
   VendorMemory = { L["Vendor memory"], L["Remembers what each merchant sells; tooltips and the stock list say where to buy."] },
+  Places = { L["Places"],
+    L["Remembers where each merchant, trainer, banker, auctioneer, flight master and mailbox you used stands; a Show button puts a waypoint there."] },
   TownRun = { L["Town run"], L["Your reasons to go to town, counted on the info strip, with a card at login, in town and on flights."] },
   LevelUpCard = { L["Level-up card"], L["After a level, out of a fight: trainer spells and cost, gear you hold and can now wear, talents, new dungeons."] },
   BestUse = { L["Best use"], L["One verdict per item: wear it, keep it, auction it, disenchant it or sell it, from your own prices and gear."] },
@@ -883,7 +885,7 @@ O.MODULE_GROUPS = {
   { L["Chat"], { "Chat", "ChatExtras", "ChatWatch", "ChatFilter", "ChatBubbles", "ChatHistory", "ChatWindows" } },
   { L["Quests"], { "QuestDialog", "QuestTracker", "QuestLog", "QuestAuto", "QuestArrow", "QuestGuide", "QuestMinimap", "QuestHistory" } },
   { L["Game windows"], { "Windows", "Tooltips", "GameAlerts", "GameTools", "AfkScreen", "Coexist", "Quiet", "CharacterExtras" } },
-  { L["Town and gear"], { "Bags", "Merchant", "AutoAccept", "Errands", "Inventory", "Upgrades", "VendorMemory", "TownRun", "LevelUpCard", "BestUse", "FairTrade", "AuctionHelper", "CraftQueue", "MailTools", "SpellRanks", "TalentPlanner", "InstancePrep" } },
+  { L["Town and gear"], { "Bags", "Merchant", "AutoAccept", "Errands", "Inventory", "Upgrades", "VendorMemory", "Places", "TownRun", "LevelUpCard", "BestUse", "FairTrade", "AuctionHelper", "CraftQueue", "MailTools", "SpellRanks", "TalentPlanner", "InstancePrep" } },
   { L["Combat tools"], { "Nameplates", "Rolls", "GroupBoard", "CooldownGaps", "CooldownGlow", "CooldownKeys", "FightHistory", "Meter" } },
 }
 

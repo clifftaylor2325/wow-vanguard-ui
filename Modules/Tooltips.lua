@@ -274,6 +274,16 @@ function TT.OnUnit(tt)
   if not unit then return T.SetBorder(tt, nil) end
   if TT.settings.hideInCombat and ns.InCombat() then return tt:Hide() end
   decorate(tt, unit)
+  for _, fn in ipairs(TT.unitLines) do ns.Try("tooltip unit lines", fn, tt, unit) end
+end
+
+-- Other modules' unit tooltip lines (Places' "Your merchant · last here 3 days ago"), added after the module's own
+-- while the module is on.
+TT.unitLines = {}
+
+-- Adds fn(tt, unit) to every unit tooltip the module decorates.
+function TT.AddUnitLines(fn)
+  TT.unitLines[#TT.unitLines + 1] = fn
 end
 
 -- Any tooltip hid: its border goes back to the theme's.

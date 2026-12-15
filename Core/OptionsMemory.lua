@@ -39,7 +39,9 @@ local function sayItem(id, name)
   ns.Chat(name)
   local rows, sellers = ns.GetModule("Inventory").Others(id), ns.GetModule("VendorMemory").Where(id) or {}
   for _, row in ipairs(rows) do ns.Chat(string.format("  %s: %s", row.name, row.text)) end
-  for _, e in ipairs(sellers) do ns.Chat("  " .. ns.Format(L["Sold by {merchant}"], { merchant = ns.GetModule("VendorMemory").Text(e) })) end
+  for _, e in ipairs(sellers) do
+    ns.Chat("  " .. ns.Format(L["Sold by {merchant}"], { merchant = ns.GetModule("VendorMemory").Text(e) }) .. ns.Places.Link("vendor", e.n, e.z))
+  end
   if #rows + #sellers == 0 then ns.Chat("  " .. L["Only you carry it, and no merchant you visited sells it."]) end
 end
 
