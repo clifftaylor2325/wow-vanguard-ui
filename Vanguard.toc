@@ -177,6 +177,7 @@ Modules/Probe.lua
 Modules/ProbeParty.lua
 Modules/ProbeTrade.lua
 Modules/ProbeInspect.lua
+Modules/ProbeWorld.lua
 Modules/MinimapButtons.lua
 Modules/Chat.lua
 Modules/ChatExtras.lua
