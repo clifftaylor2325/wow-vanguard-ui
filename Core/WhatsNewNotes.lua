@@ -10,6 +10,32 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.2.0", groups = {
+    { module = "Other", label = "Setup and options", items = {
+      { text = "Setup opens on your screen's sizes, offers the Classic look, and can put in just the HUD." },
+      { text = "Fit my screen sizes Vanguard to your screen in one press.", page = "general", row = "Fit my screen" },
+      { text = "Window size sizes the game's big windows, out of a fight.", page = "windows", row = "Window size" },
+    } },
+    { module = "Other", label = "Vanguard helps with itself", items = {
+      { text = "Noticed offers a switch once when you keep doing its job by hand." },
+      { text = "Move in puts a Vanguard piece where a frame of your old UI was, and Point back outlines a setting's frames." },
+    } },
+    { module = "Other", label = "Town and memory", items = {
+      { text = "A Level-up card shows your training, gear you can now wear, talents and dungeons in range." },
+      { text = "Bank run fetches what you're short of, and Vendor finds lists merchant items worth more at auction." },
+      { text = "The AFK screen lists what happened while you were away, and Fair trade prices both sides of a trade." },
+    } },
+    { module = "ClickCast", label = "Click casting", items = {
+      { text = "Drill on the raid preview practises your bindings over fifteen rounds; nothing is cast." },
+      { text = "Your keys marks the keys that click cast, amber when they have a second job." },
+    } },
+    { module = "Other", label = "Test mode", items = {
+      { text = "Test mode on the Feedback page notes the checklist steps you play, and its self-test checks every options page." },
+    } },
+    { module = "Other", label = "Look", items = {
+      { text = "Window shadows are lit from above; Shadows around windows turns them off.", page = "general", row = "Shadows around windows" },
+    } },
+  } },
   { version = "1.1.0", groups = {
     { module = "Other", label = "Options", items = {
       { text = "General has a Common problems tab that points each everyday problem to the setting that fixes it (/vg fix)." },

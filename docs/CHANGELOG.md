@@ -4,6 +4,54 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.2.0
+
+<!-- SMOKE steps 33.1194 to 33.1231 -->
+
+A smoother start and a Vanguard that notices more: setup opens on your screen's sizes, a light start puts in just the HUD, and Vanguard offers a switch when you keep doing its job by hand. It remembers more for you (a card when you level, a bank run, vendor finds, an away board, what a trade is worth), click casting gets a practice drill, and Test mode lets your ordinary play fill in the in-game checklist.
+
+### Setup and options (1.2.0)
+
+- On a first run, setup's screen step opens on your screen's sizes, the Look step offers Slate and brass or the Classic look, and the Layout step can put in just the HUD and leave everything else off.
+- The Modules page has one switch for every module in an area, and **Fit my screen** (General → Layout) sizes Vanguard to your screen in one press.
+- **Window size** (Game windows → Moving) sizes the game's big windows, out of a fight.
+- A HUD layout that needs a wider screen says so, under General → HUD layout and once a session.
+- **How much Vanguard tells you** also covers the helper lines Vanguard writes in chat unasked, and what can't happen in a fight is said one way everywhere.
+
+### Vanguard helps with itself (1.2.0)
+
+- **Noticed**: when you keep doing by hand what a Vanguard switch does (repairs, declined duels, quests and more), it offers that switch once, on a card after the fight.
+- **Move in**: point at a frame of the UI you used before, pick the Vanguard piece it is, and that piece takes its spot and size. **Put back** undoes the last one.
+- **Point back**: hovering an options row outlines the frames that setting places.
+
+### Town and memory (1.2.0)
+
+- A **Level-up card** after each level on WoW Forever shows what your trainer has and its cost, gear you or your other characters hold that you can now wear, talent points with your plan's next pick, dungeons now in range and an empty bag slot. The XP bar's tooltip says what training costs.
+- **Bank run**: a button under the bank window takes what Keep stocked, the craft queue and Instance prep are short of, and **Put back** returns it while the bank is open.
+- **Vendor finds** under Deals in the auction house lists limited-stock items from merchants you visited that are worth more at your prices after the house's cut.
+- **Away board**: the AFK screen lists the whispers, Chat watch hits, a group post that fits you and auctions sold while you were away.
+- **Fair trade**: a line under the trade window says what each side is worth at your prices, with a mark when the other side changes something. It never touches Accept.
+- Town run also counts ammo running low, food or water far under your level when a merchant you know sells better, and a profession at its cap when a trainer you know teaches the next step; a cross on the card sets a reason aside. Best use's verdict on a roll shows on the game's roll window.
+
+### Click casting (1.2.0)
+
+- **Drill** on the raid preview (Click casting, under Try it): fifteen rounds of a pretend fight on the sample tiles, each judged against your bindings. Nothing is cast.
+- Your keys marks each key or mouse button that click casts over the raid frames, green when that is all it does and amber when it has a second job, and says what it casts.
+
+### Test mode (1.2.0)
+
+- **Test mode** (a tab on the Feedback page, off until you switch it on) notes each step of the in-game checklist you play as usual, checks it worked where Vanguard can tell, and lists what is still to see. It watches 86 steps, and in a fight it only counts.
+- Its self-test opens every options page and looks for text cut short or drawn over other text, buttons over each other, parts that take a switch's clicks and HUD frames off the screen. A fight or closing the window stops it where it is.
+- **Copy my results** gives a plain block with the build, the steps, the readings and the self-test, and no character or realm names.
+
+### Look (1.2.0)
+
+- Window shadows are lit from above: faint along the top, stronger below and beside. **Shadows around windows** (General → Bars) turns them off.
+
+### Fixes (1.2.0)
+
+- A click on an options switch's pill flips it again with Point back on.
+
 ## 1.1.0
 
 <!-- SMOKE steps 33.1137 to 33.1139, steps 33.1147 to 33.1149, steps 33.1159 to 33.1193 -->
