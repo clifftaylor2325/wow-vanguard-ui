@@ -43,6 +43,7 @@ chunks with a newline (5.1 reads `99ns` as a malformed number); and 5.1 words so
 | `scripts/lib/wow-keybinds.lua` | Key bindings (the Default (a placeholder), Account and Character sets, `GetBinding(i)`, `CLICK`/`SPELL` bindings), the cursor swap on action slots, stances, level and modifier events, and `C_ClickBindings`. |
 | `scripts/lib/wow-taint.lua` | Taint and combat rules: who owns each frame, field writes on the game's frames, protected calls blocked in combat, binding and placement calls refused in combat, secret arguments to aura calls, secret geometry. |
 | `scripts/lib/wow-aspects.lua` | Secret aspects: a widget given a secret keeps that aspect and its getters answer the addon with secrets; widget setters that take no secret from addon code raise the client's error (see "Secret aspects" below). |
+| `scripts/lib/wow-blackout.lua` | The blackout: the calls and events Blizzard's API docs say the client can hide answer the addon's code with secrets, one mark of the docs at a time or all at once, and the storm that drives every listener (see "The blackout run" below). |
 | `scripts/lib/lua-secret-ops.mjs` | The VM's refusals Lua has no metamethod for: a truth test or `not` on a secret boolean and `==` / `~=` on any secret raise in the addon's code. On fengari only: the 5.1 engine's are in `tools/lua51/vg_hooks.h` and `shim.c`; change them together. |
 | `scripts/lib/wow-inspect.lua` | A widget as a plain snapshot: what it draws, where, and its children. |
 | `scripts/lua-engine.test.mjs` | The client's own tests (5.1 printing, layout, events, timers, input, inspectors). |
@@ -402,6 +403,36 @@ error: the test fails unless `expectErrors` names it.
   turns true, as the client does: a handler there may still touch protected
   frames, and `ns.OutOfCombat` would run at once, so work for after the fight
   goes through `ns.AfterCombat`.
+
+### The blackout run
+
+`scripts/tests/blackout.test.mjs` is the worst case the docs allow, run on purpose: the addon logs in on WoW Forever,
+stands in an instance with a party, a target, a focus, a pet, auras and a quest, a fight starts, and every value
+Blizzard's API docs say the client can hide from addon code is hidden while a storm runs (every event the addon
+listens for with the payload shapes the docs give, three seconds of frames, the mouse over each of its frames, the
+fight's end). Nothing is typed by hand:
+
+- `scripts/fixtures/forever-api-docs.json` is the digest of the Forever client's generated docs (every function, event
+  and structure with its marks), written by `node scripts/patch-watch.mjs --write` (`scripts/lib/api-docs.mjs` reads the docs).
+- `scripts/lib/blackout.mjs` keeps the calls and events the addon's own Lua uses that carry a mark that hides values
+  (`SecretReturns`, `SecretWhen...`, `SecretIn...`, `SecretPayloads`, or `ConditionalSecret` on one return): the plan.
+  A call the addon starts using is in the plan on its first run. A unit token and anything marked `NeverSecret` stay plain.
+- `createAddon({ blackout })` (or `loggedIn(extra, { blackout })`) hands the plan to `scripts/lib/wow-blackout.lua`, which
+  wraps each planned call the world has; `__wfgWorld.blackout({ "SecretWhenUnitAuraRestricted" })` turns marks on,
+  `{ "all" }` all of them, no list none. Only the addon's own code is answered with secrets, as everywhere in the harness.
+
+One pass hides one mark (so one error cannot hide another's), one hides what the client may hide of its own frames
+(`secretGeometry("strict")`, `secretAspects("strict")`), and the last ones hide everything, without and with aura
+containers. What a pass gets wrong that a calm pass (nothing hidden) did not is a finding, named by file and function
+(`Core/AuraLegacy.lua untouched: attempt to perform boolean test on a secret value`), never by line.
+`scripts/tests/blackout-baseline.json` lists the known findings per pass and only shrinks (the baselines check holds it
+to the base branch): a new finding fails, and so does a fixed one still listed. Its `unmodelled` list is the planned
+calls the world lacks (model one with the `add-game-api` skill and it leaves the list) and `unreached` the planned
+calls and events the storm never handed the addon hidden (add what reaches them to the scene); both only shrink too.
+`VG_BLACKOUT_WRITE=1 npm run test:slot -- --project lua scripts/tests/blackout.test.mjs` rewrites the file after a
+fix and refuses a new line. A finding the game could never produce is fixed by guarding the read anyway
+(`ns.IsSecret`, `ns.PlainNumber`): the guard costs nothing where the value is plain. What the run cannot see: a
+value the client hides that the docs do not mark, and anything on Retail (the digest is Forever's).
 
 ### Game windows
 
