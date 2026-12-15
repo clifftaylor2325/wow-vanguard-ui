@@ -6437,7 +6437,7 @@
     "build": "1.2.1",
     "date": "2026-12-15",
     "result": "fail",
-    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: a check came out wrong 1 time (Modules: \"Party pets and targets\" is drawn over \"On, but its own switch is off (Unit fram\"); seen 41 times, checked 40 times, in a session not yet closed (no logout or reload since). First 2026-12-15 08:33:34, last 2026-12-15 08:33:34. A false report: the self-test compared the name's whole box (the row's width), not its letters; the row was drawn right. Fixed with SMOKE 33.1236."
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: a check came out wrong 1 time (Modules: \"Party pets and targets\" is drawn over \"On, but its own switch is off (Unit frames)\"); seen 41 times, checked 40 times, in a session not yet closed (no logout or reload since). First 2026-12-15 08:33:34, last 2026-12-15 08:33:34. A false report: the self-test compared the name's whole box (the row's width), not its letters; the row was drawn right. Fixed with SMOKE 33.1236."
   },
   {
     "step": "2.2",
