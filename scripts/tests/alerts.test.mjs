@@ -311,6 +311,20 @@ it("the game's tools: Cooldown Manager and damage meter styled and placed, stand
   expect(off.eval("return { ns.FrameState('vgSkinned')[EssentialCooldownViewer.items[1]] == nil, ns.FrameState('vgSkinned')[DamageMeterSessionWindow1] == nil, Vanguard_DamageMeterSpot == nil }"), "switched off, both stay the game's").toEqual([true, true, true]);
   expect(loggedIn("").eval("return ns.GetModule('GameTools') ~= nil"), "a client without these tools loads cleanly").toBe(true);
 });
+it("the game's tools: with the Vanguard look off, the Cooldown Manager's rows still take Vanguard's spots, over the action bars", () => {
+  const addon = loggedIn(TOOLS_ENV, { savedVariables: "VanguardDB.profiles.Default = { GameTools = { cooldowns = false } }" });
+  const rows = ["EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer"];
+  // Per row: centered on its own spot, and whether that spot's bottom stands over the top of the bar stack (bar 1's).
+  const placed = addon.eval(`local AB, out = ns.GetModule("ActionBars"), {}
+    local top = AB.StackTop(ns.Settings("ActionBars", AB.defaults))
+    for _, name in ipairs({ ${rows.map((r) => `"${r}"`).join(", ")} }) do
+      local p, spot = _G[name].__points.CENTER, _G["Vanguard_" .. name .. "Spot"]
+      out[#out + 1] = { p ~= nil and p.rel == spot, spot:GetBottom() > top }
+    end
+    return out`);
+  expect(placed, "each row centered on its spot, every spot over the bars").toEqual([[true, true], [true, true], [true, true]]);
+  expect(addon.eval("return ns.FrameState('vgSkinned')[EssentialCooldownViewer.items[1]] == nil"), "the rows keep the game's look").toBe(true);
+});
 it("the game's tools: an Edit Mode system is fitted through the client's own SetPointBase, never Edit Mode's SetPoint override", () => {
   const addon = loggedIn(TOOLS_ENV);
   // TEST-ONLY: a frame as EditModeSystemMixin:OnSystemLoad leaves one: SetPoint and ClearAllPoints are Lua

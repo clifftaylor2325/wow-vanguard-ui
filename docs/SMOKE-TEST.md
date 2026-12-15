@@ -9446,6 +9446,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a copy box headed "Vanguard groups probe" with whether the group list is on, which of the game's group windows exist, its categories with their activities, your own listing, and the first three groups the client holds with their leaders (or a line saying no search results are held); and a chat line with the tally. Vanguard searches for nothing and lists nothing. This step only gathers what the client answers for a group board that reads the game's list beside chat; any answer passes.
 - If it fails, paste: the chat line and `/vg errors`.
 
+### 33.1263 The Cooldown Manager's rows clear the action bars with Vanguard's look off (WoW Forever)
+
+- Do: with the game's Cooldown Manager on, untick **Vanguard look (reload)** on the Cooldowns page (keep **Place them to fit the layout** under Combat tools ticked), reload, and look at the rows with a few cooldowns and buffs showing.
+- Expect: the game's essential, utility and tracked buff rows, in the game's own look, sit above your action bars and cast bar between your frames, none of them on or under a bar; `/vg unlock` shows a handle for each.
+- If it fails, paste: the step id, a screenshot and `/vg errors`.
+
+### 33.1264 The character model's buttons stand apart (WoW Forever)
+
+- Do: open the character window (C) and point at the model so its zoom, turn and reset buttons show.
+- Expect: five buttons in a row with a small gap between each, no button's border drawn over the next one's.
+- If it fails, paste: the step id and a screenshot.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
