@@ -809,17 +809,55 @@ end
 -- A model scene's control buttons (ModelSceneControlFrameTemplate: zoom, rotate, reset), by key on its ControlFrame.
 GW.MODEL_CONTROLS = { "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }
 
--- A model scene's zoom, rotate and reset buttons as theme buttons that keep their icons (the stable's, the dressing
--- rooms' and the character pane's); a scene without controls is skipped.
-function GW.SkinModelControls(scene)
-  local box = type(scene) == "table" and scene.ControlFrame
-  if type(box) ~= "table" then return end
-  for _, key in ipairs(GW.MODEL_CONTROLS) do
-    local button = box[key]
-    if type(button) == "table" and button.GetRegions then
-      T.Button(button)
-      GW.ShowTexture(button.Icon)
+-- The model scenes' control rows: spaced apart under theme plates (the helpers' locals end with the block).
+do
+  -- Per-frame state kept off the game's frames: a control row already spaced and hooked.
+  local vgModelSpaced = ns.FrameState("vgModelSpaced")
+
+  -- The shown control buttons of a model scene's control row, in the game's order.
+  local function shownModelControls(box)
+    local shown = {}
+    for _, key in ipairs(GW.MODEL_CONTROLS) do
+      local button = box[key]
+      if type(button) == "table" and button.IsShown and button:IsShown() then shown[#shown + 1] = button end
     end
+    return shown
+  end
+
+  -- Sets a model scene's shown control buttons T.SPACE.tight apart and widens the row to hold them: the game lays them
+  -- edge to edge (ModelSceneControlFrameMixin:UpdateLayout), which drew each theme plate's border over the next one's.
+  function GW.SpaceModelControls(box)
+    local shown, width = shownModelControls(box), 0
+    for i, button in ipairs(shown) do
+      if i > 1 then button:ClearAllPoints() button:SetPoint("LEFT", shown[i - 1], "RIGHT", T.SPACE.tight, 0) end
+      width = width + button:GetWidth() + (i > 1 and T.SPACE.tight or 0)
+    end
+    if #shown > 0 then box:SetWidth(width) end
+  end
+
+  -- Spaces a model scene's control buttons now and each time the game lays them out again. Once per row.
+  local function keepModelControlsSpaced(box)
+    if vgModelSpaced[box] then return end
+    vgModelSpaced[box] = true
+    GW.SpaceModelControls(box)
+    if type(box.UpdateLayout) == "function" and type(hooksecurefunc) == "function" then
+      hooksecurefunc(box, "UpdateLayout", ns.Guard("space model controls", GW.SpaceModelControls))
+    end
+  end
+
+  -- A model scene's zoom, rotate and reset buttons as theme buttons that keep their icons, spaced apart (the stable's,
+  -- the dressing rooms' and the character pane's); a scene without controls is skipped.
+  function GW.SkinModelControls(scene)
+    local box = type(scene) == "table" and scene.ControlFrame
+    if type(box) ~= "table" then return end
+    for _, key in ipairs(GW.MODEL_CONTROLS) do
+      local button = box[key]
+      if type(button) == "table" and button.GetRegions then
+        T.Button(button)
+        GW.ShowTexture(button.Icon)
+      end
+    end
+    keepModelControlsSpaced(box)
   end
 end
 
