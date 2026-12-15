@@ -32,13 +32,14 @@ end
 TM.JUSTIFY = { LEFT = 0, BOTTOM = 0, CENTER = 0.5, MIDDLE = 0.5, RIGHT = 1, TOP = 1 }
 
 -- The rectangle a text's letters cover: its box (TM.Rect) shrunk to the text as justified in it, so a short name in a
--- wide box is drawn over nothing beside it (the harness's ink rule); the whole box when the client won't say.
+-- wide box is drawn over nothing beside it (the harness's ink rule); the whole box when the client won't say or hasn't
+-- measured it yet.
 ---@param fs table
 ---@param box table
 ---@return table
 function TM.Ink(fs, box)
   local w, h = ns.PlainNumber(fs:GetStringWidth()), ns.PlainNumber(fs:GetStringHeight())
-  if not (w and h) then return box end
+  if not (w and h and w > 0 and h > 0) then return box end
   w, h = math.min(w, box[3] - box[1]), math.min(h, box[4] - box[2])
   local left = box[1] + (box[3] - box[1] - w) * (TM.JUSTIFY[fs:GetJustifyH()] or TM.JUSTIFY.CENTER)
   local bottom = box[2] + (box[4] - box[2] - h) * (TM.JUSTIFY[fs:GetJustifyV()] or TM.JUSTIFY.MIDDLE)
