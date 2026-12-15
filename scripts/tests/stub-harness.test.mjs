@@ -383,7 +383,7 @@ it("getters answer what their setter stored, HasScript the kind's script list an
     local four = { t:GetTexCoord() }
     return { unset, n:GetObjectType(), first, h:GetDrawLayer(), b:GetNormalTexture() == n, n:GetTexture(), four,
       b:HasScript("OnClick"), CreateFrame("Frame"):HasScript("OnClick"), t:HasScript("OnShow"), b:IsForbidden(), { b:CreateTexture():GetTexCoord() } }`);
-  expect(out).toEqual([true, "Texture", "TEST-ONLY-UP", "HIGHLIGHT", true, "TEST-ONLY-UP2", [0.1, 0.2, 0.1, 0.8, 0.9, 0.2, 0.9, 0.8], true, false, false, false, [0, 0, 0, 1, 1, 0, 1, 1]]);
+  expect(out).toEqual([true, "Texture", "TEST-ONLY-UP", "HIGHLIGHT", true, "TEST-ONLY-UP2", [0.1, 0.2, 0.1, 0.8, 0.9, 0.2, 0.9, 0.8], true, false, true, false, [0, 0, 0, 1, 1, 0, 1, 1]]);
 });
 
 // The client runs OnShow when a frame comes into view and OnHide when it leaves it, once each (Blizzard relies on it:

@@ -983,6 +983,15 @@ function methods:SetAttribute(k, v)
   if onChanged then onChanged(self, k, v) end
 end
 
+-- Whether the widget is of this type or one it inherits, as the client answers: every frame kind is a Frame (the
+-- kinds with GetChildren), a CheckButton is a Button, and every widget is a Region.
+function methods:IsObjectType(name)
+  local kind = self.__kind
+  if name == kind or name == "Region" then return true end
+  if name == "Frame" then return hasMethod(kind, false, "GetChildren") end
+  return name == "Button" and kind == "CheckButton"
+end
+
 -- Attributes and identity, read back.
 function methods:GetAttribute(k) return self.__attributes[k] end
 function methods:GetName() return self.__name end
