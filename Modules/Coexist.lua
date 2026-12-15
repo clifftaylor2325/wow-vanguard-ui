@@ -251,6 +251,7 @@ function CX.Tell()
       told[o.addon] = true
       local text = ns.Format(L["{addon} also does {what}. Choose which one does under /vg > Modules (nothing changes until you do)."], { addon = o.addon, what = o.what })
       ns.Notices.Say({ title = L["Other addons"], text = text, link = "page:modules" })
+      ns.Witness("18.1")
     end
   end
 end

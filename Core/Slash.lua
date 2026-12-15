@@ -150,6 +150,7 @@ end
 local function lockCommand()
   ns.Lock()
   chat(L["Locked."])
+  ns.Witness("3.2", ns.MoversAtSpots())
 end
 
 -- /vg reset <frame|all>
@@ -762,17 +763,23 @@ local function statusWindows()
   end
 end
 
+-- /vg status's client lines: the client and what it has.
+local function clientLines()
+  chat(clientLine())
+  chat(ns.Client.Line())
+end
+
 -- /vg status [windows]
 local function statusCommand(rest)
   if rest:lower() == "windows" then return statusWindows() end
   chat(string.format("Vanguard %s  ·  profile %s  ·  %d/%d modules on", version(), ns.ProfileName(), modulesOn(), #ns.ModuleNames()))
   chat(string.format("%d skinned addon(s)  ·  %d painted frame(s)  ·  %d change(s) waiting on combat", #ns.SkinList(), T.PaintedCount(), ns.QueuedCount()))
-  chat(clientLine())
-  chat(ns.Client.Line())
+  clientLines()
   chat(restrictionLine())
   chat(textLine())
   chat(string.format("Game fonts: %d of %d standard font objects in the theme font", T.StandardFontCount()))
   chat(windowsLine())
+  ns.Witness("1.3")
 end
 
 -- "16001": the client's interface version, or "?" when it can't say.

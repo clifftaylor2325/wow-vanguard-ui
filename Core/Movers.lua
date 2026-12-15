@@ -1022,6 +1022,7 @@ function ns.ResetMovers(key)
       n = n + 1
     end
   end
+  if key == "all" then ns.Witness("3.5", ns.MoversPlaced()) end
   return n
 end
 
@@ -1031,6 +1032,52 @@ end
 ---@return string|nil
 function ns.MoverOwner(key)
   return movers[key] and movers[key].owner
+end
+
+-- Whether a mover has a spot the player gave it (a drag or a nudge, saved as a point on the screen): not a default or a
+-- link, which are worked out again from other frames' sizes and places that may have changed since it was placed.
+local function ownSpot(m)
+  local p = saved()[m.key]
+  return type(p) == "table" and p.rel == nil and POINTS[p.point] ~= nil
+end
+
+-- Whether a mover's frame stands where anchor() put it: its first anchor on UIParent at the point its saved spot
+-- gives, its offsets the spot's within a unit; a frame whose offsets the client hides passes.
+local function standsAt(m)
+  local point, relPoint, x, y = pointFor(m)
+  local p, rel, rp, fx, fy = m.frame:GetPoint(1)
+  local s = ns.PlainNumber(m.frame:GetScale()) or 1
+  fx, fy = ns.PlainNumber(fx), ns.PlainNumber(fy)
+  if not (fx and fy) then return true end
+  return p == point and rel == UIParent and rp == relPoint and math.abs(fx * s - x) <= 1 and math.abs(fy * s - y) <= 1
+end
+
+-- The first mover that `counts` and doesn't stand at its spot, in words; nil when every one does.
+local function strayAmong(counts)
+  for _, key in ipairs(order) do
+    local m = movers[key]
+    if counts(m) and not standsAt(m) then return ns.Format("{frame} does not stand at its saved spot", { frame = m.label }) end
+  end
+end
+
+-- Test mode's check of the movable frames (docs/SMOKE-TEST.md 3.2, 3.7): true when every one with a spot the player
+-- gave it stands there, else false and the first that doesn't, in words; nil in a fight, where a frame placed waits.
+---@return boolean|nil ok
+---@return string|nil why
+function ns.MoversAtSpots()
+  if ns.InCombat() then return nil end
+  local why = strayAmong(ownSpot)
+  return why == nil, why
+end
+
+-- Test mode's check right after every frame was put back on its default (docs/SMOKE-TEST.md 3.5): each one stands
+-- where anchor() just placed it; nil in a fight.
+---@return boolean|nil ok
+---@return string|nil why
+function ns.MoversPlaced()
+  if ns.InCombat() then return nil end
+  local why = strayAmong(function() return true end)
+  return why == nil, why
 end
 
 -- Mover keys and labels, in registration order.

@@ -16,8 +16,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { LEDGER, ledgerProblems, readLedger, smokeSteps } from "./lib/smoke-results.mjs";
-import { gradeBuild, mergeLedger, readBuilds, summaryLines } from "./lib/test-mode.mjs";
+import { LEDGER, coreSteps, ledgerProblems, readLedger, smokeSteps } from "./lib/smoke-results.mjs";
+import { coreLines, gradeBuild, mergeLedger, readBuilds, summaryLines, watchedSteps } from "./lib/test-mode.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,15 +35,22 @@ export function parseArgs(argv) {
   return out;
 }
 
+// The checklist as the repo has it: every step id, the core path's in order, and the ids Test mode watches.
+function checklist(repo) {
+  const md = fs.readFileSync(path.join(repo, "docs/SMOKE-TEST.md"), "utf8");
+  const watched = watchedSteps(fs.readFileSync(path.join(repo, "Core/TestModeSteps.lua"), "utf8"));
+  return { steps: smokeSteps(md), core: [...coreSteps(md)], watched };
+}
+
 // Reads, grades and (with write) records; returns the lines to print. repo is the checkout whose ledger it writes.
 export function run(argv, repo = root) {
   const args = parseArgs(argv);
   const { source, builds } = readBuilds(fs.readFileSync(args.file, "utf8"));
   if (args.write && source === "block" && !args.mine) throw new Error("a pasted block goes in the ledger only with --mine (Cliff's own play); others go to the site's tally");
-  const steps = smokeSteps(fs.readFileSync(path.join(repo, "docs/SMOKE-TEST.md"), "utf8"));
-  const picked = Object.entries(builds).filter(([b]) => !args.build || b === args.build);
-  const entries = picked.flatMap(([b, record]) => gradeBuild(b, record, args.date, steps));
-  const lines = picked.flatMap(([b, record]) => summaryLines(b, record));
+  const { steps, core, watched } = checklist(repo);
+  const graded = Object.entries(builds).filter(([b]) => !args.build || b === args.build).map(([b, record]) => [b, record, gradeBuild(b, record, args.date, steps)]);
+  const entries = graded.flatMap(([, , list]) => list);
+  const lines = graded.flatMap(([b, record, list]) => [...summaryLines(b, record), ...coreLines(core, list, watched)]);
   for (const e of entries) lines.push(`${e.step} ${e.build} ${e.result}: ${e.note}`);
   if (args.write) lines.push(writeLedger(repo, entries, steps));
   return lines;

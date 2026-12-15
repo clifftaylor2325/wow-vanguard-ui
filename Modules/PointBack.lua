@@ -60,6 +60,7 @@ function PB.Light(row)
     local r = ns.Layout.FrameRect(frame)
     if r then lit = lit + 1 PB.Place(outline(lit), r) end
   end
+  if lit > 0 then ns.Witness("33.1203") end
 end
 
 -- Puts an outline over a rect in UIParent's units and shows it.

@@ -87,7 +87,8 @@ end
 ---@param line table
 function N.Say(line)
   keep(line)
-  if N.Settings().loud ~= "quiet" then ns.Chat(line.text) end
+  if N.Settings().loud ~= "quiet" then return ns.Chat(line.text) end
+  ns.Witness("33.1206")
 end
 
 -- A new login (not a reload) starts the session's list afresh, with only what came during this load.

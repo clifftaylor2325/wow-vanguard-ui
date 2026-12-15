@@ -142,7 +142,7 @@ function LR.Check()
     LR.shown = text
     ns.Soon("hud layout room page", rebuildGeneral)
   end
-  if text then tell(text, fix) end
+  if text then tell(text, fix) ns.Witness("33.1205") end
 end
 
 -- Looked at again after a login or reload (once the frames are placed), when the layout changes or is refitted, and

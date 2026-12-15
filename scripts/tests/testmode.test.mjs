@@ -118,13 +118,20 @@ it("the Test mode tab: its switch turns it on, and the play panel lists what was
   expect(addon.eval("return { VanguardDB.testMode.on, Vanguard_Options:IsShown() }"), "on, and the window stays on the tab").toEqual([true, true]);
   addon.eval('ns.Witness("7.2") ns.Witness("8.3") ns.Witness("9.2", false, "TEST-ONLY gray items stayed")');
   const shown = rows(addon);
-  expect(shown.map((r) => r[0])).toEqual(["header", "text", "text", "check", "check", "header", "text", "text", "text", "button", "button", "button"]);
-  expect(shown[6][1]).toMatch(/^Covered this session: Fights 1 of \d+ {2}· {2}Groups 0 of \d+ {2}· {2}Quests 1 of \d+/);
-  expect(shown[7][1]).toMatch(/^Still to see on this version:\nFights: fight with enemy nameplates on\n/);
-  expect(shown[7][1]).not.toContain("cast a spell that takes time to cast");
-  expect(shown[8][1]).toBe("Problems found this session:\n9.2: TEST-ONLY gray items stayed");
+  expect(shown.map((r) => r[0])).toEqual(["header", "text", "text", "check", "check", "header", "text", "text", "text", "text", "button", "button", "button", "text"]);
+  const all = addon.eval("return #ns.TestMode.STEPS");
+  expect(shown[6][1], "this version's totals, then by area").toMatch(new RegExp(`^This version: 4 of ${all} steps seen, 0 checked, 1 with a problem\\.\\nFights 1 of \\d+ {2}· {2}Groups 0 of \\d+ {2}· {2}Quests 1 of \\d+`));
+  expect(shown[7][1]).toMatch(/^Covered this session: Fights 1 of \d+ {2}· {2}Groups 0 of \d+ {2}· {2}Quests 1 of \d+/);
+  expect(shown[8][1]).toBe("Problems found on this version:\n9.2 (1×): TEST-ONLY gray items stayed");
+  expect(shown[9][1]).toBe("Self-test: not run on this version yet.");
+  expect(shown[13][1]).toMatch(new RegExp(`^Still to see on this version \\(${all - 4}\\):\\nFights:\\n {2}fight with enemy nameplates on\\n`));
+  expect(shown[13][1]).not.toContain("cast a spell that takes time to cast");
+  addon.eval("ns.TestMode.Build().selftest = { at = '2026-12-14 20:01:00', views = 9, problems = 2, stopped = 'fight' }");
+  expect(rows(addon)[9][1], "the last self-test, and why it stopped").toBe("Last self-test 2026-12-14 20:01:00: 9 pages and tabs, 2 problem(s). Stopped: a fight started.");
   addon.eval("for _, s in ipairs(ns.TestMode.STEPS) do ns.Witness(s[1]) end");
-  expect(rows(addon)[7][1], "every step seen").toBe("Still to see on this version:\nNothing: every watched step was seen.");
+  expect(rows(addon)[13][1], "every step seen").toBe("Still to see on this version: nothing, every watched step was seen.");
+  addon.eval("VanguardDB.testMode.builds[ns.AddonVersion()].steps['9.2'].problems = 0");
+  expect(rows(addon)[8][1], "a problem cleared away").toBe("Problems found on this version: none.");
 });
 
 it("Copy my results: the build and a line per step seen, with no character, realm or place; Clear asks first", () => {
@@ -135,11 +142,16 @@ it("Copy my results: the build and a line per step seen, with no character, real
   expect(text.split("\n")).toEqual([
     "### Vanguard test mode v1 ###",
     `Build ${addon.eval("return ns.AddonVersion()")} · 1.16.0 (65000) WoW Forever`,
-    `3 of ${addon.eval("return #ns.TestMode.STEPS")} watched steps seen on this build.`,
+    `3 of ${addon.eval("return #ns.TestMode.STEPS")} watched steps seen on this build, 2 checked, 1 with a problem.`,
     "6.6  seen=1  checked=1  hidden=1  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "8.3  seen=1  checked=1  hidden=0  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "9.2  seen=1  checked=0  hidden=0  fights=0  problems=1  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00  why=TEST-ONLY gray items stayed",
+    expect.stringMatching(/^notseen {2}7\.2 {2}7\.3 {2}.* {2}33\.1226$/),
+    "session  steps=3  caught=0",
   ]);
+  expect(text.split("\n")[6], "the steps seen are not in the not-seen line").not.toMatch(/ (6\.6|8\.3|9\.2)( |$)/);
+  addon.eval("for _, s in ipairs(ns.TestMode.STEPS) do ns.Witness(s[1]) end");
+  expect(addon.eval("return ns.TestMode.Text()"), "every step seen: no not-seen line").not.toContain("notseen");
   expect(text, "no character or place").not.toMatch(/Tester|ForeverTest|Elwynn|Goldshire/);
   addon.eval("ns.TestMode.AskClear()");
   addon.eval('__click("Clear")');
@@ -160,7 +172,7 @@ it("a new step seen marks the Feedback page to be built again, unless the player
   addon.eval('ns.Witness("9.2")');
   expect(addon.eval("return __dropped"), "in a fight it waits").toBe(2);
   setCombat(addon, false);
-  expect(addon.eval("return __dropped"), "for the fight's end").toBe(3);
+  expect(addon.eval("return __dropped"), "for the fight's end (and once more for 33.1210, the fight it noted)").toBe(4);
 });
 
 // The ids every ns.Witness and ns.WitnessHidden call in the addon names, from the source.
@@ -169,7 +181,7 @@ function witnessIds() {
   for (const dir of ["Core", "Modules"]) {
     for (const file of fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith(".lua"))) {
       for (const line of fs.readFileSync(path.join(root, dir, file), "utf8").split("\n")) {
-        if (!/ns\.Witness(Hidden)?\("|ns\.Witness\(\w/.test(line) || /^\s*--|^function ns\.Witness/.test(line)) continue;
+        if (!/ns\.Witness\w*\("|ns\.Witness\w*\(\w/.test(line) || /^\s*--|^function ns\.Witness/.test(line)) continue;
         for (const m of line.matchAll(/"(\d+(?:\.\d+)+[a-z]?)"/g)) ids.add(m[1]);
       }
     }
@@ -257,7 +269,7 @@ it("the self-test opens every options page and tab once, checks what it drew, an
   // TEST-ONLY: a text scrolled out of a scroll frame's view is drawn clipped, so it is no problem; a two-line text cut
   // short is quoted on one line.
   addon.eval("local sf = CreateFrame('ScrollFrame', nil, Vanguard_Options) sf:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 200, -100) sf:SetSize(100, 100) local c = CreateFrame('Frame', nil, sf) c:SetPoint('TOPLEFT', sf, 'TOPLEFT', 0, -2000) c:SetSize(100, 40) local fs = c:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY scrolled away') fs:SetPoint('TOPLEFT', c, 'TOPLEFT', 0, 0) fs:SetSize(80, 14)");
-  addon.eval("local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY two\\nlines') fs:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 300, -300) fs:SetSize(80, 14) fs.IsTruncated = function() return true end");
+  addon.eval("local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY two\\nlines') fs:SetPoint('TOPLEFT', Vanguard_Options, 'TOPLEFT', 120, -2) fs:SetSize(80, 14) fs.IsTruncated = function() return true end");
   addon.eval('local r for _, row in ipairs(ns.TestMode.Rows()) do if row[2] == "Run the self-test" then r = row end end r[3]()');
   addon.eval("ns.TestMode.SelfTest()");
   for (let i = 0; i < 120; i++) addon.advance(0.05);
@@ -376,4 +388,139 @@ it("in a party, Vanguard's tiles showing its members witness 6.1; a hidden or em
   addon.fire("GROUP_ROSTER_UPDATE");
   addon.advance(0.1);
   expect(entry(addon, "6.1").seen, "a raid is not the party step").toBe(1);
+});
+
+// Runs the self-test to its end (or its stop) on a logged-in client with the options window open.
+const runSelfTest = (addon) => {
+  addon.eval("ns.TestMode.SelfTest()");
+  for (let i = 0; i < 120; i++) addon.advance(0.05);
+  return addon.eval("return ns.TestMode.Build().selftest");
+};
+
+it("the self-test also finds text over a button, buttons over each other, a part taking a button's clicks and a HUD frame off the screen", () => {
+  const addon = loggedIn(CLICK_LUA + CLOCK, { savedVariables: ON });
+  addon.slash("");
+  addon.eval('__click("Feedback") ns.Options.ShowTab("Test mode")');
+  expect(runSelfTest(addon).problems, "Vanguard's own window as it is: no problem").toBe(0);
+  expect(entry(addon, "33.1227")).toMatchObject({ checked: entry(addon, "2.1").seen, problems: 0 });
+  expect(entry(addon, "33.1211"), "the run to its end").toMatchObject({ seen: 1, checked: 1 });
+  // TEST-ONLY: the runs below look at General's tabs only, to keep the test quick.
+  addon.eval("local nav = ns.Options.NavOrder ns.Options.NavOrder = function() return { nav()[1] } end");
+  // TEST-ONLY: two buttons over each other with a text over both, a switch whose track takes the mouse (a hooked
+  // script turns it on), a bare click area over the text (it draws nothing: no problem), and the minimap off the edge.
+  addon.eval(`local W = ns.Widgets
+    local a = W.Button(Vanguard_Options, "TEST-ONLY A", function() end) a:SetPoint("TOPLEFT", Vanguard_Options, "TOPLEFT", 200, -2)
+    local b = W.Button(Vanguard_Options, "TEST-ONLY B", function() end) b:SetPoint("TOPLEFT", Vanguard_Options, "TOPLEFT", 210, -4)
+    local fs = Vanguard_Options:CreateFontString() ns.Theme.Text(fs, 'label') fs:SetText('TEST-ONLY over a button') fs:SetPoint('TOPLEFT', a, 'TOPLEFT', 2, -2) fs:SetSize(30, 10)
+    local hit = CreateFrame("Button", nil, Vanguard_Options) hit:SetAllPoints(fs)
+    local sw = W.Check(Vanguard_Options, "TEST-ONLY switch", function() return true end, function() end, 200) sw:SetPoint("TOPLEFT", Vanguard_Options, "TOPLEFT", 400, -2)
+    sw.track:EnableMouse(true)
+    local m = ns.MoverFrame("minimap") m:SetClampedToScreen(false) m:ClearAllPoints() m:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -50, 0)`);
+  const test = runSelfTest(addon);
+  expect(test.lines).toContain('General: "TEST-ONLY over a button" is drawn over the button "TEST-ONLY A"');
+  expect(test.lines).toContain('General: the button "TEST-ONLY A" is drawn over "TEST-ONLY B"');
+  expect(test.lines).toContain('General: a part of "TEST-ONLY switch" takes its clicks');
+  expect(test.lines.filter((l) => l.startsWith("General: ") && /bare|"Button"/.test(l)), "the bare click area").toEqual([]);
+  addon.eval("ns.TestMode.SELFTEST_MAX = 500");
+  const full = runSelfTest(addon);
+  expect(full.lines.at(-1), "the HUD last").toMatch(/^HUD: .+ is partly off the screen$/);
+  expect(entry(addon, "33.1227").why).toMatch(/: a part of "TEST-ONLY switch" takes its clicks$/);
+  addon.eval("local m = ns.MoverFrame('minimap') m:ClearAllPoints() m:SetPoint('TOPRIGHT', UIParent, 'TOPRIGHT', 0, 0) m.Hide(m)");
+  expect(runSelfTest(addon).lines.filter((l) => l.startsWith("HUD")), "a frame that doesn't show is not checked").toEqual([]);
+});
+
+it("the self-test stops when a fight starts or the window is closed, keeping what it found so far", () => {
+  const addon = loggedIn(CLICK_LUA + CLOCK, { savedVariables: ON });
+  addon.slash("");
+  addon.eval("ns.TestMode.SelfTest()");
+  for (let i = 0; i < 6; i++) addon.advance(0.05);
+  addon.fire("PLAYER_REGEN_DISABLED");
+  setCombat(addon, true);
+  expect(chatHas(addon, /Self-test stopped: a fight started\. Run it again when you're ready\./)).toBe(true);
+  for (let i = 0; i < 20; i++) addon.advance(0.05);
+  setCombat(addon, false);
+  for (let i = 0; i < 40; i++) addon.advance(0.05);
+  const stopped = addon.eval("return ns.TestMode.Build().selftest");
+  expect(stopped).toMatchObject({ stopped: "fight", problems: 0 });
+  expect(stopped.views, "only the views before the fight").toBeLessThan(6);
+  expect(chatHas(addon, /Self-test done/), "it does not go on after the fight").toBe(false);
+  expect(addon.eval("return ns.TestMode.Text()")).toMatch(/selftest {2}at=2026-12-14T20:01:00 {2}views=\d {2}problems=0 {2}stopped=fight$/m);
+  addon.eval("ns.TestMode.SelfTest()");
+  for (let i = 0; i < 6; i++) addon.advance(0.05);
+  addon.eval("Vanguard_Options:Hide()");
+  for (let i = 0; i < 6; i++) addon.advance(0.05);
+  expect(addon.eval("return { ns.TestMode.Build().selftest.stopped, Vanguard_Options:IsShown() }"), "the window closed: stopped, and left closed").toEqual(["closed", false]);
+  addon.eval("ns.TestMode.SelfTest()");
+  addon.fire("PLAYER_REGEN_DISABLED");
+  addon.eval("ns.TestMode.SelfTest()");
+  expect(Array.from(addon.chat()).filter((l) => /Self-test stopped: a fight started/.test(l)).length, "a fight before its first page stops it too, and once").toBe(2);
+});
+
+it("a frame a module just showed is checked on the next frame: shown, on the screen, its text whole and clear of its buttons", () => {
+  const addon = loggedIn(CLOCK, { savedVariables: ON });
+  addon.eval(`__f = CreateFrame("Frame", nil, UIParent) __f:SetSize(200, 60) __f:SetPoint("CENTER")
+    __fs = __f:CreateFontString() ns.Theme.Text(__fs, "label") __fs:SetText("TEST-ONLY words") __fs:SetPoint("TOPLEFT", 4, -4) __fs:SetSize(100, 14)`);
+  addon.eval('ns.WitnessFit("33.1219", __f)');
+  expect(entry(addon, "33.1219"), "nothing until the frame after").toBeFalsy();
+  addon.advance(0.05);
+  expect(entry(addon, "33.1219")).toMatchObject({ seen: 1, checked: 1, problems: 0 });
+  addon.eval('__fs.IsTruncated = function() return true end ns.WitnessFit("33.1219", __f) ns.WitnessFit("33.1219", __f)');
+  addon.advance(0.05);
+  expect(entry(addon, "33.1219"), "twice in a frame is checked once").toMatchObject({ seen: 2, problems: 1, why: '"TEST-ONLY words" is cut short' });
+  addon.eval('__fs.IsTruncated = nil __f:ClearAllPoints() __f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -30, 0) ns.WitnessFit("33.1219", __f)');
+  addon.advance(0.05);
+  expect(entry(addon, "33.1219").why).toBe("it is partly off the screen");
+  addon.eval('__f:Hide() ns.WitnessFit("33.1219", __f)');
+  addon.advance(0.05);
+  expect(entry(addon, "33.1219").why).toBe("it did not show");
+  addon.eval('VanguardDB.testMode.on = false __f:Show() ns.WitnessFit("33.1219", __f)');
+  addon.advance(0.05);
+  expect(entry(addon, "33.1219").seen, "off: nothing").toBe(4);
+});
+
+it("the movable frames: kept at their spots after a lock, a reset, Exit without saving and a reload; one moved by hand is a problem", () => {
+  const addon = loggedIn(CLOCK, { savedVariables: ON });
+  addon.eval("ns.Unlock() ns.Nudge('minimap', 10, 10)");
+  addon.slash("lock");
+  expect(entry(addon, "3.2")).toMatchObject({ seen: 1, checked: 1 });
+  addon.eval("ns.Unlock() ns.Nudge('minimap', 10, 10) ns.ExitWithoutSaving()");
+  expect(entry(addon, "3.7"), "seen and checked, not the whole step: the handles going is a person's to see").toMatchObject({ seen: 1, checked: 1, whole: false });
+  addon.slash("reset all");
+  expect(entry(addon, "3.5")).toMatchObject({ seen: 1, checked: 1 });
+  addon.slash("reset minimap");
+  expect(entry(addon, "3.5").seen, "one frame reset is not the step").toBe(1);
+  addon.eval("local m = ns.MoverFrame('infostrip') or ns.MoverFrame(ns.MoverList()[1].key) m:ClearAllPoints() m:SetPoint('CENTER', UIParent, 'CENTER', 7, 7)");
+  expect(addon.eval("return { ns.MoversAtSpots() }"), "a frame on its default that moved since (it grew, say) is no saved spot to check").toEqual([true]);
+  expect(addon.eval("return { ns.MoversPlaced() }")[0], "right after a reset every frame is checked").toBe(false);
+  addon.slash("reset all");
+  addon.eval("ns.TestMode.FramesKept()");
+  expect(entry(addon, "3.2").seen, "after a reload with no frame dragged: not seen").toBe(1);
+  addon.eval("ns.Unlock() ns.Nudge('minimap', 10, 10) ns.Lock()");
+  addon.fire("PLAYER_ENTERING_WORLD", false, true);
+  addon.advance(31);
+  expect(entry(addon, "3.2").seen, "once the reload has settled").toBeGreaterThan(1);
+  expect(entry(addon, "3.2")).toMatchObject({ checked: entry(addon, "3.2").seen, problems: 0 });
+  addon.eval("local m = ns.MoverFrame('minimap') m:ClearAllPoints() m:SetPoint('CENTER', UIParent, 'CENTER', 3, 3)");
+  addon.slash("lock");
+  expect(entry(addon, "3.2")).toMatchObject({ problems: 1, why: expect.stringMatching(/ does not stand at its saved spot$/) });
+  addon.eval("local m = ns.MoverFrame('minimap') local get = m.GetPoint m.GetPoint = function(f, i) local p, r, rp = get(f, i) return p, r, rp, nil, nil end");
+  setCombat(addon, true);
+  expect(addon.eval("local ok, placed = ns.MoversAtSpots(), ns.MoversPlaced() return ok == nil and placed == nil"), "nothing said in a fight").toBe(true);
+  setCombat(addon, false);
+  expect(addon.eval("local ok = ns.MoversAtSpots() return ok"), "offsets the client hides pass").toBe(true);
+});
+
+it("Test mode notes its own steps: switched on, a fight it counted in, a reading kept", () => {
+  const addon = loggedIn(CLICK_LUA + CLOCK);
+  addon.eval('local r for _, row in ipairs(ns.TestMode.Rows()) do if row[1] == "check" and row[2] == "Note the checklist steps I play" then r = row end end r[4](true) r[4](false) r[4](true)');
+  expect(entry(addon, "33.1209").seen, "each time it goes on").toBe(2);
+  setCombat(addon, true);
+  setCombat(addon, false);
+  expect(entry(addon, "33.1210"), "a fight with nothing counted in it").toBeFalsy();
+  addon.fire("PLAYER_REGEN_DISABLED");
+  setCombat(addon, true);
+  addon.eval('ns.Witness("7.2")');
+  setCombat(addon, false);
+  expect(entry(addon, "33.1210")).toMatchObject({ seen: 1 });
+  expect(entry(addon, "33.1212"), "the fight's reading").toMatchObject({ seen: 1 });
 });

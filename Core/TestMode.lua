@@ -99,8 +99,9 @@ end
 
 -- Witnesses --------------------------------------------------------------------------------------------
 
--- This session: the steps seen { [id] = true }, the problems in the order met { { id, why } } and the screenshots taken.
-local session, problems, shots = {}, {}, 0
+-- This session: the steps seen { [id] = true, or "problem" once a check of it came out wrong }, the screenshots taken
+-- and the witnesses counted in the fight under way.
+local session, shots, inFight = {}, 0, 0
 
 -- A screenshot of the first time a step is seen on a build out of a fight (a step first seen in a fight gets its
 -- shot the next time it is seen out of one), while the switch is on and the session has taken fewer than
@@ -126,16 +127,16 @@ local function logProblem(id, why)
   ns.BugLog.Check(ns.Format("Test mode {id}: {why}", { id = id, why = why }))
 end
 
--- A check that came out wrong: counted, its words kept, and the session's first for the step listed on the tab and
--- copied into the bug log once any fight is over.
+-- A check that came out wrong: counted and its words kept (the tab lists it); the session's first for the step is
+-- copied into the bug log, and the tab shown again, once any fight is over.
 local function problem(e, id, why)
   local words = tostring(why or "?"):gsub("%s+", " ")
   e.problems, e.why = e.problems + 1, ns.TextPrefix(words, TM.WHY_MAX)
   if session[id] == "problem" then return end
   session[id] = "problem"
   local first = e.why
-  problems[#problems + 1] = { id, first }
   ns.OutOfCombat(function() logProblem(id, first) end, "test mode " .. id)
+  ns.OutOfCombat(TM.PageChanged, "test mode page")
 end
 
 -- The first witness of a step this session: the session lists it, its last time is now, and the tab shows it.
@@ -150,7 +151,8 @@ local function record(id, ok, why)
   if not (store and step) then return nil end
   local e = entryFor(store, step)
   shoot(store, e)
-  e.seen, e.fights = e.seen + 1, e.fights + (ns.InCombat() and 1 or 0)
+  local fighting = ns.InCombat() and 1 or 0
+  e.seen, e.fights, inFight = e.seen + 1, e.fights + fighting, inFight + fighting
   if not session[id] then firstThisSession(id, e) end
   if ok == true then e.checked = e.checked + 1 elseif ok == false then problem(e, id, why) end
   return e
@@ -199,6 +201,15 @@ end
 
 ns.On("PLAYER_LOGOUT", closeSession)
 
+-- A fight ended in which Test mode counted what it saw (docs/SMOKE-TEST.md 33.1210): the step that says it notes fights.
+local function fightEnded()
+  if inFight == 0 then return end
+  inFight = 0
+  ns.Witness("33.1210")
+end
+
+ns.On("PLAYER_REGEN_ENABLED", fightEnded)
+
 -- Reminds a player who left Test mode on, once a login, so nobody forgets it.
 local function remind()
   if TM.Active() then ns.Chat(L["Test mode is on: Vanguard notes the checklist steps you play. Feedback → Test mode."]) end
@@ -223,6 +234,7 @@ end
 -- Turns Test mode on or off, and shows the tab again with what it lists now.
 local function setOn(on)
   TM.Store().on = on == true
+  if on then ns.Witness("33.1209") end
   ns.Options.RebuildPage(TM.PAGE)
   ns.Options.ShowTab(L["Test mode"])
 end
@@ -243,45 +255,88 @@ local function areaCount(area, ids)
   return seen, all
 end
 
--- Covered: this session's steps by area, "Fights 3 of 8 · Quests 0 of 5".
-local function coveredText()
+-- A set of ids by area, "Fights 3 of 8  ·  Quests 0 of 5" (areas with no watched step left out).
+local function byArea(ids)
   local parts = {}
   for area, name in ipairs(TM.AREAS) do
-    local seen, all = areaCount(area, session)
+    local seen, all = areaCount(area, ids)
     if all > 0 then parts[#parts + 1] = ns.Format(L["{area} {seen} of {all}"], { area = name, seen = seen, all = all }) end
   end
-  return L["Covered this session:"] .. " " .. table.concat(parts, "  ·  ")
+  return table.concat(parts, "  ·  ")
 end
 
--- Still to see: what to do for each step this build has not seen yet, one a line under its area.
-local function stillText()
-  local steps, lines = buildRecord(TM.Store()).steps, { L["Still to see on this version:"] }
+-- This version's totals of the watched steps: { seen, checked (every check came out right), problems (one or more
+-- came out wrong) }; a step only seen is neither.
+function TM.Totals(steps)
+  local t = { seen = 0, checked = 0, problems = 0 }
   for _, step in ipairs(TM.STEPS) do
-    if not steps[step[1]] then lines[#lines + 1] = ns.Format("{area}: {todo}", { area = TM.AREAS[step[2]], todo = step[3] }) end
+    local e = steps[step[1]]
+    if e then
+      local wrong = (e.problems or 0) > 0
+      t.seen, t.checked = t.seen + 1, t.checked + (((e.checked or 0) > 0 and not wrong) and 1 or 0)
+      t.problems = t.problems + (wrong and 1 or 0)
+    end
   end
-  if #lines == 1 then lines[2] = L["Nothing: every watched step was seen."] end
+  return t
+end
+
+-- This version so far: "This version: 12 of 60 steps seen, 8 checked, 1 with a problem.", then by area.
+local function versionText(steps)
+  local t = TM.Totals(steps)
+  local head = ns.Format(L["This version: {seen} of {all} steps seen, {checked} checked, {problems} with a problem."],
+    { seen = t.seen, all = #TM.STEPS, checked = t.checked, problems = t.problems })
+  return head .. "\n" .. byArea(steps)
+end
+
+-- Covered: this session's steps by area.
+local function coveredText()
+  return L["Covered this session:"] .. " " .. byArea(session)
+end
+
+-- Still to see: what to do for each step this build has not seen yet, under its area's name, with how many are left.
+local function stillText(steps)
+  local lines, area = {}, nil
+  for _, step in ipairs(TM.STEPS) do
+    if not steps[step[1]] then
+      if step[2] ~= area then area = step[2] lines[#lines + 1] = TM.AREAS[area] .. ":" end
+      lines[#lines + 1] = "  " .. step[3]
+    end
+  end
+  if #lines == 0 then return L["Still to see on this version: nothing, every watched step was seen."] end
+  return ns.Format(L["Still to see on this version ({count}):"], { count = #TM.STEPS - TM.Totals(steps).seen }) .. "\n" .. table.concat(lines, "\n")
+end
+
+-- Problems found on this version (this session's and earlier ones'), one a line with how often, or a line saying none.
+local function problemsText(steps)
+  local lines = { L["Problems found on this version:"] }
+  for _, step in ipairs(TM.STEPS) do
+    local e = steps[step[1]]
+    local count = e and e.problems or 0
+    if count > 0 then lines[#lines + 1] = ns.Format(L["{id} ({count}×): {why}"], { id = step[1], count = count, why = e.why or "?" }) end
+  end
+  if #lines == 1 then return L["Problems found on this version: none."] end
   return table.concat(lines, "\n")
 end
 
--- Problems found this session, one a line, or a line saying there are none.
-local function problemsText()
-  if #problems == 0 then return L["Problems found this session: none."] end
-  local lines = { L["Problems found this session:"] }
-  for _, p in ipairs(problems) do lines[#lines + 1] = ns.Format("{id}: {why}", { id = p[1], why = p[2] }) end
-  return table.concat(lines, "\n")
+-- The last self-test's line: when, how many views and problems, and why it stopped early (or that none ran yet).
+local function selfTestText(test)
+  if type(test) ~= "table" then return L["Self-test: not run on this version yet."] end
+  local line = ns.Format(L["Last self-test {at}: {views} pages and tabs, {count} problem(s)."], { at = test.at, views = test.views, count = test.problems })
+  if test.stopped then line = line .. " " .. ns.Format(L["Stopped: {why}."], { why = TM.STOPPED[test.stopped] or test.stopped }) end
+  return line
 end
 
--- What the tab shows while Test mode is on: the session's play, what is left and the problems, and the two buttons.
+-- What the tab shows while Test mode is on: this version's totals, the session, the problems, the last self-test, the
+-- buttons, and what is left to see (the longest, last).
 local function playRows()
-  return {
-    { "header", L["Tonight's play"] },
-    { "text", coveredText() },
-    { "text", stillText() },
-    { "text", problemsText() },
-    { "button", L["Run the self-test"], function() TM.SelfTest() end },
-    { "button", L["Copy my results"], TM.Show },
-    { "button", L["Clear the results..."], TM.AskClear },
-  }
+  local b = buildRecord(TM.Store())
+  local rows = { { "header", L["Tonight's play"] } }
+  for _, text in ipairs({ versionText(b.steps), coveredText(), problemsText(b.steps), selfTestText(b.selftest) }) do rows[#rows + 1] = { "text", text } end
+  rows[#rows + 1] = { "button", L["Run the self-test"], function() TM.SelfTest() end }
+  rows[#rows + 1] = { "button", L["Copy my results"], TM.Show }
+  rows[#rows + 1] = { "button", L["Clear the results..."], TM.AskClear }
+  rows[#rows + 1] = { "text", stillText(b.steps) }
+  return rows
 end
 
 -- The Feedback page's Test mode tab: what it is, the two switches, and, while it is on, the session's play.
@@ -347,24 +402,51 @@ local function addReadings(lines, readings)
   end
 end
 
--- Adds the last self-test's lines (Core/TestModeSelfTest.lua): its summary, then each problem it found.
+-- Adds the last self-test's lines (Core/TestModeSelfTest.lua): its summary (with why it stopped, when it stopped
+-- early), then each problem it found.
 local function addSelfTest(lines, test)
   if type(test) ~= "table" then return end
   local at = tostring(test.at):gsub(" ", "T")
-  lines[#lines + 1] = ns.Format("selftest  at={at}  views={views}  problems={problems}", { at = at, views = test.views, problems = test.problems })
-  for _, line in ipairs(test.lines or {}) do lines[#lines + 1] = "selftest-problem  " .. line end
+  local line = ns.Format("selftest  at={at}  views={views}  problems={problems}", { at = at, views = test.views, problems = test.problems })
+  lines[#lines + 1] = test.stopped and line .. "  stopped=" .. test.stopped or line
+  for _, l in ipairs(test.lines or {}) do lines[#lines + 1] = "selftest-problem  " .. l end
 end
 
--- Copy my results, as text (a diagnostic, so not translated): the version and client, a count, then a line per step
--- this build saw and one per reading. No character, realm, guild or place.
+-- The watched steps this build has not seen, by id on one line ("notseen  7.3  8.4"), or nil when it saw them all.
+local function notSeenLine(steps)
+  local ids = {}
+  for _, step in ipairs(TM.STEPS) do
+    if not steps[step[1]] then ids[#ids + 1] = step[1] end
+  end
+  return #ids > 0 and "notseen  " .. table.concat(ids, "  ") or nil
+end
+
+-- This session's line: how many watched steps it saw and how many errors and blocked calls it caught.
+local function sessionLine()
+  local count = 0
+  for _ in pairs(session) do count = count + 1 end
+  return ns.Format("session  steps={steps}  caught={caught}", { steps = count, caught = caught() })
+end
+
+-- The block's head: its first line, the build and client, and this build's totals.
+local function headLines(b)
+  local t = TM.Totals(b.steps)
+  return { "### Vanguard test mode v1 ###", ns.Format("Build {version} · {client}", { version = ns.AddonVersion(), client = b.client }),
+    ns.Format("{seen} of {all} watched steps seen on this build, {checked} checked, {problems} with a problem.",
+      { seen = t.seen, all = #TM.STEPS, checked = t.checked, problems = t.problems }) }
+end
+
+-- Copy my results, as text (a diagnostic, so not translated): the version, client and totals, a line per step this
+-- build saw, the steps not seen yet, this session's line, one per reading and the last self-test. No character,
+-- realm, guild or place.
 function TM.Text()
   local b = buildRecord(TM.Store())
-  local lines = resultLines(b.steps)
-  local head = { "### Vanguard test mode v1 ###", ns.Format("Build {version} · {client}", { version = ns.AddonVersion(), client = b.client }),
-    ns.Format("{seen} of {all} watched steps seen on this build.", { seen = #lines, all = #TM.STEPS }) }
+  local lines = headLines(b)
+  for _, line in ipairs(resultLines(b.steps)) do lines[#lines + 1] = line end
+  lines[#lines + 1] = notSeenLine(b.steps)
+  lines[#lines + 1] = sessionLine()
   addReadings(lines, b.readings)
   addSelfTest(lines, b.selftest)
-  for i = #head, 1, -1 do table.insert(lines, 1, head[i]) end
   return ns.Literal(table.concat(lines, "\n"))
 end
 
@@ -376,7 +458,7 @@ end
 -- Empties the results for good, every build's, and this session's list.
 function TM.Clear()
   TM.Store().builds = {}
-  session, problems = {}, {}
+  session = {}
   ns.Options.RebuildPage(TM.PAGE)
   ns.Chat(L["Test mode results cleared."])
 end

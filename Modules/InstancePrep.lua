@@ -495,6 +495,7 @@ end
 local function sayLow(fresh)
   local text = ns.Format(L["Running low: {items}."], { items = table.concat(fresh, ", ") })
   ns.Notices.Say({ title = L["Instance prep"], text = text, link = "run:prep" })
+  ns.Witness("8.5")
 end
 
 -- Warns of the supplies that have just run low. A supply warns once: not again until it has

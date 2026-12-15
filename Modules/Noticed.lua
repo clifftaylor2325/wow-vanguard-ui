@@ -154,6 +154,7 @@ local function showCard(key)
   paint(NO.card, NO.BY_KEY[key])
   T.FadeIn(NO.card)
   ns.AutoHide(NO.card, NO.STAY)
+  if key == "repair" then ns.WitnessFit("33.1200", NO.card) elseif key == "duels" then ns.WitnessFit("33.1201", NO.card) end
   return true
 end
 

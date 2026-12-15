@@ -934,6 +934,7 @@ local function setAll(names, on)
     if ns.ModuleEnabled(name) ~= on and not blocked then ns.SetModuleEnabled(name, on) end
   end
   O.RefreshShown()
+  ns.Witness("33.1197")
 end
 
 -- Whether any module in the list goes on or off only at a reload (one not live), so the area's switch wears the tag.
@@ -1047,6 +1048,7 @@ local function resetAnswered(name, after)
   local backup = ns.BackupProfile()
   ns.Chat(ns.Format(L["Profile {profile} as it was is saved as profile {backup}."], { profile = name, backup = backup }))
   ns.ResetProfile()
+  ns.Witness("4.8", type(VanguardDB.profiles[backup]) == "table", "the backup profile was not kept")
   after(backup)
 end
 

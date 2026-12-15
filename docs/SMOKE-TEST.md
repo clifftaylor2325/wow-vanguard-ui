@@ -9227,7 +9227,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1209 Test mode tab and its switch (WoW Forever and Retail)
 
 - Do: open `/vg`, go to Feedback and click the **Test mode** tab. Turn on **Note the checklist steps I play**, `/reload`, then open the tab again. Press **Copy my results**, then **Clear the results...** and answer No, then turn the switch off.
-- Expect: the tab is off at first and shows only its two lines and two switches. Switched on, chat says "Test mode is on" at login, and the tab adds **Tonight's play** with Covered this session, Still to see on this version (things to do, by area) and Problems found this session, and three buttons. Copy my results opens the copy window with a block that starts `### Vanguard test mode v1 ###` and names the build and client, with no character, realm or guild name in it. Answering No keeps the results. Off, the play panel goes and nothing more is noted.
+- Expect: the tab is off at first and shows only its two lines and two switches. Switched on, chat says "Test mode is on" at login, and the tab adds **Tonight's play** with This version (steps seen, checked and with a problem), Covered this session, Problems found on this version, the last self-test, three buttons, and Still to see on this version (things to do, by area). Copy my results opens the copy window with a block that starts `### Vanguard test mode v1 ###` and names the build and client, with no character, realm or guild name in it. Answering No keeps the results. Off, the play panel goes and nothing more is noted.
 - If it fails, paste: the step id, a screenshot of the tab and `/vg errors`.
 
 ### 33.1210 Test mode notes what you play, fights included (WoW Forever)
@@ -9239,7 +9239,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1211 The self-test button (WoW Forever and Retail)
 
 - Do: in a town, out of a fight, press **Run the self-test** on Feedback → Test mode and leave the window open. Then press it once more during a fight.
-- Expect: chat says it is opening each page; the window steps through every options page and each tab, then comes back to the Test mode tab and chat says how many pages and tabs it checked and how many problems it found. Copy my results then has a `selftest` line and one line per problem it found (text cut short, out of its window, or drawn over other text). In a fight it says it waits until the fight is over and does nothing.
+- Expect: chat says it is opening each page; the window steps through every options page and each tab, then comes back to the Test mode tab and chat says how many pages and tabs it checked and how many problems it found. Copy my results then has a `selftest` line and one line per problem it found (text cut short, out of its window, drawn over other text or over a button, a button over another, a part of a switch taking its clicks, a HUD frame partly off the screen). In a fight it says "Not in a fight: try again after it." and does nothing.
 - If it fails, paste: the step id, Copy my results and `/vg errors`.
 
 ### 33.1212 Test mode's performance readings (WoW Forever)
@@ -9337,6 +9337,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: with Point back on (Modules page), open `/vg` → General. Click the switch itself (its pill, not the caption) of **Shadows around windows**, then click it again. Hover the row first and then the pill. On the Modules page, click the pill of **Minimap**'s switch twice, and hover its row.
 - Expect: each click on a pill flips the switch, as a click on its caption does. The row's tooltip stays up while the pointer moves from the caption onto the pill. Hovering the Minimap row still outlines the minimap, and moving off the row puts the outline away.
 - If it fails, paste: the step id, `/fstack` over the pill (the `-->` line) and `/vg errors`.
+
+### 33.1228 The self-test stops for a fight or a closed window (WoW Forever and Retail)
+
+- Do: with Test mode on, in a town, press **Run the self-test** on Feedback → Test mode, and while it steps through the pages close the options window (Escape). Press it again, and this time let a fight start while it runs (a duel you accept, or a mob you were already going to fight). After the fight, open Feedback → Test mode.
+- Expect: closing the window stops the run: chat says "Self-test stopped: the window was closed. Run it again when you're ready." and the window stays closed. A fight stops it the same way ("a fight started"), with no stutter at the pull and no window opening in the fight. The tab's last self-test line counts the pages and tabs it reached and ends "Stopped: …", and Copy my results' `selftest` line ends `stopped=…`. A run left to the end says "Self-test done" and has no `stopped`.
+- If it fails, paste: the step id, Copy my results and `/vg errors`.
+
+### 33.1229 Tonight's play and the copied block say more (WoW Forever and Retail)
+
+- Do: with Test mode on, play a while (a few steps seen, ideally one problem found), run the self-test once, then open Feedback → Test mode and press **Copy my results**.
+- Expect: the panel opens with "This version: N of M steps seen, C checked, P with a problem." and the same by area, then Covered this session, then Problems found on this version (each as "id (N×): why", or "none"), then the last self-test line, the three buttons, and Still to see on this version with its count, grouped under area names. The copied block's third line gives the same counts for the build, followed by a `notseen` line listing the steps not seen yet and a `session` line with this session's steps and caught errors. Nothing in the panel runs past its card or under a button.
+- If it fails, paste: the step id, a screenshot of the tab and Copy my results.
+
+### 33.1230 Test mode checks frames stand where you put them (WoW Forever and Retail)
+
+- Do: with Test mode on, move two or three frames with Move frames and lock. `/reload`, wait ten seconds. Unlock again, nudge one frame and press **Exit without saving**. Then on a spare profile (or after noting your positions), press **Reset all positions** and answer Yes. Copy my results.
+- Expect: steps 3.2, 3.5 and 3.7 are listed as checked, with no problem, and each frame really is where it was put (after the reset, at its default). A frame Vanguard found away from its saved spot would show under Problems found as "<frame> does not stand at its saved spot".
+- If it fails, paste: the step id, Copy my results and a screenshot of the HUD.
+
+### 33.1231 Test mode watches the new cards and checks they fit (WoW Forever and Retail)
+
+- Do: with Test mode on, as you play over a few evenings, let these show once each: a Noticed offer (and a declined duel), a Town run card, the Fair trade line under a trade window, Best use on a loot roll, a Level-up card's training line on the XP bar, a Bank run, a merchant bulk buy. Open Feedback → Test mode after each.
+- Expect: each shows under Covered this session and leaves Still to see. A card that showed in full on the screen, with no text cut short, over other text or over a button, is counted as checked; one that didn't is listed under Problems found with what was wrong ("is cut short", "is partly off the screen"). The cards look and behave the same as with Test mode off.
+- If it fails, paste: the step id, a screenshot of the card and Copy my results.
 
 ## 34. Retail
 

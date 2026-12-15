@@ -9,30 +9,27 @@ export const HEAD = "### Vanguard test mode v1 ###";
 
 // The core-path steps (docs/SMOKE-TEST.md, Core path) Test mode can't witness, each with why: a person has to look,
 // press something Vanguard can't watch, or play a part Vanguard doesn't run. Every other core step has a witness in
-// Core/TestModeSteps.lua; scripts/tests/testmode.test.mjs holds the two lists to the core path.
+// Core/TestModeSteps.lua; scripts/tests/testmode.test.mjs holds the two lists to the core path. Steps once here that
+// a witness now covers in part (1.3, 1.5a, 3.2, 3.5, 3.7, 4.8, 8.5, 9.2a, 18.1, 33.1084) still need a person for the
+// rest of their Expect: a partial grade never passes them.
 const LOOKS = "how it looks is the step";
 const GAME = "the game's own windows and buttons, which Vanguard doesn't run";
 const CHOICE = "a setting or a choice the player makes, judged by eye";
 const KEYS = "key bindings and bar pages, judged by pressing them";
 export const NEEDS_A_PERSON = {
-  "1.3": "a chat printout read by eye",
-  "1.5a": "the frame rate, read from the game's own counter",
   "2.1f": LOOKS, "2.1h": LOOKS, "2.1d": "Escape closing panels, a key the game handles",
-  "2.2a": LOOKS, "2.3": LOOKS, "33.1084": CHOICE,
-  "3.2": "dragging frames by hand and keeping them over a reload",
-  "3.4": GAME, "3.5": CHOICE, "3.7": CHOICE,
-  "4.8": CHOICE, "4.7": "lost settings, which take a broken saved file",
+  "2.2a": LOOKS, "2.3": LOOKS,
+  "3.4": GAME,
+  "4.7": "lost settings, which take a broken saved file",
   "12.2": GAME, "13.2": "every button pressed by hand",
   "7.1": LOOKS, "7.2i": LOOKS, "7.2o": CHOICE, "7.2p": CHOICE, "7.2q": LOOKS,
   "7.3b": LOOKS, "7.5": LOOKS, "7.4": LOOKS, "33.390": LOOKS, "33.390a": LOOKS, "33.344": LOOKS,
-  "8.5": "levelling helpers spread over many levels",
   "33.387": "a quest item button pressed in a fight",
   "10.3": KEYS, "33.346": LOOKS, "10.4": KEYS, "10.1": KEYS, "10.2": KEYS, "10.1h": KEYS,
-  "9.2a": "selling and bulk buying by hand",
   "15.6c": LOOKS, "15.6e": LOOKS, "15.6d": LOOKS, "33.386": GAME,
   "9.4a": "typing a price", "9.4b": "the game's scan timer and the mailbox",
   "14.14.2": GAME, "14.1": CHOICE, "14.4.2": GAME, "14.8.3": GAME, "14.14.3": GAME, "14.14.7": GAME, "14.10": GAME,
-  "6.4": LOOKS, "18.1": "other addons installed beside Vanguard", "18.4b": "another addon installed beside Vanguard",
+  "6.4": LOOKS, "18.4b": "another addon installed beside Vanguard",
   "28.1b": LOOKS,
 };
 
@@ -151,22 +148,26 @@ function fields(tail) {
   return out;
 }
 
-// A Copy my results block as the saved record of its one build: { [version] = { client, steps, readings, selftest } }.
+// A Copy my results block as the saved record of its one build: { [version] = { client, steps, readings, selftest,
+// notSeen (the watched steps it had not seen), session ({ steps, caught }) } }.
 export function parseBlock(text) {
   const lines = text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\|\|/g, "|").trimEnd());
   const head = lines.findIndex((l) => l.trim() === HEAD);
   if (head < 0) throw new Error(`not a Test mode block: it starts with "${HEAD}"`);
   const build = /^Build (\S+) · (.*)$/.exec(lines[head + 1] ?? "");
   if (!build) throw new Error("the block has no Build line");
-  const record = { client: build[2], steps: {}, readings: {}, selftest: null };
+  const record = { client: build[2], steps: {}, readings: {}, selftest: null, notSeen: [], session: null };
   for (const line of lines.slice(head + 2)) addBlockLine(record, line);
   return { [build[1]]: record };
 }
 
-// One line of a block into its record: a step, a reading, the self-test or one of its problems; others are skipped.
+// One line of a block into its record: a step, the steps not seen, the session, a reading, the self-test or one of
+// its problems; others are skipped.
 function addBlockLine(record, line) {
   let m;
   if ((m = /^(\d+(?:\.\d+)+[a-z]?) {2}(.*)$/.exec(line))) record.steps[m[1]] = fields(m[2]);
+  else if ((m = /^notseen {2}(.*)$/.exec(line))) record.notSeen = m[1].split(/\s+/).filter(Boolean);
+  else if ((m = /^session {2}(.*)$/.exec(line))) record.session = fields(m[1]);
   else if ((m = /^reading (\w+) {2}(.*)$/.exec(line))) (record.readings[m[1]] ??= []).push(fields(m[2]));
   else if ((m = /^selftest {2}(.*)$/.exec(line))) record.selftest = { ...fields(m[1]), lines: record.selftest?.lines ?? [] };
   else if ((m = /^selftest-problem {2}(.*)$/.exec(line))) (record.selftest ??= { lines: [] }).lines.push(m[1]);
@@ -230,6 +231,9 @@ export function mergeLedger(ledger, entries) {
   return { ledger: out, added, kept };
 }
 
+// Why a self-test stopped early, by the word the game keeps (Core/TestModeSelfTest.lua, TM.STOPPED).
+const STOPPED = { fight: "a fight started", closed: "the window was closed" };
+
 // The readings and the self-test of a build as plain lines for a person to read (they don't go in the ledger).
 export function summaryLines(build, record) {
   const lines = [`Build ${build} (${record.client ?? "?"})`];
@@ -237,6 +241,29 @@ export function summaryLines(build, record) {
     for (const r of list) lines.push(`  ${kind}: ${Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", ")}`);
   }
   const t = record.selftest;
-  if (t) lines.push(`  self-test ${t.at ?? "?"}: ${t.views ?? "?"} views, ${t.problems ?? 0} problem(s)`, ...(t.lines ?? []).map((l) => `    ${l}`));
+  const stopped = t?.stopped ? `, stopped: ${STOPPED[t.stopped] ?? t.stopped}` : "";
+  if (t) lines.push(`  self-test ${t.at ?? "?"}: ${t.views ?? "?"} views, ${t.problems ?? 0} problem(s)${stopped}`, ...(t.lines ?? []).map((l) => `    ${l}`));
+  if (record.session) lines.push(`  copied in a session that saw ${record.session.steps ?? "?"} step(s) and caught ${record.session.caught ?? "?"} error(s)`);
+  if (record.notSeen?.length) lines.push(`  not seen yet: ${record.notSeen.join(" ")}`);
   return lines;
+}
+
+// The ids of the steps Test mode watches, read from Core/TestModeSteps.lua's text ({ "7.2", FIGHTS, ... }).
+export function watchedSteps(lua) {
+  return new Set([...lua.matchAll(/^\s*\{ "(\d+(?:\.\d+)+[a-z]?)", [A-Z]+,/gm)].map((m) => m[1]));
+}
+
+// The core path's state for one build, as lines for a person: how many of its steps Test mode graded pass, partial or
+// fail, how many it watches but has not seen, and how many need a person; then the ids still to play.
+export function coreLines(core, entries, watched) {
+  const graded = new Map(entries.map((e) => [e.step, e.result]));
+  const count = { pass: 0, partial: 0, fail: 0, unseen: [], person: 0 };
+  for (const id of core) {
+    if (graded.has(id)) count[graded.get(id)]++;
+    else if (NEEDS_A_PERSON[id] || !watched.has(id)) count.person++;
+    else count.unseen.push(id);
+  }
+  const graded3 = `${count.pass} pass, ${count.partial} partial, ${count.fail} fail`;
+  const head = `  core path (${core.length} steps): ${graded3}, ${count.unseen.length} watched but not seen yet, ${count.person} need a person`;
+  return count.unseen.length ? [head, `  core steps to play: ${count.unseen.join(" ")}`] : [head];
 }
