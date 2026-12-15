@@ -27,6 +27,25 @@ function TM.Rect(r)
   return { left, bottom, left + width, bottom + height }
 end
 
+-- How much of the room a text leaves in its box lies before it along one side, by its justification: none for LEFT and
+-- BOTTOM, half for the middle, all of it for RIGHT and TOP.
+TM.JUSTIFY = { LEFT = 0, BOTTOM = 0, CENTER = 0.5, MIDDLE = 0.5, RIGHT = 1, TOP = 1 }
+
+-- The rectangle a text's letters cover: its box (TM.Rect) shrunk to the text as justified in it, so a short name in a
+-- wide box is drawn over nothing beside it (the harness's ink rule); the whole box when the client won't say or hasn't
+-- measured it yet.
+---@param fs table
+---@param box table
+---@return table
+function TM.Ink(fs, box)
+  local w, h = ns.PlainNumber(fs:GetStringWidth()), ns.PlainNumber(fs:GetStringHeight())
+  if not (w and h and w > 0 and h > 0) then return box end
+  w, h = math.min(w, box[3] - box[1]), math.min(h, box[4] - box[2])
+  local left = box[1] + (box[3] - box[1] - w) * (TM.JUSTIFY[fs:GetJustifyH()] or TM.JUSTIFY.CENTER)
+  local bottom = box[2] + (box[4] - box[2] - h) * (TM.JUSTIFY[fs:GetJustifyV()] or TM.JUSTIFY.MIDDLE)
+  return { left, bottom, left + w, bottom + h }
+end
+
 -- Whether two rectangles share more than TM.SLACK pixels each way.
 function TM.Overlap(a, b)
   return math.min(a[3], b[3]) - math.max(a[1], b[1]) > TM.SLACK and math.min(a[4], b[4]) - math.max(a[2], b[2]) > TM.SLACK
@@ -49,12 +68,12 @@ end
 
 -- Collecting -----------------------------------------------------------------------------------------------
 
--- A shown text with words, as { fs, rect, words }, or nil.
+-- A shown text with words, as { fs, rect (where its letters are, TM.Ink), words }, or nil.
 local function textOf(region)
   if region:GetObjectType() ~= "FontString" or not region:IsVisible() then return nil end
   local words, box = ns.PlainText(region:GetText()), TM.Rect(region)
   if not (words and words ~= "" and box) then return nil end
-  return { fs = region, rect = box, words = words }
+  return { fs = region, rect = TM.Ink(region, box), words = words }
 end
 
 -- A thing kept for the checks: anything outside a scroll frame, and inside one only a thing in its view (one scrolled

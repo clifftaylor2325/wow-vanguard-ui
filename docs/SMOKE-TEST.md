@@ -9374,7 +9374,25 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under the hint for the theme in use, a line reads "More looks in /vg, under General → Look → Theme variant: High contrast, Vellum and ink, Midnight, Obsidian, Moss, Ash and ember." It sits inside the window, clear of Back and Next, and overlaps nothing.
 - If it fails, paste: a screenshot of the Look step and the step id.
 
-### 33.1236 The herb pouch card never stands empty (WoW Forever)
+### 33.1234 A fight in a dungeon leaves no aura error (WoW Forever and Retail)
+
+- Do: in a dungeon with a group, `/reload` during a fight (or as one starts), fight on, then target a few enemies and party members so their buffs and debuffs show on the target frame. After the fight, type `/vg errors`.
+- Expect: the target's and your own aura icons keep up with the fight, and `/vg errors` and the bug log hold no line reading "event UNIT_AURA: Core/AuraLegacy.lua … attempt to perform boolean test on field 'isFullUpdate'" (in 1.2.1 it was caught dozens of times in such a fight).
+- If it fails, paste: `/vg errors` and the bug log's newest entry.
+
+### 33.1235 Logging in inside a dungeon runs no "script ran too long" (WoW Forever and Retail)
+
+- Do: log out inside a dungeon and log back in, three times over a few runs, one of them with Pixel-perfect scale on (General → Look) if you use it; `/reload` once in a fight there too. Each time look at the HUD, then type `/vg errors`. Outside, drag the game window to another size (windowed mode) or move the game's UI Scale slider once.
+- Expect: no line reading "screen change: Core/Theme.lua … script ran too long" in `/vg errors` or the bug log, and no hitch a second after the world shows. Every border is still one sharp pixel and text its size after each login, and after the window or UI scale change the borders, text and frames are sized again for the new screen within a moment.
+- If it fails, paste: `/vg errors`, the bug log's newest entry, and a screenshot of the HUD if anything looks blurred or the wrong size.
+
+### 33.1236 The self-test passes a module's note beside its name (WoW Forever and Retail)
+
+- Do: with Test mode on and **Party pets and targets** on under Modules but its own switch (Unit frames → Party pets and targets, above the party) off, in a town, press **Run the self-test** on Feedback → Test mode and let it finish.
+- Expect: the Modules page's row reads "Party pets and targets" with "On, but its own switch is off (Unit frames)" after it on the same line, the two clear of each other, and the self-test lists no problem for it (no "is drawn over" line for the Modules page). Text that really overlaps elsewhere is still listed.
+- If it fails, paste: the step id, a screenshot of the Modules row and Copy my results.
+
+### 33.1237 The herb pouch card never stands empty (WoW Forever)
 
 - Do: with herbs in the herb pouch, open and close the bag a few times by the backpack key, the all-bags key and the pouch's button on the bag bar, and once with the pouch card folded. Also open the bag, then click the pouch's button on the bag bar to close it, and open the bag again.
 - Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title.

@@ -498,7 +498,7 @@ end
 -- Whether a UNIT_AURA's update info says auras were only refreshed (none added or removed, no full update):
 -- that can't change whether a watched buff is on, so the buff list isn't read again.
 function RH.RefreshOnly(info)
-  if type(info) ~= "table" or ns.IsSecret(info.isFullUpdate) or info.isFullUpdate then return false end
+  if type(info) ~= "table" or ns.Auras.FullUpdate(info) then return false end
   return not (info.addedAuras and info.addedAuras[1]) and not (info.removedAuraInstanceIDs and info.removedAuraInstanceIDs[1])
 end
 
