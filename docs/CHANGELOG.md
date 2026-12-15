@@ -4,6 +4,16 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.2.1
+
+<!-- SMOKE step 33.1232 -->
+
+A fix for the options window, where some cards in 1.2.0 showed only their titles.
+
+### Options (1.2.1)
+
+- Every options card shows its settings again. In 1.2.0, General's Layout and Common problems tabs, the Raid frames page and some other cards stopped at their titles and lay over each other, with an "errors caught" line in the footer. Clicking a switch's pill still flips it.
+
 ## 1.2.0
 
 <!-- SMOKE steps 33.1194 to 33.1231 -->

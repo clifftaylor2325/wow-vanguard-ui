@@ -10,6 +10,11 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.2.1", groups = {
+    { module = "Other", label = "Options", items = {
+      { text = "Every options card shows its settings again; in 1.2.0 some stopped at their titles and overlapped." },
+    } },
+  } },
   { version = "1.2.0", groups = {
     { module = "Other", label = "Setup and options", items = {
       { text = "Setup opens on your screen's sizes, offers the Classic look, and can put in just the HUD." },
