@@ -96,6 +96,14 @@ function A.Get(unit, i, filter)
   return type(aura) == "table" and aura or nil
 end
 
+-- Whether a UNIT_AURA's update info says every aura changed, or hides whether it did: in a fight in an instance the
+-- flag is a secret boolean, which is never tested for truth, so a hidden one counts as a full update.
+---@param info table
+---@return boolean
+function A.FullUpdate(info)
+  return ns.IsSecret(info.isFullUpdate) or info.isFullUpdate == true
+end
+
 -- The color token for a debuff type name ("Magic"...); "bad" for none or unknown.
 function A.DispelToken(kind)
   if ns.IsSecret(kind) or type(kind) ~= "string" then return "bad" end

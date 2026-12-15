@@ -141,7 +141,8 @@ it("Y1-4 buff watch: an aura event that only refreshes auras looks nothing up; o
   aura("{ isFullUpdate = false, removedAuraInstanceIDs = { 10 } }");
   aura("{ isFullUpdate = true }");
   aura("nil");
-  aura("{ isFullUpdate = { __secret = true } }");
+  // A real secret boolean, which raises on a truth test in the addon's code (the plain stand-in table would not).
+  aura("{ isFullUpdate = __wfgWorld.secret(false) }");
   expect(buffCalls(addon).byName, "removed, a full update, no info and a hidden flag: each looked up").toBe(4);
 });
 
