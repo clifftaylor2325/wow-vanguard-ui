@@ -9548,6 +9548,78 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: a pin at the spot, "Peacebloom" or the vein's name, "found once", then "found 2 times" after the second character's. Remembered lists "Herbs, ore and chests you found" with the count; **Forget...** empties it and the pins go. Note whether a quest object you click (a crate, a sack) also leaves a pin.
 - If it fails, paste: what you gathered, the step id and `/vg errors`.
 
+### 33.1280 Wanted list: the Want key (WoW Forever and Retail)
+
+- Do: in the game's Key Bindings (Vanguard) bind **Want the item under the mouse**. Point at an item in your bags and press it; press it again. Point at nothing and press it. Then `/vg want 2589` (Linen Cloth) twice.
+- Expect: chat says "Wanted: <item>." (with "Price alert at … or less (Wanted shopping list)." or "It is on the Wanted shopping list; set its alert price in Filters." for an item that can be auctioned), then "No longer wanted: <item>."; with nothing under the mouse "Point at an item first, so its tooltip shows, then press the Want key." The command does the same by ID. Note whether the key works over a chat link, an auction row and a quest reward.
+- If it fails, paste: what you pointed at, the step id and `/vg errors`.
+
+### 33.1281 Wanted list: the tooltip line (WoW Forever and Retail)
+
+- Do: put an item on the list and hover it in your bags, in a chat link and at a merchant or the auction house. Open Item rules for it (`/vg rules <item>`) and untick **On your wanted list**.
+- Expect: "On your wanted list" in green on each tooltip while it is on the list; Item rules' switch shows it ticked and takes it off.
+- If it fails, paste: a screenshot of the tooltip, the step id and `/vg errors`.
+
+### 33.1282 Wanted list: trade chat rings (WoW Forever and Retail)
+
+- Do: put an item on the list and wait for (or ask a friend for) a trade chat line that links it. Click the toast.
+- Expect: the chat alert's sound and a toast "Wanted item in chat: <item>" with "<sender>: <line>"; the same sender's link of it rings again only after ten minutes. The click opens a whisper to the sender, unsent. With **Ring when trade chat links a wanted item** unticked (Town and gear → Wanted list) nothing rings.
+- If it fails, paste: the chat line, the step id and `/vg errors`.
+
+### 33.1283 Wanted list: the Wanted card (WoW Forever and Retail)
+
+- Do: put three items on the list (one that drops in a dungeon you visited, one in your bank) and type `/vg want`. Press **Remove** on one. Press **Show the wanted list** under Town and gear → Wanted list.
+- Expect: a card "Wanted · 3", newest first, each with where it comes from ("Drops in <dungeon>", the bank line, or "Nowhere Vanguard knows of yet."), **Remove** beside each; Remove takes that item off and the card says "Wanted · 2". With none, the card says how to add one.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1284 Dungeon card: the game's journal (WoW Forever)
+
+- Do: with Dungeon card on (Town and gear → Instance prep), walk into a dungeon with the game's journal window closed, and type `/vg prep`.
+- Expect: with an item on your wanted list that the journal lists there, "On your wanted list: 1 drop here" and the item with its boss; "Better than what you wear: <n>, from the game's journal" with the first three. When the journal has nothing on the dungeon, neither journal line shows. Note which you see; paste `/vg probe journal` from inside if neither shows.
+- If it fails, paste: a screenshot of the card, `/vg probe journal`, the step id and `/vg errors`.
+
+### 33.1285 Dungeon card: what drops for me (WoW Forever and Retail)
+
+- Do: in a dungeon, loot a boss or a pack, and roll on an item in a group. Put one of the items you saw drop on your wanted list (`/vg want <item>`), leave and walk back in.
+- Expect: the dungeon card says "On your wanted list: 1 drop here" and names the item (its boss once the journal names it). General → Remembered lists "Items seen drop in dungeons" with a count.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
+### 33.1286 Wanted list: the loot roll line (WoW Forever and Retail)
+
+- Do: put an item on the list and roll on it in a group (or on any item after putting it on the list from its roll window with the Want key).
+- Expect: the line above the roll window starts with "On your wanted list", in green, then Best use's verdict when it has one.
+- If it fails, paste: a screenshot of the roll window, the step id and `/vg errors`.
+
+### 33.1287 Group board: the game's group list joins the board (WoW Forever)
+
+- Do: open the group board (`/vg lfg`), then search for dungeon groups in the game's own group window.
+- Expect: the listed groups show on the board as LFM rows with their leader and dungeon and, for a five-player group, the roles they lack; hover says "Listed in the game's group list: <n> of 5 in the group." and "From the game's group list. Click: whisper the leader."; a leader who also posts in chat shows once, "In chat and in the game's group list.". Note whether the dungeons and roles match the game's window.
+- If it fails, paste: a screenshot of both windows, `/vg probe groups`, the step id and `/vg errors`.
+
+### 33.1288 Group board: Search the list (WoW Forever)
+
+- Do: after 33.1287, press **Search the list** under the board's rows. Press it again in a fight.
+- Expect: the game's list is searched and the board fills as in 33.1287; before any search in the game's window chat says "Vanguard doesn't know the game's group list yet: search once in the game's group window."; in a fight "The group list can be searched out of a fight." No "action blocked".
+- If it fails, paste: the chat line, the step id and `/vg errors`.
+
+### 33.1289 Group board: List my group (WoW Forever)
+
+- Do: after a search, press **List my group** under the board's rows. Check the dungeon and roles, then press **List in the game's list**. Open the game's group window.
+- Expect: a form "List my group" on the dungeon you have most quests for, your own role unticked, and the line "LFM <dungeon> need <roles>". After the press the status says "Asked the game's group list to list your group." then "Your group is listed in the game's group list.", and the game's window shows your listing for that dungeon. A second press says "Your group is listed already." No "action blocked".
+- If it fails, paste: a screenshot of the form and the game's window, the step id and `/vg errors`.
+
+### 33.1290 Group board: Post in chat (WoW Forever)
+
+- Do: on the List my group form press **Post in chat**.
+- Expect: the chat box opens with the form's line filled in; nothing is sent until you pick the channel and press Enter.
+- If it fails, paste: a screenshot of the chat box, the step id and `/vg errors`.
+
+### 33.1291 Dungeon card: last time here (WoW Forever and Retail)
+
+- Do: with Dungeon card on, kill a boss in a dungeon and wipe on another, leave, and come back another day (or more than an hour after leaving).
+- Expect: under "Last run: …" the card says "Last time here: kills 1 · wipes 1" and "The last wipe was on <boss>."; a visit with no boss fight says neither.
+- If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

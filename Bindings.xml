@@ -2,6 +2,7 @@
   <Binding name="CLICK Vanguard_AuctionRunPost:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_AuctionRunSkip:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_WhatsThisKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
+  <Binding name="CLICK Vanguard_WantKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_PostcardKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_PostcardUIKey:LeftButton" header="VANGUARD" category="ADDONS"></Binding>
   <Binding name="CLICK Vanguard_SmartEat:LeftButton" header="VANGUARD" category="ADDONS"></Binding>

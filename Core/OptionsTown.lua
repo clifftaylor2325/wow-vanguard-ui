@@ -231,11 +231,13 @@ local function betaRows()
   }
 end
 
--- The Town and gear page: the auction house, merchants, errands, crafting, mail, spells, instance prep and gear upgrades.
+-- The Town and gear page: the auction house, merchants, errands, crafting, mail, spells, instance prep, the wanted list
+-- and gear upgrades.
 local function townPageRows()
   local rows = append(append(auctionRows(), merchantRows()), errandRows())
   append(append(append(rows, craftRows()), mailRows()), spellRankRows())
-  return append(append(append(rows, prepRows()), upgradeRows()), betaRows())
+  append(append(rows, prepRows()), ns.Wanted.Rows())
+  return append(append(rows, upgradeRows()), betaRows())
 end
 
 O.AddPage({ key = "town", title = L["Town and gear"], icon = "NavTown", order = 85, rows = townPageRows })

@@ -216,6 +216,8 @@ Modules/InstancePrepBuffs.lua
 Modules/InstancePrepRaid.lua
 Modules/InstancePrepWizard.lua
 Modules/DungeonCard.lua
+Modules/DungeonJournal.lua
+Modules/DungeonDrops.lua
 Modules/TalentPlanner.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/AutoAccept.lua
 Modules/Quiet.lua
@@ -312,6 +314,7 @@ Modules/ItemRules.lua
 Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/AfterTrainer.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
+Modules/Wanted.lua
 Modules/FairTrade.lua
 Modules/NeverFull.lua
 Modules/SmartButtons.lua
@@ -337,3 +340,5 @@ Modules/GroupBoard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard
 Modules/GroupFit.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupBoardView.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/GroupBoardWay.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/GroupBoardList.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/GroupBoardForm.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
