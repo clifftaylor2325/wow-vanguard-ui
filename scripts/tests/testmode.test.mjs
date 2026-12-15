@@ -429,6 +429,21 @@ it("the self-test also finds text over a button, buttons over each other, a part
   expect(runSelfTest(addon).lines.filter((l) => l.startsWith("HUD")), "a frame that doesn't show is not checked").toEqual([]);
 });
 
+it("the self-test reads where a text's letters are: a module's own-switch note beside its name is drawn over nothing (1.2.1)", () => {
+  const addon = loggedIn(CLICK_LUA + CLOCK, { savedVariables: ON, client: '__wfgStub.textMetrics = "font"' });
+  addon.slash("");
+  addon.eval('ns.SetModuleEnabled("PartyExtras", true) ns.Settings("PartyExtras").show = false');
+  addon.eval('__click("Feedback") ns.Options.ShowTab("Test mode")');
+  // TEST-ONLY: the Modules page alone, where the name's box runs the row's width and the note sits after its letters.
+  addon.eval("local nav = ns.Options.NavOrder ns.Options.NavOrder = function() local out = {} for _, p in ipairs(nav()) do if p.key == 'modules' then out[1] = p end end return out end");
+  const test = runSelfTest(addon);
+  addon.eval('ns.Options.Show("modules")');
+  const note = addon.eval(`for _, w in ipairs(__wfgStub.frames) do
+    if w.ownSwitch and w.label.__text == "Party pets and targets" and ns.Options.RevealRow(w) then return w.ownSwitch:GetText() end end`);
+  expect(note, "the note shows beside the name").toBe("On, but its own switch is off (Unit frames)");
+  expect(test.problems, "no problem on the page").toBe(0);
+});
+
 it("the self-test stops when a fight starts or the window is closed, keeping what it found so far", () => {
   const addon = loggedIn(CLICK_LUA + CLOCK, { savedVariables: ON });
   addon.slash("");

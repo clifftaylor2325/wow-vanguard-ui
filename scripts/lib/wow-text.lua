@@ -198,5 +198,7 @@ function methods:SetWordWrap(on) self.__noWrap = not on end
 function methods:CanWordWrap() return not self.__noWrap end
 -- Vertical justification, recorded (the text-fit audit places the text in its box by it).
 function methods:SetJustifyV(j) self.__justifyV = j end
+-- The vertical justification last set; the client centres a text until told otherwise.
+function methods:GetJustifyV() return self.__justifyV or "MIDDLE" end
 -- A line's height: the font's size after the text scale.
 function methods:GetLineHeight() return faceOf(self).size end
