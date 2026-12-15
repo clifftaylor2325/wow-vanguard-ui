@@ -131,6 +131,7 @@ Core/GameMenu.lua
 Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
+Core/LineCard.lua
 Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua
@@ -232,6 +233,7 @@ Modules/QuestGuide.lua
 Modules/QuestGuideMap.lua
 Modules/QuestArrow.lua
 Modules/QuestMinimap.lua
+Modules/Path.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/Windows.lua
 Modules/WindowsSocial.lua
 Modules/WindowsTown.lua
@@ -299,6 +301,9 @@ Modules/UpgradeStrings.lua
 Modules/UpgradeWizard.lua
 Modules/VendorMemory.lua
 Modules/Places.lua
+Modules/MapFinds.lua
+Modules/MapLayers.lua
+Modules/MapLayersMinimap.lua
 Modules/SpellRanks.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/TownRun.lua
 Modules/WhereToGet.lua

@@ -19,7 +19,7 @@ local function minimapRows()
     check(L["Coordinates under the minimap"], liveMethod("Minimap", "coords", "ApplyCoords")), check(L["Icons on the minimap's corners (reload)"], reloadSetting("Minimap", "icons")),
     check(L["Minimap button drawer (reload)"], reloadSetting("MinimapButtons", "drawer")),
     { "subhead", L["Waypoints"] },
-    check(L["Coordinates on the world map (reload)"], reloadSetting("Waypoints", "mapCoords")), check(L["The /way command (reload)"], reloadSetting("Waypoints", "slash")),
+    check(L["The /way command (reload)"], reloadSetting("Waypoints", "slash")),
     check(L["Vanguard look on the waypoint pin (reload)"], reloadSetting("Waypoints", "pin")),
   }
 end

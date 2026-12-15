@@ -1,5 +1,5 @@
 -- Level-up card: what a new level changed, on one card in the notice lane (Core/Notices.lua), shown when the fight
--- you levelled in ends. "Level 24" over at most five lines, each only when it has something to say:
+-- you levelled in ends. "Level 24" over at most six lines, each only when it has something to say:
 --   * spells at your trainer now and what they cost, the gold you have and the trainer you used (trainer memory,
 --     Modules/SpellRanks.lua, as Town run's trainer line reads it);
 --   * gear that this level lets you wear and that you already hold: in your bags and bank and your other characters'
@@ -9,6 +9,7 @@
 --     the Talents page;
 --   * the dungeons whose level range starts at this level (the group board's own table, Modules/GroupBoard.lua), with
 --     how many posts on the board name them and Board to open it, while the board runs;
+--   * the zones that fit the new level, with Zones to open Path's Where next card (Modules/Path.lua), while it runs;
 --   * an empty bag slot among the four.
 -- Nothing to say, no card. The notice list (/vg notices) shows the last card again. Before the level, the XP bar's
 -- tooltip says what training at the next level costs (Modules/DataBars.lua asks LU.TrainingLine). One switch; no saved
@@ -24,10 +25,9 @@ local LU = ns.Module("LevelUpCard", { clients = { forever = true }, defaults = {
 -- WoW Forever only: on another client the module isn't registered and the rest of this file doesn't load.
 if not ns.ClientAllows(LU) then return end
 
--- The card: its width, a line's height, its inset, where the lines start (under the title), a line's button width;
--- seconds it stays on screen; seconds after the level before it is worked out (the talent point lands first, and the
--- talent planner's own spend at a level-up comes a second after it).
-LU.WIDTH, LU.ROW, LU.PAD, LU.TOP, LU.BUTTON, LU.STAY, LU.WAIT = 300, T.CONTROL.tile, T.SPACE.gap, 40, 72, 30, 2
+-- Seconds the card stays on screen; seconds after the level before it is worked out (the talent point lands first, and
+-- the talent planner's own spend at a level-up comes a second after it).
+LU.STAY, LU.WAIT = 30, 2
 -- The four bag slots beside the backpack.
 LU.BAGS = { 1, 2, 3, 4 }
 -- Bind types (GetItemInfo's) that keep an item with the character that holds it: on pickup, a quest item.
@@ -200,8 +200,13 @@ local function bagLine()
   return { text = counted(n, L["An empty bag slot"], L["{count} empty bag slots"]) }
 end
 
+-- The zones that fit the new level, with Zones to open Path's Where next card (Modules/Path.lua), while it runs.
+local function pathLine(span)
+  return ns.Path.LevelLine(span)
+end
+
 -- The lines in the order they are listed; each takes the levels the card covers ({ from, to }).
-LU.LINES = { trainerLine, gearLine, talentLine, dungeonLine, bagLine }
+LU.LINES = { trainerLine, gearLine, talentLine, dungeonLine, pathLine, bagLine }
 
 -- What the levels from `from` (not included) to `to` changed: the lines that have something to say.
 function LU.Lines(from, to)
@@ -212,73 +217,14 @@ end
 
 -- The card --------------------------------------------------------------------------------------
 
--- Line i's button: what the line opens (card.links[i]), at the card's right edge beside the line's first row.
-local function lineButton(i)
-  local b = ns.DialogButton(LU.card, "", LU.BUTTON)
-  b:SetScript("OnClick", ns.Guard("click level-up card line", function() ns.Links.Open(LU.card.links[i]) end))
-  LU.card.buttons[i] = b
-end
-
--- Line i of the card: a font string that wraps inside the card, and its button.
-local function cardLine(i)
-  local fs = LU.card:CreateFontString(nil, "OVERLAY")
-  fs:SetJustifyH("LEFT")
-  LU.card.lines[i] = fs
-  lineButton(i)
-end
-
--- The card's rows: each line (with what it opens and its button's label), and under it its detail (muted).
-local function cardTexts(lines)
-  local out = {}
-  for _, line in ipairs(lines) do
-    out[#out + 1] = { line.text, "text", line.link, line.label }
-    if line.detail then out[#out + 1] = { line.detail, "text2" } end
-  end
-  return out
-end
-
--- Row i's button beside a row y units down the card (its top on the row's top), or hidden; the text stops short of it.
-local function paintButton(i, row, y)
-  local b, link = LU.card.buttons[i], row and row[3]
-  LU.card.links[i] = link
-  b:SetShown(link ~= nil)
-  b:SetPoint("TOPRIGHT", -LU.PAD, -y)
-  if link then b.text:SetText(row[4]) end
-  LU.card.lines[i]:SetWidth(LU.WIDTH - 2 * LU.PAD - (link and (LU.BUTTON + LU.PAD) or 0))
-end
-
--- Shows row i on its font string y units down the card, or hides it; returns the height it takes.
-local function paintRow(i, row, y)
-  local fs = LU.card.lines[i]
-  fs:SetShown(row ~= nil)
-  paintButton(i, row, y)
-  if not row then return 0 end
-  T.Text(fs, row[2] == "text" and "label" or "small", row[2])
-  fs:SetText(row[1])
-  fs:SetPoint("TOPLEFT", LU.PAD, -y)
-  return math.max(row[3] and T.BUTTON_H or row[2] == "text" and LU.ROW or 0, math.ceil(fs:GetStringHeight())) + T.SPACE.tight
-end
-
--- Paints the card for a level from its lines and sizes it to fit.
+-- Paints the card for a level from its lines and sizes it to fit (a line card, Core/LineCard.lua).
 function LU.Paint(level, lines)
-  local card, rows, y = LU.card, cardTexts(lines), LU.TOP
-  for i = #card.lines + 1, #rows do cardLine(i) end
-  for i = 1, #card.lines do y = y + paintRow(i, rows[i], y) end
-  card.title:SetText(ns.Format(L["Level {level}"], { level = level }))
-  card:SetHeight(y + LU.PAD)
+  ns.LineCard.Paint(LU.card, ns.Format(L["Level {level}"], { level = level }), lines)
 end
 
--- The card: a floating panel in the notice lane's spot (/vg unlock moves the lane), hidden until called up, made once
--- a session.
+-- The card: a line card in the notice lane's spot (/vg unlock moves the lane), made once a session.
 local function buildCard()
-  local f = CreateFrame("Frame", "Vanguard_LevelUpCard", UIParent)
-  T.Panel(f, { shadow = true })
-  f:SetSize(LU.WIDTH, LU.TOP + LU.ROW + LU.PAD)
-  f:SetClampedToScreen(true)
-  f.lines, f.buttons, f.links = {}, {}, {}
-  ns.WindowTitle(f, "", { kind = "card", onClose = T.FadeOut, escape = true })
-  f:Hide()
-  return f
+  return ns.LineCard.Build("Vanguard_LevelUpCard")
 end
 
 -- The lane's turn for the card: the lines worked out again (the fight that held it may have changed them), painted and

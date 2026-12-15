@@ -75,6 +75,15 @@ function PL.Named(name)
   return at, best
 end
 
+-- The spots kept on a map (Map layers' places layer), in no set order.
+function PL.On(mapID)
+  local out = {}
+  for _, spot in pairs(PL.Store().spots) do
+    if sound(spot) and spot.m == mapID then out[#out + 1] = spot end
+  end
+  return out
+end
+
 -- How many spots are kept, and the newest one's time (0 with none).
 function PL.Count()
   local n, newest = 0, 0
