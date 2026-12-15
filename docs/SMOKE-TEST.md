@@ -9374,6 +9374,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under the hint for the theme in use, a line reads "More looks in /vg, under General → Look → Theme variant: High contrast, Vellum and ink, Midnight, Obsidian, Moss, Ash and ember." It sits inside the window, clear of Back and Next, and overlaps nothing.
 - If it fails, paste: a screenshot of the Look step and the step id.
 
+### 33.1236 The herb pouch card never stands empty (WoW Forever)
+
+- Do: with herbs in the herb pouch, open and close the bag a few times by the backpack key, the all-bags key and the pouch's button on the bag bar, and once with the pouch card folded. Also open the bag, then click the pouch's button on the bag bar to close it, and open the bag again.
+- Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title.
+- If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run for _,f in ipairs(ContainerFrameSettingsManager:GetBagsShown())do local b=f.Items and f.Items[1] print(f:GetName(),f:IsShown(),f:IsVisible(),f:GetAlpha(),b and b:IsShown(),b and b:GetAlpha(),b and b:GetLeft())end`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

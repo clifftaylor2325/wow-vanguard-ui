@@ -445,6 +445,46 @@ it("with the plain grid, the gamepad interface or on Retail the pouch stays the 
   expect(shown(retail), "it stays when the bag closes, and its button opens it alone").toEqual([false, true, false]);
 });
 
+// The herb pouch's button pool, as ContainerFrameMixin keeps one (CreateFramePool, Blizzard_SharedXMLBase Pools.lua):
+// its slots and one spare button the game made for a bigger bag and keeps hidden in the window for later
+// (__spare); __refill hands the spare out as the pouch's first slot again, as the game's next fill of the window can.
+const POOL_LUA = `
+  __spare = CreateFrame("Button", nil, __herb) __spare:SetSize(37, 37) __spare:SetID(12) __spare:Hide()
+  __spare.GetBagID = function() return 5 end
+  local owned = { [__spare] = true }
+  for _, b in ipairs(__herb.Items) do owned[b] = true end
+  __herb.itemButtonPool = { DoesObjectBelongToPool = function(_, b) return owned[b] == true end }
+  function __refill() __herb.Items[1]:Hide() __herb.Items[1] = __spare __spare:Show() __herb:UpdateItemLayout() UpdateContainerFrameAnchors() end
+`;
+
+it("a button the game keeps in the pouch's pool is never faded, so it shows once the game makes it a slot again", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + POOL_LUA);
+  openAll(addon);
+  expect([addon.eval("return __spare:GetAlpha()"), pouchLook(addon, "__herb")], "docked: the spare kept as it is, the window's own look faded").toEqual([1, ["HIGH", false, 0, 0, false]]);
+  const place = spot(addon, "__slots.p5s12");
+  addon.eval("__refill()");
+  expect(addon.eval("return { __spare:IsVisible(), __spare:GetAlpha() }"), "the game's next fill makes it a slot: it shows on the card").toEqual([true, 1]);
+  expect(spot(addon, "__spare"), "in the place of the slot it took over").toEqual(place);
+});
+
+it("a pouch window that has shut gets no card, though the game's list of open bag windows still names it", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  act(addon, "ToggleBackpack()");
+  expect(herbCard(addon), "open: the pouch's card").toBe(true);
+  addon.eval("local stale = ContainerFrameSettingsManager.GetBagsShown() ContainerFrameSettingsManager.GetBagsShown = function() return stale end");
+  act(addon, "__herb:Hide()");
+  expect([shown(addon), herbCard(addon)], "the pouch shut with the bag open: no card left standing empty").toEqual([[true, false, false], false]);
+});
+
+it("a pouch window that shuts with nothing laying the bag out after it: a frame later its card leaves", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + '__herb:SetScript("OnHide", nil)');
+  act(addon, "ToggleBackpack()");
+  addon.eval("__herb:Hide()");
+  expect(herbCard(addon), "the same frame: the game has not placed its windows again").toBe(true);
+  addon.update(0.01);
+  expect([shown(addon), herbCard(addon)], "the next frame: the bag without the pouch's card").toEqual([[true, false, false], false]);
+});
+
 it("a pouch window given back to the game shows every slot again, the ones its folded card hid too", () => {
   const addon = loggedIn(BAG_ENV + POUCH_ENV + CLICK_LUA);
   act(addon, "ToggleBackpack()");
