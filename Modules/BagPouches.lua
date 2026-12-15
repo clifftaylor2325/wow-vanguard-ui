@@ -23,8 +23,8 @@ local L = ns.L
 
 local BG = ns.GetModule("Bags")
 
--- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, faded = { part -> alpha },
--- deaf = { part -> true } } (pouch -> that).
+-- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, clips, faded = { part ->
+-- alpha }, deaf = { part -> true } } (pouch -> that).
 local vgDocked = ns.FrameState("vgPouchDocked")
 
 -- The strata a docked pouch window takes: one above the bag windows' MEDIUM (ContainerFrame.xml).
@@ -40,12 +40,14 @@ local function shownBags()
   return manager:GetBagsShown()
 end
 
--- The pouch windows to show as cards: the bag windows the game shows besides the combined bag, while that shows.
+-- The pouch windows to show as cards: the bag windows the game shows besides the combined bag, while that shows. The
+-- game keeps its list until a bag window next opens or closes, so a window on it is asked again whether it shows: a
+-- card for a window that has shut would stand empty in the bag.
 function BG.Pouches()
   local frame, list = BG.sectionFrame, {}
   if not (frame and frame:IsShown()) then return list end
   for _, bag in ipairs(shownBags() or {}) do
-    if bag ~= frame then list[#list + 1] = bag end
+    if bag ~= frame and bag:IsShown() then list[#list + 1] = bag end
   end
   return list
 end
@@ -94,24 +96,62 @@ local function quiet(state, part)
   end
 end
 
--- Hides a pouch window's own look under its card: its art and every part that is not one of its slots.
+-- Whether a child of a pouch window is one of its item buttons: a slot now, or one the game keeps in the window's
+-- button pool for later (ContainerFrameMixin's itemButtonPool). A pooled button becomes a slot again the next time
+-- the game fills the window, so it is never faded.
+local function isItemButton(pouch, slots, child)
+  if slots[child] then return true end
+  local pool = pouch.itemButtonPool
+  return type(pool) == "table" and type(pool.DoesObjectBelongToPool) == "function" and pool:DoesObjectBelongToPool(child) == true
+end
+
+-- Hides a pouch window's own look under its card: its art and every part that is not one of its item buttons.
 local function quietWindow(pouch, state)
   local slots = {}
   for _, button in pouch:EnumerateValidItems() do slots[button] = true end
   for _, region in ipairs({ pouch:GetRegions() }) do quiet(state, region) end
   for _, child in ipairs({ pouch:GetChildren() }) do
-    if not slots[child] then quiet(state, child) end
+    if not isItemButton(pouch, slots, child) then quiet(state, child) end
   end
 end
 
--- Docks a pouch window under its card: its look hidden, the window over the card's area, raised one strata.
-function BG.DockPouch(pouch, card)
-  local state = vgDocked[pouch]
-  if not state then
-    state = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), faded = {}, deaf = {} }
-    vgDocked[pouch] = state
+-- Whether each pouch window's closing is watched (pouch -> true).
+local vgCloseWatched = ns.FrameState("vgPouchCloseWatched")
+
+-- The cards laid out again, while the bag shows them (the plain grid and a shut bag have no pouch card to drop).
+local function relayCards()
+  local frame = BG.sectionFrame
+  if frame and frame:IsShown() and BG.Sectioned(frame) then BG.SectionsChanged() end
+end
+
+-- A pouch window shut: a frame later, once the game is done closing it, the cards are laid out again without its
+-- card, so nothing is left in the bag that shows no slots.
+local function pouchClosed()
+  ns.Soon("bag pouch closed", relayCards)
+end
+
+-- Watches a pouch window's closing once a session (a hook: the window's own scripts stay the game's).
+local function watchClose(pouch)
+  if vgCloseWatched[pouch] then return end
+  vgCloseWatched[pouch] = true
+  pouch:HookScript("OnHide", ns.Guard("bag pouch closed", pouchClosed))
+end
+
+-- A pouch window's docked state, made as it first docks (its own strata and clicks noted then), its closing watched.
+local function dockedState(pouch)
+  watchClose(pouch)
+  if not vgDocked[pouch] then
+    local clips = pouch:DoesClipChildren() == true
+    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), clips = clips, faded = {}, deaf = {} }
   end
-  quietWindow(pouch, state)
+  return vgDocked[pouch]
+end
+
+-- Docks a pouch window under its card: its look hidden, the window over the card's area, raised one strata, and
+-- drawing its slots wherever they are placed (a window that cuts its children off at its edges draws none of them).
+function BG.DockPouch(pouch, card)
+  quietWindow(pouch, dockedState(pouch))
+  pouch:SetClipsChildren(false)
   pouch:EnableMouse(false)
   pouch:ClearAllPoints()
   pouch:SetAllPoints(card)
@@ -125,6 +165,7 @@ local function undock(pouch, state)
   for part, alpha in pairs(state.faded) do part:SetAlpha(alpha) end
   for part in pairs(state.deaf) do part:EnableMouse(true) end
   pouch:EnableMouse(state.mouse)
+  pouch:SetClipsChildren(state.clips)
   pouch:SetFrameStrata(state.strata)
   vgDocked[pouch] = nil
   for _, button in pouch:EnumerateValidItems() do button:Show() end
