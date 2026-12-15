@@ -6424,5 +6424,187 @@
     "date": "2026-12-15",
     "result": "skip",
     "note": "Not run: Cliff released 1.2.1 to play this step on it. His words, 2026-12-15: “release it”."
+  },
+  {
+    "step": "1.4",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "pass",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, checked 1 time, in 1 session(s), 1 with no error caught; its check is the whole step. First 2026-12-15 08:18:16, last 2026-12-15 08:18:16."
+  },
+  {
+    "step": "2.1",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "fail",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: a check came out wrong 1 time (Modules: \"Party pets and targets\" is drawn over \"On, but its own switch is off (Unit fram\"); seen 41 times, checked 40 times, in a session not yet closed (no logout or reload since). First 2026-12-15 08:33:34, last 2026-12-15 08:33:34."
+  },
+  {
+    "step": "2.2",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:36:55, last 2026-12-15 07:36:55."
+  },
+  {
+    "step": "3.1",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 2 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:36:38, last 2026-12-15 07:36:38."
+  },
+  {
+    "step": "3.2",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 9 times, checked 9 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:37:29, last 2026-12-15 08:19:18."
+  },
+  {
+    "step": "7.2",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:27:58, last 2026-12-15 07:27:58."
+  },
+  {
+    "step": "8.1",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 3 times, checked 3 times, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-15 07:30:22, last 2026-12-15 08:15:31."
+  },
+  {
+    "step": "8.4",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 165 times, checked 165 times, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-15 07:28:04, last 2026-12-15 08:18:49."
+  },
+  {
+    "step": "8.4a",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 7 times, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-15 07:33:13, last 2026-12-15 08:18:49."
+  },
+  {
+    "step": "8.5",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in a session not yet closed (no logout or reload since); seen in play, not the whole step. First 2026-12-15 08:19:24, last 2026-12-15 08:19:24."
+  },
+  {
+    "step": "9.2",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 08:16:13, last 2026-12-15 08:16:13."
+  },
+  {
+    "step": "9.4",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 5 times, checked 5 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 08:17:23, last 2026-12-15 08:18:53."
+  },
+  {
+    "step": "12.1",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 5 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:26:54, last 2026-12-15 08:33:27."
+  },
+  {
+    "step": "33.1159",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 08:18:16, last 2026-12-15 08:18:16."
+  },
+  {
+    "step": "33.1160",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 2 times, checked 2 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:29:37, last 2026-12-15 07:29:37."
+  },
+  {
+    "step": "33.1161",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 419 times, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-15 07:27:59, last 2026-12-15 08:18:54."
+  },
+  {
+    "step": "33.1165",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 2 times, checked 2 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:29:37, last 2026-12-15 07:29:37."
+  },
+  {
+    "step": "33.1171",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:27:15, last 2026-12-15 07:27:15."
+  },
+  {
+    "step": "33.1186",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 12 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 08:17:23, last 2026-12-15 08:18:53."
+  },
+  {
+    "step": "33.1192",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 34 times, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-15 07:35:55, last 2026-12-15 08:31:08."
+  },
+  {
+    "step": "33.1195",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:35:09, last 2026-12-15 07:35:09."
+  },
+  {
+    "step": "33.1203",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 77 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:27:26, last 2026-12-15 08:33:34."
+  },
+  {
+    "step": "33.1209",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:26:12, last 2026-12-15 07:26:12."
+  },
+  {
+    "step": "33.1211",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 1 time, checked 1 time, in a session not yet closed (no logout or reload since); seen in play, not the whole step. First 2026-12-15 08:33:37, last 2026-12-15 08:33:37."
+  },
+  {
+    "step": "33.1226",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 56 times, in 1 session(s), 1 with no error caught; seen in play, not the whole step. First 2026-12-15 07:26:18, last 2026-12-15 08:33:35."
+  },
+  {
+    "step": "33.1227",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "partial",
+    "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 41 times, checked 41 times, in a session not yet closed (no logout or reload since); seen in play, not the whole step. First 2026-12-15 08:33:34, last 2026-12-15 08:33:34."
   }
 ]
