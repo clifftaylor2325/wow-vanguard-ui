@@ -66,10 +66,11 @@ function scopeLua() {
 
 // A logged-in addon; extra Lua runs before login (e.g. a module or a skin).
 // firstRun: a brand-new account (no SavedVariables unless given), so setup opens.
-// client: Lua run before the addon's files load (RETAIL_CLIENT from the harness).
+// client: Lua run before the addon's files load (RETAIL_CLIENT from the harness). blackout: the blackout plan
+// (blackoutPlanLua in scripts/lib/blackout.mjs), for a run that hides what the docs let the client hide.
 // The six heavy modules are off for a case the scope data lists (see scripts/lib/login-scope.mjs).
-export function loggedIn(extra = "", { firstRun = false, savedVariables = "", client = "" } = {}) {
-  const addon = createAddon({ client, savedVariables: (firstRun ? savedVariables : SETUP_DONE + savedVariables) + scopeLua() });
+export function loggedIn(extra = "", { firstRun = false, savedVariables = "", client = "", blackout = "" } = {}) {
+  const addon = createAddon({ client, blackout, savedVariables: (firstRun ? savedVariables : SETUP_DONE + savedVariables) + scopeLua() });
   if (extra) addon.eval(extra);
   addon.login();
   return addon;

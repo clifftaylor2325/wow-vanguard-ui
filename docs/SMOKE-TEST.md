@@ -9458,6 +9458,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: when the invite comes, the door card shows the dungeon's name, "Invited by <name>" and its level range, with the usual prep rows (reagents, repairs, bags). An invite from someone you didn't whisper from the board shows no card.
 - If it fails, paste: the step id, a screenshot and `/vg errors`.
 
+### 33.1260 `/vg probe journal` inside a dungeon (WoW Forever)
+
+- Do: inside a dungeon, out of combat, with the game's dungeon journal window closed, type `/vg probe journal`; wait a few seconds and type it again (loot the client had not loaded shows the second time). Press Ctrl+C in the copy box and paste the text to Claude. If you can, do the same once out in the world.
+- Expect: a copy box headed "Vanguard journal probe" with whether the journal's addon is loaded, its tiers, how many dungeons and raids it lists, the instance you are in, the bosses and dungeon doors on your map, then "selection: the instance you are in" (out in the world, "the journal's first dungeon") with whether it has loot, its first boss, that boss's section and the first loot entries; and a chat line with the tally. With the journal window open the selection part says to close it. Nothing else changes. This step only gathers what the client answers for a "what drops for me" list; any answer passes. Test mode counts it as checked only when the selection was made for the instance you are in.
+- If it fails, paste: the chat line and `/vg errors`.
+
+### 33.1261 `/vg probe zones` in a questing zone (WoW Forever)
+
+- Do: in a zone where you quest, out in the open (not in a city or a dungeon), type `/vg probe zones`; wait a few seconds and type it again (quest lines the client had to ask for show the second time). Press Ctrl+C in the copy box and paste the text to Claude.
+- Expect: a copy box headed "Vanguard zones probe" with your level, your map and its continent, the map's level range, quest lines, quests, flight points, points of interest and dungeon doors, then a line for each zone of the continent with the level range the client gives it (up to 60); and a chat line with the tally. Nothing changes. This step only gathers what the client answers for a "where to level next" list and the map; any answer passes.
+- If it fails, paste: the chat line and `/vg errors`.
+
+### 33.1262 `/vg probe groups` after a search in the game's group window (WoW Forever)
+
+- Do: if the game has a group window of its own on your character (a group finder or premade groups list), open it, search once so it lists groups, and close it; then type `/vg probe groups`. Press Ctrl+C in the copy box and paste the text to Claude. If the game has no such window, type it anyway.
+- Expect: a copy box headed "Vanguard groups probe" with whether the group list is on, which of the game's group windows exist, its categories with their activities, your own listing, and the first three groups the client holds with their leaders (or a line saying no search results are held); and a chat line with the tally. Vanguard searches for nothing and lists nothing. This step only gathers what the client answers for a group board that reads the game's list beside chat; any answer passes.
+- If it fails, paste: the chat line and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

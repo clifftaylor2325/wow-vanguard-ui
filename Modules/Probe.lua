@@ -429,6 +429,9 @@ local function labelOf(name, args)
   return name .. (#shown > 0 and ("(" .. table.concat(shown, ",") .. ")") or "")
 end
 
+-- For the other probe files (Modules/Probe*.lua): a call's label and a short error text.
+P.Label, P.ErrText = labelOf, errText
+
 -- One line for a read: missing, an error, or what it returned. Called once, in a pcall.
 function P.Row(name, ...)
   local fn = ns.GuideData.Find(name)
@@ -533,6 +536,8 @@ local function frameLine(name)
   return name .. ": present, " .. (read and (shown and "shown" or "hidden") or "shown state not readable")
 end
 
+P.Frame = frameLine
+
 -- Whether the encounter timeline's addon is loaded, then its frame.
 local function timelineLines()
   return { P.TIMELINE_ADDON .. " loaded: " .. tostring(C_AddOns.IsAddOnLoaded(P.TIMELINE_ADDON)), frameLine(P.TIMELINE_FRAME) }
@@ -562,13 +567,16 @@ local function carriedFight(prev)
   return prev.fight, prev.fightSession
 end
 
+-- The reports of the runs with a word of their own (/vg probe party and the like) that a full run keeps.
+P.KEPT = { "party", "trade", "inspect", "journal", "zones", "groups" }
+
 -- Writes this run's marker; returns the record it replaced.
 local function stampSaved(store)
   local prev = store.probe
   local runs = (type(prev) == "table" and tonumber(prev.runs) or 0) + 1
   local fight, fightSession = carriedFight(prev)
-  store.probe = { runs = runs, build = select(2, GetBuildInfo()), time = now(), session = P.session, report = prev and prev.report, fight = fight, fightSession = fightSession,
-    party = type(prev) == "table" and prev.party or nil, trade = type(prev) == "table" and prev.trade or nil }
+  store.probe = { runs = runs, build = select(2, GetBuildInfo()), time = now(), session = P.session, report = prev and prev.report, fight = fight, fightSession = fightSession }
+  for _, key in ipairs(P.KEPT) do store.probe[key] = type(prev) == "table" and prev[key] or nil end
   return prev, store.probe
 end
 
@@ -1064,17 +1072,18 @@ end
 
 -- Command ------------------------------------------------------------------------------------
 
--- /vg probe [chat|fight|last|legacy|party|trade|inspect].
+-- The runs with a word of their own, by the word typed: the name of the function on P that makes each (some are
+-- defined in the Modules/Probe*.lua files loaded after this one).
+P.WORDS = { fight = "Fight", last = "Last", legacy = "Legacy", party = "Party", trade = "Trade", inspect = "Inspect",
+  journal = "Journal", zones = "Zones", groups = "Groups" }
+
+-- /vg probe [chat|fight|last|legacy|party|trade|inspect|journal|zones|groups].
 function P.Command(rest)
   local word = (rest or ""):lower():match("^%s*(%S*)")
-  if word == "fight" then return P.Fight() end
-  if word == "last" then return P.Last() end
-  if word == "legacy" then return P.Legacy() end
-  if word == "party" then return P.Party() end
-  if word == "trade" then return P.Trade() end
-  if word == "inspect" then return P.Inspect() end
+  if P.WORDS[word] then return P[P.WORDS[word]]() end
   if word == "" or word == "chat" then return P.Run(word == "chat") end
-  ns.Chat(ns.Literal("Usage: /vg probe [chat|fight|last|legacy|party|trade|inspect]  (one run asks the client the open questions and saves the answers)"))
+  local words = "[chat|fight|last|legacy|party|trade|inspect|journal|zones|groups]"
+  ns.Chat(ns.Literal("Usage: /vg probe " .. words .. "  (one run asks the client the open questions and saves the answers)"))
 end
 
 -- A new id for this session, so a saved record from an earlier one can be told apart.

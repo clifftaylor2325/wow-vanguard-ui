@@ -70,6 +70,14 @@ export function changelogSection(md, version) {
 // Whether Core/WhatsNewNotes.lua has an entry for the version.
 export const hasWhatsNew = (lua, version) => lua.includes(`version = "${version}"`);
 
+// The packager uploads the tag at HEAD that sorts last by name, so a beta tag on the release commit (v1.3.0-beta1
+// beside v1.3.0) would go to the stores in the release's place: any other tag at HEAD stops the publish.
+function otherTagProblems(s, tag) {
+  const others = (s.headTags ?? []).filter((name) => name !== tag);
+  if (!others.length) return [];
+  return [`${others.join(", ")} also point${others.length > 1 ? "" : "s"} at HEAD, and the packager would upload one of them: delete them here with git tag -d (they stay on GitHub)`];
+}
+
 // Problems that stop a publish: strings, empty when the release is ready. A rehearsal prints them
 // as "would block a publish". `s` is the state main() collects.
 export function preflightProblems(s) {
@@ -80,7 +88,7 @@ export function preflightProblems(s) {
   if (s.head !== s.originMain) out.push("HEAD is not origin/main (run git fetch origin main and update main)");
   if (!s.tagCommit) out.push(`tag ${tag} does not exist here: create it with git tag ${tag} on the release commit`);
   else if (s.tagCommit !== s.head) out.push(`tag ${tag} points at ${s.tagCommit.slice(0, 7)}, not at HEAD`);
-  return out.concat(contentProblems(s, tag));
+  return out.concat(otherTagProblems(s, tag), contentProblems(s, tag));
 }
 
 // The release-content half of the refusals: changelog, What's new entry and in-game results. The
@@ -182,12 +190,13 @@ function gitState(tag) {
     head: sh("git", ["rev-parse", "HEAD"]).out,
     originMain: sh("git", ["rev-parse", "origin/main"]).out,
     tagCommit: tagCommit.status === 0 ? tagCommit.out : null,
+    headTags: sh("git", ["tag", "--points-at", "HEAD"]).out.split("\n").filter(Boolean),
     remoteTag: sh("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`]).out !== "",
   };
 }
 
 // The release-content state, read from the files alone (no git, no environment).
-function contentState() {
+export function contentState() {
   const toc = read("Vanguard.toc");
   const version = tocVersion(toc);
   return {

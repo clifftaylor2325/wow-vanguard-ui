@@ -606,6 +606,7 @@
       "prepwizard: waits for combat, and says when Instance prep is off"
     ],
     "scripts/tests/probe.test.mjs": [],
+    "scripts/tests/probeworld.test.mjs": [],
     "scripts/tests/profileguard.test.mjs": [],
     "scripts/tests/profiles.test.mjs": [],
     "scripts/tests/questarrow.test.mjs": [],

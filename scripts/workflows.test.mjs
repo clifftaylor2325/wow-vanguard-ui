@@ -158,17 +158,46 @@ it("a pushed tag must be on main, and both release events run the shared content
   const version = jobText(workflow("release.yml"), "version");
   expect(version).toContain('git merge-base --is-ancestor HEAD origin/main || { echo "tag $GITHUB_REF_NAME is not on main"; exit 1; }');
   expect(version).toMatch(/^ {10}fetch-depth: 0$/m);
-  expect(runBlocks(stepNamed(version, "Release content"))).toEqual(["node scripts/release-local.mjs --check-content"]);
+  expect(runBlocks(stepNamed(version, "Release content"))).toEqual(['node scripts/release-lane.mjs --lane="$LANE" --check']);
   expect(version.indexOf("is-ancestor"), "the ancestry test sits in the push branch").toBeLessThan(version.indexOf("else"));
 });
 
-it("a version with a hyphen is a GitHub pre-release only: Publish adds --prerelease and the stores job is skipped", () => {
+it("two lanes: a hand-started release picks beta (the default) or release, and a pushed tag is the tag lane", () => {
   const text = workflow("release.yml");
-  expect(jobText(text, "listings")).toMatch(/^ {4}if: \$\{\{ !contains\(needs\.version\.outputs\.tag, '-'\) \}\}$/m);
+  expect(text).toMatch(/^ {6}lane:\n(?: {8}.*\n)*? {8}type: choice\n {8}options:\n {10}- beta\n {10}- release\n {8}default: beta$/m);
+  const version = jobText(text, "version");
+  expect(version.match(/^ {10}LANE: \$\{\{ inputs\.lane \|\| 'tag' \}\}$/gm), "the tag step and the content step").toHaveLength(2);
+  expect(runBlocks(version).join("\n"), "the lane never sits inside a script's text").not.toContain("inputs.");
+});
+
+it("two lanes: the tag comes from the lane script, after the version job's own refusals and Node's setup", () => {
+  const version = jobText(workflow("release.yml"), "version");
+  const check = runBlocks(version)[0];
+  expect(check).toContain('tag=$(node scripts/release-lane.mjs --lane="$LANE" --tag)');
+  expect(check).toContain('echo "tag=$tag" >> "$GITHUB_OUTPUT"');
+  expect(check.indexOf("already exists"), "a released version is refused before a tag is worked out").toBeLessThan(check.indexOf("--tag"));
+  expect(version.indexOf("actions/setup-node")).toBeLessThan(version.indexOf("- id: check"));
+});
+
+it("a tag with a hyphen is a GitHub pre-release: Publish adds --prerelease, and of those only a beta reaches the stores", () => {
+  const text = workflow("release.yml");
+  const stores = "    if: ${{ !contains(needs.version.outputs.tag, '-') || inputs.lane == 'beta' }}";
+  expect(jobText(text, "listings").split("\n")).toContain(stores);
   const publish = runBlocks(stepNamed(jobText(text, "release"), "Publish")).join("\n");
   expect(publish).toContain('case "$RELEASE_TAG" in *-*) pre="--prerelease"');
   expect(publish).toContain("--notes-file dist/release-notes.md $pre");
   expect(publish).not.toContain("--generate-notes");
+});
+
+it("two lanes: before the packager runs, every tag at the commit but the one being released is dropped from the checkout", () => {
+  const listings = jobText(workflow("release.yml"), "listings");
+  const only = stepNamed(listings, "Leave the packager only the tag being released");
+  expect(only).toContain("RELEASE_TAG: ${{ needs.version.outputs.tag }}");
+  const [run] = runBlocks(only);
+  expect(run).toContain('[ "$tag" = "$RELEASE_TAG" ] || git tag -d "$tag"');
+  expect(run).toContain('test "$(git tag --points-at HEAD)" = "$RELEASE_TAG"');
+  expect(run, "a tag is only ever dropped here, never pushed").not.toMatch(/push|--delete/);
+  expect(listings.indexOf("Leave the packager only")).toBeLessThan(listings.indexOf("Upload with the packager"));
 });
 
 it("the store upload gets the local route's release notes through -m dist/pkgmeta.yaml", () => {
@@ -703,4 +732,39 @@ it("full-suite and release both run the sharded lua-suite and neither turns shar
 
 it("the UI preview job can fail without failing the run", () => {
   expect(workflow("lua-suite.yml").split(/^ {2}preview:$/m)[1]).toMatch(/^ {4}continue-on-error: true$/m);
+});
+
+// Patch watch (.github/workflows/patch-watch.yml) ---------------------------------------------
+
+it("patch watch runs on its two schedules or by hand, reads only, and lets each job write issues and nothing else", () => {
+  const text = workflow("patch-watch.yml");
+  expect(text.match(/^ {4}- cron: .*$/gm)).toEqual(['    - cron: "17 6 * * *"', '    - cron: "47 6 * * 1"']);
+  expect(text).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+  expect(text.match(/^ {4}permissions:\n {6}contents: read\n {6}issues: write$/gm)?.length, "both jobs").toBe(2);
+  expect(text).toContain("if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 6 * * *'");
+  expect(text).toContain("if: inputs.counts == true || github.event.schedule == '47 6 * * 1'");
+  const code = text.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+  for (const word of ["pull_request", "push:", "contents: write", "npm ", "git push"]) expect(code, word).not.toContain(word);
+});
+
+it("patch watch hands the docs' words to its issue step as a file and through the environment, never inside the script", () => {
+  const text = workflow("patch-watch.yml");
+  expect(runBlocks(text)).toEqual([
+    'node scripts/patch-watch.mjs --report "$RUNNER_TEMP/patch-watch.md" >> "$GITHUB_STEP_SUMMARY"',
+    'node scripts/download-counts.mjs --report "$RUNNER_TEMP/download-counts.md" >> "$GITHUB_STEP_SUMMARY"',
+  ]);
+  const issue = stepNamed(text, "Keep the patch-watch issue");
+  expect(issue).toContain("TOUCHED: ${{ steps.watch.outputs.touched }}");
+  expect(issue.split("script: |")[1], "no expression inside the script").not.toContain("${{");
+  expect(issue, "the issue is rewritten when the findings differ, not when the mirror has a new commit").toContain('createHash("sha256").update(report)');
+  expect(issue).not.toContain("COMMIT");
+  expect(stepNamed(text, "Add them to the download-counts issue")).not.toContain("${{");
+});
+
+it("only the counts step sees the CurseForge key, and the docs job is given no secret", () => {
+  const text = workflow("patch-watch.yml");
+  const [docs, counts] = text.split(/^ {2}counts:$/m);
+  expect(docs).not.toContain("secrets.");
+  expect(counts.match(/secrets\.\w+/g)).toEqual(["secrets.CURSEFORGE_API_KEY"]);
+  expect(stepNamed(text, "Read the counts")).toContain("CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}");
 });

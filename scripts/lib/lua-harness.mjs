@@ -381,7 +381,7 @@ function loadStub(S, aspects) {
   runLib(S, "wow-stub.lua");
   loadText(S);
   runLib(S, "wow-layout.lua");
-  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua", "wow-managed.lua"]) runLib(S, file);
+  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua", "wow-managed.lua", "wow-blackout.lua"]) runLib(S, file);
   if (aspects) runLib(S, "wow-aspects.lua");
   S.run("__wfgNs = {}; __wfgStub.firstAddonFrame = #__wfgStub.frames", "=ns");
 }
@@ -400,13 +400,15 @@ function worldClient(S) {
 // audit, then a Retail world's own stubs, then gives the addon the client's type() for secrets and the refusal of a
 // secret argument (wow-taint.lua world.refuseSecretArgs);
 // returns the client the world is.
-function startClient(S, client, textFit) {
+function startClient(S, client, textFit, blackout) {
   if (textFit) S.run('__wfgStub.textMetrics = "font"', "=textFit");
   if (client) S.run(client, "=client");
   const name = worldClient(S);
   if (name === "retail") for (const file of retailStubs()) runLib(S, file);
   S.run("__wfgWorld.secretTypes()", "=secretTypes");
   S.run("__wfgWorld.refuseSecretArgs()", "=secretArgs");
+  // Last, so the blackout's wrappers are the ones the addon's code calls (wow-blackout.lua reads its caller).
+  if (blackout) S.run(`__wfgWorld.blackoutPlan(${blackout})`, "=blackout");
   return name;
 }
 
@@ -602,11 +604,13 @@ function track(addon) {
 // text-fit audit's client, with the fonts' real widths and every string a third
 // longer, as a translation might be (wow-text.lua, wow-textfit.lua). fontMetrics: the fonts' real widths with the
 // English as written (the alignment audit's client, wow-align.lua). secretAspects: false leaves the secret
-// aspects out (wow-aspects.lua), so the raid bench's harness instructions are what they were before them.
-export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, fontMetrics = false, secretAspects = true } = {}) {
+// aspects out (wow-aspects.lua), so the raid bench's harness instructions are what they were before them. blackout:
+// the calls and events the docs let the client hide, as a Lua table (blackoutPlanLua in scripts/lib/blackout.mjs),
+// wrapped before the addon loads and switched on with world.blackout (wow-blackout.lua).
+export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, fontMetrics = false, secretAspects = true, blackout = "" } = {}) {
   const S = harnessState(instructionBudget);
   loadStub(S, secretAspects);
-  const name = startClient(S, client, textFit || fontMetrics);
+  const name = startClient(S, client, textFit || fontMetrics, blackout);
   loadAddon(S, name, savedVariables, textFit);
   // Runs Lua with `ADDON, ns` in scope and returns the first result as JS.
   const addon = { L: S.L, state: S, eval: (source) => evalIn(S, source) };
