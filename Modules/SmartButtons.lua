@@ -20,9 +20,9 @@ O.MODULE_INFO.SmartButtons = { L["Smart buttons"], L["Eat, drink, potion, bandag
 
 -- What changes what the buttons hold.
 SM.EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SPELLS_CHANGED", "NEW_MOUNT_ADDED", "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED" }
--- A button's size and the room between two; the row's spot, above the middle of the action bars.
+-- A button's size and the room between two; the row's spot, at the top right of the screen's middle (the room every setup layout leaves).
 SM.SIZE, SM.GAP = 32, 4
-SM.SPOT = { "BOTTOM", "BOTTOM", 0, 360 }
+SM.SPOT = { "TOP", "TOP", 236, -64 }
 -- Item class Consumable and its subclasses (Enum.ItemClass, Enum.ItemConsumableSubclass): the plain one vanilla's
 -- item data files every consumable under, potion, food and drink, bandage.
 SM.CONSUMABLE, SM.PLAIN, SM.POTION, SM.MEAL, SM.BANDAGE = 0, 0, 1, 5, 7
@@ -130,7 +130,7 @@ end
 
 -- What every button should hold now, by key.
 function SM.Picks()
-  local ids, level, picks = carried(), ns.PlainNumber(UnitLevel("player")) or 1, {}
+  local ids, level, picks = carried(), ns.PlainNumber(ns.CallIf(_G, "UnitLevel", "player")) or 1, {}
   for _, kind in ipairs(SM.KINDS) do
     if kind.sub then
       local id = SM.Best(ids, kind, level)

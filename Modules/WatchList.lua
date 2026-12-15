@@ -26,8 +26,8 @@ WL.SIZE, WL.GAP, WL.MOST, WL.SEEN_MOST = 32, 4, 12, 60
 WL.EVERY = 5
 -- What makes the lines change, besides your auras.
 WL.EVENTS = { "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
--- The spot by your character, under the middle of the screen.
-WL.SPOT = { "CENTER", "CENTER", 0, -150 }
+-- The spot up and right of your character (the room every setup layout leaves).
+WL.SPOT = { "TOP", "TOP", 312, -248 }
 -- How a line tells you, in the order the menu lists them.
 WL.WHEN = { { "missing", L["When it is missing"] }, { "have", L["While you have it"] } }
 -- Speech: the rate and volume handed to the game's text to speech (its defaults).

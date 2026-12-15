@@ -9449,7 +9449,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1270 Watch list: a missing buff by your character (WoW Forever and Retail)
 
 - Do: on a character that keeps a class buff up (a warrior's Battle Shout, a mage's Arcane Intellect, a priest's Fortitude), let it run out or cancel it, out of a fight. Then put it back. Do it again during a fight, then end the fight. In a dungeon, cancel it and pull.
-- Expect: a moment after it goes, its icon shows greyed with a red "!" under the middle of the screen, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
+- Expect: a moment after it goes, its icon shows greyed with a red "!" up and right of your character, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
 - If it fails, paste: a screenshot, the step id, your class and `/vg errors`.
 
 ### 33.1271 Watch list: speech, a line you add, and a weapon line (WoW Forever)
@@ -9460,7 +9460,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1272 Smart buttons fill themselves (WoW Forever)
 
-- Do: carry two foods, two waters (one conjured if you can), a healing and a mana potion and a bandage, and have a mount or Travel Form, Ghost Wolf or Aspect of the Cheetah. Look at the Smart buttons row above the action bars, hover each, and click Drink out of a fight. Bind Smart button: Eat in the game's Key Bindings (Vanguard) and press it. Loot a better food during a fight. Untick **Show the smart buttons** (Action bars page) and press the key again.
+- Do: carry two foods, two waters (one conjured if you can), a healing and a mana potion and a bandage, and have a mount or Travel Form, Ghost Wolf or Aspect of the Cheetah. Look at the Smart buttons row at the top of the screen, right of the middle, hover each, and click Drink out of a fight. Bind Smart button: Eat in the game's Key Bindings (Vanguard) and press it. Loot a better food during a fight. Untick **Show the smart buttons** (Action bars page) and press the key again.
 - Expect: each button shows the best item you can use of its kind and how many (the conjured water among equals), a greyed picture where you have none, and its tooltip names the item or says you have none. Go fast shows your mount (a favourite first) or class travel spell and casts it. The click drinks; the key eats. The better food appears on Eat after the fight, not during it. With the row hidden the key still eats. `/vg errors` stays empty, no "action blocked".
 - If it fails, paste: a screenshot of the row, the step id and `/vg errors`.
 
