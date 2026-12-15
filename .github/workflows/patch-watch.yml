@@ -1,0 +1,114 @@
+# Patch watch: two scheduled reads that tell us about a change before a
+# player does. Neither runs a test, builds anything or pushes; each only
+# reads, then writes to one issue.
+#
+# docs (daily): fetches Blizzard's generated API docs for the WoW Forever
+# client (the public wow-ui-source mirror, as text; nothing in it is run),
+# compares them with the digest in scripts/fixtures/forever-api-docs.json and
+# keeps one issue labelled patch-watch open while a change touches a call or
+# an event the addon uses: one that went away, a value newly marked as hidden,
+# a new restriction, a changed signature. The issue names the file and line
+# of each use. It is closed again once the digest is refreshed
+# (node scripts/patch-watch.mjs --write) or the docs go back.
+#
+# counts (Mondays): how often each GitHub release was downloaded and what
+# CurseForge reports for Vanguard's project, added as a comment to one issue
+# labelled download-counts so the weeks read in a row. CurseForge needs the
+# secret CURSEFORGE_API_KEY (an API key from console.curseforge.com; without
+# it those rows are left out and the report says so). The repository variable
+# WATCHED_CURSEFORGE_IDS may list other project ids to count; they show by
+# number only.
+name: patch watch
+
+on:
+  schedule:
+    # The docs, daily at 06:17 UTC (cron is UTC only).
+    - cron: "17 6 * * *"
+    # The download counts, Mondays at 06:47 UTC.
+    - cron: "47 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      counts:
+        description: Read the download counts too
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time: two runs would both open the issue.
+concurrency:
+  group: patch-watch
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    name: API docs
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 6 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # The script imports nothing from node_modules, so there is no npm ci.
+      - name: Compare the docs with the digest
+        id: watch
+        run: node scripts/patch-watch.mjs --report "$RUNNER_TEMP/patch-watch.md" >> "$GITHUB_STEP_SUMMARY"
+      # The report reaches the script as a file and the outputs through the
+      # environment, never inside the script's text: the docs are someone
+      # else's words.
+      - name: Keep the patch-watch issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TOUCHED: ${{ steps.watch.outputs.touched }}
+          COMMIT: ${{ steps.watch.outputs.commit }}
+        with:
+          script: |
+            const marker = `<!-- docs ${process.env.COMMIT} -->`;
+            const body = `${require("fs").readFileSync(`${process.env.RUNNER_TEMP}/patch-watch.md`, "utf8")}\n${marker}\n`;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "patch-watch" });
+            if (Number(process.env.TOUCHED) === 0) {
+              for (const issue of open) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: "Nothing Vanguard uses differs from the digest any more." });
+                await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: "closed" });
+              }
+              return;
+            }
+            if (!open.length) return github.rest.issues.create({ ...context.repo, title: "Patch watch: the game's API docs changed under Vanguard", body, labels: ["patch-watch"] });
+            if ((open[0].body ?? "").includes(marker)) return;
+            await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, body });
+            await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body: "The docs changed again; the report above is the new one." });
+
+  counts:
+    name: Download counts
+    if: inputs.counts == true || github.event.schedule == '47 6 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Read the counts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          WATCHED_CURSEFORGE_IDS: ${{ vars.WATCHED_CURSEFORGE_IDS }}
+        run: node scripts/download-counts.mjs --report "$RUNNER_TEMP/download-counts.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Add them to the download-counts issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const body = require("fs").readFileSync(`${process.env.RUNNER_TEMP}/download-counts.md`, "utf8");
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "download-counts" });
+            const intro = "One comment a week from the patch watch workflow: how often Vanguard was downloaded.";
+            const issue = open[0] ?? (await github.rest.issues.create({ ...context.repo, title: "Weekly download counts", body: intro, labels: ["download-counts"] })).data;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });

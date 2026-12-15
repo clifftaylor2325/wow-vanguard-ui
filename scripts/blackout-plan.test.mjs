@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { addonSource, root } from "./forever-only-api.mjs";
-import { BASELINE, DIGEST, ITEM_MARK, NEVER_FIRED, blackoutPlan, blackoutPlanLua, findingOf, functionAt, hidesValues, judgeBaseline, passFindings, planMarks, stormPayloads } from "./lib/blackout.mjs";
+import { hidesValues } from "./lib/api-docs.mjs";
+import { BASELINE, DIGEST, ITEM_MARK, NEVER_FIRED, blackoutPlan, blackoutPlanLua, findingOf, functionAt, judgeBaseline, passFindings, planMarks, stormPayloads } from "./lib/blackout.mjs";
 
 // A digest with one call of each kind: marked whole, marked on one return, taking secrets only, and plain.
 const digest = {

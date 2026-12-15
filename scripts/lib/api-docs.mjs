@@ -169,6 +169,18 @@ function parseItem(text) {
 // The items of a digest line (an args, returns, payload or structure text), none for an empty one.
 export const parseItems = (line) => (line ? line.split(", ").map(parseItem) : []);
 
+// The marks that hide values ------------------------------------------------------------------------------------------
+
+// Whether a mark on a call or an event says the client can hide its values (SecretReturns, SecretWhenUnitAuraRestricted,
+// SecretInChatMessagingLockdown, SecretPayloads). SecretArguments is the other direction: what a call takes.
+export const hidesValues = (mark) => /^Secret(?!Arguments)/.test(mark);
+
+// The marks on one return, payload item or field that hide it though its call carries no mark.
+const ITEM_HIDES = new Set(["ConditionalSecret", "SecretValue", "ConditionalSecretContents"]);
+
+// Whether a documented item (parseItems) is hidden on its own account.
+export const hidesItself = (item) => item.marks.some((mark) => ITEM_HIDES.has(mark));
+
 // Which documented names Lua source uses ---------------------------------------------------------------------------
 
 // Every name Lua source mentions as a call would write it: each dotted pair ("C_Map.GetMapInfo") and each bare name

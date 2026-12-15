@@ -704,3 +704,36 @@ it("full-suite and release both run the sharded lua-suite and neither turns shar
 it("the UI preview job can fail without failing the run", () => {
   expect(workflow("lua-suite.yml").split(/^ {2}preview:$/m)[1]).toMatch(/^ {4}continue-on-error: true$/m);
 });
+
+// Patch watch (.github/workflows/patch-watch.yml) ---------------------------------------------
+
+it("patch watch runs on its two schedules or by hand, reads only, and lets each job write issues and nothing else", () => {
+  const text = workflow("patch-watch.yml");
+  expect(text.match(/^ {4}- cron: .*$/gm)).toEqual(['    - cron: "17 6 * * *"', '    - cron: "47 6 * * 1"']);
+  expect(text).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+  expect(text.match(/^ {4}permissions:\n {6}contents: read\n {6}issues: write$/gm)?.length, "both jobs").toBe(2);
+  expect(text).toContain("if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 6 * * *'");
+  expect(text).toContain("if: inputs.counts == true || github.event.schedule == '47 6 * * 1'");
+  const code = text.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+  for (const word of ["pull_request", "push:", "contents: write", "npm ", "git push"]) expect(code, word).not.toContain(word);
+});
+
+it("patch watch hands the docs' words to its issue step as a file and through the environment, never inside the script", () => {
+  const text = workflow("patch-watch.yml");
+  expect(runBlocks(text)).toEqual([
+    'node scripts/patch-watch.mjs --report "$RUNNER_TEMP/patch-watch.md" >> "$GITHUB_STEP_SUMMARY"',
+    'node scripts/download-counts.mjs --report "$RUNNER_TEMP/download-counts.md" >> "$GITHUB_STEP_SUMMARY"',
+  ]);
+  const issue = stepNamed(text, "Keep the patch-watch issue");
+  expect(issue).toContain("TOUCHED: ${{ steps.watch.outputs.touched }}");
+  expect(issue.split("script: |")[1], "no expression inside the script").not.toContain("${{");
+  expect(stepNamed(text, "Add them to the download-counts issue")).not.toContain("${{");
+});
+
+it("only the counts step sees the CurseForge key, and the docs job is given no secret", () => {
+  const text = workflow("patch-watch.yml");
+  const [docs, counts] = text.split(/^ {2}counts:$/m);
+  expect(docs).not.toContain("secrets.");
+  expect(counts.match(/secrets\.\w+/g)).toEqual(["secrets.CURSEFORGE_API_KEY"]);
+  expect(stepNamed(text, "Read the counts")).toContain("CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}");
+});

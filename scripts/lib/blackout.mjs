@@ -5,7 +5,7 @@
 // hidden from its first test run. scripts/lib/wow-blackout.lua does the hiding; this file plans it, drives the
 // storm's events and names what broke. scripts/tests/blackout-baseline.json lists the known findings and only shrinks.
 
-import { parseItems, usedApi } from "./api-docs.mjs";
+import { hidesItself, hidesValues, parseItems, usedApi } from "./api-docs.mjs";
 import { luaFunctions } from "./code-quality.mjs";
 import { luaValue } from "./lua-emit.mjs";
 
@@ -14,17 +14,8 @@ export const BASELINE = "scripts/tests/blackout-baseline.json";
 
 // The plan ---------------------------------------------------------------------------------------------------------
 
-// Whether a mark on a call or an event says the client can hide its values (SecretReturns, SecretWhenUnitAuraRestricted,
-// SecretInChatMessagingLockdown, SecretPayloads). SecretArguments is the other direction: what a call takes.
-export const hidesValues = (mark) => /^Secret(?!Arguments)/.test(mark);
-
-// The marks on one return, payload item or field that hide it though its call carries no mark.
-const ITEM_HIDES = new Set(["ConditionalSecret", "SecretValue", "ConditionalSecretContents"]);
-// The mark the plan files such a call under.
+// The mark the plan files a call under when only one of its returns is marked as hidden (hidesItself).
 export const ITEM_MARK = "ConditionalSecret";
-
-// Whether a documented item is hidden on its own account.
-const hidesItself = (item) => item.marks.some((mark) => ITEM_HIDES.has(mark));
 
 // Whether a documented item is never hidden: the docs say so, or it is a unit token, which names a slot ("party2"),
 // not a value (the client's own unit events are filtered by it).
