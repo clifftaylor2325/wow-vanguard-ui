@@ -6417,5 +6417,12 @@
     "date": "2026-12-15",
     "result": "skip",
     "note": "Not run: Cliff cut 1.2.0 to play these steps on it, with Test mode. His words, 2026-12-15: “ok, cut next release”."
+  },
+  {
+    "step": "33.1232",
+    "build": "1.2.1",
+    "date": "2026-12-15",
+    "result": "skip",
+    "note": "Not run: Cliff released 1.2.1 to play this step on it. His words, 2026-12-15: “release it”."
   }
 ]
