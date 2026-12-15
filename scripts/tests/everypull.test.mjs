@@ -155,6 +155,9 @@ it("smart buttons: each button holds the best you can use, the conjured water fi
   expect(addon.eval(ARMED), "the apple (the quail asks level 45), the conjured water, each potion, the bandage, the favourite mount").toEqual([
     ["item", "item:4536"], ["item", "item:5350"], ["item", "item:929"], ["item", "item:3385"], ["item", "item:1251"], ["spell", 10790]]);
   expect(addon.eval("return { Vanguard_SmartEat.count:GetText(), Vanguard_SmartEat.icon:IsDesaturated() }"), "the count, in colour").toEqual(["3", false]);
+  addon.eval("C_MountJournal.GetMountIDs = function() return { 1 } end");
+  addon.fire("BAG_UPDATE_DELAYED");
+  expect(addon.eval(ARMED)[5], "no favourite: the first mount you have").toEqual(["spell", 458]);
 });
 
 it("smart buttons: nothing for a kind leaves its button empty and greyed; a fight waits; Go fast falls back to a class spell; the row hides and the keys stay", () => {
@@ -245,6 +248,16 @@ it("never full: with the bags full, faster auto-loot takes coin and the most val
   addon.eval('__looted = {} ns.GetModule("NeverFull").settings.bestFirst = true local info = GetLootSlotInfo GetLootSlotInfo = function(slot) local a, b, c, d, e, f, _, h, i, j = info(slot) return a, b, c, d, e, f, slot == 1, h, i, j end');
   addon.fire("LOOT_READY", true);
   expect(addon.eval("return __looted"), "a quest item right after coin").toEqual([3, 1, 2]);
+});
+
+it("never full: a stack that moved before Yes stays, and chat says so", () => {
+  const addon = loggedIn(`${CLICK_LUA} ${FULL}`);
+  addon.eval("__wfgWorld.bags[0][2] = nil");
+  addon.fire("UI_ERROR_MESSAGE", 1, "Inventory is full.");
+  addon.eval('__click("Drop it")');
+  addon.eval("__wfgWorld.bags[0][1] = nil");
+  addon.eval('__click("Drop it")');
+  expect([addon.eval("return #__deleted"), chatHas(addon, /Nothing dropped: that stack moved\./)]).toEqual([0, true]);
 });
 
 lifecycleCases("NeverFull", (saved = "") => loggedIn("", { savedVariables: saved }));
