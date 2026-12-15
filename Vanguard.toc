@@ -309,6 +309,9 @@ Modules/LevelUpCard.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standar
 Modules/AfterTrainer.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
 Modules/BestUse.lua
 Modules/FairTrade.lua
+Modules/NeverFull.lua
+Modules/SmartButtons.lua
+Modules/WatchList.lua
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua

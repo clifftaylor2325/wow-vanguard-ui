@@ -45,9 +45,23 @@ local function gamePartRows()
   }
 end
 
--- The Bars and bags page: the XP and reputation bars, the bags and bank, the menu strip and the quest tracker.
+-- Never full (Modules/NeverFull.lua): the bags-full card, and the best loot first.
+local function fullRows()
+  local card = check(L["Offer to drop the cheapest item"], setting("NeverFull", "card"))
+  local best = check(L["Best loot first when bags are full"], setting("NeverFull", "bestFirst"))
+  card.tip = L["When loot won't fit, a card names the cheapest thing you carry, with Drop it."]
+  best.tip = L["With fewer free slots than loot, Auto-accept's faster auto-loot takes coin and the most valuable first."]
+  return {
+    { "header", L["Never full"] },
+    card,
+    best,
+    { "text", L["Nothing goes without your press. Quest items, items with no sell price and items on your lists always stay."], "note" },
+  }
+end
+
+-- The Bars and bags page: the XP and reputation bars, the bags and bank, Never full, the menu strip and the quest tracker.
 local function barsPageRows()
-  return append(append(dataBarRows(), bagRows()), gamePartRows())
+  return append(append(append(dataBarRows(), bagRows()), fullRows()), gamePartRows())
 end
 
 O.AddPage({ key = "bars", title = L["Bars and bags"], icon = "NavBars", order = 80, rows = barsPageRows })

@@ -140,12 +140,13 @@ local function leaveToGame()
 end
 
 -- Loot is ready: when the game is auto-looting (its setting, or its key held),
--- take every slot at once, last first, instead of one at a time. A slot that
+-- take every slot at once, last first (or, with the bags nearly full, the most valuable first: Never full's order),
+-- instead of one at a time. A slot that
 -- needs a bind-on-pickup answer still brings up the game's prompt. Under master loot the game's window is left
 -- alone (its own auto-loot still takes what is under the threshold).
 function AA.OnLootReady(_, autoloot)
   if not AA.Active() or not AA.settings.loot or not autoloot or type(GetNumLootItems) ~= "function" or leaveToGame() then return end
-  for slot = GetNumLootItems(), 1, -1 do takeSlot(slot) end
+  for _, slot in ipairs(ns.GetModule("NeverFull").LootOrder(GetNumLootItems())) do takeSlot(slot) end
 end
 
 -- Module entry point (Core/Modules.lua): each switch is read when its prompt comes; the scope takes the

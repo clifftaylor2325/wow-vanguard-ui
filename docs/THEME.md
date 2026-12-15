@@ -413,6 +413,7 @@ All are the client's own interface sounds (`SOUNDKIT`), played with `T.Sound` un
 | When | Sound | Turned off by |
 | --- | --- | --- |
 | The options window opens | `IG_MAINMENU_OPEN` | Interface sounds |
+| A Watch list line starts to show (Combat tools → Watch list; not with Say it aloud ticked, or while How much Vanguard tells you is less than Everything) | `TELL_MESSAGE` | Interface sounds, or **Play a sound when one shows** |
 | The options window closes (not on Escape in a fight, which the game closes bare) | `IG_MAINMENU_CLOSE` | Interface sounds |
 | Another options page opens, or a tab on one is clicked | `IG_CHARACTER_INFO_TAB` | Interface sounds |
 | A switch is turned on in the options, a visibility condition is ticked or unticked, a click-cast starter layout is applied | `IG_MAINMENU_OPTION_CHECKBOX_ON` | Interface sounds |
