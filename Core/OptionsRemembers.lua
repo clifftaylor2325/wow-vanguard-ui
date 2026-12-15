@@ -49,7 +49,7 @@ end
 
 -- Forgets this realm and side's auction ledger.
 function R.ForgetLedger()
-  ns.AuctionPrices.Store().ledgers[ns.Home.Key()] = nil
+  ns.Fill(ns.AuctionPrices.Store(), { ledgers = {} }).ledgers[ns.Home.Key()] = nil
 end
 
 -- Each memory: a function giving its line { label, whose, t (when, 0 for none), forget, open } now, or nil on a client

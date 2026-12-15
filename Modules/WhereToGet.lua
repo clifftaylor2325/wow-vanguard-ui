@@ -183,10 +183,13 @@ ns.Links.Register("note", function(arg)
   if name then WG.LeaveNote(name, tonumber(id), tonumber(n)) end
 end)
 
--- Whether a note is done: the character holds (bags and bank) that many fewer than when it was left.
+-- Whether a note is done: this character's bags and bank, as Inventory read them after the note was left, hold that
+-- many fewer than then. Judged from that record only, so a count the client hasn't loaded yet at login drops nothing.
 local function done(note, id)
-  local held = ns.PlainNumber(ns.CallIf(C_Item, "GetItemCount", id, true))
-  return held ~= nil and held <= (tonumber(note.base) or 0) - (tonumber(note.n) or 0)
+  local mine = ns.GetModule("Inventory").Mine()
+  if (tonumber(mine.updated) or 0) <= (tonumber(note.t) or 0) then return false end
+  local held = ((mine.bags or {})[id] or 0) + ((mine.bank or {})[id] or 0)
+  return held <= (tonumber(note.base) or 0) - (tonumber(note.n) or 0)
 end
 
 -- This character's notes still to do, as { id, n, to }, by item ID; done ones are dropped.
@@ -211,5 +214,6 @@ end
 
 -- Forgets every note here.
 function WG.ForgetNotes()
+  WG.Notes()
   VanguardDB.notes[ns.Home.Key()] = nil
 end

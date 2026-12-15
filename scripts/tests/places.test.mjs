@@ -58,7 +58,7 @@ it("each town service you use is remembered where you stood: merchant, trainer, 
   expect([spots(addon).length, spots(addon)[5][4]], "a second visit moves the spot, it doesn't add one").toEqual([6, 0.5]);
 });
 
-it("no spot is kept inside a dungeon, for a hidden name, in a fight, or with the module off", () => {
+it("no spot is kept inside a dungeon, for a hidden name or zone, in a fight, or with the module off", () => {
   const addon = loggedIn(ENV);
   addon.eval("local real = C_Map.GetPlayerMapPosition C_Map.GetPlayerMapPosition = function() return nil end __real = real");
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
@@ -66,6 +66,9 @@ it("no spot is kept inside a dungeon, for a hidden name, in a fight, or with the
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
   addon.eval("C_Map.GetBestMapForUnit = function() return 37 end");
   visit(addon, null, "TRAINER_SHOW");
+  addon.eval("__realZone = GetZoneText GetZoneText = function() return nil end");
+  visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  addon.eval("GetZoneText = __realZone");
   setCombat(addon, true);
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
   setCombat(addon, false);
@@ -95,7 +98,9 @@ it("past the cap, the spots seen longest ago are forgotten; Forget empties them"
   for (let i = 1; i <= 11; i++) addon.eval(`__now = ${1000000 + i} ns.Places.Remember({ k = "vendor", n = "TEST-ONLY ${i}", m = 37, x = 0.1, y = 0.1, t = __now })`);
   expect(addon.eval("return { (ns.Places.Count()) }")[0], "pruned to nine").toBe(9);
   expect(addon.eval("return ns.Places.Find('vendor', 'TEST-ONLY 1') == nil and ns.Places.Find('vendor', 'TEST-ONLY 11') ~= nil"), "the oldest went").toBe(true);
-  addon.eval("VanguardDB.places.spots.bad = { k = 'vendor' } ns.Places.Prune()");
+  addon.eval("VanguardDB.places.spots.bad = { k = 'vendor' } VanguardDB.places.spots.untimed = { k = 'vendor', n = 'TEST-ONLY 11', m = 37, x = 0.1, y = 0.1 }");
+  expect(addon.eval("return ns.Places.Find('vendor', 'TEST-ONLY 11') ~= 'untimed' and (ns.Places.Count())"), "a damaged spot is passed over").toBe(9);
+  addon.eval("ns.Places.Prune()");
   addon.eval("ns.Places.Forget()");
   expect(addon.eval("return { ns.Places.Count() }"), "none left").toEqual([0, 0]);
 });
@@ -233,7 +238,9 @@ it("a note for another character shows on their Town run until they hold that ma
   const reason = () => addon.eval("local TR = ns.GetModule('TownRun') TR.Refresh() for _, r in ipairs(TR.reasons) do if r.text:find('note') then return r.text .. ' | ' .. r.where end end return false");
   expect(reason(), "Thane's Town run").toBe("1 note from your characters: send by mail | 15 TEST-ONLY Linen to Tester");
   addon.eval("__wfgWorld.bags[0][1] = { itemID = 2589, count = 5 }");
-  expect(reason(), "sent: the note is done").toBe(false);
+  expect(reason(), "a low count Inventory has not read yet (bags still loading at login) keeps the note").toContain("1 note");
+  addon.eval("__now = __now + 60 ns.GetModule('Inventory').Scan()");
+  expect(reason(), "sent, and read after the note: the note is done").toBe(false);
   expect(addon.eval("return { ns.WhereToGet.NoteCount() }")[0], "and gone").toBe(0);
   addon.eval('ns.WhereToGet.LeaveNote("Thane", 2589, 1) ns.WhereToGet.ForgetNotes()');
   expect(addon.eval("return { ns.WhereToGet.NoteCount() }")[0], "Forget").toBe(0);

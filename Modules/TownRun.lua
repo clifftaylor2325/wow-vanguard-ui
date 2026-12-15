@@ -83,9 +83,9 @@ local function trainerReason()
   local list = SR.Waiting(level)
   if #list == 0 then return nil end
   local latest = SR.Latest(list)
-  local where = SR.Where(latest)
+  local where, place = SR.Where(latest), latest.trainer and ns.Places.Find("trainer", latest.trainer, latest.zone) or nil
   local one, many = L["1 spell waiting at your trainer · {money}"], L["{count} spells waiting at your trainer · {money}"]
-  return { text = TR.Counted(#list, one, many, { money = money(SR.Cost(list)) }), place = ns.Places.Find("trainer", latest.trainer, latest.zone),
+  return { text = TR.Counted(#list, one, many, { money = money(SR.Cost(list)) }), place = place,
     where = where and ns.Format(L["Your trainer: {where}"], { where = where }), figure = #list }
 end
 

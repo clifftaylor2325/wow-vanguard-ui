@@ -62,7 +62,7 @@ IR.SWITCHES = {
   { L["Not for sale at the auction house"], L["the account"], function(id) return ns.GetModule("AuctionHelper").IsNotForSale(id) end,
     function(id, on) ns.GetModule("AuctionHelper").SetNotForSale(id, on) end },
   { L["Keep stocked"], L["this character"], function(id) return stocked(id) ~= nil end,
-    function(id, on) ns.GetModule("Errands").StockList()[id] = on and ns.GetModule("Errands").StockWindow.StartAmount(id) or nil end },
+    function(id, on) local SW = ns.GetModule("Errands").StockWindow if on then SW.Add(id) else SW.Remove(id) end end },
 }
 
 -- The mail line: which presets send it, or none; whose they are.
@@ -139,6 +139,14 @@ function IR.TakeCursor()
   IR.Open(id)
 end
 
+-- The item's name beside its slot, shrunk to fit the room up to the window's edge.
+local function itemName(f)
+  local box = CreateFrame("Frame", nil, f)
+  box:SetPoint("TOPLEFT", f.slot, "TOPRIGHT", T.SPACE.col, 0)
+  box:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -IR.PAD, -(ns.DIALOG.head + IR.SLOT))
+  f.name = T.FitText(T.Text(box:CreateFontString(nil, "OVERLAY"), "heading", "text"), box, 0)
+end
+
 -- The item's slot (an item dropped on it takes its place) and its name beside it.
 local function itemSlot(f)
   f.slot = T.Slot(CreateFrame("Button", nil, f))
@@ -148,8 +156,7 @@ local function itemSlot(f)
   f.slot:SetScript("OnClick", ns.Guard("click item rules slot", IR.TakeCursor))
   f.icon = T.Crop(f.slot:CreateTexture(nil, "ARTWORK"))
   f.icon:SetAllPoints()
-  f.name = T.Text(f:CreateFontString(nil, "OVERLAY"), "heading", "text")
-  f.name:SetPoint("LEFT", f.slot, "RIGHT", T.SPACE.col, 0)
+  itemName(f)
 end
 
 -- The rows under the item: the three switches, then the three lines, then the warnings (as many as there are).

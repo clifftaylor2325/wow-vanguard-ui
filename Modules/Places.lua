@@ -40,9 +40,11 @@ function PL.Store()
   return VanguardDB.places
 end
 
--- Whether a saved spot can be used: a table with a kind, a map and plain coordinates (a damaged file holds anything).
+-- Whether a saved spot can be used: a table with a known kind, a map, plain coordinates and a time (a damaged file
+-- holds anything).
 local function sound(spot)
-  return type(spot) == "table" and type(spot.k) == "string" and type(spot.m) == "number" and type(spot.x) == "number" and type(spot.y) == "number"
+  local placed = type(spot) == "table" and type(spot.m) == "number" and type(spot.x) == "number" and type(spot.y) == "number"
+  return placed and PL.KINDS[spot.k] ~= nil and type(spot.t) == "number"
 end
 
 -- Whether a spot is the service named: the same kind, the name (any, for a mailbox) and, when given, the zone.
@@ -115,7 +117,7 @@ end
 -- it prunes.
 function PL.Remember(spot)
   local store = PL.Store()
-  local id = PL.Find(spot.k, spot.n or nil, spot.z)
+  local id = PL.Find(spot.k, spot.n, spot.z)
   if not id then id, store.next = store.next, store.next + 1 end
   store.spots[id] = spot
   if (PL.Count()) > PL.MAX then PL.Prune() end
@@ -123,13 +125,14 @@ function PL.Remember(spot)
 end
 
 -- A window of a kind opened: notes where you stand, with the npc's name when the kind has one (not in a fight, and
--- not when the name, map or position is hidden).
+-- not when the name, map, position or zone is hidden, since a spot without its zone would replace one elsewhere).
 function PL.Record(kind, named)
   if not (PL.scope and PL.scope:Running()) or ns.InCombat() then return end
   local name = named and ns.PlainText(ns.Client.Call("UnitName", "npc")) or nil
   local map, x, y = PL.Here()
   if not map or (named and not name) then return end
   local zone, sub = zoneNow()
+  if not zone then return end
   PL.Remember({ k = kind, n = name, z = zone, s = sub, m = map, x = x, y = y, t = ns.PlainNumber(ns.Client.Call("time")) or 0 })
 end
 
