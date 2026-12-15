@@ -1398,6 +1398,8 @@ local function wants(frame, event, unit)
   end
   return false
 end
+-- The two an event's delivery turns on, for the harness file that delivers a hidden payload (wow-blackout.lua).
+stub.inOrder, stub.wants = inOrder, wants
 
 -- Fires an event at every frame registered for it, in creation order.
 function stub.fire(event, ...)

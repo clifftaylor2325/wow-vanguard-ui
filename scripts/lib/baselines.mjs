@@ -1,6 +1,7 @@
 // The "only goes down" baselines (scripts/code-quality-baseline.json, scripts/tests/textfit-baseline.json,
-// scripts/tests/options-budget-baseline.json, scripts/tests/alignment-baseline.json) checked against the base branch's
-// copy, so a count cannot be raised in the commit that needs the room (H44-25-7). scripts/check-baselines.mjs runs it:
+// scripts/tests/options-budget-baseline.json, scripts/tests/alignment-baseline.json, scripts/tests/blackout-baseline.json)
+// checked against the base branch's copy, so a count cannot be raised in the commit that needs the room (H44-25-7).
+// scripts/check-baselines.mjs runs it:
 // the pre-push hook against the merge base with origin/main (a number main lowered after the fork is not this branch's
 // rise), verify.yml against the pull request's first parent. A number that rose, a line that is new under an existing
 // key, or a key whose value changed kind (a number and a list) fails; a new key is a new audit's starting record and is
@@ -16,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json", "scripts/tests/alignment-baseline.json"];
+export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json", "scripts/tests/alignment-baseline.json", "scripts/tests/blackout-baseline.json"];
 // The baseline files whose keys are all items of one audit, where a new key is a rise, not a new audit's record.
 export const ONE_AUDIT_FILES = new Set(["scripts/tests/options-budget-baseline.json"]);
 // The floors that only go up, judged by floorFalls instead of baselineRises.
