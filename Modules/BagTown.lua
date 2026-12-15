@@ -174,7 +174,7 @@ end
 -- One stack into the bank, then the next a moment later; at the end (or when the bank closes) chat says how many went.
 function BG.BankStep(run)
   local r = onlyBank() and table.remove(run.rows, 1)
-  if not r then return ns.Chat(ns.Format(L["Banked {count} stack(s)."], { count = run.done })) end
+  if not r then return ns.Chat(ns.GetModule("TownRun").Counted(run.done, L["Banked 1 stack."], L["Banked {count} stacks."])) end
   if ns.GetModule("Merchant").SlotItem(r.bag, r.slot) == r.id then
     C_Container.UseContainerItem(r.bag, r.slot)
     run.done = run.done + 1

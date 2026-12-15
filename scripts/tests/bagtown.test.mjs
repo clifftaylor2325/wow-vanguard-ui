@@ -96,7 +96,7 @@ it("Bank puts the Bank card's stacks into the bank one at a time, only while the
   clickTown(addon, "town:bank");
   expect(addon.eval("return #__wfgWorld.usedItems"), "one stack at once").toBe(1);
   addon.advance(0.5);
-  expect([addon.eval("return #__wfgWorld.usedItems"), chatHas(addon, /Banked 2 stack\(s\)\./)], "the other, then the line").toEqual([2, true]);
+  expect([addon.eval("return #__wfgWorld.usedItems"), chatHas(addon, /Banked 2 stacks\./)], "the other, then the line").toEqual([2, true]);
   openWindow(addon, "MailFrame", "MAIL_SHOW");
   expect(townButton(addon, "town:bank"), "the mailbox open too: using an item would attach it").toBe(false);
 });
@@ -120,6 +120,7 @@ it("Attach sends the Mail card through its preset from that card's slots; Post r
 
 it("Best use's kind of an item: keep, wear, the value choice, or none", () => {
   const addon = inTown();
+  // Best use's kind for an item id, or false.
   const kind = (id, more = "") => addon.eval(`return ns.GetModule("BestUse").Kind((select(2, C_Item.GetItemInfo(${id})))${more}) or false`);
   expect([kind(9305), kind(9306), kind(9301)], "auction, merchant, and keep (Keep stocked wants it)").toEqual(["auction", "merchant", false]);
   addon.eval("VanguardCharDB.stockList[9302] = 9");

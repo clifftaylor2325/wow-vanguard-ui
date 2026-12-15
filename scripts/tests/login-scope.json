@@ -2,6 +2,10 @@
   "about": "Test files whose logins leave the six heavy modules off, with the cases that keep the full login; written by node scripts/login-scope-probe.mjs --write.",
   "scoped": {
     "scripts/lua-engine.test.mjs": [],
+    "scripts/tests/aftertrainer.test.mjs": [
+      "leaving the trainer, the card says where each new spell or rank went, with Swap and Place",
+      "the notice list's Show brings the last card back; a spell already on a bar at its newest rank says which button"
+    ],
     "scripts/tests/alerts.test.mjs": [
       "Edit Mode: a game frame Vanguard hides or replaces gets no handle, every other system keeps its own",
       "boss frames: five in a column at the top left, the game's put away",
@@ -56,6 +60,9 @@
     ],
     "scripts/tests/baghaul.test.mjs": [],
     "scripts/tests/bagsections.test.mjs": [],
+    "scripts/tests/bagtown.test.mjs": [
+      "Bank puts the Bank card's stacks into the bank one at a time, only while the bank alone is open"
+    ],
     "scripts/tests/bankrun.test.mjs": [
       "bank run: Instance prep's class reagents short at the door are taken"
     ],
@@ -530,6 +537,10 @@
     "scripts/tests/noticed.test.mjs": [],
     "scripts/tests/notices.test.mjs": [],
     "scripts/tests/officerloot.test.mjs": [],
+    "scripts/tests/onyourway.test.mjs": [
+      "a whisper older than half an hour, or a post naming no dungeon, brings no card",
+      "an invite from a player whispered from the board brings the door card now, for that dungeon"
+    ],
     "scripts/tests/options.test.mjs": [
       "H45-40-2: a caption click on a value past the slider's end steps it to the end, never wraps to the minimum",
       "options window",

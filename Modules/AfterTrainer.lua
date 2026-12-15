@@ -173,7 +173,7 @@ function AT.Post(before, title, asked)
   if #changes == 0 then return end
   AT.last = { before = before, now = now, title = title }
   ns.Notices.Post({ key = "aftertrainer", frame = AT.card, asked = asked == true, title = title, link = "aftertrainer:show",
-    text = ns.Format(L["{count} new spell(s) or rank(s)"], { count = #changes }), show = showCard })
+    text = ns.GetModule("TownRun").Counted(#changes, L["1 new spell or rank"], L["{count} new spells or ranks"]), show = showCard })
 end
 
 -- The notice list's Show: the last card again, as it reads now.
