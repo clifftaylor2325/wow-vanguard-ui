@@ -9815,8 +9815,8 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1324 Merchant: Stack while walking (WoW Forever and Retail)
 
-- Do: `/console taintLog 1`, `/reload`. At a merchant shift-click water so the quantity window opens with Stack and Max. Hold W (you walk) and, still holding it, click **Stack**; release W, then press the window's own Okay or Cancel. Then shift-click again and click Stack with no key held.
-- Expect: the stack is bought both times; with W held the quantity window stays open until Okay or Cancel, you stop walking when W is released and no "Interface action failed" shows; with no key held it closes after the buy. `Logs/taint.log` has no Vanguard line on RunBinding.
+- Do: `/console taintLog 1`, `/reload`. At a merchant shift-click water so the quantity window opens with Stack and Max. Hold W (you walk) and, still holding it, click **Stack**; release W and click **Stack** again.
+- Expect: with W held nothing is bought, the quantity window stays open and chat says "Let go of the key you're holding, then press it again."; you stop walking when W is released; the second click buys the stack and closes the window. No "Interface action failed", and `Logs/taint.log` has no Vanguard line on RunBinding.
 - If it fails, paste: whether you kept walking, `/vg errors` and the Vanguard lines of `Logs/taint.log`.
 
 ### 33.1325 Dungeon card: a boss killed after a reload in its fight counts (WoW Forever and Retail)

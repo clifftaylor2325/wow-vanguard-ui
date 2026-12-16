@@ -428,15 +428,17 @@ it("Stack buys one merchant stack; Max asks first when it is more, then buys in 
 // H82-S1-1: the game's quantity window runs each held key's binding up half in its OnHide (forever and live
 // Blizzard_FrameXML/Mainline/StackSplitFrame.lua StackSplitMixin:OnHide, its `down` list filled by OnKeyDown); hidden
 // from Vanguard's click, that protected binding would run from addon code. So with a key held the window stays open.
-it("Stack and Max leave the quantity window open while a key is held down in it, and close it otherwise", () => {
+it("Stack and Max buy nothing while a key is held down in the quantity window, and say to let go first", () => {
   const addon = loggedIn(BUY_ENV);
   addon.fire("MERCHANT_SHOW");
   addon.eval("StackSplitFrame.down = { W = true } StackSplitFrame:Show()");
   press(addon, "stack");
-  expect([bought(addon), addon.eval("return StackSplitFrame:IsShown()")], "bought, and the window left for the game's own Okay or Cancel").toEqual([[[1, 20]], true]);
-  addon.eval("__bought = {} StackSplitFrame.down = {}");
+  press(addon, "max");
+  expect([bought(addon), addon.eval("return StackSplitFrame:IsShown()"), addon.chat().filter((l) => /Let go of the key you're holding, then press it again\./.test(l)).length],
+    "nothing bought, the window left as it is (its Okay can't buy a second time), one line for each press").toEqual([{}, true, 2]);
+  addon.eval("StackSplitFrame.down = {}");
   press(addon, "stack");
-  expect([bought(addon), addon.eval("return StackSplitFrame:IsShown()")], "no key held: bought, and the window closes").toEqual([[[1, 20]], false]);
+  expect([bought(addon), addon.eval("return StackSplitFrame:IsShown()")], "the key let go: bought, and the window closes").toEqual([[[1, 20]], false]);
 });
 
 // TEST-ONLY: a fifth merchant item, one pack at 150g, marked non-refundable (refundable) or not, and gold for 60 of them.
