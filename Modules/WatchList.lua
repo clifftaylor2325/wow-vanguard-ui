@@ -499,6 +499,21 @@ end
 O.AddRowKind("watchline", lineRow, T.ROW.height)
 O.AddRowKind("watchadd", addRow, T.ROW.height)
 
+-- Whether the list holds a buff line shown while you have it (the one kind your own auras change in a fight).
+local function watchesHave()
+  for _, line in ipairs(WL.Lines()) do
+    if WL.KindOf(line) == "buff" and WL.When(line) == "have" then return true end
+  end
+  return false
+end
+
+-- Your auras changed: looks again, in a fight only for a line shown while you have it (a missing line is checked
+-- when the fight ends; UNIT_AURA comes most frames of a fight).
+local function onPlayerAura()
+  if ns.InCombat() and not watchesHave() then return end
+  refreshSoon()
+end
+
 -- Module entry point (Core/Modules.lua): the holder and its spot, then the events that change a line (part two's too).
 function WL.Enable(settings, scope)
   WL.settings, WL.state = settings, {}
@@ -506,7 +521,7 @@ function WL.Enable(settings, scope)
   WL.holder:SetSize(4 * (WL.SIZE + WL.GAP), WL.SIZE)
   scope:Mover(WL.holder, "watchlist", L["Watch list"], WL.SPOT)
   WL.holder:Show()
-  scope:OnUnit("UNIT_AURA", refreshSoon, "player")
+  scope:OnUnit("UNIT_AURA", onPlayerAura, "player")
   for _, event in ipairs(WL.EVENTS) do scope:On(event, refreshSoon) end
   scope:Every("watch list", WL.EVERY, WL.Refresh)
   WL.WatchSignals(scope)

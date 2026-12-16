@@ -140,9 +140,20 @@ function WL.WakeIn(seconds)
   if not WL.wakeIn or seconds < WL.wakeIn then WL.wakeIn = seconds end
 end
 
--- Looks again when the soonest change the last check found is due (a cooldown's end, a debuff's last seconds).
+-- The waiting look ran: none waits now (WL.wakeAt), then the check.
+local function woke()
+  WL.wakeAt = nil
+  WL.Refresh()
+end
+
+-- Looks again when the soonest change the last check found is due (a cooldown's end, a debuff's last seconds). A look
+-- already waiting for then or sooner stays as it is (WL.wakeAt, by GetTime): a fight checks on most frames.
 function WL.Wake()
-  if WL.wakeIn then ns.AfterStill("watch list wake", math.max(WL.wakeIn, WL.WAKE_MIN), WL.Refresh) end
+  if not WL.wakeIn then return end
+  local wait = math.max(WL.wakeIn, WL.WAKE_MIN)
+  if WL.wakeAt and WL.wakeAt <= GetTime() + wait then return end
+  WL.wakeAt = GetTime() + wait
+  ns.AfterStill("watch list wake", wait, woke)
 end
 
 -- Test mode's witness for each told state of part two (the checklist step it covers).
@@ -189,10 +200,20 @@ local function lookFor(kind)
   end
 end
 
--- Your target's auras changed: notes your new debuffs, then looks again for a debuff line.
+-- Whether a look could change a debuff line: the client shows aura values, or a debuff line still shows what it read
+-- before they were hidden (the next look clears it).
+local function debuffsReadable()
+  if not ns.AurasSecret() then return true end
+  for key in pairs(WL.state) do
+    if key:find("^debuff:") then return true end
+  end
+  return false
+end
+
+-- Your target's auras changed: notes your new debuffs, then looks again for a debuff line while one could change.
 local function onTargetAura(_, _, info)
   noteDebuffs(info)
-  lookFor("debuff")()
+  if debuffsReadable() then lookFor("debuff")() end
 end
 
 -- You cast a spell (UNIT_SPELLCAST_SUCCEEDED): its cooldown is read on the next frame.
