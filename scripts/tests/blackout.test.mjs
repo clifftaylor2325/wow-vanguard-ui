@@ -50,7 +50,8 @@ function sceneUnits(w) {
   w.setUnit("focus", { name: "TEST-ONLY Add", hp: 640, maxhp: 800, reaction: 2, level: 60 });
 }
 
-// The scene: inside an instance with those units, auras on three of them, a cooldown running and a watched quest.
+// The scene: inside an instance with those units, auras on three of them, a cooldown running, a watched quest, and a
+// Watch list line of each part two kind (a proc, a cooldown, the curse on the target).
 function scene(addon) {
   const w = addon.world;
   w.set("instance", true);
@@ -60,6 +61,7 @@ function scene(addon) {
   w.addAura("party1", { name: "TEST-ONLY Poison", duration: 8, isHarmful: true, dispelName: "Poison" });
   w.setAction(1, { id: 133, cooldown: { start: 0, duration: 8 } });
   w.addQuest({ questID: 9001, title: "TEST-ONLY Quest", level: 60, watched: true, objectives: [{ text: "TEST-ONLY objective 0/4", finished: false, type: "monster" }] });
+  addon.eval('__wfgWorld.learn(980, { name = "TEST-ONLY Curse" }) local WL = ns.GetModule("WatchList") WL.Add(133, "proc") WL.Add(133, "cooldown") WL.Add(980, "debuff")');
   addon.advance(1);
 }
 

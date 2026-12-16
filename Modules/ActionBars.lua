@@ -538,10 +538,7 @@ end
 
 -- Whether the client says a spell is lit (proc'd) right now.
 local function overlayed(spell)
-  local overlayApi = _G.C_SpellActivationOverlay
-  local check = type(overlayApi) == "table" and overlayApi.IsSpellOverlayed or _G.IsSpellOverlayed
-  local lit = spell and type(check) == "function" and check(spell)
-  return not ns.IsSecret(lit) and lit == true
+  return ns.SpellLit(spell) == true
 end
 
 -- Lights the accent glow on a button, breathing while it is lit (State cues; static with them off), or clears it.

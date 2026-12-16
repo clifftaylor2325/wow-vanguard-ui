@@ -96,7 +96,7 @@ it("watch list: a buff you have had can be added from the page, shown while you 
   addon.world.addAura("player", { name: "TEST-ONLY Clearcasting", spellId: 12345, duration: 15, expirationTime: 115, sourceUnit: "player" });
   addon.update(0.05);
   const WL = 'local WL = ns.GetModule("WatchList")';
-  expect(addon.eval(`${WL} local out = {} for _, c in ipairs(WL.Choices()) do out[#out + 1] = c[2] end return out`), "what you have had, on the menu").toEqual(["Pick a buff you have had", "TEST-ONLY Clearcasting"]);
+  expect(addon.eval(`${WL} local out = {} for _, c in ipairs(WL.Choices()) do out[#out + 1] = c[2] end return out`), "what you have had, on the menu").toEqual(["Pick something you have had", "TEST-ONLY Clearcasting (buff)"]);
   addon.eval(`${WL} WL.Add(12345) WL.Add(12345)`);
   expect(addon.eval(`${WL} return #WL.Lines()`), "added once").toBe(3);
   addon.eval(`${WL} WL.SetWhen(3, "have")`);
