@@ -1,0 +1,15 @@
+{
+  "found": "npm run wander -- --seed 6: failed at step 150, shrunk to 4 (2026-12-16)",
+  "client": "forever",
+  "locale": "enUS",
+  "steps": [
+    {"move":"options","args":{}},
+    {"move":"fight","args":{}},
+    {"move":"hide","args":{}},
+    {"move":"page","args":{"page":"clickcast"}}
+  ],
+  "errors": [
+    "build options card: Core/Locale.lua:55: attempt to compare a secret value"
+  ],
+  "open": "the class name UnitClass(\"player\") gives (ConditionalSecret) answers hidden; the Click casting page's layout row (layoutControl) hands it to ns.Format. Likely never hidden in game for your own class: guard the read anyway (blackout rule)"
+}

@@ -1,0 +1,15 @@
+{
+  "found": "npm run wander -- --seed 1: failed at step 108, shrunk to 4 (2026-12-16)",
+  "client": "forever",
+  "locale": "enUS",
+  "steps": [
+    {"move":"fight","args":{}},
+    {"move":"hide","args":{}},
+    {"move":"options","args":{}},
+    {"move":"page","args":{"page":"town"}}
+  ],
+  "errors": [
+    "click options page: Core/OptionsTown.lua:198: attempt to use a secret value as a table key"
+  ],
+  "open": "UnitClass(\"player\") answers hidden in the blackout's worst case (docs: SecretWhenUnitIdentityRestricted); the Town page's Gear upgrades style row (styleRows) keys a table with the class. Likely never hidden in game for your own class: guard the read anyway (blackout rule)"
+}

@@ -1,0 +1,15 @@
+{
+  "found": "npm run wander -- --seed 15: failed at step 236, shrunk to 4 (2026-12-16)",
+  "client": "forever",
+  "locale": "enUS",
+  "steps": [
+    {"move":"fight","args":{}},
+    {"move":"options","args":{}},
+    {"move":"hide","args":{}},
+    {"move":"page","args":{"page":"healing"}}
+  ],
+  "errors": [
+    "click options page: Modules/RaidHealing.lua:629: attempt to compare a secret value"
+  ],
+  "open": "UnitClass(\"player\") answers hidden; the Healing page's buff list (classOrder in Modules/RaidHealing.lua) compares it with each class. Likely never hidden in game for your own class: guard the read anyway (blackout rule)"
+}

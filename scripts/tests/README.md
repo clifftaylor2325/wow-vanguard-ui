@@ -435,6 +435,44 @@ fix and refuses a new line. A finding the game could never produce is fixed by g
 (`ns.IsSecret`, `ns.PlainNumber`): the guard costs nothing where the value is plain. What the run cannot see: a
 value the client hides that the docs do not mark, and anything on Retail (the digest is Forever's).
 
+### Wander: random walks
+
+`npm run wander` (`scripts/wander.mjs`, `scripts/lib/wander.mjs`) uses Vanguard the way a restless player would, at
+random but repeatably: a seed picks each move among those whose condition holds now, and a step records its choices
+(which page, which row, where a drag drops) so it replays without the seed. The moves: open the options window, show a
+page, flip a check, choice or slider row on it (a click on the row, as a player's), press Escape, open a window with
+`/vg` (setup, fix, what's new, quests, town...), unlock and lock, drag a frame's handle (unlocked, out of a fight),
+start and end a fight, hide what the client may hide (the blackout run's `all` with secret geometry, in a fight, in an
+instance, so never at the mailbox or the auction house; Forever only), target a mob or clear it, wait, reload (the
+saved variables written at logout and carried into a new client, as is a reload the addon asks for), reload into
+another language, switch profile, change the screen size, and walk up to or away from the mailbox and the auction
+house. The conditions read the addon's state again after every step (`__wanderFacts`), never a model of it.
+
+After each step the walk judges what the error guard judges (`caught` in `scripts/lib/error-guard.mjs`: `ns.errors`,
+what `ns.ClearErrors` forgot, the rules the harness saw broken) on the client in use and on one a reload retired, and
+an error thrown out of the addon into the walk. The first finding stops it. A failing walk then shrinks (`shrink`):
+delta debugging over the steps, then single steps and, on a list of 12 or fewer, pairs (a window opened and shut again
+only goes as a pair), replaying each candidate on a new client, until no step can go and it still fails with one of
+its errors. A step whose condition fails on a replay, or whose row or frame is gone, is skipped and left out, so a
+shrunk case keeps only the steps it needs.
+
+- `npm run wander -- --walks 10 --steps 200` takes ten walks from a seed made from the clock (printed, so a walk can be
+  taken again with `--seed n`; walk i takes seed n+i). `--retail` and `--locale deDE` start elsewhere, `--without
+  hide,language` leaves moves out to look past a bug already saved, `--budget n` caps a shrink's replays (150) and
+  `--no-shrink` prints the walk as it failed. A 200-step walk takes about 20 s on a 4-core machine, a shrink one to
+  two minutes. It runs on demand and never on a pull request.
+- `--save` writes the shrunk walk to `scripts/tests/wander-cases/seed-<n>.json` with its errors and an `open` line.
+  `wander-cases.test.mjs` replays each case: an open one must still fail with the errors it saved (digits may differ,
+  so a moved line keeps it), and fails once it no longer does, so the `open` line comes out with the fix and the case
+  stays as a test that replays clean. Replace the `open` text with the issue or the reason before committing.
+- A false alarm, an error a walk reaches that no player can meet, goes in `scripts/tests/wander-false-alarms.json` as
+  `{ "error", "reason" }` (the error text; its digits may differ). Better still, give the move a condition that keeps
+  the walk out of that state.
+- The suite takes one 40-step walk from a fixed seed, which must end clean and replay to the same steps, finds and
+  shrinks a bug it plants (`wander.test.mjs`), tests the shrinker alone (`wander-shrink.test.mjs`) and replays the
+  saved cases. A new move goes in `MOVES` with its condition; if it changes what the fixed seed's walk takes, pick a
+  seed again that still takes most kinds of move.
+
 ### Game windows
 
 `WINDOWS_ENV` (in `helpers.mjs`) defines TEST-ONLY `__window(name)`, a frame shaped like the game's
