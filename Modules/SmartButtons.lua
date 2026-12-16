@@ -18,8 +18,9 @@ local SM = ns.Module("SmartButtons", { defaults = { show = true }, live = true }
 
 O.MODULE_INFO.SmartButtons = { L["Smart buttons"], L["Eat, drink, potion, bandage and mount buttons that fill themselves from your bags, with a key each."] }
 
--- What changes what the buttons hold.
-SM.EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SPELLS_CHANGED", "NEW_MOUNT_ADDED", "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED" }
+-- What changes what the buttons hold (the journal's usability event: a mount refused at login or in a place becomes usable).
+SM.EVENTS = { "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SPELLS_CHANGED", "NEW_MOUNT_ADDED", "MOUNT_JOURNAL_USABILITY_CHANGED", "PLAYER_REGEN_ENABLED",
+  "GET_ITEM_INFO_RECEIVED" }
 -- A button's size and the room between two; the row's spot, at the top right of the screen's middle (the room every setup layout leaves).
 SM.SIZE, SM.GAP = 32, 4
 SM.SPOT = { "TOP", "TOP", 236, -64 }

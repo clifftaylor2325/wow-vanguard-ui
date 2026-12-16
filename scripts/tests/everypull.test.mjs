@@ -160,6 +160,16 @@ it("smart buttons: each button holds the best you can use, the conjured water fi
   expect(addon.eval(ARMED)[5], "no favourite: the first mount you have").toEqual(["spell", 458]);
 });
 
+it("smart buttons: Go fast takes up your mount when the journal says it became usable, with nothing else changed", () => {
+  const addon = loggedIn(`${PANTRY} __usable = false C_MountJournal = { GetMountIDs = function() return { 1 } end,
+    GetMountInfoByID = function() return "Horse", 458, 1, false, __usable, 0, false, false, nil, false, true end }`);
+  addon.update(0.05);
+  expect(addon.eval(ARMED)[5], "refused at login: nothing").toEqual(["none", ""]);
+  addon.eval("__usable = true");
+  addon.fire("MOUNT_JOURNAL_USABILITY_CHANGED");
+  expect(addon.eval(ARMED)[5], "usable again: the mount").toEqual(["spell", 458]);
+});
+
 it("smart buttons: nothing for a kind leaves its button empty and greyed; a fight waits; Go fast falls back to a class spell; the row hides and the keys stay", () => {
   const addon = loggedIn(`${CLICK_LUA}`);
   addon.update(0.05);
