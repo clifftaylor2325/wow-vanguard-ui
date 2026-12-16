@@ -139,6 +139,25 @@ it("range ticker: only while the raid frames show, no repeat questions, no repai
   expect(rangeCalls(addon).range, "shown again, the checks resume").toBe(2);
 });
 
+it("H80-S3-1 range ticker: with 'Fade players out of range' off no range job runs and every tile is opaque; ticked, it runs again", () => {
+  const addon = loggedIn("C_Timer = nil " + UNITS_ENV + RAID_ENV + STATUS_ENV);
+  addon.eval('__spawn(1, "raid1"); __spawn(2, "raid2"); __spawn(3, "raid3")');
+  addon.eval("__wfgStub.advance(0.25)");
+  expect(marks(addon, 3).alpha, "raid3 out of range: faded").toBe(0.4);
+  // Ticks or unticks "Fade players out of range" through the Raid frames page's own setter.
+  const fade = (on) => addon.eval(`for _, p in ipairs(ns.Options.PAGES) do if p.key == "raid" then
+    for _, row in ipairs(p.rows()) do if row[2] == "Fade players out of range" then row[4](${on}) end end end end`);
+  // Whether the range job runs.
+  const job = () => addon.eval('return ns.ticker.vgJobs["raid range"] ~= nil');
+  fade(false);
+  addon.eval(RANGE_COUNT);
+  addon.eval("__wfgStub.advance(1)");
+  expect([job(), rangeCalls(addon).range, marks(addon, 3).alpha], "off: no job, no range asked, raid3 opaque at once").toEqual([false, 0, 1]);
+  fade(true);
+  addon.eval("__wfgStub.advance(0.25)");
+  expect([job(), marks(addon, 3).alpha], "on again: the job runs and raid3 fades").toEqual([true, 0.4]);
+});
+
 it("range ticker: with the raid frames off there is no header to follow, so no range job runs", () => {
   const addon = loggedIn("", NO_RAID);
   expect(addon.eval('return { ns.GetModule("RaidStatus").enabled == true, ns.ticker.vgJobs["raid range"] ~= nil }'), "raid status needs the raid frames (requires), so it is off too, and no range job runs").toEqual([false, false]);

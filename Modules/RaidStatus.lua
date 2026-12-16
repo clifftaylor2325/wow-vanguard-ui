@@ -129,14 +129,15 @@ local function checkRange()
   RF.EndWalk(failed)
 end
 
--- Checks range five times a second (range has no dependable event), only while the raid header is
--- visible. Nothing runs until the header exists: with the raid frames off there are no tiles to fade. The job is the
--- module's scope's, so it stops with the module (RS.Disable lets the next start begin it again).
+-- Checks range five times a second (range has no dependable event), only while the raid header is visible and
+-- "Fade players out of range" is on (off, no tile can fade). Nothing runs until the header exists: with the raid
+-- frames off there are no tiles to fade. The job is the module's scope's, so it stops with the module (RS.Disable
+-- lets the next start begin it again); RS.following is whether it runs, so a new tile asks again for nothing.
 local function followHeader()
-  local header = RF.header
-  if not header or RS.following then return end
-  RS.following = true
-  RS.scope:Every("raid range", RANGE_EVERY, checkRange, header)
+  local header, on = RF.header, RS.settings.rangeFade == true
+  if not header or RS.following == on then return end
+  RS.following = on
+  RS.scope:Every("raid range", on and RANGE_EVERY or nil, checkRange, header)
 end
 
 -- Parts ------------------------------------------------------------------------------------
@@ -297,8 +298,10 @@ local function each(fn)
   RF.EndWalk(failed)
 end
 
--- Refreshes every mark on every shown button.
+-- Refreshes every mark on every shown button (a switch on the Raid frames page changed), the range job following
+-- "Fade players out of range".
 function RS.UpdateAll()
+  followHeader()
   each(update)
 end
 
