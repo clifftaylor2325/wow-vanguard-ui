@@ -15,7 +15,9 @@
 //   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither. Calls are followed through pcall(F, ...)
 //   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5), and a call made
 //   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1), aliases written
-//   `= _G.X` or `= C_X and C_X.Y` and each call of a list (`local a, b = X(), Y()`; H81-S4-1).
+//   `= _G.X` or `= C_X and C_X.Y` and each call of a list (`local a, b = X(), Y()`; H81-S4-1). A handler wrapped in
+//   ns.Guard, or registered with a variable event name (as any event the file names), is followed too, and a field of
+//   a structure the plan does not list (AuraData) is judged where it is read (H81-S1, H81-S2).
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
 //   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
 //   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
@@ -167,12 +169,25 @@ function ownTokens(spans, s) {
   return out;
 }
 
-// The event a function literal at tokens[open] handles (On("EVENT", function ...), OnUnit, RegisterEvent), or null.
-function handledEvent(tokens, open) {
-  const [comma, str, paren, verb] = [tokens[open - 1], tokens[open - 2], tokens[open - 3], tokens[open - 4]];
-  if (comma?.text !== "," || str?.kind !== "string" || paren?.text !== "(") return null;
-  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? str.text.slice(1, -1) : null;
+// The token naming the event a function literal at tokens[open] handles (On("EVENT", function ...), OnUnit,
+// RegisterEvent, also inside ns.Guard("where", function ...)): a string, a variable's name, or null.
+function eventToken(tokens, open) {
+  const wrapped = tokens[open - 4]?.text === "Guard" && tokens[open - 5]?.text === "." && tokens[open - 6]?.text === "ns";
+  const at = wrapped && tokens[open - 1]?.text === "," && tokens[open - 3]?.text === "(" ? open - 6 : open;
+  const [comma, ev, paren, verb] = [tokens[at - 1], tokens[at - 2], tokens[at - 3], tokens[at - 4]];
+  if (comma?.text !== "," || paren?.text !== "(" || !["string", "word"].includes(ev?.kind)) return null;
+  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? ev : null;
 }
+
+// The event a function literal at tokens[open] handles when it is named in a string, or null.
+function handledEvent(tokens, open) {
+  const ev = eventToken(tokens, open);
+  return ev?.kind === "string" ? ev.text.slice(1, -1) : null;
+}
+
+// The events a token given as an event can be: the string's, or for a variable (a loop over an event table) any
+// event the file names that can hide its payload (H81-S2).
+const eventsGiven = (ev, fileEvents) => (ev?.kind === "string" ? [ev.text.slice(1, -1)] : ev?.kind === "word" ? fileEvents : []);
 
 // A function's parameters: [{ name, at }] (its first token after "(").
 function paramsOf(tokens, s) {
@@ -183,15 +198,17 @@ function paramsOf(tokens, s) {
   return out;
 }
 
-// The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast)): a Map
-// of the (dotted) name to the event.
-function namedHandlers(tokens) {
+// The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast), and
+// wrapped: On("X", ns.Guard("where", MF.OnCast))): a Map of the (dotted) name to the events it handles.
+function namedHandlers(tokens, fileEvents) {
   const named = new Map();
   tokens.forEach((t, k) => {
-    let end = k + 2;
-    while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
-    const given = tokens[k + 1]?.text === "," && tokens[k + 2]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text);
-    if (t.kind === "string" && /^(On|OnUnit|RegisterEvent)$/.test(tokens[k - 2]?.text ?? "") && given) named.set(dottedEndingAt(tokens, end), t.text.slice(1, -1));
+    const guard = ["ns", ".", "Guard", "("].every((text, n) => tokens[k + 2 + n]?.text === text) && tokens[k + 7]?.text === ",";
+    const start = guard ? k + 8 : k + 2;
+    const end = dottedEnd(tokens, start);
+    const given = tokens[k + 1]?.text === "," && tokens[k - 1]?.text === "(" && tokens[start]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text);
+    const name = given && /^(On|OnUnit|RegisterEvent)$/.test(tokens[k - 2]?.text ?? "") && dottedEndingAt(tokens, end);
+    if (name) named.set(name, [...(named.get(name) ?? []), ...eventsGiven(t, fileEvents)]);
   });
   return named;
 }
@@ -200,11 +217,13 @@ function namedHandlers(tokens) {
 // name or through `local a, b = ...` when its parameters end in "...".
 function hiddenParams(ctx, s) {
   const { tokens, plan } = ctx;
-  const event = handledEvent(tokens, s.open) ?? ctx.named.get(s.full) ?? ctx.named.get(s.name);
-  const payload = event && plan.events[event]?.payload;
-  if (!payload) return [];
+  const events = [...eventsGiven(eventToken(tokens, s.open), ctx.fileEvents), ...(ctx.named.get(s.full) ?? ctx.named.get(s.name) ?? [])];
+  if (!events.length) return [];
   const params = paramsOf(tokens, s).slice(1).concat(varargNames(tokens, s));
-  return params.flatMap((p, n) => (payload[n]?.hide ? [{ ...p, source: event, item: payload[n] }] : []));
+  return params.flatMap((p, n) => {
+    const event = events.find((e) => plan.events[e]?.payload?.[n]?.hide);
+    return event ? [{ ...p, source: event, item: plan.events[event].payload[n] }] : [];
+  });
 }
 
 // The names a function with "..." last in its parameters gives the varargs (`local a, b = ...`), as [{ name }].
@@ -417,8 +436,11 @@ function onName(state, k, name) {
   const { tokens } = state;
   const held = state.held.get(name);
   const struct = state.plan.structures[held.item.type];
+  const dotted = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word";
+  // A field of a structure the plan does not list (AuraData) is as hidden as the whole and judged where it is read.
+  if (!struct && dotted) return useValue(state, k, k + 2, { source: held.source, item: { hide: true }, name: `${name}.${tokens[k + 2].text}` });
   if (!struct) return useValue(state, k, k, { ...held, name });
-  const field = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word" ? struct[tokens[k + 2].text] : null;
+  const field = dotted ? struct[tokens[k + 2].text] : null;
   if (field?.hide) useValue(state, k, k + 2, { source: held.source, item: field, name: `${name}.${tokens[k + 2].text}` });
 }
 
@@ -463,7 +485,8 @@ function flowOf(ctx, s) {
 // use }]. plan: the blackout plan for the whole addon (blackoutPlan in scripts/lib/blackout.mjs).
 export function hiddenFlows(file, src, plan) {
   const tokens = codeTokens(src);
-  const ctx = { file, tokens, plan, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens), aliases: callAliases(tokens, plan) };
+  const fileEvents = [...new Set(tokens.map((t) => (t.kind === "string" ? t.text.slice(1, -1) : t.text)))].filter((e) => plan.events[e]?.payload?.some((item) => item.hide));
+  const ctx = { file, tokens, plan, fileEvents, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens, fileEvents), aliases: callAliases(tokens, plan) };
   ctx.plain = plainHelpers(ctx);
   const flows = ctx.spans.map((s) => flowOf(ctx, s));
   return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };

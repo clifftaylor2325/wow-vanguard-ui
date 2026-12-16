@@ -11,6 +11,7 @@ const PLAN = {
     UnitClass: { returns: [{ hide: true, type: "string" }, { hide: true, type: "string" }] },
     UnitLevel: { returns: [{ hide: false, type: "number" }] },
     "C_UnitAuras.GetAuraDataByIndex": { returns: [{ hide: true, type: "AuraData" }] },
+    "C_TestOnly.GetUnlisted": { returns: [{ hide: true, type: "TestOnlyUnlisted" }] },
   },
   events: { UNIT_SPELLCAST_START: { payload: [{ hide: false }, { hide: true }, { hide: true }] } },
   structures: { AuraData: { applications: { hide: true, type: "number" }, name: { hide: false, type: "string" } } },
@@ -112,6 +113,23 @@ it("hidden flow: a hidden field of a structure a call returns, and a hidden even
   expect(found("local aura = C_UnitAuras.GetAuraDataByIndex(unit, 1)\nif aura and aura.applications > 1 and aura.name == 'x' then end")).toEqual(["aura.applications compare"]);
   const handler = '-- t\nscope:On("UNIT_SPELLCAST_START", function(event, unit, guid, spell)\n  if spell == 5 then end\n  if unit == "player" then end\nend)\n';
   expect(hiddenFlows("Modules/TEST-ONLY.lua", handler, PLAN).found.map((f) => `${f.name} ${f.source} ${f.use}`)).toEqual(["spell UNIT_SPELLCAST_START compare"]);
+});
+
+it("H81-S1 hidden flow: a field of a structure the plan does not list is judged where it is read, held or summed", () => {
+  const get = "local aura = C_TestOnly.GetUnlisted(unit)\n";
+  expect(found(`${get}local d = aura.duration\nif d > 0 then end`)).toEqual(["d compare"]);
+  expect(found(`${get}local left = aura.expirationTime - GetTime()`)).toEqual(["aura.expirationTime arithmetic"]);
+  expect(found(`${get}return aura.duration > 0`)).toEqual(["aura.duration compare"]);
+  expect(found(`${get}local d = ns.PlainNumber(aura.duration)\nif d and d > 0 then end`)).toEqual([]);
+});
+
+it("H81-S2 hidden flow: a handler registered with a variable event name or wrapped in ns.Guard is followed", () => {
+  // The findings of a TEST-ONLY file: M.OnCast compares its spell, registered as `register` says.
+  const handler = (register) => hiddenFlows("Modules/TEST-ONLY.lua", `-- t\nfunction M.OnCast(event, unit, guid, spell)\n if spell == 5 then end\nend\n${register}\n`, PLAN).found.map((f) => `${f.fn} ${f.source} ${f.use}`);
+  expect(handler("M.EVENTS = { UNIT_SPELLCAST_START = true }\nfor event in pairs(M.EVENTS) do scope:On(event, M.OnCast) end")).toEqual(["M.OnCast UNIT_SPELLCAST_START compare"]);
+  expect(handler('scope:OnUnit("UNIT_SPELLCAST_START", ns.Guard("cast", M.OnCast), "player")')).toEqual(["M.OnCast UNIT_SPELLCAST_START compare"]);
+  const literal = '-- t\nscope:On("UNIT_SPELLCAST_START", ns.Guard("cast", function(event, unit, guid, spell)\n if spell == 5 then end\nend))\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", literal, PLAN).found.map((f) => `${f.name} ${f.use}`)).toEqual(["spell compare"]);
 });
 
 it("hidden flow: a finding's key names the file, function, source, value and use, not the line", () => {
