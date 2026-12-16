@@ -76,8 +76,9 @@ WL.STARTERS = ns.ClientData({
   },
 })
 
--- What each line shows now, by WL.Key ("missing", "have" or nil), and the cells drawn.
-WL.state, WL.cells = {}, {}
+-- What each line shows now, by WL.Key ("missing", "have" or nil), the cells drawn, and the last sweep each line drew
+-- (its start and length, by WL.Key: drawn again while the client hides what it is read from).
+WL.state, WL.cells, WL.sweepStart, WL.sweepLength = {}, {}, {}, {}
 
 -- The character's list ------------------------------------------------------------------------
 
@@ -118,6 +119,11 @@ end
 -- A line's kind: "proc", "cooldown" or "debuff", else "buff".
 function WL.KindOf(line)
   return WL.KINDS[line.kind] and line.kind or "buff"
+end
+
+-- How a line tells you: its own way, else its kind's first (a saved line without one).
+function WL.When(line)
+  return line.when or WL.KINDS[WL.KindOf(line)][1][1]
 end
 
 -- Whether the list holds a line of a kind (the events of part two look only then).
@@ -182,7 +188,7 @@ end
 -- part two line's, so a line keeps its state when the lines above it are taken off.
 function WL.Key(line)
   local what = line.weapon and "weapon" or table.concat(line.ids or {}, ",")
-  local key = what .. ":" .. (line.when or "missing")
+  local key = what .. ":" .. WL.When(line)
   return line.kind and (line.kind .. ":" .. key) or key
 end
 
@@ -193,13 +199,14 @@ local function missingState(line, before)
 end
 
 -- A line's state now: "missing" or "have" for a buff's, a part two line's from its reader (WL.Read); before is the
--- last check's states by WL.Key. A buff's keeps what it was while the client hides aura values.
+-- last check's states by WL.Key. A buff's keeps what it was while the client hides aura values, and then (as a reader
+-- whose answer is hidden) says so with a second value, true: the state is held from before.
 local function stateOf(line, before)
   if not WL.Yours(line) then return nil end
   local kind, was = WL.KindOf(line), before[WL.Key(line)]
   if kind ~= "buff" then return WL.Read[kind](line, was) end
-  if ns.AurasSecret() then return was end
-  if line.when == "have" then return WL.Aura(line) and "have" or nil end
+  if ns.AurasSecret() then return was, true end
+  if WL.When(line) == "have" then return WL.Aura(line) and "have" or nil end
   return missingState(line, before)
 end
 
@@ -212,15 +219,15 @@ WL.TOLD_AFTER, WL.QUIET = { ready = "cooling" }, { on = true, cooling = true }
 
 -- Whether a line shows in a state.
 function WL.Shows(line, state)
-  local set = WL.SHOWN_IN[line.when]
+  local set = WL.SHOWN_IN[WL.When(line)]
   if set then return set[state] == true end
-  return state ~= nil and state == line.when
+  return state ~= nil and state == WL.When(line)
 end
 
 -- Whether a line's new state is told: the one it is set to, changed since the last check, and not a quiet one.
 local function told(line, state, was)
   local after = WL.TOLD_AFTER[state]
-  return state == line.when and state ~= was and not WL.QUIET[state] and (after == nil or after == was)
+  return state == WL.When(line) and state ~= was and not WL.QUIET[state] and (after == nil or after == was)
 end
 
 -- Puts a spell on one of the lists to pick from (a set by spell id), while it holds fewer than WL.SEEN_MOST.
@@ -297,13 +304,22 @@ end
 -- The states a cell shows greyed with "!": something you should put back.
 WL.MARKED = { missing = true, absent = true }
 
--- Paints a cell for a line: greyed with "!" while missing (WL.MARKED); else in colour, with a sweep for the time left
--- where its state has one (WL.Sweep).
-local function paint(cell, line, state)
-  cell.icon:SetTexture(WL.Icon(line))
-  cell.icon:SetDesaturated(WL.MARKED[state] == true)
-  cell.mark:SetText(WL.MARKED[state] and "!" or "")
-  local started, length = WL.Sweep(line, state)
+-- The sweep a shown line draws: read now (WL.Sweep) and kept by its key, or the kept one while its state is held
+-- from before (the client hides what it is read from, so nothing is read).
+local function sweepOf(s)
+  if s.held then return WL.sweepStart[s.key], WL.sweepLength[s.key] end
+  local started, length = WL.Sweep(s.line, s.state)
+  WL.sweepStart[s.key], WL.sweepLength[s.key] = started, length
+  return started, length
+end
+
+-- Paints a cell for a shown line ({ line, state, key, held }): greyed with "!" while missing (WL.MARKED); else in
+-- colour, with a sweep for the time left where its state has one.
+local function paint(cell, s)
+  cell.icon:SetTexture(WL.Icon(s.line))
+  cell.icon:SetDesaturated(WL.MARKED[s.state] == true)
+  cell.mark:SetText(WL.MARKED[s.state] and "!" or "")
+  local started, length = sweepOf(s)
   if started then cell.cooldown:SetCooldown(started, length) else cell.cooldown:Clear() end
 end
 
@@ -319,7 +335,7 @@ end
 
 -- Draws what shows: one icon per line that shows, in the list's order.
 local function draw(shown)
-  for i, s in ipairs(shown) do paint(cellAt(i), s.line, s.state) end
+  for i, s in ipairs(shown) do paint(cellAt(i), s) end
   place(#shown)
 end
 
@@ -327,9 +343,9 @@ end
 local function checkLines(lines, before, shown)
   local now = {}
   for _, line in ipairs(lines) do
-    local key, state = WL.Key(line), stateOf(line, before)
+    local key, state, held = WL.Key(line), stateOf(line, before)
     now[key] = state
-    if WL.Shows(line, state) then shown[#shown + 1] = { line = line, state = state } end
+    if WL.Shows(line, state) then shown[#shown + 1] = { line = line, state = state, key = key, held = held } end
     if told(line, state, before[key]) then tell(line, state) end
   end
   return now
@@ -461,7 +477,7 @@ end
 function WL.LineParts(r, row)
   local right, ways = r.remove, WL.KINDS[WL.KindOf(row.line)]
   if not row.line.weapon and #ways > 1 then
-    r.when = W.Dropdown(r, ways, function() return row.line.when end, function(v) WL.SetWhen(row.index, v) end)
+    r.when = W.Dropdown(r, ways, function() return WL.When(row.line) end, function(v) WL.SetWhen(row.index, v) end)
     r.when:SetPoint("RIGHT", r.remove, "LEFT", -T.SPACE.gap, 0)
     right = r.when
   end

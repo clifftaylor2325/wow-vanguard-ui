@@ -24,8 +24,8 @@ WL.casts = {}
 
 -- Procs ------------------------------------------------------------------------------------------
 
--- A proc line's state: "lit" while the game lights one of its spells; what it showed before while the game hides the
--- answer (or has no such call).
+-- A proc line's state: "lit" while the game lights one of its spells; what it showed before, held (a second value,
+-- true), while the game hides the answer or has no such call.
 local function procState(line, was)
   local unknown = false
   for _, id in ipairs(line.ids or {}) do
@@ -33,7 +33,7 @@ local function procState(line, was)
     if lit then return "lit" end
     unknown = unknown or lit == nil
   end
-  if unknown then return was end
+  if unknown then return was, true end
 end
 
 -- Cooldowns --------------------------------------------------------------------------------------
@@ -58,10 +58,10 @@ local function cooldownLeft(id)
 end
 
 -- A cooldown line's state: "cooling" while its spell cools down (looked at again when it ends), then "ready"; what it
--- showed before while the client hides the cooldown.
+-- showed before, held, while the client hides the cooldown.
 local function cooldownState(line, was)
   local left = cooldownLeft((line.ids or {})[1] or 0)
-  if not left then return was end
+  if not left then return was, true end
   if left == 0 then return "ready" end
   WL.WakeIn(left)
   return "cooling"

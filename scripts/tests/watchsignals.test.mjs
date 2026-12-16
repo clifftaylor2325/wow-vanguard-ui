@@ -175,3 +175,23 @@ it("watch list: the next look waits for the soonest change, and at least a momen
   addon.advance(0.25);
   expect(addon.eval("return __looks"), "then once").toBe(1);
 });
+
+it("watch list: a held line keeps its sweep while the client hides what it is read from", () => {
+  const addon = warrior();
+  addon.eval(`__wfgWorld.learn(12345, { name = "TEST-ONLY Enrage" }) ${WL} WL.Add(12345) WL.SetWhen(1, "have") WL.Add(1719, "cooldown") WL.SetWhen(2, "cooling")`);
+  addon.world.addAura("player", { name: "TEST-ONLY Enrage", spellId: 12345, duration: 12, expirationTime: addon.eval("return GetTime() + 12"), sourceUnit: "player" });
+  addon.eval("__wfgWorld.spellCooldowns[1719] = { start = GetTime(), duration = 30 }");
+  addon.eval(`${WL} WL.Refresh()`);
+  expect(icons(addon).map((i) => i[3]), "both sweeping").toEqual([true, true]);
+  addon.eval("C_Secrets = C_Secrets or {} C_Secrets.ShouldAurasBeSecret = function() return true end");
+  addon.eval("C_Spell.GetSpellCooldown = function() return { startTime = __wfgWorld.secret(5), duration = __wfgWorld.secret(30) } end");
+  addon.eval(`${WL} WL.Refresh()`);
+  expect(icons(addon).map((i) => i[3]), "hidden: both keep their sweep").toEqual([true, true]);
+});
+
+it("watch list: a saved line without a way of telling counts as its kind's first", () => {
+  const addon = warrior();
+  addon.eval(`${WL} VanguardCharDB.watchList.lines = { { ids = { 7384 } } } WL.Refresh()`);
+  expect(icons(addon), "a buff line: missing").toEqual([["TEST-ONLY-overpower", true, "!", false]]);
+  expect(spoken(addon), "and told").toEqual(["Overpower is missing"]);
+});
