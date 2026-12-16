@@ -94,6 +94,14 @@ it("the ledger: a Test mode entry replaces an earlier one for its step and build
   expect([ledger, added, kept]).toEqual([[hand, { ...old, note: "Test mode, newer" }, { ...old, build: "1.1.1" }], 2, 1]);
 });
 
+it("the ledger keeps a Test mode entry a person added words to after its own ending", () => {
+  const note = "Test mode, played on c: seen 1 time; seen in play, not the whole step. First 2026-12-15 08:33:34, last 2026-12-15 08:33:34.";
+  const annotated = { step: "2.1", build: "1.2.1", date: "d", result: "fail", note: `${note} A false report.` };
+  const plain = { ...annotated, step: "3.2", note };
+  const { ledger, kept } = mergeLedger([annotated, plain], [{ ...annotated, note: "Test mode, new" }, { ...plain, note: "Test mode, new" }]);
+  expect([ledger, kept]).toEqual([[annotated, { ...plain, note: "Test mode, new" }], 1]);
+});
+
 it("the command: reads a file, grades each build (or one), and writes the ledger only when asked, a block only with --mine", () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "vg-testmode-"));
   fs.mkdirSync(path.join(repo, "docs"));

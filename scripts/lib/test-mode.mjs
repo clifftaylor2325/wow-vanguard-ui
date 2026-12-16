@@ -217,14 +217,17 @@ export function gradeBuild(build, record, date, steps) {
   return ids.map((id) => gradeStep(id, record.steps[id], build, record.client, date));
 }
 
+// Whether a ledger note is a person's: it doesn't start "Test mode", or words were added after Test mode's own ending.
+const byHand = (note) => !String(note).startsWith("Test mode") || /last [\d-]+ [\d:]+\. \S/.test(String(note));
+
 // The ledger with these entries in: one for a step and build replaces an earlier Test mode one, and never one recorded
-// by hand (an entry whose note does not start "Test mode"), which wins. Returns { ledger, added, kept }.
+// or annotated by hand, which wins. Returns { ledger, added, kept }.
 export function mergeLedger(ledger, entries) {
   const out = [...ledger];
   let added = 0, kept = 0;
   for (const e of entries) {
     const at = out.findIndex((x) => x.step === e.step && x.build === e.build);
-    if (at >= 0 && !String(out[at].note).startsWith("Test mode")) { kept++; continue; }
+    if (at >= 0 && byHand(out[at].note)) { kept++; continue; }
     if (at >= 0) out[at] = e; else out.push(e);
     added++;
   }
