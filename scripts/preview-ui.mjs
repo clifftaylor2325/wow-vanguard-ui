@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { execFileSync, execSync } from "node:child_process";
 import { root } from "./lib/lua-harness.mjs";
-import { SCENES, buildScene } from "./lib/preview-scenes.mjs";
+import { SCENES, buildScene, relayoutLua } from "./lib/preview-scenes.mjs";
 import { renderScene } from "./lib/ui-preview.mjs";
 
 // The value after --name, or the fallback.
@@ -75,7 +75,7 @@ async function renderOne(page, scene) {
     file,
     caption: `Preview · ${scene.caption} · layout from the addon's Lua; TEST-ONLY units, icons and chat; map, icons and font approximated, not a game screenshot`,
     // An options page sizes its note rows from the measured text, so it is built again from the measurements.
-    relayout: () => { const m = (scene.lua || "").match(/ns\.Options\.Show\("(\w+)"\)/); if (m) addon.eval(`ns.Options.RebuildPage("${m[1]}")`); },
+    relayout: () => { if (relayoutLua(scene)) addon.eval(relayoutLua(scene)); },
     screen: scene.screen,
   });
   console.log(`wrote ${path.relative(process.cwd(), file)}`);
