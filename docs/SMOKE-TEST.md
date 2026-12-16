@@ -9620,6 +9620,30 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under "Last run: …" the card says "Last time here: kills 1 · wipes 1" and "The last wipe was on <boss>."; a visit with no boss fight says neither.
 - If it fails, paste: a screenshot of the card, the step id and `/vg errors`.
 
+### 33.1292 Watch list: a proc the game lights (WoW Forever and Retail)
+
+- Do: on a class with a proc the game lights on its buttons (a warrior's Overpower after a dodge, a paladin's Hammer of Wrath, or any proc your action bar glows for), fight until it lights once. On Combat tools → Watch list open the menu under the lines and pick it (it reads "<spell> (proc)"). Fight until it lights again.
+- Expect: the menu offered it only after the game lit it. While it is lit its icon shows in colour up and right of your character and the alert sound plays once (or the voice says "<spell> can be used" with **Say it aloud**); the icon goes when the light goes. The row has no menu of ways. If the game never lights it on Forever, note that: it means the proc signal is Retail's only.
+- If it fails, paste: the step id, your class, the spell and `/vg errors`.
+
+### 33.1293 Watch list: a cooldown (WoW Forever and Retail)
+
+- Do: cast a spell with a cooldown longer than a few seconds (a warrior's Recklessness or Bloodrage, a mage's Blink). Pick it from the menu ("<spell> (cooldown)"); its row's menu reads **When it is ready**. Cast it again and wait. Then set the row to **While it cools down** and cast it once more.
+- Expect: a spell on the global cooldown alone is never offered. With **When it is ready** nothing shows while it cools down; when it is ready its icon shows and the sound (or "<spell> is ready") comes once, not at login or after a /reload. With **While it cools down** the icon shows with its sweep running out while it cools down, and nothing is said.
+- If it fails, paste: the step id, the spell and `/vg errors`.
+
+### 33.1294 Watch list: your debuff on your target (WoW Forever and Retail)
+
+- Do: in the open world put a debuff of yours with a time on a mob (a warrior's Rend, a priest's Shadow Word: Pain, a warlock's Corruption). Pick it from the menu ("<spell> (on your target)"); its row reads **When it is about to end**. Put it on again and let it run out. Then try **When your target lacks it** and **While it is on your target**, and target a friendly player and a dead mob.
+- Expect: in its last 3 seconds its icon shows with its sweep and the sound (or "<spell> on your target is about to end") comes once. **When your target lacks it** shows the icon greyed with a red "!" on a mob you can attack that lacks it, said once. **While it is on your target** shows the icon with its time running out. Nothing shows for a friend or a dead mob. Another player's debuff of the same name never counts.
+- If it fails, paste: a screenshot, the step id, the spell and `/vg errors`.
+
+### 33.1295 Watch list part two in a dungeon fight (WoW Forever and Retail)
+
+- Do: with a proc, a cooldown and a debuff line on the list, fight a pull inside a dungeon, then end the fight.
+- Expect: debuff lines show nothing during the fight; the proc line still follows the game's light; the cooldown line follows the cooldown or keeps what it showed if the game hides it. `/vg errors` stays empty during and after the fight.
+- If it fails, paste: the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

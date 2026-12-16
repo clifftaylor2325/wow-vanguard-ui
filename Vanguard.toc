@@ -319,6 +319,7 @@ Modules/FairTrade.lua
 Modules/NeverFull.lua
 Modules/SmartButtons.lua
 Modules/WatchList.lua
+Modules/WatchListSignals.lua
 Modules/Nameplates.lua
 Modules/Situations.lua
 Modules/SituationsBanner.lua

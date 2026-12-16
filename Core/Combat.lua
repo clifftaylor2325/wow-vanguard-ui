@@ -171,6 +171,19 @@ function ns.SpellNames(ids)
   return names
 end
 
+-- Whether the game lights a spell now (a proc: the glow the game's own buttons get), from C_SpellActivationOverlay,
+-- else the older global. Nil when the client has neither or hides the answer, false when it says no.
+---@param spell number|nil
+---@return boolean|nil
+function ns.SpellLit(spell)
+  local api = _G.C_SpellActivationOverlay
+  local check = type(api) == "table" and api.IsSpellOverlayed or _G.IsSpellOverlayed
+  if not spell or type(check) ~= "function" then return nil end
+  local lit = check(spell)
+  if ns.IsSecret(lit) then return nil end
+  return lit == true
+end
+
 -- True only for a plain true from the client; a hidden value counts as no.
 ---@param value any
 ---@return boolean

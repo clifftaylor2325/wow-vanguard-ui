@@ -1735,6 +1735,25 @@ function IsConsumableAction(slot) return actionOf(slot).consumable == true end
 function IsStackableAction(slot) return actionOf(slot).stackable == true end
 function IsActionInRange(slot) local a = actionOf(slot) if a.inRange == nil then return nil end return a.inRange end
 function IsSpellOverlayed(id) return (world.overlayed or {})[id] == true end
+-- The same lit spells through the namespace the Forever client documents (SpellActivationOverlayDocumentation.lua,
+-- forever branch: C_SpellActivationOverlay.IsSpellOverlayed). A test sets world.overlayed[id] = true.
+C_SpellActivationOverlay = {
+  -- Whether the game lights a spell now.
+  IsSpellOverlayed = function(id) return IsSpellOverlayed(id) end,
+}
+-- Spell cooldowns (world.spellCooldowns[id] = { start, duration, gcd }): C_Spell.GetSpellCooldown answers a
+-- SpellCooldownInfo for a spell the world knows (SpellDocumentation.lua, forever branch; ready = start and duration
+-- 0) and nothing for one it doesn't (MayReturnNothing).
+world.spellCooldowns = {}
+-- A spell's cooldown, as the client's table.
+function C_Spell.GetSpellCooldown(key)
+  local id = spellOf(key)
+  if not id then return nil end
+  local cd = world.spellCooldowns[id] or {}
+  local duration = cd.duration or 0
+  return { startTime = cd.start or 0, duration = duration, isEnabled = true, isActive = duration > 0, modRate = 1, isOnGCD = cd.gcd == true }
+end
+-- An action's cooldown: start, duration, enabled and rate (world.actions[slot].cooldown = { start, duration }).
 function GetActionCooldown(slot) local cd = actionOf(slot).cooldown or {} return cd[1] or cd.start or 0, cd[2] or cd.duration or 0, 1, 1 end
 -- The cooldown as a duration object.
 function GetActionCooldownDuration(slot)

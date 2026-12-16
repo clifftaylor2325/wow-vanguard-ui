@@ -749,7 +749,7 @@ it("the interrupt mark is not shown without an interrupt, with the switch off, o
   off.eval('__casts.target = { kind = "cast", start = 1000, finish = 3000, shielded = false }');
   off.fire("UNIT_SPELLCAST_START", "target");
   expect(mark(off, "target").shown, "the switch is off").toBe(false);
-  const noApi = loggedIn(CAST_ENV + MARK_ENV + KNOWS(2139) + "C_Spell.GetSpellCooldownDuration = nil");
+  const noApi = loggedIn(CAST_ENV + MARK_ENV + KNOWS(2139) + "C_Spell.GetSpellCooldownDuration = nil C_Spell.GetSpellCooldown = nil");
   noApi.eval('__casts.target = { kind = "cast", start = 1000, finish = 3000, shielded = false }');
   noApi.fire("UNIT_SPELLCAST_START", "target");
   expect([mark(noApi, "target").shown, noApi.eval("return #ns.errors")], "no duration object and no plain numbers: no mark, no error").toEqual([false, 0]);
