@@ -1793,6 +1793,19 @@ C_ActionBar = {
     if slot < 1 or slot > 180 then return end
     return actionOf(slot).equipped == true
   end,
+  -- A slot's cooldown as the client's SpellCooldownInfo table (ActionBarFrameDocumentation.lua GetActionCooldown,
+  -- SecretWhenCooldownsRestricted), read through the global so a test that replaces that is followed (a table it
+  -- answers is passed on); isOnGCD is the world's (action.cooldown.gcd).
+  GetActionCooldown = function(slot)
+    local start, duration = GetActionCooldown(slot)
+    if type(start) == "table" then return start end
+    duration = duration or 0
+    local gcd = (actionOf(slot).cooldown or {}).gcd == true
+    return { startTime = start or 0, duration = duration, isEnabled = true, isActive = duration > 0, modRate = 1, isOnGCD = gcd }
+  end,
+  -- The client's own count text for a slot (ActionBarFrameDocumentation.lua GetActionDisplayCount,
+  -- SecretWhenCooldownsRestricted): action.displayCount, else empty, as for a slot with nothing to count.
+  GetActionDisplayCount = function(slot) return actionOf(slot).displayCount or "" end,
 }
 
 -- Swing timers (the Forever client's C_SwingTimer): per hand, { start, duration }. The range model:

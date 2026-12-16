@@ -79,6 +79,15 @@ it("H79-j-5 hidden flow: followed through pcall, a local alias of the call, a ha
   expect(hiddenFlows("Modules/TEST-ONLY.lua", named, PLAN).found.map((f) => `${f.fn} ${f.name} ${f.use}`)).toEqual(["M.OnCast spell compare"]);
 });
 
+it("H81-S3-1 hidden flow: followed through a call by name (ns.CallIf, ns.Client.Call, a file's own dispatcher), not one a guard answers", () => {
+  expect(found('local hp = ns.CallIf(_G, "UnitHealth", unit)\nif hp > 0 then end')).toEqual(["hp compare"]);
+  expect(found('local hp = ns.Client.Call("UnitHealth", unit)\nif hp > 0 then end')).toEqual(["hp compare"]);
+  expect(found('local aura = ns.CallIf(C_UnitAuras, "GetAuraDataByIndex", unit, 1)\nif aura.applications > 1 then end')).toEqual(["aura.applications compare"]);
+  expect(found('local aura = call("GetAuraDataByIndex", unit, 1)\nif aura.applications > 1 then end'), "a namespace's function by its own name").toEqual(["aura.applications compare"]);
+  const said = '-- t\nlocal function said(name, ...)\nreturn ns.PlainText(ns.Client.Call(name, ...))\nend\n-- t\nlocal function f(unit)\nif said("UnitHealth", unit) then end\nend\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", said, PLAN).found, "a helper that hands back a plain copy").toEqual([]);
+});
+
 it("hidden flow: followed through an alias, the end of an and-chain, select(n, ...) and a bracket", () => {
   expect(found("local hp = UnitHealth(unit)\nlocal copy = hp\nif copy < 1 then end")).toEqual(["copy compare"]);
   expect(found('local hp = type(UnitHealth) == "function" and UnitHealth(unit)\nif hp > 1 then end')).toEqual(["hp compare"]);

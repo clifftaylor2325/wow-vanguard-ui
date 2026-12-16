@@ -13,7 +13,8 @@
 //   the function (passed to another function or an addon's own method, returned, stored on a table or in a table
 //   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
 //   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither. Calls are followed through pcall(F, ...)
-//   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5).
+//   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5), and a call made
+//   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1).
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
 //   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
 //   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
@@ -234,7 +235,31 @@ function hiddenCallAt(ctx, k) {
   let end = k + 2;
   while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
   const inner = name === "pcall" && [",", ")"].includes(tokens[end + 1]?.text) && hiddenCallAt(ctx, end);
-  return inner ? { first: k, name: inner.name, returns: [{ hide: false }, ...inner.returns] } : null;
+  return inner ? { first: k, name: inner.name, returns: [{ hide: false }, ...inner.returns] } : byNameAt(ctx, k, name);
+}
+
+// A hidden call made by name through a helper (H81-S3-1): ns.CallIf(t, "Name", ...), ns.Client.Call("Name", ...), a
+// file's own call("Name", ...). The string names t.Name, the global Name or a namespace's Name (C_ActionBar[name]).
+function byNameAt(ctx, k, callee) {
+  const { tokens, plan } = ctx;
+  const table = tokens[k + 2]?.kind === "word" && tokens[k + 3]?.text === "," ? tokens[k + 2].text : null;
+  const str = tokens[table ? k + 4 : k + 2];
+  if (ctx.guards.has(tokens[k].text) || ctx.plain.has(callee) || tokens[k].text === "hooksecurefunc" || str?.kind !== "string") return null;
+  const bare = /^["']\w+["']$/.test(str.text) && str.text.slice(1, -1);
+  const own = bare && [`${table}.${bare}`, bare, ...Object.keys(plan.functions).filter((n) => n.endsWith(`.${bare}`))].find((n) => plan.functions[n]);
+  let first = k;
+  while (tokens[first - 1]?.text === "." && tokens[first - 2]?.kind === "word") first -= 2;
+  return own ? { first, name: own, returns: plan.functions[own].returns ?? [] } : null;
+}
+
+// The file's own functions whose answer a guard decides (said(name) returning ns.PlainText(...)): a body that calls a
+// guard, or calls one of these. A by-name call through one hands back a plain value.
+function plainHelpers(ctx) {
+  // Whether a function's own body calls one of the names.
+  const calls = (s, names) => ownTokens(ctx.spans, s).some((k) => names.has(ctx.tokens[k].text) && ctx.tokens[k + 1]?.text === "(");
+  const plain = new Set(ctx.spans.filter((s) => calls(s, ctx.guards)).map((s) => s.name));
+  ctx.spans.filter((s) => calls(s, plain)).forEach((s) => plain.add(s.name));
+  return plain;
 }
 
 // The hidden calls in a function's own tokens: { first, at, close, name, returns }.
@@ -402,6 +427,7 @@ function flowOf(ctx, s) {
 export function hiddenFlows(file, src, plan) {
   const tokens = codeTokens(src);
   const ctx = { file, tokens, plan, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens), aliases: callAliases(tokens, plan) };
+  ctx.plain = plainHelpers(ctx);
   const flows = ctx.spans.map((s) => flowOf(ctx, s));
   return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };
 }
