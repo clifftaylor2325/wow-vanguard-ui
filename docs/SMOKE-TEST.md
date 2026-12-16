@@ -9771,6 +9771,36 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: no freeze when combat ends, and within a second every plate's debuffs show on the game's rows (timers and sweeps).
 - If it fails, paste: a screenshot of the plates and `/vg errors`.
 
+### 33.1317 Smart buttons: switched off in a fight (WoW Forever and Retail)
+
+- Do: with Smart buttons on, start a fight, switch Smart buttons off on the Modules page, loot or use a potion before the fight ends, then press the Eat key after the fight.
+- Expect: nothing is eaten and the row stays hidden.
+- If it fails, paste: the step id and `/vg errors`.
+
+### 33.1318 Merchant: a quantity window closed in a fight (WoW Forever and Retail)
+
+- Do: at a merchant, shift-click an item for sale (Stack and Max show), start a fight, press Escape to close the quantity window, let the fight end, then in a new fight shift-click a stack in your bags.
+- Expect: the quantity window shows no Stack, Max or cost line.
+- If it fails, paste: a screenshot of the quantity window.
+
+### 33.1319 Raid frames: Fade players out of range off and on (WoW Forever and Retail)
+
+- Do: in a group with someone far away, untick **Fade players out of range** on the Raid frames page, then tick it again.
+- Expect: their tile goes fully opaque at once when unticked and fades again within a second when ticked.
+- If it fails, paste: a screenshot of the tile both times.
+
+### 33.1320 Nameplates: target changes in an instance fight (WoW Forever and Retail)
+
+- Do: in an instance, mid-fight with several enemy and friendly plates up, change target a few times.
+- Expect: no Vanguard error, and the target border and aura icons stay crisp.
+- If it fails, paste: `/vg errors` and a screenshot of the plates.
+
+### 33.1321 Edit Mode: Vanguard's moved frames leave Edit Mode clean (WoW Forever and Retail)
+
+- Do: with Chat on and Vanguard's quest tracker off (the game's tracker pinned), `/reload`, wait 5 s, then `/run print(issecurevariable(EditModeManagerFrame, 'editModeSystemAnchorDirty'))`. Open Edit Mode, `/vg unlock` and drag the Chat handle, close Edit Mode and print it again. Then `/console taintLog 1`, `/reload`, open and close Edit Mode, pull a mob, use a spell flyout button and let the quest tracker update in the fight.
+- Expect: `true` both times; chat, the tracker, the bags and menu bar and the group finder eye sit where Vanguard puts them after Edit Mode closes; `Logs/taint.log` has no Vanguard line on EditModeManagerFrame or its anchor handlers; no blocked action and nothing new in `/vg errors`.
+- If it fails, paste: the two printed lines, `/vg errors` and the Vanguard lines of `Logs/taint.log`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
