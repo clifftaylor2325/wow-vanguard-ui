@@ -1,9 +1,10 @@
 -- One board, both sources (part of the group board, Modules/GroupBoard.lua): the game's own group list beside chat.
 -- When the game hands over group list results (a search from the board's Search button, or from the game's own group
 -- window), each listed group becomes a looking-for-more post on the board: its leader as the sender, the dungeon its
--- activity names (matched to the board's own dungeon list by name), and the roles it still lacks, counted from its
--- members' roles for a five-player group. Group fit ranks them with the chat posts (Modules/GroupFit.lua). A leader who
--- posts in chat and lists too is shown once: the chat row, marked as in both. Results are read out of a fight; inside
+-- activity names (matched to the board's own dungeon list by name; a group for anything else is left out), and the
+-- roles it still lacks, counted from its members' roles for a five-player group. Group fit ranks them with the chat
+-- posts (Modules/GroupFit.lua). A leader who posts in chat and lists too is shown once: the chat row, marked as in
+-- both. Results are read out of a fight; inside
 -- an instance the game hides chat and the list alike, and a hidden answer is skipped before anything reads it. Search
 -- is the game's restricted call, made only from your click on the board's button. The activities and the category the
 -- results named are remembered for the account, so the board can search, and List my group can list
@@ -35,14 +36,15 @@ end
 local activities = {}
 
 -- An activity's info read and learned: its dungeon (as the board names it) and its group size; the dungeon's activity
--- and the category are remembered.
+-- is remembered, and the category of a five-player one (the dungeons' category, which Search the list searches; a raid's
+-- is another).
 local function learn(id)
   local info = ns.PlainTable(ns.CallIf(C_LFGList, "GetActivityInfoTable", id))
-  local name = info and ns.PlainText(info.fullName)
-  local dungeon = name and GB.Dungeon(GB.Words(name))
-  local memory = GB.ListMemory()
-  if dungeon then memory.activities[dungeon.name], memory.category = id, ns.PlainNumber(info.categoryID) or memory.category end
-  return { dungeon = dungeon or false, size = info and ns.PlainNumber(info.maxNumPlayers) or 0 }
+  local name, size = info and ns.PlainText(info.fullName), info and ns.PlainNumber(info.maxNumPlayers) or 0
+  local dungeon, memory = name and GB.Dungeon(GB.Words(name)), GB.ListMemory()
+  if dungeon then memory.activities[dungeon.name] = id end
+  if dungeon and size == 5 then memory.category = ns.PlainNumber(info.categoryID) or memory.category end
+  return { dungeon = dungeon or false, size = size }
 end
 
 -- An activity's dungeon and size, learned the first time it is met.
@@ -90,17 +92,17 @@ local function listedText(members, size)
   return ns.Format(L["Listed in the game's group list: {count} in the group."], { count = members })
 end
 
--- A result as a post: { kind, dungeon, time, roles, text, sender, source, result }; nil when it is delisted, your own, or
--- its leader or activity is hidden.
+-- A result as a post: { kind, dungeon, time, roles, text, sender, source, result }; nil when it is delisted, your own,
+-- its leader is hidden, or its activity is no dungeon or raid the board knows (a questing or custom group, say).
 function GB.ListEntry(id)
   local info = ns.PlainTable(ns.CallIf(C_LFGList, "GetSearchResultInfo", id))
   local leader = info and ns.PlainText(info.leaderName)
   if not leader or ns.IsTrue(info.isDelisted) or ns.IsTrue(info.hasSelf) then return nil end
   local first = ns.PlainNumber((ns.PlainTable(info.activityIDs) or {})[1])
   local activity = first and GB.Activity(first) or { dungeon = false, size = 0 }
-  local members = ns.PlainNumber(info.numMembers) or 1
-  local dungeon = activity.dungeon or nil
-  return { kind = "LFM", dungeon = dungeon and { name = dungeon.name, min = dungeon.min, max = dungeon.max }, time = GetTime(),
+  local members, dungeon = ns.PlainNumber(info.numMembers) or 1, activity.dungeon
+  if not dungeon then return nil end
+  return { kind = "LFM", dungeon = { name = dungeon.name, min = dungeon.min, max = dungeon.max }, time = GetTime(),
     roles = GB.NeededRoles(id, members, activity.size), text = listedText(members, activity.size), sender = leader, source = "list", result = id }
 end
 

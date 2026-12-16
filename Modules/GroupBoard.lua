@@ -183,11 +183,14 @@ end
 
 -- The board -------------------------------------------------------------------------------------
 
--- Drops posts older than the setting's minutes, and the oldest past GB.MAX.
+-- Drops chat posts older than the setting's minutes, and the oldest past GB.MAX. The game's group list rows stay: they
+-- have their own cap and go at its next read (Modules/GroupBoardList.lua), so a search never pushes chat posts off.
 function GB.Prune(now)
-  local keep, limit = {}, GB.settings.minutes * 60
+  local keep, limit, posts = {}, GB.settings.minutes * 60, 0
   for _, e in ipairs(GB.entries) do
-    if now - e.time < limit and #keep < GB.MAX then keep[#keep + 1] = e end
+    local post = e.source ~= "list" and now - e.time < limit
+    if post then posts = posts + 1 end
+    if e.source == "list" or (post and posts <= GB.MAX) then keep[#keep + 1] = e end
   end
   GB.entries = keep
 end

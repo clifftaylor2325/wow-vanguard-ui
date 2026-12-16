@@ -5,8 +5,8 @@ import { expect, it } from "vitest";
 import { CLICK_LUA, chatHas, loggedIn, setCombat } from "./helpers.mjs";
 
 // TEST-ONLY group list: results by ID ({ leaderName, activityIDs, numMembers, ... }), members' roles by result, the
-// activities (10 Shadowfang Keep, 11 Wailing Caverns, 12 a two-player one the board doesn't know), and the searches
-// and listings asked, recorded. __accept is what CreateListing answers; __active whether a listing is up.
+// activities (10 Shadowfang Keep, 11 Wailing Caverns, 12 Molten Core in the raids' category, 13 a questing group the
+// board doesn't know, 14 Ragefire Chasm with no size), and the searches and listings asked, recorded. __accept is what CreateListing answers; __active whether a listing is up.
 const LIST_ENV = `
   __tells, __opened, __searched, __listings = {}, {}, {}, {}
   ChatFrameUtil = {
@@ -18,7 +18,9 @@ const LIST_ENV = `
   __activities = {
     [10] = { fullName = "Shadowfang Keep", maxNumPlayers = 5, categoryID = 2 },
     [11] = { fullName = "Wailing Caverns", maxNumPlayers = 5, categoryID = 2 },
-    [12] = { fullName = "TEST-ONLY Skirmish", maxNumPlayers = 2, categoryID = 4 },
+    [12] = { fullName = "Molten Core", maxNumPlayers = 40, categoryID = 4 },
+    [13] = { fullName = "TEST-ONLY Questing", maxNumPlayers = 5, categoryID = 6 },
+    [14] = { fullName = "Ragefire Chasm", categoryID = 2 },
   }
   C_LFGList = {
     GetSearchResults = function() local ids = {} for id in pairs(__results) do ids[#ids + 1] = id end table.sort(ids) return #ids, ids end,
@@ -37,9 +39,10 @@ const QUESTS = `__wfgWorld.quests = {
   { title = "Shadowfang Keep", isHeader = true }, { questID = 3, title = "TEST-ONLY Arugal" },
 }`;
 
-// A logged-in level 24 mage (role Automatic reads as DPS) with the group list above and the board open.
+// A logged-in level 24 mage (role Automatic reads as DPS) with the group list above and the board open, showing every
+// dungeon's posts (Only dungeons for my level off).
 function board() {
-  const addon = loggedIn(LIST_ENV + CLICK_LUA);
+  const addon = loggedIn(LIST_ENV + CLICK_LUA, { savedVariables: "VanguardDB.profiles = { Default = { GroupBoard = { mine = false } } }" });
   addon.eval("__wfgWorld.units.player.level = 24");
   addon.eval(QUESTS);
   addon.slash("lfg");
@@ -70,26 +73,30 @@ it("the game's group list joins the board: its groups as looking-for-more posts 
     [3] = { leaderName = "Gone", activityIDs = { 10 }, numMembers = 1, isDelisted = true },
     [4] = { leaderName = "Me", activityIDs = { 10 }, numMembers = 1, hasSelf = true },
     [5] = { leaderName = __wfgWorld.secret("Hidden"), activityIDs = { 10 }, numMembers = 1 },
-    [6] = { leaderName = "Pair", activityIDs = { 12 }, numMembers = 1 },
-    [7] = { leaderName = "Unknown", activityIDs = { 99 }, numMembers = __wfgWorld.secret(2) },
+    [6] = { leaderName = "Raid", activityIDs = { 12 }, numMembers = 1 },
+    [7] = { leaderName = "Unknown", activityIDs = { 99 }, numMembers = 1 },
     [8] = { leaderName = "Masked", activityIDs = { 11 }, numMembers = 2 },
+    [9] = { leaderName = "Quester", activityIDs = { 13 }, numMembers = 1 },
+    [10] = { leaderName = "Sizeless", activityIDs = { 14 }, numMembers = __wfgWorld.secret(2) },
   }
   __members = { [1] = { "TANK", "HEALER", "DAMAGER" }, [2] = { "DAMAGER" }, [8] = { "TANK", "NONE" } }`);
   const shown = rows(addon);
-  expect(shown.map((r) => r[3]).sort(), "delisted, your own and a hidden leader are left out").toEqual(["Lead", "Masked", "Pair", "Solo", "Unknown"]);
+  expect(shown.map((r) => r[3]).sort(), "delisted, your own, a hidden leader and no dungeon the board knows are left out").toEqual(["Lead", "Masked", "Raid", "Sizeless", "Solo"]);
   const lead = shown.find((r) => r[3] === "Lead");
   const solo = shown.find((r) => r[3] === "Solo");
   expect([lead[0], lead[1], lead[2]], "Shadowfang Keep lacks two DPS").toEqual(["LFM", "Shadowfang Keep", "DPS"]);
   expect([solo[1], solo[2]], "one DPS in: tank and healer still wanted").toEqual(["Wailing Caverns", "Tank, Healer, DPS"]);
   expect(shown.find((r) => r[3] === "Masked")[2], "a member with no plain role: no roles claimed").toBe("");
-  const at = shown.findIndex((r) => r[3] === "Pair") + 1;
-  const pair = tip(addon, at);
-  expect([pair[1], pair.some((l) => l.includes("From the game's group list. Click: whisper the leader."))], "a two-player group: its count of its size, and where it came from").toEqual([
-    "Listed in the game's group list: 1 of 2 in the group.", true,
+  const at = shown.findIndex((r) => r[3] === "Raid") + 1;
+  const raid = tip(addon, at);
+  expect([shown[at - 1][2], raid[1], raid.some((l) => l.includes("From the game's group list. Click: whisper the leader."))], "a raid: no roles counted, its count of its size, where it came from").toEqual([
+    "", "Listed in the game's group list: 1 of 40 in the group.", true,
   ]);
-  const unknown = shown.findIndex((r) => r[3] === "Unknown") + 1;
-  expect(tip(addon, unknown)[1], "an activity the client doesn't name, a hidden count").toBe("Listed in the game's group list: 1 in the group.");
-  expect(addon.eval("return VanguardDB.groupList"), "the activities and category are remembered").toEqual({ activities: { "Shadowfang Keep": 10, "Wailing Caverns": 11 }, category: 2 });
+  const sizeless = shown.findIndex((r) => r[3] === "Sizeless") + 1;
+  expect(tip(addon, sizeless)[1], "an activity with no size, a hidden count").toBe("Listed in the game's group list: 1 in the group.");
+  expect(addon.eval("return VanguardDB.groupList"), "the activities and the dungeons' category (not the raids') are remembered").toEqual({
+    activities: { "Shadowfang Keep": 10, "Wailing Caverns": 11, "Molten Core": 12, "Ragefire Chasm": 14 }, category: 2,
+  });
 });
 
 it("a leader who posts in chat and lists the group too shows once: the chat row, marked as in both", () => {
@@ -124,6 +131,13 @@ it("a group seen in the last read keeps its time; the read waits for the end of 
   setCombat(addon, false);
   addon.advance(0.5);
   expect(rows(addon).length, "after it, both").toBe(2);
+  addon.eval("ns.GetModule('GroupBoard').MAX = 2");
+  post(addon, "LFM WC need tank", "Chat1");
+  post(addon, "LFM SFK need tank", "Chat2");
+  results(addon, `__results[3] = { leaderName = "Third", activityIDs = { 10 }, numMembers = 1 }`);
+  post(addon, "LFM BFD need tank", "Chat3");
+  expect(addon.eval("local n = 0 for _, e in ipairs(ns.GetModule('GroupBoard').entries) do if e.source ~= 'list' then n = n + 1 end end return { n, #ns.GetModule('GroupBoard').entries }"),
+    "the list's rows never push chat posts off: two chat posts (the cap), three listed groups").toEqual([2, 5]);
   addon.eval("ns.GetModule('GroupBoard').frame:Hide() ns.SetModuleEnabled('GroupBoard', false)");
   addon.eval("ns.GetModule('GroupBoard').ReadList()");
   expect(addon.eval("return #ns.errors"), "off: nothing read").toBe(0);

@@ -91,10 +91,11 @@ end
 
 -- The price alert -----------------------------------------------------------------------------------
 
--- Whether an item can't be auctioned: it binds when picked up, or is a quest item (unknown until the client has it).
-local function bound(id)
+-- Whether the client knows an item can be auctioned: it doesn't bind when picked up and is no quest item. An item the
+-- client hasn't loaded yet counts as not, so a dungeon drop added by its ID gets no alert it could never ring.
+local function auctionable(id)
   local bind = ns.PlainNumber((select(14, ns.CallIf(C_Item, "GetItemInfo", id))))
-  return WA.BOUND[bind or 0] == true
+  return bind ~= nil and not WA.BOUND[bind]
 end
 
 -- The price an alert rings at: the cheapest last seen at the house; nil when it was never priced here.
@@ -134,11 +135,11 @@ local function dropAlert(id)
   if #list == 0 then store.lists[WA.LIST] = nil end
 end
 
--- The item's price alert follows it on and off the list (with the switch on, for an item that can be auctioned).
--- Returns what was made, for chat.
+-- The item's price alert follows it on and off the list (with the switch on, for an item the client knows can be
+-- auctioned). Returns what was made, for chat.
 function WA.Alert(id, on)
   if not on then return dropAlert(id) end
-  if not ns.Settings("Wanted", WA.defaults).alert or bound(id) then return nil end
+  if not ns.Settings("Wanted", WA.defaults).alert or not auctionable(id) then return nil end
   return addAlert(id)
 end
 

@@ -70,6 +70,10 @@ it("an item seen at the auction house gets a price alert at that price; one that
   addon.slash("want 9202");
   expect(alerts(addon), "the cloth's alert at the price seen, the ring none").toEqual([{ term: 9201, alert: true, maxPrice: 1050 }]);
   expect(chatHas(addon, /Wanted: TEST-ONLY Cloth\. Price alert at 10s 50c or less \(Wanted shopping list\)\./), "said with the price").toBe(true);
+  addon.clearChat();
+  addon.slash("want 9999");
+  expect([alerts(addon).length, chatHas(addon, /^.*Wanted: item 9999\.$/)], "an item the client hasn't loaded: listed, no alert it could never ring").toEqual([1, true]);
+  addon.slash("want 9999");
   addon.eval('ns.AuctionPrices.Store().lists["Wanted"][2] = "TEST-ONLY a hand-made entry"');
   addon.slash("want 9201");
   expect(alerts(addon), "the list's own entry goes, the player's stays with its list").toEqual([{ term: undefined, alert: undefined, maxPrice: false }]);

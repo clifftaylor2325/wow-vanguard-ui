@@ -71,6 +71,11 @@ it("an empty journal leaves its lines out; what you see drop in the loot window 
   const addon = character([9303, 9304], `__bosses, __loot = {}, {}
     __slots = {} GetNumLootItems = function() return #__slots end GetLootSlotLink = function(i) return __slots[i] end`);
   expect(lootLines(addon), "nothing known yet").toEqual([]);
+  addon.advance(30);
+  lootLines(addon);
+  addon.advance(31);
+  lootLines(addon);
+  expect(addon.eval("return #__selected"), "an empty read is asked again after a minute, not before").toBe(2);
   addon.eval("__slots = { __link(9303), false }");
   addon.fire("LOOT_OPENED");
   addon.eval("__wfgWorld.lootRolls[4] = { link = __link(9304) }");

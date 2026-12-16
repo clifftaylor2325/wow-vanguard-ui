@@ -411,7 +411,7 @@ it("group board: the rows are W.Rows T.ROW.height tall, the buttons T.BUTTON_H, 
   expect(hint.rect.top < body.bottom, "the hint sits under the rows").toBe(true);
 });
 
-it("group board: the note's two lines and the hint's two lines fit the board's height, a gap between them and a tight gap under the rows", () => {
+it("group board: the note's two lines, the two buttons and the hint's two lines fit the board's height, a gap between each and a tight gap under the rows", () => {
   const addon = board();
   addon.slash("lfg");
   const [, gap, , , , , , smallSize] = tokens(addon);
@@ -420,8 +420,8 @@ it("group board: the note's two lines and the hint's two lines fit the board's h
   // two lines for the note (an empty board says why, in two lines at most) and two for the hint (a translation wraps).
   const [note, hint] = ["note", "hint"].map((part) => addon.frame(`Vanguard_GroupBoard.${part}`).id);
   addon.eval(`__wfgStub.stringHeights = { [${note}] = ${2 * (smallSize + 2)}, [${hint}] = ${2 * (smallSize + 2)} } __wfgStub.layoutGen = __wfgStub.layoutGen + 1`);
-  const [n, h, body] = ["note", "hint", "body"].map((part) => addon.frame(`Vanguard_GroupBoard.${part}`).rect);
-  expect([body.bottom - n.top, n.bottom - h.top], "the note a tight gap under the rows; a gap between its second line and the hint, so the board is tall enough").toEqual([tight, gap]);
+  const [n, h, body, search, mine] = ["note", "hint", "body", "search", "listMine"].map((part) => addon.frame(`Vanguard_GroupBoard.${part}`).rect);
+  expect([body.bottom - n.top, n.bottom - search.top, search.bottom - h.top, mine.top - search.top], "the note a tight gap under the rows; a gap to the buttons and from them to the hint, so the board is tall enough").toEqual([tight, gap, gap, 0]);
   addon.eval("__wfgStub.stringHeights = nil");
 });
 

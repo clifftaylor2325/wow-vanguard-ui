@@ -4,18 +4,20 @@
 -- /vg probe journal reading: an empty journal, a missing call or one that fails reads as no data, and every
 -- line built on it is left out. A read selects the instance in the journal, so it is made only out of a fight and
 -- while the game's journal window is closed (its selection is then the player's), and kept for the session; an
--- empty answer is kept too, so the journal is asked once. Nothing hidden is compared.
+-- empty answer is kept for a minute, as the journal may still be loading. Nothing hidden is compared.
 
 local ADDON, ns = ...
 
 local DJ = {}
 ns.DungeonJournal = DJ
 
--- The most dungeons (or raids) looked through by name, bosses read per instance, and loot entries read.
-DJ.CAP, DJ.BOSSES, DJ.LOOT = 80, 30, 300
+-- The most dungeons (or raids) looked through by name, bosses read per instance, loot entries read, and the seconds
+-- before an empty read is asked again (the journal may still be loading the instance's data the first time).
+DJ.CAP, DJ.BOSSES, DJ.LOOT, DJ.RETRY = 80, 30, 300, 60
 
--- What each instance's journal read gave this session, by journal instance ID: { bosses, loot }, or false for none.
-DJ.read = {}
+-- What each instance's journal read gave this session, by journal instance ID: { bosses, loot }, or false for none;
+-- and when each was read (GetTime).
+DJ.read, DJ.readAt = {}, {}
 
 -- Calls ------------------------------------------------------------------------------------------
 
@@ -113,12 +115,13 @@ local function readNow(id)
 end
 
 -- An instance's bosses and loot, { bosses, loot }: read once a session, out of a fight with the journal window
--- closed (nil until then, and for no instance); false when the journal has nothing on it.
+-- closed (nil until then, and for no instance); false when the journal has nothing on it, asked again after DJ.RETRY.
 function DJ.Read(id)
   if not id then return nil end
-  if DJ.read[id] ~= nil then return DJ.read[id] end
+  local known = DJ.read[id]
+  if known or (known == false and GetTime() - DJ.readAt[id] < DJ.RETRY) then return known end
   if ns.InCombat() or journalOpen() then return nil end
-  DJ.read[id] = readNow(id)
+  DJ.read[id], DJ.readAt[id] = readNow(id), GetTime()
   ns.Witness("33.1284", DJ.read[id] ~= false or nil)
   return DJ.read[id]
 end
