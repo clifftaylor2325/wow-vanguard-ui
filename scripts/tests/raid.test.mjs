@@ -40,6 +40,22 @@ it("H75-f-1: the header setting a tile's unit to the one it already shows, for t
   expect(addon.eval("return __updates"), "a token handed to someone else, and a new token: those tiles, once each").toEqual(["Vanguard_RaidUnitButton1", "Vanguard_RaidUnitButton2"]);
 });
 
+it("H79-k-1: a header pass that leaves an empty tile empty redraws nothing; a tile that empties is let go of once", () => {
+  const addon = loggedIn(UNITS_ENV + RAID_ENV + `
+    __guid = { raid1 = "TEST-ONLY-1", raid2 = "TEST-ONLY-2", raid3 = "TEST-ONLY-3" }
+    UnitGUID = function(unit) return __guid[unit] end`);
+  addon.eval(`for i = 1, 3 do __spawn(i, "raid" .. i) end
+    for i = 4, 40 do __spawn(i, nil) end
+    local RF = ns.GetModule("RaidFrames") local update = RF.Update
+    __updates = {} RF.Update = function(b, ...) __updates[#__updates + 1] = b:GetName() return update(b, ...) end`);
+  const pass = 'for i = 1, 3 do _G["Vanguard_RaidUnitButton" .. i]:SetAttribute("unit", "raid" .. i) end for i = 4, 40 do _G["Vanguard_RaidUnitButton" .. i]:SetAttribute("unit", nil) end';
+  addon.eval(pass);
+  expect(addon.eval("return #__updates"), "the same tokens on 3 tiles and nil on 37 empty ones: no tile redraws").toBe(0);
+  addon.eval('__updates = {} Vanguard_RaidUnitButton3:SetAttribute("unit", nil)');
+  addon.eval(pass.replace("1, 3", "1, 2").replace("4, 40", "3, 40"));
+  expect(addon.eval('return { __updates, ns.GetModule("RaidFrames").byUnit.raid3 == nil }'), "a tile that empties redraws once, then stays quiet").toEqual([["Vanguard_RaidUnitButton3"], true]);
+});
+
 it("a roster change that keeps every tile's unit still moves the player entry to the tile showing you", () => {
   const addon = loggedIn(UNITS_ENV + RAID_ENV);
   addon.eval('__spawn(1, "raid1") __spawn(2, "raid2") __spawn(3, "raid3")');
