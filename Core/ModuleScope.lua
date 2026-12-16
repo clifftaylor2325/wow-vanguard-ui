@@ -66,16 +66,14 @@ local function sleepyTick(self, key, fn)
 end
 
 -- A timer of the scope came due: fn runs now; for a module asleep in fights, in one it runs when the fight ends
--- instead (the latest fn under key); once the module stopped, not at all.
+-- instead (the latest fn under key), after the module's Woke, which finds it among what it missed as "timer <key>"
+-- (work the fight interrupted, such as a buy, can end there); once the module stopped, not at all.
 ---@param key string
 ---@param fn function
 function Scope:Due(key, fn)
   if not self.on then return end
-  if self.asleep and ns.Fighting() then
-    self.later[key] = fn
-    return
-  end
-  fn()
+  if not self:Held("timer " .. key) then return fn() end
+  self.later[key] = fn
 end
 
 -- Runs fn once, `seconds` from now (C_Timer.After), through Scope:Due: never once the module stopped, and for a module

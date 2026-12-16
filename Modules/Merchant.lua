@@ -114,17 +114,17 @@ local function merchantShown()
   return type(frame) == "table" and frame:IsShown() == true
 end
 
--- After a fight the module slept through (Core/Modules.lua), before any timer it held runs: a merchant closed in the
--- fight ends a buy that was running (another merchant opened since must not finish it), the merchant window is read
--- again, a merchant opened in the fight and still open gets its repair and junk sale now, and a cost line that missed
--- a change is painted again.
+-- After a fight the module slept through (Core/Modules.lua), before any timer it held runs: a buy that was running
+-- ends, as a fight always ends one (its held chunk then finds it stopped and says what it bought; another merchant
+-- opened in the fight must not finish it); a merchant opened or closed in the fight is read again from its window,
+-- one opened and still open gets its repair and junk sale now, and a cost line that missed a change is painted again.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function MC.Woke(_, missed)
-  if missed.MERCHANT_CLOSED then MC.SetOpen(false) end
-  local open = merchantShown()
-  MC.SetOpen(open)
-  if open and missed.MERCHANT_SHOW then return onMerchant() end
+  local run = MC.buying
+  if run then run.stopped, MC.buying = true, nil end
+  if missed.MERCHANT_SHOW or missed.MERCHANT_CLOSED then MC.SetOpen(merchantShown()) end
+  if MC.open and missed.MERCHANT_SHOW then return onMerchant() end
   MC.RepaintCost()
 end
 
