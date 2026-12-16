@@ -84,25 +84,33 @@ const LIVE_CSS = `<style>[hidden]{display:none!important}#bar,#typing{position:s
 #typing input{flex:1}#frame{overflow:auto}#fit{transform-origin:0 0;width:1920px}
 #errors{white-space:pre-wrap;margin:8px;padding:8px;border-radius:6px;background:#3a1717;color:#f3c5c5;font:13px ui-monospace,monospace}</style>`;
 
-// live.html: the preview's stage (ui-preview.mjs's page) inside a box that fits the window, the controls, then the
-// scripts. `changed` names the scenes that changed, which the picker lists first.
-export function livePage(changed) {
+// The live page: the preview's stage (ui-preview.mjs's page) inside a box that fits the window, the controls, then the
+// scripts from `dir` (with its trailing slash; "" when they sit beside the page). `changed` names the scenes that
+// changed, which the picker lists first.
+export function livePage(changed, dir = "live/") {
   const page = pageHtml("Live · loading");
   const stage = page.slice(page.indexOf('<div id="stage"'), page.lastIndexOf("</body>"));
-  const data = `<script>window.VG_TRY = ${JSON.stringify({ changed })};</script>`;
-  const scripts = `${data}<script src="live/media.js"></script><script src="live/ui-preview-page.js"></script><script type="module" src="live/page.js"></script>`;
+  const data = `<script>window.VG_TRY = ${JSON.stringify({ changed, worker: `${dir}worker.js` })};</script>`;
+  const scripts = `${data}<script src="${dir}media.js"></script><script src="${dir}ui-preview-page.js"></script><script type="module" src="${dir}page.js"></script>`;
   const body = `${CONTROLS}<div id="frame"><div id="fit">${stage}</div></div><div id="errors" hidden></div>${scripts}`;
   return page.slice(0, page.indexOf("<body>")).replace("</head>", `${LIVE_CSS}<meta name="viewport" content="width=device-width,initial-scale=1"></head>`) + `<body>${body}</body></html>`;
 }
 
-// Writes live.html and live/ (the worker, the drawing and page scripts, and Vanguard's art) into `out`; returns
-// the paths written, relative to `out`.
+// The live page's scripts, by the name each is written as.
+export const LIVE_SCRIPTS = ["worker.js", "ui-preview-page.js", "page.js", "media.js"];
+
+// Writes the live page's scripts (the worker, the drawing and page scripts, and Vanguard's art) into `dir`.
+export async function writeLiveScripts(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  await bundleWorker(path.join(dir, "worker.js"));
+  fs.copyFileSync(path.join(root, "scripts/lib/ui-preview-page.js"), path.join(dir, "ui-preview-page.js"));
+  fs.copyFileSync(path.join(HERE, "page.js"), path.join(dir, "page.js"));
+  fs.writeFileSync(path.join(dir, "media.js"), `window.VG_MEDIA = ${JSON.stringify(mediaUris())};\n`);
+}
+
+// Writes live.html and live/ into `out`; returns the paths written, relative to `out`.
 export async function writeLive(out, changed) {
-  fs.mkdirSync(path.join(out, "live"), { recursive: true });
-  await bundleWorker(path.join(out, "live/worker.js"));
-  fs.copyFileSync(path.join(root, "scripts/lib/ui-preview-page.js"), path.join(out, "live/ui-preview-page.js"));
-  fs.copyFileSync(path.join(HERE, "page.js"), path.join(out, "live/page.js"));
-  fs.writeFileSync(path.join(out, "live/media.js"), `window.VG_MEDIA = ${JSON.stringify(mediaUris())};\n`);
+  await writeLiveScripts(path.join(out, "live"));
   fs.writeFileSync(path.join(out, "live.html"), livePage(changed));
-  return ["live.html", "live/worker.js", "live/ui-preview-page.js", "live/page.js", "live/media.js"];
+  return ["live.html", ...LIVE_SCRIPTS.map((f) => `live/${f}`)];
 }

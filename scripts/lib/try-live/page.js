@@ -1,11 +1,12 @@
 // The live page of scripts/try-change.mjs: draws what the addon built (ui-preview-page.js's wfgLayoutAndDraw) and
 // sends each tap, hover, wheel turn and typed line to the worker (worker.mjs), where the real addon runs in the
-// test client. live.html sets window.VG_MEDIA (Vanguard's art) and window.VG_TRY (the scenes that changed).
+// test client. The page sets window.VG_MEDIA (Vanguard's art) and window.VG_TRY (the scenes that changed, and where
+// the worker is: live.html's live/ folder, or beside the page on the website's copy, scripts/live-copy.mjs).
 // It loads as a module, so its names stay out of ui-preview-page.js's (both are plain scripts otherwise).
 /* global document, window, Worker */
 
 const SCREEN = { width: 1920, height: 1080 };
-const worker = new Worker("live/worker.js");
+const worker = new Worker(window.VG_TRY.worker || "live/worker.js");
 const pending = new Map();
 let seq = 0;
 let busy = false;
@@ -69,7 +70,7 @@ async function show(reply, first = false) {
   draw({ ...second, screen: reply.screen });
   showErrors(second.errors);
   openEditor(reply.edit);
-  status(`${reply.scene}: tap anything. The addon's own Lua answers.`);
+  status(`${label(reply.scene)}: tap anything. The addon's own Lua answers.`);
 }
 
 // Runs a request after the ones before it and draws its answer, so a tap made while the last one draws still lands.
@@ -106,12 +107,23 @@ function open(name) {
   act("open", { name }, true);
 }
 
+// A scene's name as the picker shows it: "vanguard-options-bars" reads "Options bars".
+const label = (name) => name.replace(/^vanguard-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+
 // The scene picker: the scenes that changed first, marked.
 function fillPicker(scenes) {
   const changed = new Set(window.VG_TRY.changed);
   const ordered = [...scenes.filter((s) => changed.has(s.name)), ...scenes.filter((s) => !changed.has(s.name))];
-  $("scene").innerHTML = ordered.map((s) => `<option value="${s.name}">${changed.has(s.name) ? "Changed · " : ""}${s.name}</option>`).join("");
+  $("scene").innerHTML = ordered.map((s) => `<option value="${s.name}">${changed.has(s.name) ? "Changed · " : ""}${label(s.name)}</option>`).join("");
   return ordered;
+}
+
+// A scene named after the # (a link to one scene, or the page holding this one in a frame) opens it.
+function followHash() {
+  const wanted = decodeURIComponent(window.location.hash.slice(1));
+  if (wanted === $("scene").value || !window.VG_SCENES.some((s) => s.name === wanted)) return;
+  $("scene").value = wanted;
+  open(wanted);
 }
 
 // Wires the controls and opens the scene the link names, else the first that changed.
@@ -125,6 +137,7 @@ async function start() {
 }
 
 $("scene").onchange = () => open($("scene").value);
+window.onhashchange = () => { if (window.VG_SCENES) followHash(); };
 $("again").onclick = () => open($("scene").value);
 $("stage").onclick = (event) => { const id = widgetAt(event); if (id) act("click", { id }); };
 $("stage").onwheel = (event) => { event.preventDefault(); const id = widgetAt(event); if (id) act("wheel", { id, delta: -Math.sign(event.deltaY) }); };
