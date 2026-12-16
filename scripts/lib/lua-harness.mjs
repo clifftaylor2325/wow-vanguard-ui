@@ -407,10 +407,13 @@ function readJson(file) {
 let argRulesText = null;
 
 // The argument rules as Lua (scripts/lib/arg-rules.mjs) under a game reference ({ corrections }, or null): from the
-// docs' digest and the addon's own Lua as the TOC loads it on WoW Forever.
+// docs' digest and the addon's own Lua as the TOC loads it on WoW Forever. No rules where the digest is out of reach:
+// the live page's copy of the harness leaves that megabyte out (scripts/lib/try-live.mjs).
 function argRulesUnder(reference) {
+  const digest = readJson("scripts/fixtures/forever-api-docs.json");
+  if (!digest) return "{}";
   const source = tocFiles("forever").filter((file) => /^(Core|Modules)\//.test(file)).map((file) => fs.readFileSync(path.join(root, file), "utf8")).join("\n");
-  return argRulesLua(argRules(readJson("scripts/fixtures/forever-api-docs.json"), source, reference));
+  return argRulesLua(argRules(digest, source, reference));
 }
 
 // The argument rules as Lua: under the game record the repo keeps (scripts/fixtures/game-reference.json; made once a
