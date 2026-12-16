@@ -142,6 +142,19 @@ it("path: the level-up card lists the zones for the new level with Zones to open
   expect(chatHas(addon, /Path is off\. Switch it on under Modules > Quests\./), "/vg path says it is off").toBe(true);
 });
 
+it("H79-f-2 path: the open card is not repainted on each quest log update of a fight, but once when it ends", () => {
+  const addon = loggedIn(WORLD);
+  addon.slash("path");
+  addon.update(0.1);
+  addon.eval("__paints = 0 local paint = ns.Path.Paint ns.Path.Paint = function(...) __paints = __paints + 1 return paint(...) end");
+  setCombat(addon, true);
+  for (let i = 0; i < 5; i++) { addon.fire("QUEST_LOG_UPDATE"); addon.update(0.05); }
+  expect(addon.eval("return __paints"), "nothing in the fight").toBe(0);
+  setCombat(addon, false);
+  addon.update(0.05);
+  expect(addon.eval("return __paints"), "once when it ends").toBe(1);
+});
+
 it("path: hidden values are left out: your level, a quest title, a flight point's faction", () => {
   const addon = loggedIn(WORLD);
   addon.eval("__nodes[10] = { { name = 'TEST-ONLY X', position = { x = 0.3, y = 0.3 }, faction = __wfgWorld.secret(), isUndiscovered = false } }");
