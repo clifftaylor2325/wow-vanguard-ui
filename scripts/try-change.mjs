@@ -50,14 +50,19 @@ function render(checkout, dir) {
   });
 }
 
+// A side's picture cropped to the change; whole when the two sides differ in size (one box cannot fit both).
+function cropped(img, diff, sameSize) {
+  return sameSize ? crop(img, padBox(diff.box, 48, img.w, img.h)) : img;
+}
+
 // The scene's pictures written to pictures/<scene>/: before, after and the marked change, cropped to what changed.
 function writePictures(name, before, after, diff) {
-  const box = padBox(diff.box, 48, after.w, after.h);
+  const sameSize = before.w === after.w && before.h === after.h;
   const files = { before: `pictures/${name}/before.png`, after: `pictures/${name}/after.png`, marked: `pictures/${name}/changed.png` };
   fs.mkdirSync(path.join(out, "pictures", name), { recursive: true });
-  fs.writeFileSync(path.join(out, files.before), encodePng(crop(before, box)));
-  fs.writeFileSync(path.join(out, files.after), encodePng(crop(after, box)));
-  fs.writeFileSync(path.join(out, files.marked), encodePng(crop(marked(after, diff.mask), box)));
+  fs.writeFileSync(path.join(out, files.before), encodePng(cropped(before, diff, sameSize)));
+  fs.writeFileSync(path.join(out, files.after), encodePng(cropped(after, diff, sameSize)));
+  fs.writeFileSync(path.join(out, files.marked), encodePng(cropped(marked(after, diff.mask), diff, sameSize)));
   return files;
 }
 
@@ -93,9 +98,19 @@ function publishList(liveFiles) {
   return ["index.html", ...liveFiles, ...pictures].map((as) => ({ as, path: path.join(out, as) }));
 }
 
+// What a run writes in its folder, and all it deletes there before the next run: never the folder itself.
+const WRITES = [".raw", "pictures", "live", "index.html", "live.html", "publish.json"];
+
+// Refuses a folder that holds the clone (it would hold the run's work among the clone's files), then clears what an
+// earlier run wrote there.
+function clearOut() {
+  if (!path.relative(out, root).startsWith("..")) throw new Error(`--out ${out} holds the clone itself: name a folder of its own, such as .cache/try`);
+  for (const name of WRITES) fs.rmSync(path.join(out, name), { recursive: true, force: true });
+}
+
 // Clears the folder and renders the base and this checkout side by side.
 async function renderBoth() {
-  fs.rmSync(out, { recursive: true, force: true });
+  clearOut();
   fs.mkdirSync(path.join(out, "pictures"), { recursive: true });
   exportBase(path.join(raw, "base"));
   console.log(`Rendering ${baseRef.slice(0, 7)} and this checkout…`);
