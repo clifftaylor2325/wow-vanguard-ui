@@ -564,6 +564,8 @@
     "scripts/tests/places.test.mjs": [
       "Instance prep's door card rows show the ladder on hover"
     ],
+    "scripts/tests/plainsettings.test.mjs": [],
+    "scripts/tests/plan.test.mjs": [],
     "scripts/tests/platebuffs.test.mjs": [],
     "scripts/tests/platepaint.test.mjs": [],
     "scripts/tests/plates.test.mjs": [

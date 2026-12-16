@@ -72,11 +72,13 @@ function fireEvents(addon) {
   addon.eval(lines.join("\n"));
 }
 
-// The storm: the fight starts, every event fires, three seconds pass, the mouse visits every frame, the fight ends.
+// The storm: the fight starts, every event fires, three seconds pass, the mouse visits every frame, the fight ends,
+// and the character is copied as text (Copy character as text, which reads who and where you are).
 function storm(addon) {
   addon.eval("__wfgWorld.contained(__wfgWorld.combat, true)");
   fireEvents(addon);
   addon.eval("__wfgWorld.stormAdvance(3, 0.25) __wfgWorld.stormHover() __wfgWorld.contained(__wfgWorld.combat, false) __wfgWorld.stormAdvance(1, 0.25)");
+  addon.eval("ns.PlainExport.CharacterText()");
 }
 
 // Everything a pass's addon caught or let escape, as { text, stack } each. The pass's addon then leaves the error

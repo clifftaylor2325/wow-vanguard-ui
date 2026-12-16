@@ -20,7 +20,7 @@ const FOREVER_MODULES = [
   "SpecialBars", "Minimap", "Waypoints", "MinimapButtons", "Chat", "ChatExtras", "ChatWatch", "ChatFilter", "ChatHistory",
   "ChatWindows", "ChatBubbles", "Bags", "InfoStrip", "BrokerStrip", "MenuStrip", "HudText", "Merchant", "Errands", "InstancePrep",
   "TalentPlanner", "AutoAccept", "Quiet", "QuestDialog", "QuestAuto", "QuestTracker", "QuestLog", "QuestHistory",
-  "QuestGuide", "QuestArrow", "QuestMinimap", "Path", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
+  "QuestGuide", "QuestArrow", "QuestMinimap", "Path", "Plan", "Windows", "CharacterExtras", "AuctionHelper", "GameTools", "CooldownGaps",
   "CooldownGlow", "CooldownKeys", "FightHistory", "Meter", "Rolls", "CraftQueue", "MailTools", "OfficerLoot",
   "GameAlerts", "AfkScreen", "DataBars", "Tooltips", "Inventory", "Upgrades", "VendorMemory", "Places", "MapLayers", "SpellRanks", "TownRun", "LevelUpCard", "AfterTrainer", "BestUse", "Wanted", "FairTrade", "NeverFull",
   "SmartButtons", "WatchList",

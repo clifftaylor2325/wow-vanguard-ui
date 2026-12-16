@@ -41,12 +41,41 @@ local function placeRow(i, line)
   return W.GrowRow(r)
 end
 
--- Fills the list with a switch for each line, stacked by their heights.
+-- The i-th refused line's words, made once and reused: a muted warning across the list.
+local function refusedText(i)
+  if panel.refused[i] then return panel.refused[i] end
+  local fs = T.Text(panel.list:CreateFontString(nil, "OVERLAY"), "small", "warn")
+  fs:SetJustifyH("LEFT")
+  fs:SetWidth(ROW_WIDTH)
+  panel.refused[i] = fs
+  return fs
+end
+
+-- Shows refused line i (pasted plain lines Vanguard could not read, Core/PlainSettings.lua) y units down the list;
+-- returns the height it takes.
+local function placeRefused(i, words, y)
+  local fs = refusedText(i)
+  fs:SetText(words)
+  fs:ClearAllPoints()
+  fs:SetPoint("TOPLEFT", 0, -y)
+  fs:Show()
+  return math.ceil(fs:GetStringHeight()) + T.SPACE.tight
+end
+
+-- Lists the refused lines under the switches, from y down; returns the height they take.
+local function fillRefused(y)
+  local refused, total = panel.read.refused or {}, 0
+  for i, words in ipairs(refused) do total = total + placeRefused(i, words, y + total) end
+  for i = #refused + 1, #panel.refused do panel.refused[i]:Hide() end
+  return total
+end
+
+-- Fills the list with a switch for each line, stacked by their heights, then the refused lines.
 local function fill()
   local total = 0
   for i, line in ipairs(panel.lines) do total = total + placeRow(i, line) end
   for i = #panel.lines + 1, #panel.rows do panel.rows[i]:Hide() end
-  panel.view:Fit(total)
+  panel.view:Fit(total + fillRefused(total))
 end
 
 -- Turns every switch on or off.
@@ -114,7 +143,7 @@ end
 -- Builds the panel once: its title, the note, the list and the buttons.
 local function build()
   panel = ns.Dialog("Vanguard_SafeTryDialog", WIDTH, HEIGHT)
-  panel.rows = {}
+  panel.rows, panel.refused = {}, {}
   panel.note = T.Text(W.Text(panel, ""), "small", "muted")
   panel.note:SetPoint("TOPLEFT", T.SPACE.pad, -ns.DIALOG.head)
   panel.note:SetWidth(WIDTH - 2 * T.SPACE.pad)
@@ -123,9 +152,17 @@ local function build()
   addButtons(panel)
 end
 
+-- The note over pasted plain lines: how many were read, understood and refused, and how many change a setting.
+local function plainNote(read, values)
+  values.said, values.understood, values.refused = read.said, read.understood, #read.refused
+  local text = L["{said} lines read: {understood} understood, {refused} refused. {count} would change profile {profile}: tick what you want, then try it."]
+  return ns.Format(text, values)
+end
+
 -- The note over the list: what the lines are, and what Import all does with a whole profile.
 local function noteText(read)
   local values = { profile = ns.ProfileName(), count = #read.lines }
+  if read.kind == "plain" then return plainNote(read, values) end
   if #read.lines == 0 then return ns.Format(L["This changes nothing in profile {profile}. Import all still imports it."], values) end
   local text = L["{count} settings would change in profile {profile}. Tick what you want, then try it, or import all of it."]
   if read.kind == "profile" then
@@ -137,7 +174,7 @@ end
 -- Opens the panel on a read string: its lines, all ticked; whole() is the whole import.
 function ST.Show(read, source, whole)
   if not panel then build() end
-  panel.lines, panel.source, panel.importAll = read.lines, source, whole
+  panel.read, panel.lines, panel.source, panel.importAll = read, read.lines, source, whole
   panel.title:SetText(ns.Format(L["Safe try: {source}"], { source = ns.Literal(source) }))
   panel.note:SetText(noteText(read))
   panel.problem:SetText("")

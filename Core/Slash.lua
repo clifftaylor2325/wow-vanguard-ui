@@ -53,6 +53,7 @@ local HELP = {
   { "probe [chat|fight|last|legacy|party|trade|inspect|journal|zones|groups]", L["one run out of combat asks the client the open questions (saved quest flag, threat secrecy, group listing, secure paging, realm format, secret predicates, restrictions, navigation, quest and map reads, party health and marks, bar defaults) and opens a copy box; in a fight it takes only the party, mark and boss reads; fight takes the secrecy reads in the next fight; last reopens the saved report; legacy lists what the client has for the Legacy window (read only); party asks what your party's mana, drinks, range and quests read as (run it in a dungeon group between pulls); trade asks what a trade window's items, money and partner read as (run it with a trade open); inspect asks whether your party members' equipped items can be read (out of combat, in a party); journal asks what the game's dungeon journal holds (run it inside a dungeon); zones asks for the level range of each zone on your continent; groups asks what the game's own group list gives (search once in its window first)"] },
   { "guide probe", L["what this client returns for the reads a levelling guide would use (chat only; changes nothing)"] },
   { "path", L["where next: the zones that fit your level, your quests there, the quests to pick up, the flight point and the dungeons in range"] },
+  { "plan [clear]", L["show the plan you pasted (a card that ticks each step the game shows done); clear throws it away. Paste one into /vg import"] },
   { "questdata [questID]", L["what the client says about a quest (or the quests an open NPC offers and those you track), and whether it flags quests new in WoW Forever"] },
   { "lfg [probe]", L["open or close the group board: looking-for-more and looking-for-group posts from chat by dungeon, role and level; probe says what chat it has heard"] },
   { "plates [enemies on|off]", L["how many nameplates Vanguard drew and the game's enemy plate setting; enemies on|off sets it (out of combat)"] },
@@ -622,7 +623,7 @@ end
 -- refused here, before the box is asked for again (which would end it).
 local function importCommand()
   if ns.ImportRunning() then return chat(L["Import failed: an import is still running."]) end
-  ns.AskText(L["Paste a Vanguard string, then Import"], startImport)
+  ns.AskText(L["Paste a Vanguard string, setting lines or a plan, then Import"], startImport)
 end
 
 ns.ImportDialog = importCommand
@@ -1076,6 +1077,8 @@ local COMMANDS = {
   questdata = function(rest) ns.QuestGuide.Command(rest) end,
   -- Path's Where next card (the quest log's Where next button opens it too).
   path = function() ns.Path.Show() end,
+  -- Paste a plan's card; "clear" throws the plan away.
+  plan = function(rest) if rest:lower():match("^%s*clear%s*$") then ns.Plan.Clear() else ns.Plan.Show() end end,
   guide = function(rest) ns.GuideData.Command(rest) end,
   probe = function(rest) ns.Probe.Command(rest) end,
   situation = function(rest) ns.GetModule("Situations").Command(rest) end,

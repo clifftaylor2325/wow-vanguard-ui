@@ -1318,8 +1318,8 @@ it("options: the pages, their nav order and each page's row count stay as they w
   const pages = addon.eval("local out = {} for i, p in ipairs(ns.Options.PAGES) do out[i] = p.key .. '|' .. p.title .. '|' .. p.order .. '|' .. #p.rows() end return out");
   // Adding or removing a row (or a module, which adds a row under Modules, or a group label) changes these counts on purpose.
   expect(pages, "the page list and each page's row count (a new row is one more on its page)").toEqual([
-    "general|General|10|153", "modules|Modules|20|114", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
-    "actionbars|Action bars|52|97", "quests|Quests|70|34", "bars|Bars and bags|80|23", "map|Map|81|49", "chat|Chat|82|99", "windows|Game windows|83|67", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|55", "town|Town and gear|85|77", "profiles|Profiles|90|27",
+    "general|General|10|153", "modules|Modules|20|115", "unitframes|Unit frames|30|75", "raid|Raid frames|40|35",
+    "actionbars|Action bars|52|97", "quests|Quests|70|41", "bars|Bars and bags|80|23", "map|Map|81|49", "chat|Chat|82|99", "windows|Game windows|83|67", "cooldowns|Cooldowns|54|13", "tools|Combat tools|56|55", "town|Town and gear|85|77", "profiles|Profiles|90|29",
     "feedback|Feedback|100|23", "healing|Healing|45|44", "talents|Talents|87|7", "nameplates|Nameplates|50|29",
     "situations|Situations|58|17", "clickcast|Click casting|46|17",
   ]);
