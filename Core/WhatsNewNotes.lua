@@ -10,6 +10,37 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.3.0", groups = {
+    { module = "Other", label = "Town and errands", items = {
+      { text = "Places remembers where you met each NPC; Show sets the waypoint back to them." },
+      { text = "Where to get it lists everywhere you can get what you're short of, nearest first." },
+      { text = "In town the bag sorts into Keep, Sell, Bank, Mail and Post, each with an errand button.", page = "bars", row = "Cards by destination in town" },
+      { text = "Item rules shows one item's rules, and What Vanguard remembers lists what it keeps for you.", },
+    } },
+    { module = "Other", label = "Questing and the map", items = {
+      { text = "Where next in the quest log lists the zones for your level; Take me points the arrow there." },
+      { text = "The world map's Layers menu shows flight points, dungeon doors, your places and your finds." },
+      { text = "Paste a plan into /vg import and a card walks you through its steps." },
+    } },
+    { module = "Other", label = "Every pull", items = {
+      { text = "The watch list calls out a missing buff, a proc, a ready cooldown or your debuff running out." },
+      { text = "Smart buttons always hold your best food, water, potions and a Go fast button.", page = "actionbars", row = "Show the smart buttons" },
+      { text = "When your bags fill while looting, a card offers to drop the cheapest stack.", page = "bars", row = "Best loot first when bags are full" },
+    } },
+    { module = "Other", label = "Dungeons and groups", items = {
+      { text = "The Want key puts an item on your wanted list, followed into dungeons, rolls and trade chat." },
+      { text = "The dungeon card names wanted drops, journal upgrades and your last time there." },
+      { text = "The group board also lists groups from the game's own group list." },
+    } },
+    { module = "Other", label = "Settings and safety", items = {
+      { text = "Copy settings as text, and paste lines into /vg import to change them.", page = "profiles", row = "Copy settings as text" },
+      { text = "After a bad login, Vanguard starts safe with a card to go back, turn off or start.", page = "feedback", row = "Start safe at the next reload" },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "No more aura errors in dungeon fights or \"script ran too long\" at a dungeon login." },
+      { text = "Nameplates no longer freeze when a fight ends after a /reload mid-pull." },
+    } },
+  } },
   { version = "1.2.1", groups = {
     { module = "Other", label = "Options", items = {
       { text = "Every options card shows its settings again; in 1.2.0 some stopped at their titles and overlapped." },

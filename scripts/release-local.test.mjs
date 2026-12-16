@@ -101,10 +101,13 @@ it("a pre-release version never goes to the stores: the local route refuses it u
   expect(githubStep({ version: "1.0.0", head: "abc" }).args).not.toContain("--prerelease");
 });
 
-it("--check-content exits 0 on this repo's content and --notes-only writes the notes and the pkgmeta, both without git or tokens", () => {
-  // Runs the script with arguments from the repo root.
-  const run = (...args) => execFileSync(process.execPath, [path.join(root, "scripts/release-local.mjs"), ...args], { encoding: "utf8", stdio: "pipe", env: { ...process.env, CF_API_KEY: "", WAGO_API_TOKEN: "" } });
-  expect(() => run("--check-content")).not.toThrow();
+// Between a version's bump and its in-game results the repo is a beta: the beta lane's check is what it must pass
+// (the in-game results come from playing that beta, docs/RELEASING.md, The two lanes).
+it("the beta lane's check passes on this repo's content and --notes-only writes the notes and the pkgmeta, without tokens", () => {
+  // Runs a script with arguments from the repo root.
+  const node = (script, ...args) => execFileSync(process.execPath, [path.join(root, script), ...args], { encoding: "utf8", stdio: "pipe", env: { ...process.env, CF_API_KEY: "", WAGO_API_TOKEN: "" } });
+  const run = (...args) => node("scripts/release-local.mjs", ...args);
+  expect(() => node("scripts/release-lane.mjs", "--lane=beta", "--check")).not.toThrow();
   run("--notes-only");
   expect(fs.readFileSync(path.join(root, "dist/pkgmeta.yaml"), "utf8")).toContain("manual-changelog:");
   expect(fs.readFileSync(path.join(root, "dist/release-notes.md"), "utf8").trim()).not.toBe("");
