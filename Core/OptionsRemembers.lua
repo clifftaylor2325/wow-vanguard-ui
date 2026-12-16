@@ -1,9 +1,10 @@
 -- What Vanguard remembers: the General page's last tab lists everything Vanguard keeps about your play, one line each
 -- (merchants, trainers, places, your finds, what drops in dungeons, your characters' items, auction prices and the
--- ledger, quests turned in, your lists, notes for your characters, recent waypoints): how many, whose it is (this character, this realm and side, the
--- account, the profile), how fresh when it keeps a time, and Forget, which asks first. The auction ledger's line also
--- opens the ledger, wherever you are. /vg remembers opens the tab. Nothing here is new data: each line reads the store
--- its feature keeps, and Forget empties that store as the feature's own clear does.
+-- ledger, quests turned in, your lists, notes for your characters, recent waypoints): how many, whose it is (this
+-- character, this realm and side, the account, the profile), how fresh when it keeps a time, and Forget, which asks
+-- first. The auction ledger's line also opens the ledger, wherever you are. /vg remembers opens the tab. Nothing here
+-- is new data: each line reads the store its feature keeps, and Forget empties that store as the feature's own clear
+-- does.
 
 local ADDON, ns = ...
 
