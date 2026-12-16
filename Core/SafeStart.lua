@@ -7,9 +7,10 @@
 -- What Vanguard can see is how a session started: the errors kept in its first SS.WINDOW seconds, and the modules
 -- whose start failed (Core/Modules.lua). A start with a burst of them makes the next login safe; two rough starts in a
 -- row do too. A safe session judges nothing: it stays safe, reload after reload, until the player picks a way on.
--- While a start is rough or safe, logout keeps this character's old backup, so "last good" stays good.
+-- While a start is rough or safe, logout keeps this character's old backup, so "last good" stays good. The judgement
+-- is this character's: another character's bad login starts nothing safe here.
 --
--- VanguardDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
+-- VanguardCharDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
 -- force = true for one asked-for safe start }.
 
 local ADDON, ns = ...
@@ -24,13 +25,26 @@ SS.WINDOW, SS.BURST, SS.BURST_FAILED, SS.ROUGH, SS.ROUGH_RUN = 60, 5, 2, 2, 2
 -- What started this session safe ("keys", "force", "burst", "rough"), or nil; and this session's judgement once made.
 SS.reason, SS.judged = nil, nil
 
--- The saved state (VanguardDB.safeStart), made sound; nil before the saved variables load.
+-- The saved state's lists, each made a table when it is missing or damaged.
+SS.LISTS = { "failed" }
+
+-- The state an earlier version kept for the whole account (VanguardDB.safeStart), taken up once by the first
+-- character that logs in, else a new one.
+local function adopted()
+  local old = type(VanguardDB) == "table" and VanguardDB.safeStart
+  if type(VanguardDB) == "table" then VanguardDB.safeStart = nil end
+  return type(old) == "table" and old or {}
+end
+
+-- The saved state (VanguardCharDB.safeStart), made sound; nil before the saved variables load.
 function SS.Store()
-  if type(VanguardDB) ~= "table" then return nil end
-  local saved = type(VanguardDB.safeStart) == "table" and VanguardDB.safeStart or {}
+  if type(VanguardCharDB) ~= "table" then return nil end
+  local saved = type(VanguardCharDB.safeStart) == "table" and VanguardCharDB.safeStart or adopted()
   if type(saved.rough) ~= "number" then saved.rough = 0 end
-  if type(saved.failed) ~= "table" then saved.failed = {} end
-  VanguardDB.safeStart = saved
+  for _, key in ipairs(SS.LISTS) do
+    if type(saved[key]) ~= "table" then saved[key] = {} end
+  end
+  VanguardCharDB.safeStart = saved
   return saved
 end
 
