@@ -9,7 +9,8 @@
 -- row do too. A safe session judges nothing: it stays safe, reload after reload, until the player picks a way on.
 -- While a start is rough or safe, logout keeps this character's old backup, so "last good" stays good. The judgement
 -- is this character's: another character's bad login starts nothing safe here. Errors the player already started
--- through (Start as normal) don't count again, so the same error at every login doesn't start every other one safe.
+-- through (Start as normal) don't count again, so the same error at every login doesn't start every other one safe;
+-- they still count for the backup, so a start through them never replaces the last good one.
 --
 -- VanguardCharDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
 -- force = true for one asked-for safe start, seen = { the last rough start's new error texts }, known = { error texts
@@ -102,7 +103,7 @@ function SS.Judge()
   local store = SS.Store()
   if SS.judged or SS.Active() or not store then return SS.judged end
   local fresh, failed = newErrors(store.known), failedModules()
-  SS.judged = { errors = #fresh, failed = failed }
+  SS.judged = { errors = #fresh, loud = ns.LoudErrorCount(), failed = failed }
   local rough = #fresh >= SS.ROUGH or #failed > 0
   store.burst = #fresh >= SS.BURST or #failed >= SS.BURST_FAILED or nil
   store.rough = rough and store.rough + 1 or 0
@@ -110,12 +111,13 @@ function SS.Judge()
   return SS.judged
 end
 
--- Whether logout keeps this character's old backup (Core/SettingsGuard.lua): in a safe session, and after a rough start.
+-- Whether logout keeps this character's old backup (Core/SettingsGuard.lua): in a safe session, and after a start
+-- with loud errors (known ones too: a start through them is not a good one) or a failed part.
 ---@return boolean
 function SS.KeepBackup()
   if SS.Active() then return true end
   local judged = SS.Judge()
-  return judged ~= nil and (judged.errors >= SS.ROUGH or #judged.failed > 0)
+  return judged ~= nil and (judged.loud >= SS.ROUGH or #judged.failed > 0)
 end
 
 -- The card ----------------------------------------------------------------------------------------

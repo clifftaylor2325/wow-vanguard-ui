@@ -63,7 +63,7 @@ it("safe start: a clean start is judged at the window's end and the next login s
   const first = session();
   expect(state(first).store, "nothing judged before the window ends").toEqual({ rough: 0, failed: {}, seen: {}, known: {} });
   first.advance(61);
-  expect(first.eval("return ns.SafeStart.judged"), "the window's end judges the start").toEqual({ errors: 0, failed: {} });
+  expect(first.eval("return ns.SafeStart.judged"), "the window's end judges the start").toEqual({ errors: 0, loud: 0, failed: {} });
   const next = relog(first);
   expect([state(next).safe, state(next).running > 0, card(next)], "the next login builds the modules, no card").toEqual([false, true, null]);
 });
@@ -267,6 +267,23 @@ it("safe start: seven errors that come back at every login, started through once
     next = relog(next, { modules: noisy(7) });
   }
   expect(state(next).store.known).toHaveLength(7);
+});
+
+it("safe start: a start through errors the player started through keeps the last good backup at logout (H84-R1-2)", () => {
+  expectErrors(...[1, 2, 3, 4, 5].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const first = session();
+  first.slash("accent fel");
+  first.fire("PLAYER_LOGOUT");
+  const good = first.savedVariables().char.guard.backup;
+  const safe = relog(relog(first, { modules: noisy(5) }), { modules: noisy(5) });
+  expect(state(safe).safe, "a burst: safe").toBe(true);
+  safe.eval('__click("Start")');
+  const next = relog(safe, { modules: noisy(5) });
+  expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same five errors: normal, nothing counted").toEqual([false, 0]);
+  next.slash("accent arcane");
+  expect(next.eval("return ns.SafeStart.KeepBackup()"), "five loud errors: logout keeps the old backup").toBe(true);
+  next.fire("PLAYER_LOGOUT");
+  expect(next.savedVariables().char.guard.backup, "the last good backup stays good").toBe(good);
 });
 
 it("safe start: Common problems points at Start safe at the next reload", () => {
