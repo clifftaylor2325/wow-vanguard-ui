@@ -348,4 +348,21 @@ it("map layers: the minimap marks the spots inside it, rests in a fight, and goe
   expect(addon.eval("return ns.MapLayers.minimapMap"), "a new zone is read at once").toBe(11);
 });
 
+it("H79-f-3 map layers: with 'On the minimap too' off the minimap's tickers stop, and start again with it", () => {
+  const addon = loggedIn(WORLD + MAP + KEPT);
+  // Whether each minimap ticker job runs: the read, the redraw.
+  const jobs = () => addon.eval("local j = ns.ticker.vgJobs return { j['map layers minimap read'] ~= nil, j['map layers minimap'] ~= nil }");
+  expect(jobs(), "on: both run").toEqual([true, true]);
+  addon.eval("ns.Settings('MapLayers').minimap = false ns.MapLayers.MinimapChanged()");
+  addon.eval(`__reads, __draws = 0, 0 local r, d = ns.MapLayers.ReadMinimap, ns.MapLayers.DrawMinimap
+    ns.MapLayers.ReadMinimap = function(...) __reads = __reads + 1 return r(...) end
+    ns.MapLayers.DrawMinimap = function(...) __draws = __draws + 1 return d(...) end`);
+  for (let i = 0; i < 10; i++) addon.update(0.1);
+  expect([jobs(), addon.eval("return { __reads, __draws }")], "off: neither runs").toEqual([[false, false], [0, 0]]);
+  addon.eval("ns.Settings('MapLayers').minimap = true ns.MapLayers.MinimapChanged() __reads, __draws = 0, 0");
+  for (let i = 0; i < 10; i++) addon.update(0.1);
+  expect(jobs(), "on again: both run").toEqual([true, true]);
+  expect(addon.eval("return __draws") > 0, "and draw").toBe(true);
+});
+
 lifecycleCases("MapLayers", (extra) => loggedIn(WORLD + MAP + KEPT, { savedVariables: extra }));
