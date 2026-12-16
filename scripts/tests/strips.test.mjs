@@ -141,10 +141,12 @@ it("the joined card: a hidden strip gives the map its foot back, and a UI scale 
   expect(addon.eval(CARD_LOOK).slice(0, 3), "the strip hidden: the map's own foot diamonds").toEqual([false, true, true]);
   addon.eval(`${IS}.settings.visibility = "always" ${IS}.ApplyVisibility()`);
   expect(addon.eval(CARD_LOOK)[0], "shown again: joined again").toBe(true);
+  const spot = "return { Vanguard_InfoStrip:GetHeight(), Vanguard_QuestTracker.__points.TOPRIGHT.y }";
+  const before = addon.eval(spot);
   addon.eval("Vanguard_InfoStrip:SetAlpha(0)");
-  expect(addon.eval(CARD_LOOK).slice(0, 3), "faded to nothing (On mouseover, the Calm HUD): parted, the map's own foot").toEqual([false, true, true]);
+  expect([addon.eval(CARD_LOOK)[0], addon.eval(spot)], "faded to nothing (On mouseover, the Calm HUD): still joined, the strip's height and the tracker's spot kept").toEqual([true, before]);
   addon.eval("Vanguard_InfoStrip:SetAlpha(1)");
-  expect(addon.eval(CARD_LOOK)[0], "back in sight: joined again").toBe(true);
+  expect(addon.eval(CARD_LOOK)[0], "back in sight: joined").toBe(true);
   addon.eval("UIParent:SetScale(0.8)");
   addon.fire("UI_SCALE_CHANGED");
   expect(addon.eval("return Vanguard_InfoStrip:GetTop() - Vanguard_Minimap:GetBottom()"), "after a scale change the strip's top is still on the map's foot").toBeCloseTo(0, 6);
