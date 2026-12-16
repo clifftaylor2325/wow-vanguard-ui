@@ -961,13 +961,15 @@ export const windowState = (addon, name) => addon.eval(`local f = ${name}
 
 // TEST-ONLY game openers that reach the panel manager as the client's do (ToggleWorldMap ->
 // SetDisplayState -> ShowUIPanel, ToggleCalendar -> Calendar_Show, QuestMapFrame_OpenToQuestDetails ->
-// OpenQuestLog, ToggleClickBindingFrame -> SetUIPanelShown). In combat the harness's ShowUIPanel refuses a run
+// OpenQuestLog, OpenWorldMap -> ShowUIPanel (it records the quest selected then as __opened, and any zone asked for), ToggleClickBindingFrame -> SetUIPanelShown). In combat the harness's ShowUIPanel refuses a run
 // with the addon's code in it, as the client does, so a button that calls one there fails its test.
 export const PANEL_OPENERS = `
   __panel = function(name) local f = _G[name] if not f then f = CreateFrame("Frame", name, UIParent) f:Hide() end if f:IsShown() then HideUIPanel(f) else ShowUIPanel(f) end end
   ToggleWorldMap = function() __panel("WorldMapFrame") end
   ToggleCalendar = function() __panel("CalendarFrame") end
-  QuestMapFrame_OpenToQuestDetails = function(id) __opened = id __panel("WorldMapFrame") end
+  QuestMapFrame_OpenToQuestDetails = function(id) __details = id __panel("WorldMapFrame") end
+  OpenWorldMap = function(mapID) __opened, __mapZone = __selected, mapID local f = _G.WorldMapFrame
+    if not f then f = CreateFrame("Frame", "WorldMapFrame", UIParent) f:Hide() end ShowUIPanel(f) end
   ToggleClickBindingFrame = function() __panel("ClickBindingFrame") end
 `;
 

@@ -467,7 +467,7 @@ local function completeAuto(id)
   return true
 end
 
--- A title was clicked: left opens the quest (Vanguard's quest log, else the game's map), Shift-left points
+-- A title was clicked: left opens the quest (Vanguard's quest log, else the game's map on your zone), Shift-left points
 -- the arrow at it (Quest guidance, when it's on) or, with a chat box open, puts the quest's link in it; right stops
 -- watching it. A finished auto-complete quest is completed instead of opened.
 function QT.OnTitle(id, button)
@@ -478,8 +478,7 @@ function QT.OnTitle(id, button)
   if completeAuto(id) then return end
   local log = ns.GetModule("QuestLog")
   if log and log.Open and log.InUse() then return log.Open(id) end
-  if ns.WindowWaitsForCombat(L["The world map"]) then return end
-  if type(QuestMapFrame_OpenToQuestDetails) == "function" then QuestMapFrame_OpenToQuestDetails(id) end
+  ns.QuestParts.ShowOnMap(id)
 end
 
 -- A tracked achievement's title was clicked: right stops tracking it (the game's own tracker does the same); Shift-left

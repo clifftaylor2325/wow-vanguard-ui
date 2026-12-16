@@ -490,14 +490,15 @@ function PR.OnLogout()
 end
 
 -- Notes the visit for the dungeon card (Modules/DungeonCard.lua), so its boss kills and wipes count, when you stand
--- inside a dungeon or raid with the card on and the module running; asked in a fight, once it ends.
+-- inside a dungeon or raid with the card on and the module running.
 local function recordInside()
   if PR.Running() and cardOn() and PR.DOORS[ns.Where()] then ns.DungeonCard.Record() end
 end
 
--- The card's visit noted now, or after the fight (the dungeon card switched on, the module started, a door reached).
+-- The card's visit noted now, in a fight too, so the boss fight under way counts (the dungeon card switched on, the
+-- module started, a door reached, a reload).
 function PR.RecordVisit()
-  ns.OutOfCombat(recordInside, "dungeon record")
+  recordInside()
 end
 
 -- You came into a world: at a dungeon or raid's door, once per visit (a reload

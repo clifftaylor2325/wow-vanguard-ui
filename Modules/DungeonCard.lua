@@ -99,10 +99,11 @@ end
 
 -- Notes a visit to the dungeon you stand at: the latest visit becomes the prior one, unless this is
 -- the same visit, which only moves its time on. It remembers the dungeon you are in, so DC.Left can start the
--- hour from the moment you leave.
+-- hour from the moment you leave. In a fight too (it reads only the instance and the clock): after a reload mid boss
+-- fight the boss's ENCOUNTER_END must find the visit, and it can come before the fight's end.
 function DC.Record()
   local id, now = here()
-  if not id or not now or ns.InCombat() then return end
+  if not id or not now then return end
   local seen = visits()[id]
   local sameVisit = type(seen) == "table" and type(seen.at) == "number" and now - seen.at < DC.SAME_VISIT
   DC.inside = id

@@ -319,10 +319,9 @@ function QL.AbandonMarked()
   ns.Irreversible({ question = question, yes = L["Abandon"], act = function() abandonAll(list) end, still = function() return #QL.MarkedQuests() > 0 end })
 end
 
--- Shows the chosen quest on the game's map.
+-- Shows the chosen quest on the game's map (QuestParts.ShowOnMap: on your zone, the quest selected).
 function QL.ShowOnMap(d)
-  if ns.WindowWaitsForCombat(L["The world map"]) then return end
-  ns.CallIf(_G, "QuestMapFrame_OpenToQuestDetails", d.id)
+  ns.QuestParts.ShowOnMap(d.id)
 end
 
 -- Opening -----------------------------------------------------------------------------------------
