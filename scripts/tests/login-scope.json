@@ -772,6 +772,7 @@
       "the state the client reports at registration comes from its own parser when it has one"
     ],
     "scripts/tests/wanted.test.mjs": [],
+    "scripts/tests/watchsignals.test.mjs": [],
     "scripts/tests/waypoints.test.mjs": [],
     "scripts/tests/whatsnew.test.mjs": [],
     "scripts/tests/whatsthis.test.mjs": [
