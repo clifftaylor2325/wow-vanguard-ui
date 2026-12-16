@@ -7,7 +7,7 @@
 //   node scripts/risk-tier.mjs [--base <ref>] [--json]
 //
 // The base defaults to origin/main; the change is everything from the merge base to the working tree, uncommitted
-// files included.
+// files included. It exits 1 when it cannot read the base.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -74,9 +74,18 @@ function lines(result) {
   return [`Risk tier (scripts/risk-tier.mjs): ${head[result.tier]}`, ...rows];
 }
 
+// Exits 1 naming the base when git cannot read it: an unread base would drop every committed change and tier the
+// untracked files alone (H79-j-3), so the tier never guesses.
+function requireBase(base) {
+  if (git(["rev-parse", "--verify", "--quiet", `${base}^{commit}`])) return;
+  console.error(`risk-tier: cannot read the base ${base}: fetch it (git fetch origin main) or name another with --base`);
+  process.exit(1);
+}
+
 // Entry: work the tier out and print it.
 function main() {
   const base = option("--base", "origin/main");
+  requireBase(base);
   const sources = moduleSources();
   const map = fightMap(sources);
   const from = git(["merge-base", base, "HEAD"]) || base;

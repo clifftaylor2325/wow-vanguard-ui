@@ -2,6 +2,7 @@
 // to them, the rule that keeps fight-time work out of those files, and the risk tier a change gets from what it
 // touches (scripts/risk-tier.mjs).
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { expect, it } from "vitest";
 import { sourceFiles } from "./lib/code-quality.mjs";
@@ -113,4 +114,11 @@ it("H79-j-2 a translation file is low only when every changed line is a string e
   expect(tier(["if not L then return end"]), "a removed or changed guard").toBe("judgement");
   expect(riskTier(["Locales/deDE.lua"], map, before).tier, "lines not known").toBe("judgement");
   expect(classifyFile("Locales/deDE.lua", map, before).why).toMatch(/not only L\["\.\.\."\] = "\.\.\." lines/);
+});
+
+it("H79-j-3 risk-tier fails naming the base when it cannot read it, instead of tiering the untracked files alone", () => {
+  const run = spawnSync("node", ["scripts/risk-tier.mjs", "--base", "no-such-ref-h79"], { encoding: "utf8" });
+  expect(run.status).toBe(1);
+  expect(run.stderr).toMatch(/cannot read the base no-such-ref-h79/);
+  expect(run.stdout).toBe("");
 });
