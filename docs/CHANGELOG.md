@@ -4,6 +4,62 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.3.0
+
+<!-- SMOKE steps 33.1233 to 33.1321 -->
+
+Vanguard keeps more of the errands for you. It remembers where you met each NPC and points you back, sorts your bag for town with a button for each errand, says where to level next and puts your places on the map. A watch list calls out missing buffs, procs and cooldowns, smart buttons fill themselves with your best food and potions, a wanted list follows the items you're after into dungeons and trade chat, and the group board reads the game's own group list. You can also share settings and plans as plain text, and a bad login now starts safe.
+
+### Town and errands (1.3.0)
+
+- **Places** remembers where you met each merchant, trainer, bank, auction house, flight master and mailbox. A merchant's tooltip says when you were last there and what on Keep stocked you can buy from it. **Show** on Keep stocked, `/vg ranks` and the Town run card sets the waypoint to that spot.
+- **Where to get it** (`/vg where`, or a click on the craft queue's short note) lists everywhere you can get what you're short of, nearest first: bags, bank, your other characters, merchants and the auction house. **Leave a note** reminds another character to send the items.
+- **Item rules** (the bags' Groups menu → Rules for held item, or `/vg rules`) shows every rule Vanguard has for one item, and whose rule each is, in one window. It warns when two rules clash, such as an item that is both sold and kept stocked.
+- **What Vanguard remembers** (General → Remembered, `/vg remembers`) lists everything Vanguard keeps for you, with counts and dates. **Forget...** empties one row.
+- **Sorted for town** (Bags → Cards by destination in town): in a city or an inn, the bag's first cards read Keep, Sell, Bank, Mail to a name and Post. Each card's button does its errand while the matching window is open.
+- **After the trainer** (WoW Forever): when you close a trainer, a card lists each new spell or rank and where it sits on your bars. **Swap** puts a new rank on its button and **Place** puts a new spell on an empty one. Spells learned from talents get the same card.
+
+### Questing and the map (1.3.0)
+
+- **Path** (WoW Forever): **Where next** at the top of the quest log (or `/vg path`) lists up to four zones for your level, each with the quests you hold there, the quests you can pick up and whether you know its flight point. It also lists the dungeons in range and the quests you've outgrown. **Take me** points the arrow at a quest giver there.
+- **Map layers**: the world map's **Layers** menu shows flight points (faint until you've found them), dungeon entrances, your places and the herbs, ore and chests you've found, on the map and on the minimap.
+- **Paste a plan**: paste a list of steps (go to a spot, take a quest, train, reach a level) into `/vg import`. A card shows the step you're on and points the arrow, and the steps the game can see tick themselves. **Copy character as text** gives the details a plan is written from.
+
+### Every pull (1.3.0)
+
+- **Watch list** (Combat tools → Watch list): an icon by your character, a chat line and a sound, or a spoken line with **Say it aloud**, when your class buff is missing, a weapon has no poison or imbue, a proc lights, a cooldown is ready, or your debuff on the target is about to end. In an open-world fight a missing buff waits until the fight ends.
+- **Smart buttons**: a row of buttons that always holds your best food, water, potions and bandage, plus **Go fast** for your mount or travel form, with key bindings.
+- **Never full**: when your bags fill while looting, a card offers to drop the cheapest stack, a grey first and never a Keep stocked or quest item. With faster auto-loot on, the best loot is taken first.
+
+### Dungeons and groups (1.3.0)
+
+- **Wanted list**: the Want key, or `/vg want`, puts the item under your mouse on your list. Its tooltip, its loot roll and the dungeon card then say so, trade chat rings when someone links it, and the Wanted card says where each item comes from.
+- The **dungeon card** names the drops on your wanted list, gear from the game's journal that beats what you wear, and your kills and wipes from your last time there.
+- On WoW Forever, the **group board** shows groups from the game's own group list beside chat posts. **Search the list**, **List my group** and **Post in chat** sit under the board's rows. **Find a group** in the quest log opens the board for that quest's dungeon, and an invite from a group you whispered shows the door card.
+
+### Settings and safety (1.3.0)
+
+- **Settings you can say**: **Copy settings as text** (Profiles → Share) writes every setting as a plain line. Pasting lines into `/vg import` shows what each would change, and it refuses, with the reason, any line it can't read rather than guess. **Try for 10 min** and **Put back** work as for a profile.
+- **Safe start**: when a login goes badly, the next one starts with Vanguard's parts off and a card offers **Go back** (your last good backup), **Turn off** (the parts that failed) or **Start**. **Start safe at the next reload** (Feedback) or holding Ctrl and Shift while the game loads asks for it. Each character is judged on its own.
+- Merchant, vendor memory, Places, change history and the Level-up card wait for a fight to end, then catch up: a repair or junk sale at a merchant you opened in a fight happens as the fight ends.
+
+### Look (1.3.0)
+
+- Setup's Look step names the other looks under the theme rows.
+- With Vanguard's look off for cooldowns, the game's Cooldown Manager rows sit clear of the action bars, and the character model's buttons have a gap between them.
+
+### Fixes (1.3.0)
+
+- A fight in a dungeon no longer fills `/vg errors` with an aura error, and logging in inside a dungeon no longer reports "script ran too long".
+- The herb pouch card is never left empty.
+- The self-test no longer lists a module's note beside its name as overlapping text.
+- Test mode keeps a reference check of the game's own answers, so the test client can be checked against the real one. **Run the reference check** is on Feedback → Test mode.
+- After a /reload in the middle of a pull, nameplates no longer freeze when the fight ends. Target changes in an instance fight keep the plate borders and aura icons crisp.
+- With Fade players out of range ticked again, raid tiles fade again within a second.
+- A merchant's quantity window no longer leaves its Stack and Max on a bag stack you split later.
+- Vanguard's moved frames leave Edit Mode clean.
+- On Retail, the bag's Bank card banks into the bank tab that is open.
+
 ## 1.2.1
 
 <!-- SMOKE step 33.1232 -->
