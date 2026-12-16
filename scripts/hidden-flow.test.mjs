@@ -118,6 +118,13 @@ it("H81-S3-1 hidden flow: followed through a call by name (ns.CallIf, ns.Client.
   expect(hiddenFlows("Modules/TEST-ONLY.lua", said, PLAN).found, "a helper that hands back a plain copy").toEqual([]);
 });
 
+it("H84-R3-10 hidden flow: a helper is plain only when each of its returns is a guard's answer, not when it merely calls one", () => {
+  const logged = '-- c\nlocal function call(name, ...)\n  local v = _G[name](...)\n  if ns.IsSecret(v) then print("hidden") end\n  return v\nend\n-- f\nlocal function f(u)\n  local hp = call("UnitHealth", u)\n  return hp > 0\nend\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", logged, PLAN).found.map((f) => `${f.fn}:${f.name} ${f.use}`)).toEqual(["f:hp compare"]);
+  const chained = '-- t\nlocal function said(name, ...)\nreturn ns.PlainText(ns.Client.Call(name, ...))\nend\n-- t\nlocal function ask(name, ...)\nreturn said(name, ...)\nend\n-- t\nlocal function f(unit)\nif ask("UnitHealth", unit) then end\nend\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", chained, PLAN).found, "through another plain helper").toEqual([]);
+});
+
 it("H81-S4-1 hidden flow: followed through `local get = _G.X`, `local get = C_X and C_X.Y` and each call of a multi-assign", () => {
   // The findings of a TEST-ONLY file whose function f first takes `alias` as a file-level local.
   const aliased = (alias, body) => hiddenFlows("Modules/TEST-ONLY.lua", `${alias}\n-- t\nlocal function f(unit)\n${body}\nend\n`, PLAN).found.map((f) => `${f.name} ${f.use}`);

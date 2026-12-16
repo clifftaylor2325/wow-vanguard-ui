@@ -386,14 +386,56 @@ function byNameAt(ctx, k, callee) {
   return own ? { first, name: own, returns: plan.functions[own].returns ?? [] } : null;
 }
 
-// The file's own functions whose answer a guard decides (said(name) returning ns.PlainText(...)): a body that calls a
-// guard, or calls one of these. A by-name call through one hands back a plain value.
+// The file's own functions whose answer a guard decides (said(name) returning ns.PlainText(...)): every value each of
+// their returns gives back is plain (plainReturn; H84-R3-10: a body that only asks a guard, to log, is not one). A
+// by-name call through one hands back a plain value.
 function plainHelpers(ctx) {
-  // Whether a function's own body calls one of the names.
-  const calls = (s, names) => ownTokens(ctx.spans, s).some((k) => names.has(ctx.tokens[k].text) && ctx.tokens[k + 1]?.text === "(");
-  const plain = new Set(ctx.spans.filter((s) => calls(s, ctx.guards)).map((s) => s.name));
-  ctx.spans.filter((s) => calls(s, plain)).forEach((s) => plain.add(s.name));
+  const plain = new Set();
+  ctx.spans.filter((s) => returnsPlain(ctx, s, ctx.guards)).forEach((s) => plain.add(s.name));
+  ctx.spans.filter((s) => returnsPlain(ctx, s, new Set([...ctx.guards.keys(), ...plain]))).forEach((s) => plain.add(s.name));
   return plain;
+}
+
+// Whether a function calls one of the names, returns, and every value its own returns give back is plain (plainReturn).
+function returnsPlain(ctx, s, names) {
+  const own = ownTokens(ctx.spans, s);
+  const returns = own.filter((k) => ctx.tokens[k].text === "return");
+  const calls = own.some((k) => names.has(ctx.tokens[k].text) && ctx.tokens[k + 1]?.text === "(");
+  return calls && returns.length > 0 && returns.every((k) => plainReturn(ctx, s, k, names));
+}
+
+// Whether each value a `return` at tokens[k] can give back (each value of its list, the last operand of each `and`
+// group: the rest give back only false or nil) is plain: a literal, one call to a guard or a plain helper (names), a
+// tostring or tonumber of a plain name, or a name a guard has cleared there.
+function plainReturn(ctx, s, k, names) {
+  const { tokens } = ctx;
+  const [ranges, end] = [[], blockEnd(tokens, k, true)];
+  let [a, depth] = [k + 1, 0];
+  for (let j = k + 1; j < end; j++) {
+    depth += { "(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1 }[tokens[j].text] ?? 0;
+    if (depth === 0 && ["and", "or", ","].includes(tokens[j].text)) [ranges[ranges.length], a] = [[a, j - 1, tokens[j].text], j + 1];
+  }
+  ranges.push([a, end - 1, null]);
+  return ranges.every(([from, to, sep]) => sep === "and" || from > to || plainOperand(ctx, s, from, to, names));
+}
+
+// Whether the operand tokens[a..b] of a return is plain (plainReturn).
+function plainOperand(ctx, s, a, b, names) {
+  const { tokens } = ctx;
+  if (a === b) return /^\d/.test(tokens[a].text) || tokens[a].kind === "string" || ["nil", "true", "false"].includes(tokens[a].text) || clearedAt(ctx, s, a);
+  const f = tokens[a].text === "ns" && tokens[a + 1]?.text === "." ? a + 2 : a;
+  if (tokens[f + 1]?.text !== "(" || closeOf(tokens, f + 1) !== b) return false;
+  return names.has(tokens[f].text) || (["tostring", "tonumber"].includes(tokens[f].text) && b === f + 3 && clearedAt(ctx, s, f + 2));
+}
+
+// Whether a guard earlier in the function s has cleared the name at tokens[k] there (clears).
+function clearedAt(ctx, s, k) {
+  const { tokens } = ctx;
+  for (let j = s.open + 1; j < k; j++) {
+    const guard = tokens[j].text === tokens[k].text && guardedArgument(tokens, j, j, ctx.guards);
+    if (ASKS.has(guard) && askReach(tokens, enclosingCall(tokens, j) - 1, guard) >= k) return true;
+  }
+  return false;
 }
 
 // The hidden calls in a function's own tokens: { first, at, close, name, returns }.
@@ -522,12 +564,18 @@ function letGo(state, k) {
 // is noted, so a later `if s then return end` clears the name as the ask would there (H84-R3-3).
 function askAt(state, g, guard, name) {
   const { tokens } = state;
-  const [first, last] = [tokens[g - 1]?.text === "." && tokens[g - 2]?.text === "ns" ? g - 2 : g, closeOf(tokens, g + 1)];
+  const [first, last] = askSpan(tokens, g);
   const stored = tokens[first - 1]?.text === "=" && tokens[first - 2]?.kind === "word" && !fieldAt(tokens, first - 2);
   const whole = !["and", "or", ".", ":", "[", "(", "=", "~", "<", ">", "+", "-", "*", "/", "%", "^"].includes(tokens[last + 1]?.text);
   if (stored && whole) state.answers.set(tokens[first - 2].text, { name, entry: state.held.get(name), readable: ASKS_READABLE.has(guard) });
-  return clears(tokens, first, last, ASKS_READABLE.has(guard));
+  return askReach(tokens, g, guard);
 }
+
+// The first and last tokens of an ask's call named at tokens[g] (from its `ns.`).
+const askSpan = (tokens, g) => [tokens[g - 1]?.text === "." && tokens[g - 2]?.text === "ns" ? g - 2 : g, closeOf(tokens, g + 1)];
+
+// How far an ask's call named at tokens[g] clears the name it asks about (clears).
+const askReach = (tokens, g, guard) => clears(tokens, ...askSpan(tokens, g), ASKS_READABLE.has(guard));
 
 // A local that stored an ask's answer, read at tokens[k] as an if's whole condition: it clears the name asked about as
 // the ask would there, while that name holds the value asked about; given a new value, it is forgotten (H84-R3-3).
