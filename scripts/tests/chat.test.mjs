@@ -1392,17 +1392,22 @@ const DBICON_ENV = `
   lib.callbacks = LibStub("CallbackHandler-1.0"):New(lib)
   function __icon(name) local b = CreateFrame("Button", "LibDBIcon10_" .. name, Minimap) lib.callbacks:Fire("LibDBIcon_IconCreated", b, name) return b end
 `;
-it("minimap drawer: a button an addon makes itself and names as a minimap button joins it too, in name order; other children of the map stay", () => {
+it("minimap drawer: a button an addon makes itself, named and sized as a minimap button, joins it too, in name order; pins and other children stay", () => {
   const addon = loggedIn(UI_ENV + DRAWER_ENV + `
-    CreateFrame("Button", "TestOnlyGuideMapIcon", Minimap)
-    CreateFrame("Button", "TestOnlyAlphaMinimapButton", Minimap)
-    CreateFrame("Button", "TestOnlyZetaMiniMapButton", Minimap)
-    CreateFrame("Button", "TestOnlyMinimapIcon", Minimap)`);
+    CreateFrame("Button", "TestOnlyGuideMapIcon", Minimap):SetSize(32, 32)
+    CreateFrame("Button", "TestOnlyAlphaMinimapButton", Minimap):SetSize(31, 31)
+    CreateFrame("Button", "TestOnlyZetaMiniMapButton", Minimap):SetSize(36, 36)
+    CreateFrame("Button", "TestOnlyMinimapIcon", Minimap):SetSize(24, 24)
+    CreateFrame("Button", "TestOnlyNoteMapIcon", Minimap):SetSize(12, 12)
+    CreateFrame("Button", "TestOnlyBannerMapIcon", Minimap):SetSize(32, 16)
+    CreateFrame("Frame", "TestOnlyPlainMinimapButton", Minimap):SetSize(31, 31)`);
   // A button's parent's name: the drawer once gathered.
   const parent = (name) => addon.eval(`return ${name}:GetParent():GetName()`);
   expect(["TestOnlyGuideMapIcon", "TestOnlyAlphaMinimapButton", "TestOnlyZetaMiniMapButton", "TestOnlyMinimapIcon"].map(parent), "each named as a minimap button is in the drawer")
     .toEqual(["Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer"]);
-  expect(parent("TestOnlyOtherButton"), "a button named otherwise (a pin, say) stays on the map").toBe("Minimap");
+  expect(parent("TestOnlyOtherButton"), "a button named otherwise stays on the map").toBe("Minimap");
+  expect(["TestOnlyNoteMapIcon", "TestOnlyBannerMapIcon", "TestOnlyPlainMinimapButton"].map(parent), "a pin's size, a shape that isn't square, a frame that isn't a button: left on the map")
+    .toEqual(["Minimap", "Minimap", "Minimap"]);
   const order = addon.eval(`local MB = ns.GetModule("MinimapButtons") local out = {} for _, b in ipairs(MB.buttons) do out[#out + 1] = b:GetName() end return out`);
   expect(order, "in name order, the library's prefix left out of it").toEqual(["TestOnlyAlphaMinimapButton", "TestOnlyGuideMapIcon", "TestOnlyMinimapIcon", "LibDBIcon10_TestOnlyOne", "TestOnlyZetaMiniMapButton"]);
 });

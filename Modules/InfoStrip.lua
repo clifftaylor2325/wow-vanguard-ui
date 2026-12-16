@@ -1018,9 +1018,13 @@ function IS.MoveTracker()
 end
 
 -- Puts the strip's default spot on the map's foot again after a UI scale change (the map's edge is a screen pixel wide,
--- so its foot moves a fraction), and the quest tracker's under it; a spot the player saved wins.
+-- so its foot moves a fraction), and the quest tracker's under it; a spot the player saved wins. Only when the foot
+-- moved: placing a mover rounds pixel sizes again, which tells the scale listeners again.
 function IS.Rehome()
-  ns.SetMoverDefault("infostrip", IS.Home())
+  local home = IS.Home()
+  if home[4] == IS.homeY then return end
+  IS.homeY = home[4]
+  ns.SetMoverDefault("infostrip", home)
   ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
 end
 

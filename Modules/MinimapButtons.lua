@@ -23,8 +23,11 @@ local MB = ns.Module("MinimapButtons", { defaults = { drawer = true } })
 MB.SIZE, MB.GAP, MB.PER_ROW, MB.PAD = 31, 2, 4, T.SPACE.tight
 -- Addon minimap buttons: the library's kind, named after it, and the ones an addon makes itself, which by custom
 -- end their name in "MinimapButton", "MinimapIcon" or "MapIcon" (the game names none of the map's own children so).
+-- One of an addon's own must also be a button about a minimap button's size (UI units across, square within SQUARE):
+-- an addon's map pins can carry such a name too, and they are smaller.
 MB.NAME = "^LibDBIcon10_"
-MB.NAMES = { MB.NAME, "MinimapButton$", "MiniMapButton$", "MinimapIcon$", "MapIcon$" }
+MB.OWN_NAMES = { "MinimapButton$", "MiniMapButton$", "MinimapIcon$", "MapIcon$" }
+MB.BUTTON_SIZE, MB.SQUARE = { 20, 40 }, 4
 -- A second look shortly after login, for addons that make their buttons late.
 MB.RESCAN_AFTER = 3
 
@@ -95,19 +98,32 @@ local function gather(b)
   return true
 end
 
--- Whether a frame's name is an addon minimap button's (one of MB.NAMES).
-function MB.ButtonName(name)
-  if type(name) ~= "string" then return false end
-  for _, pattern in ipairs(MB.NAMES) do
+-- Whether a name ends as an addon's own minimap button's does (one of MB.OWN_NAMES).
+local function ownName(name)
+  for _, pattern in ipairs(MB.OWN_NAMES) do
     if name:find(pattern) then return true end
   end
   return false
 end
 
--- Whether the drawer may take a minimap child: an addon button by its name, and not protected (Vanguard can't
+-- Whether a frame is a button about a minimap button's size and square (MB.BUTTON_SIZE, MB.SQUARE), not a map pin.
+local function buttonShaped(frame)
+  if not (frame.GetObjectType and frame:GetObjectType() == "Button") then return false end
+  local w, h = ns.PlainNumber(frame:GetWidth()), ns.PlainNumber(frame:GetHeight())
+  return w ~= nil and h ~= nil and w >= MB.BUTTON_SIZE[1] and w <= MB.BUTTON_SIZE[2] and math.abs(w - h) <= MB.SQUARE
+end
+
+-- Whether a minimap child is an addon minimap button: the library's by its name, or an addon's own by its name and shape.
+function MB.IsAddonButton(child)
+  local name = child.GetName and child:GetName()
+  if type(name) ~= "string" then return false end
+  return name:find(MB.NAME) ~= nil or (ownName(name) and buttonShaped(child))
+end
+
+-- Whether the drawer may take a minimap child: an addon button, and not protected (Vanguard can't
 -- reparent another addon's secure button in a fight, and doing it at all would taint it).
 local function gatherable(child)
-  if not MB.ButtonName(child.GetName and child:GetName()) then return false end
+  if not MB.IsAddonButton(child) then return false end
   return not (child.IsProtected and child:IsProtected())
 end
 

@@ -704,11 +704,16 @@ local function edges(frame)
   return top * scale, bottom * scale, right * scale
 end
 
+-- Whether a frame is in sight: shown, and not faded to nothing (On mouseover and the Calm HUD fade by alpha).
+local function inSight(frame)
+  return frame:IsShown() and (ns.PlainNumber(frame:GetAlpha()) or 1) > 0
+end
+
 -- Whether the info strip sits joined on under the square map (its spot by default): its top on the map's foot and
--- the two right edges level, within MM.DOCK_SLACK. False on a round map, with the strip off, or while either is hidden.
+-- the two right edges level, within MM.DOCK_SLACK. False on a round map, with the strip off, or while either is out of sight.
 function MM.StripDocked()
   local strip = ns.MoverFrame("infostrip")
-  if MM.round or not (MM.holder and strip and strip:IsShown() and MM.holder:IsShown()) then return false end
+  if MM.round or not (MM.holder and strip and inSight(strip) and inSight(MM.holder)) then return false end
   local top, _, right = edges(strip)
   local _, foot, mapRight = edges(MM.holder)
   if not (top and foot) then return false end
@@ -794,10 +799,28 @@ end
 -- The mover keys whose placing can join the strip on under the map or part them.
 MM.FOOT_MOVERS = { minimap = true, infostrip = true }
 
--- Places the foot again whenever a frame shows or hides.
+-- Whether each watched frame was in sight at its last alpha: a fade sets the alpha every frame, and only a frame that
+-- comes into sight or goes out of it moves the foot.
+MM.sighted = setmetatable({}, { __mode = "k" })
+
+-- A watched frame showed or hid: notes whether it is in sight now and places the foot again.
+local function resight(frame)
+  MM.sighted[frame] = inSight(frame)
+  MM.PlaceFoot()
+end
+
+-- A watched frame's alpha changed: places the foot again only when the frame came into sight or went out of it.
+local function onAlpha(frame)
+  if MM.sighted[frame] ~= inSight(frame) then resight(frame) end
+end
+
+-- Places the foot again whenever a frame shows, hides or fades to nothing and back (its visibility sets its alpha);
+-- a client without hooksecurefunc follows shows and hides only.
 local function footFollows(frame)
-  frame:HookScript("OnShow", ns.Guard("minimap foot on show", MM.PlaceFoot))
-  frame:HookScript("OnHide", ns.Guard("minimap foot on hide", MM.PlaceFoot))
+  frame:HookScript("OnShow", ns.Guard("minimap foot on show", resight))
+  frame:HookScript("OnHide", ns.Guard("minimap foot on hide", resight))
+  MM.sighted[frame] = inSight(frame)
+  if type(hooksecurefunc) == "function" then hooksecurefunc(frame, "SetAlpha", ns.Guard("minimap foot on alpha", onAlpha)) end
 end
 
 -- The info strip's part, a frame on: the strip builds after the map at login (it loads later), and not at all when off.
