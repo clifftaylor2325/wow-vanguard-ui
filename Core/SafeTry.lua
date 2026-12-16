@@ -292,6 +292,16 @@ function ST.Keep()
   ns.Chat(words)
 end
 
+-- Ends a try on profile `name` with nothing put back, when that profile's settings are replaced or merged outside the
+-- try (an import, a reset, a copy into it): the time's end must not put the pre-try values over them. The bar goes.
+---@param name string
+function ST.Overwritten(name)
+  local try = ST.Current()
+  if not (try and try.profile == name) then return end
+  VanguardDB.safeTry = nil
+  ST.Refresh()
+end
+
 -- Writes back every value the try kept into its profile, telling the listeners before and after as an import does
 -- when that profile is the one in use.
 local function writeBack(try)

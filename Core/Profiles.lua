@@ -70,6 +70,7 @@ function ns.CopyProfile(from, into)
     return false
   end
   VanguardDB.profiles[into] = ns.KeepClientState(ownCopy(source), VanguardDB.profiles[into])
+  ns.SafeTry.Overwritten(into)
   if into == ns.ProfileName() then ns.ProfileChanged() else ns.UnlockProfileReplaced(into) end
   return into
 end
@@ -92,6 +93,7 @@ end
 function ns.ResetProfile()
   local name = ns.ProfileName()
   VanguardDB.profiles[name] = ns.KeepClientState({}, VanguardDB.profiles[name])
+  ns.SafeTry.Overwritten(name)
   ns.ProfileChanged()
 end
 
@@ -379,6 +381,7 @@ end
 local function importParts(data, name)
   if type(data.theme) == "table" then ownPixelScale(data, name) end
   ns.MergeParts(VanguardDB.profiles[name], data)
+  ns.SafeTry.Overwritten(name)
   ns.UnlockProfileReplaced(name)
   local parts = ns.PartsText(data)
   if not parts then return ns.Format(L["Imported its settings into profile {profile}."], { profile = name }) end

@@ -366,6 +366,7 @@ function PS.PutAll(lines)
   if ns.LoadingProfileName() ~= ns.ProfileName() then return ns.Chat(L["A profile switch waits for a reload: paste the lines again after it."]) end
   ns.OutOfCombat(function()
     ns.BackupProfile(ns.ProfileName())
+    ns.SafeTry.Overwritten(ns.ProfileName())
     PS.Apply(lines, "new")
     local words = L["Put {count} settings into profile {profile}. Some show only after a reload."]
     ns.OfferReload(ns.Format(words, { count = #lines, profile = ns.Literal(ns.ProfileName()) }))
