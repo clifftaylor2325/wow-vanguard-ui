@@ -268,15 +268,25 @@ it("Instance prep switched off and back on inside a dungeon: the visit's boss ki
   expect(killThenNextVisit(addon)).toEqual(["Last time here: kills 1 · wipes 0"]);
 });
 
-it("the dungeon card switched on inside a dungeon, in a fight: the visit is noted when it ends and its boss kills count", () => {
+it("the dungeon card switched on inside a dungeon, in a fight: the visit is noted at once and the boss fight under way counts", () => {
   const addon = character("VanguardDB.profiles = { Default = { InstancePrep = { dungeonCard = false } } }", "__t = 1000 time = function() return __t end" + CLICK_LUA);
   addon.eval('ns.Options.Show("town")');
   setCombat(addon, true);
   addon.eval('__click("Dungeon card")');
-  expect(addon.eval("return ns.DungeonCard.inside or 0"), "nothing in the fight").toBe(0);
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted in the fight (it reads only the instance and the clock)").toBe(389);
+  addon.fire("ENCOUNTER_END", 501, "TEST-ONLY Boss One", 1, 5, 1);
   setCombat(addon, false);
-  expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted after it").toBe(389);
-  expect(killThenNextVisit(addon)).toEqual(["Last time here: kills 1 · wipes 0"]);
+  expect(killThenNextVisit(addon), "the boss that ended the fight counts, whichever event comes first").toEqual(["Last time here: kills 2 · wipes 0"]);
+});
+
+// H83-S2-3: ENCOUNTER_END can come before PLAYER_REGEN_ENABLED, so a visit noted only after the fight lost its boss.
+it("a reload in a boss fight inside a dungeon: the boss killed before the fight ends still counts", () => {
+  const runs = "VanguardCharDB = { profile = \"Default\", setupDone = true, dungeonRuns = { [389] = { at = 400 } } }";
+  const addon = loggedIn(ENV + "__t = 1000 time = function() return __t end __wfgStub.inCombat = true", { savedVariables: ON + "\n" + runs });
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "the same visit is noted at the login, in the fight").toBe(389);
+  addon.fire("ENCOUNTER_END", 1, "TEST-ONLY Taragaman", 1, 5, 1);
+  setCombat(addon, false);
+  expect(addon.eval("return { VanguardCharDB.dungeonRuns[389].kills or 0, VanguardCharDB.dungeonRuns[389].at }"), "the kill counts, on the same visit").toEqual([1, 1000]);
 });
 
 it("a reload or log out with the card switched off inside a dungeon still ends the visit at that time", () => {

@@ -84,23 +84,15 @@ it("the game's click bindings: Vanguard's own step aside out of combat, and come
   expect(addon.texts("The game's click bindings are in use: these are kept for when you switch back.").length, "the page says Vanguard's bindings rest").toBe(1);
   addon.slash("binds");
   expect(chatHas(addon, /The game's click bindings are in use/) && chatHas(addon, /Shift \+ 1 \(hover\)  ->  TEST-ONLY Flash Heal/), "/vg binds says so, and still lists Vanguard's").toBe(true);
-  addon.eval("__wfgStub.inCombat = true");
-  addon.eval('__click("Open the game\'s click bindings")');
-  expect([addon.eval("return { __gameWindow or 0, Vanguard_Options:IsShown() }"), chatHas(addon, /The game's click bindings window doesn't open from Vanguard in a fight/)],
-    "in a fight the button says the window waits, and the options stay open").toEqual([[0, true], true]);
-  addon.eval("__wfgStub.inCombat = false");
-  addon.eval('__click("Open the game\'s click bindings")');
-  expect(addon.eval("return { __gameWindow, Vanguard_Options:IsShown() }"), "the button opens the game's Click Casting window").toEqual([1, false]);
-  addon.eval('CreateFrame("Frame", "ClickBindingFrame", UIParent):Show() ns.Options.Show("clickcast")');
-  addon.eval('__click("Open the game\'s click bindings")');
-  expect(addon.eval("return { __gameWindow, Vanguard_Options:IsShown() }"), "with the game's window already open, the button leaves it open (the opener toggles)").toEqual([1, false]);
-  addon.eval('ClickBindingFrame:Hide() ns.Options.Show("clickcast")');
-  addon.eval('__click("Open the game\'s click bindings")');
-  expect(addon.eval("return __gameWindow"), "hidden, it opens it again").toBe(2);
-  addon.eval('ToggleClickBindingFrame = nil ns.Options.Show("clickcast")');
-  addon.clearChat();
-  addon.eval('__click("Open the game\'s click bindings")');
-  expect(chatHas(addon, /no click bindings window/), "a client without that window says so").toBe(true);
+  // H79-m-1: no button opens the game's window (its opener run from Vanguard's click sets it up tainted); the page names
+  // the game's own ways in, with its slash command when the client has one.
+  const pageRows = addon.eval(`local O, out = ns.Options, {} for _, pg in ipairs(O.PAGES) do if pg.key == "clickcast" then
+    for _, r in ipairs(pg.rows()) do if type(r[2]) == "string" then out[#out + 1] = r[1] .. ": " .. r[2] end end end end return out`);
+  expect([pageRows.includes("button: Open the game's click bindings"), pageRows.includes("text: Open the game's Click Casting window from its Keybindings options (the Click Casting button there).")],
+    "no button, a line naming the game's way in").toEqual([false, true]);
+  expect(addon.eval(`SLASH_CLICKCASTING1 = "/clickcast" return ${CC}.GameWindowWay()`), "with the game's slash command").toBe("Open the game's Click Casting window from its Keybindings options (the Click Casting button there), or type /clickcast.");
+  expect(addon.eval(`SLASH_CLICKCASTING1 = __wfgWorld.secret("/clickcast") return ${CC}.GameWindowWay()`), "a hidden one is left out").toBe("Open the game's Click Casting window from its Keybindings options (the Click Casting button there).");
+  expect(addon.eval("return __gameWindow or 0"), "the game's opener is never called").toBe(0);
   addon.eval(`__click("Use the game's click bindings")`);
   expect(state(), "switched off: Vanguard's bindings are back").toEqual(["spell", "spell", true, "target", "togglemenu"]);
   const old = loggedIn(UNITS_ENV + RAID_ENV + CLICK_LUA + "C_ClickBindings = nil ToggleClickBindingFrame = nil", { savedVariables: "VanguardDB.profiles = { Default = { ClickCast = { useGame = true } } }" });

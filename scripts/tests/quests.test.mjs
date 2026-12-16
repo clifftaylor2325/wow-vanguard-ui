@@ -532,9 +532,11 @@ const TRACK_ENV = `
     GetQuestObjectives = function(id) return __quests[id].objectives end,
     GetDistanceSqToQuest = function(id) return __quests[id].dist end,
     RemoveQuestWatch = function(id) __removed = id end,
+    SetSelectedQuest = function(id) __selected = id end,
   }
   GetQuestLogSpecialItemInfo = function(i) local q = __quests[__index(i)] if q.item then return q.item, "TEST-ONLY-ICON", 0, not q.goneWhenReady end end
-  QuestMapFrame_OpenToQuestDetails = function(id) __opened = id end
+  QuestMapFrame_OpenToQuestDetails = function(id) __details = id end
+  OpenWorldMap = function(mapID) __opened, __mapZone = __selected, mapID end
   GetQuestDifficultyColor = function(level) return { r = level > 10 and 1 or 0.25, g = 0.75, b = 0.25 } end
   function __besideBlock(button, block)
     local p, k = button.__points.TOPRIGHT, block:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -582,7 +584,7 @@ it("quest tracker: watched quests with levels, objectives and items", () => {
   expect(addon.eval("return { __removed, Vanguard_QuestLog:IsShown(), ns.GetModule('QuestLog').selected }"), "right-click stops watching; left-click opens the quest in the quest log").toEqual([90052, true, 90051]);
   const noLog = loggedIn(TRACK_ENV, { savedVariables: "VanguardDB.profiles = { Default = { QuestLog = { own = false } } }" });
   noLog.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__scripts.OnClick(b, 'LeftButton')");
-  expect(noLog.eval("return __opened"), "with Vanguard's quest log off, the game's map opens it").toBe(90051);
+  expect(noLog.eval("return { __opened, __mapZone == nil, __details == nil }"), "with Vanguard's quest log off, the game's map opens with the quest selected, on your zone (H82-S2-1: Vanguard never sets the map's zone or opens the quest's details)").toEqual([90051, true, true]);
 });
 // Shift-click on a quest: forever and live Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.lua OnBlockHeaderClick
 // and forever Blizzard_UIPanels_Game/Vanilla/QuestLogFrame.lua QuestLogTitleButton_OnClick put its link in an open chat box first.
@@ -1264,7 +1266,7 @@ it("quest log: zones, a quest's details, and its buttons", () => {
   addon.eval("__group = true");
   logLine(addon, 2);
   logButton(addon, "share"); logButton(addon, "abandon"); logButton(addon, "map");
-  expect(addon.eval("return { __pushed, __abandoning, __popup, __opened }"), "Share; Abandon through the game's own confirmation; Map").toEqual([90052, 90052, "ABANDON_QUEST TEST-ONLY Letter", 90052]);
+  expect(addon.eval("return { __pushed, __abandoning, __popup, __opened, __mapZone == nil, __details == nil }"), "Share; Abandon through the game's own confirmation; Map opens the game's map with the quest selected, on your zone").toEqual([90052, 90052, "ABANDON_QUEST TEST-ONLY Letter", 90052, true, true]);
   logZone(addon, 1);
   expect([questLog(addon).zones, questLog(addon).lines], "a zone folds its quests away (its header stays)").toEqual([["TEST-ONLY VALE", "TEST-ONLY HILLS"], ["[3] TEST-ONLY Far"]]);
   addon.eval("Vanguard_QuestLog.listScroll.__scripts.OnMouseWheel(Vanguard_QuestLog.listScroll, -1) ns.GetModule('QuestLog').Select(90099)");
@@ -2446,7 +2448,7 @@ it("in a fight the quest log's Map button and a tracker title say the map waits,
   expect([chatHas(addon, /The world map doesn't open from Vanguard in a fight/), addon.eval("return __opened == nil")], "a chat line, and no refused panel call").toEqual([true, true]);
   setCombat(addon, false);
   logButton(addon, "map");
-  expect(addon.eval("return { __opened, WorldMapFrame:IsShown() }"), "after the fight it opens the map on the quest").toEqual([90051, true]);
+  expect(addon.eval("return { __opened, WorldMapFrame:IsShown(), __mapZone == nil, __details == nil }"), "after the fight it opens the map with the quest selected, and sets no zone on it").toEqual([90051, true, true, true]);
   const noLog = loggedIn(TRACK_ENV + PANEL_OPENERS, { savedVariables: "VanguardDB.profiles = { Default = { QuestLog = { own = false } } }" });
   setCombat(noLog, true);
   noLog.eval("local b = Vanguard_QuestTrackerFrame.blocks[1] b.__scripts.OnClick(b, 'LeftButton')");

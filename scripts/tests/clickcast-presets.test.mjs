@@ -293,8 +293,9 @@ it("click presets: Click to heal shows its guide until the game binds Target and
   picked(addon, "Healer: click to heal");
   expect([shortBindings(addon).BUTTON3, textsWith(addon, "Click to heal puts your heals").length], "nothing changes yet; the guide shows").toEqual(["TEST-ONLY Own", 1]);
   expect(textsWith(addon, "Still to bind"), "what is left to bind, in the game's words").toEqual([expect.stringContaining("Still to bind in the game's window: Target on Shift + Left click.\nStill to bind in the game's window: Open menu on Shift + Right click.")]);
-  addon.eval('__click("Open the game\'s window")');
-  expect(addon.eval("return __gameWindow"), "the button opens the game's window").toBe(1);
+  // H79-m-1: the game's window is opened from the game, never from Vanguard's click (that would set it up tainted).
+  expect([textsWith(addon, "from its Keybindings options").length, addon.texts("Open the game's window").length, addon.eval("return __gameWindow or 0")],
+    "the guide names the game's own way in, and has no button that opens the window").toEqual([1, 0, 0]);
   gameProfile(addon, "shift-LeftButton", "shift-RightButton");
   addon.eval('ns.Options.Show("clickcast")');
   addon.update(0.1);

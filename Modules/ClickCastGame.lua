@@ -230,19 +230,12 @@ function CC.GameCovers(b)
   return false, verdict == "unsure" and "unsure" or nil
 end
 
--- Whether the game's Click Casting window is up (it loads on demand, so nil until then).
-local function gameWindowShown()
-  local f = _G.ClickBindingFrame
-  return type(f) == "table" and f:IsShown() == true
-end
-
--- Opens the game's own Click Casting window (it loads on demand), closing Vanguard's options window first; the
--- game's opener toggles, so a window already open is left open. A client without one says so in chat, and in a fight
--- chat says the window waits.
-function CC.OpenGameWindow()
-  if type(ToggleClickBindingFrame) ~= "function" then return ns.Chat(L["This client has no click bindings window."]) end
-  if ns.WindowWaitsForCombat(L["The game's click bindings window"]) then return end
-  ns.Options.Hide()
-  if gameWindowShown() then return end
-  ToggleClickBindingFrame()
+-- Where the game's own Click Casting window opens, for a line on the page and in the guide. Vanguard has no button
+-- for it: the game's opener run from an addon's click sets the window up from Vanguard's code, so its Save could run
+-- tainted and be refused (H79-m-1); the game's own ways in open it cleanly. The game's slash command is named when the
+-- client has one.
+function CC.GameWindowWay()
+  local slash = ns.PlainText(_G.SLASH_CLICKCASTING1)
+  if not slash then return L["Open the game's Click Casting window from its Keybindings options (the Click Casting button there)."] end
+  return ns.Format(L["Open the game's Click Casting window from its Keybindings options (the Click Casting button there), or type {slash}."], { slash = slash })
 end

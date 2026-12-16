@@ -462,10 +462,19 @@ function MC.AsksFirst(index)
   return price ~= nil and price >= MC.HIGH_PRICE and not ns.IsSecret(refundable) and refundable == false
 end
 
+-- Whether a key is still down in the game's quantity window (its own `down` list, filled by its OnKeyDown). Its OnHide
+-- runs each such key's binding up half, which from Vanguard's click would be an addon running a protected binding.
+local function keyHeldIn(frame)
+  return type(frame) == "table" and type(frame.down) == "table" and next(frame.down) ~= nil
+end
+
 -- Buys packs after a question (an irreversible move: refused in a fight, read again on Yes) when it is more
 -- than one merchant stack, or a pack the game itself would ask about (see MC.AsksFirst); hides the quantity window.
+-- With a key held down in that window it buys nothing and says to let go first: hiding the window then would run the
+-- key's binding from Vanguard's click, and a buy that left it open could be bought again with its own Okay.
 function MC.Order(index, packs, frame)
   if packs <= 0 then return end
+  if keyHeldIn(frame) then return ns.Chat(L["Let go of the key you're holding, then press it again."]) end
   local price = wares(index)
   local id = MC.ItemID(ask("GetMerchantItemLink", index))
   if frame and frame.Hide then frame:Hide() end
