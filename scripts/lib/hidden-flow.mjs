@@ -185,24 +185,53 @@ function ownTokens(spans, s) {
 }
 
 // The token naming the event a function literal at tokens[open] handles (On("EVENT", function ...), OnUnit,
-// RegisterEvent, also inside ns.Guard("where", function ...)): a string, a variable's name, or null.
+// RegisterEvent, also inside ns.Guard("where", function ...)): its index (a string or a variable's name), or -1.
 function eventToken(tokens, open) {
   const wrapped = tokens[open - 4]?.text === "Guard" && tokens[open - 5]?.text === "." && tokens[open - 6]?.text === "ns";
   const at = wrapped && tokens[open - 1]?.text === "," && tokens[open - 3]?.text === "(" ? open - 6 : open;
   const [comma, ev, paren, verb] = [tokens[at - 1], tokens[at - 2], tokens[at - 3], tokens[at - 4]];
-  if (comma?.text !== "," || paren?.text !== "(" || !["string", "word"].includes(ev?.kind)) return null;
-  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? ev : null;
+  if (comma?.text !== "," || paren?.text !== "(" || !["string", "word"].includes(ev?.kind)) return -1;
+  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? at - 2 : -1;
 }
 
 // The event a function literal at tokens[open] handles when it is named in a string, or null.
 function handledEvent(tokens, open) {
-  const ev = eventToken(tokens, open);
+  const ev = tokens[eventToken(tokens, open)];
   return ev?.kind === "string" ? ev.text.slice(1, -1) : null;
 }
 
-// The events a token given as an event can be: the string's, or for a variable (a loop over an event table) any
-// event the file names that can hide its payload (H81-S2).
-const eventsGiven = (ev, fileEvents) => (ev?.kind === "string" ? [ev.text.slice(1, -1)] : ev?.kind === "word" ? fileEvents : []);
+// The events the token at tokens[k] given as an event can be: the string's; for a loop's variable, the strings of the
+// literal table the loop runs over (H84-R3-8); else "*": any event the file names, read as unsure (H81-S2).
+function eventsGiven(ctx, k) {
+  const ev = ctx.tokens[k];
+  if (ev?.kind === "string") return [ev.text.slice(1, -1)];
+  return ev?.kind === "word" ? (ctx.tables().get(loopTable(ctx.tokens, k)) ?? ["*"]) : [];
+}
+
+// The dotted name of the table a loop's variable at tokens[k] runs over (`for _, e in ipairs(M.EVENTS) do`), or null.
+function loopTable(tokens, k) {
+  for (let f = k - 1; f >= 0; f--) {
+    const at = tokens[f].text === "for" ? tokens.findIndex((t, j) => j > f && ["in", "=", "do"].includes(t.text)) : -1;
+    if (tokens[at]?.text !== "in" || !tokens.slice(f + 1, at).some((t) => t.text === tokens[k].text)) continue;
+    const first = /^i?pairs$/.test(tokens[at + 1]?.text) && tokens[at + 2]?.text === "(" ? at + 3 : at + 1;
+    return dottedEndingAt(tokens, dottedEnd(tokens, first));
+  }
+  return null;
+}
+
+// The strings of each table a file writes as a literal (`M.EVENTS = { "A", "B" }`, `{ A = true }`): a Map of the
+// table's dotted name to its strings and its keys.
+function literalTables(tokens) {
+  const tables = new Map();
+  tokens.forEach((t, k) => {
+    const name = t.text === "{" && tokens[k - 1]?.text === "=" && tokens[k - 2]?.kind === "word" && dottedEndingAt(tokens, k - 2);
+    const inside = name ? tokens.slice(k + 1, closeOf(tokens, k)) : [];
+    // Whether inside[j] is a key (`A = true`), not a value.
+    const key = (w, j) => w.kind === "word" && inside[j + 1]?.text === "=" && inside[j + 2]?.text !== "=";
+    if (name) tables.set(name, inside.filter((w, j) => w.kind === "string" || key(w, j)).map((w) => (w.kind === "string" ? w.text.slice(1, -1) : w.text)));
+  });
+  return tables;
+}
 
 // A function's parameters: [{ name, at }] (its first token after "(").
 function paramsOf(tokens, s) {
@@ -215,30 +244,38 @@ function paramsOf(tokens, s) {
 
 // The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast), and
 // wrapped: On("X", ns.Guard("where", MF.OnCast))): a Map of the (dotted) name to the events it handles.
-function namedHandlers(tokens, fileEvents) {
-  const named = new Map();
+function namedHandlers(ctx) {
+  const [tokens, named] = [ctx.tokens, new Map()];
   tokens.forEach((t, k) => {
     const guard = ["ns", ".", "Guard", "("].every((text, n) => tokens[k + 2 + n]?.text === text) && tokens[k + 7]?.text === ",";
     const start = guard ? k + 8 : k + 2;
     const end = dottedEnd(tokens, start);
     const given = tokens[k + 1]?.text === "," && tokens[k - 1]?.text === "(" && tokens[start]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text);
     const name = given && /^(On|OnUnit|RegisterEvent)$/.test(tokens[k - 2]?.text ?? "") && dottedEndingAt(tokens, end);
-    if (name) named.set(name, [...(named.get(name) ?? []), ...eventsGiven(t, fileEvents)]);
+    if (name) named.set(name, [...(named.get(name) ?? []), ...eventsGiven(ctx, k)]);
   });
   return named;
 }
 
 // What a function was given that can be hidden: an event handler's payload (its first parameter is the event), by
-// name or through `local a, b = ...` when its parameters end in "...".
+// name or through `local a, b = ...` when its parameters end in "...". An unsure event's payload is judged unknown.
 function hiddenParams(ctx, s) {
   const { tokens, plan } = ctx;
-  const events = [...eventsGiven(eventToken(tokens, s.open), ctx.fileEvents), ...(ctx.named.get(s.full) ?? ctx.named.get(s.name) ?? [])];
+  const events = handlerEvents(ctx, s);
   if (!events.length) return [];
   const params = paramsOf(tokens, s).slice(1).concat(varargNames(tokens, s));
   return params.flatMap((p, n) => {
-    const event = events.find((e) => plan.events[e]?.payload?.[n]?.hide);
-    return event ? [{ ...p, source: event, item: plan.events[event].payload[n] }] : [];
+    const hit = events.find(({ event }) => plan.events[event]?.payload?.[n]?.hide);
+    return hit ? [{ ...p, source: hit.event, item: { ...plan.events[hit.event].payload[n], unsure: hit.unsure } }] : [];
   });
+}
+
+// The events a function handles, [{ event, unsure }]: given with it, or under its name; "*" (an event it can't read)
+// stands for every event the file names that can hide its payload, unsure.
+function handlerEvents(ctx, s) {
+  const given = [...eventsGiven(ctx, eventToken(ctx.tokens, s.open)), ...(ctx.named.get(s.full) ?? ctx.named.get(s.name) ?? [])];
+  const sure = given.filter((e) => e !== "*").map((event) => ({ event }));
+  return given.includes("*") ? sure.concat(ctx.fileEvents.map((event) => ({ event, unsure: true }))) : sure;
 }
 
 // The names a function with "..." last in its parameters gives the varargs (`local a, b = ...`), as [{ name }].
@@ -408,7 +445,7 @@ function useValue(state, first, last, v) {
   const use = useOf(tokens, first, last);
   if (!use) return;
   const finding = { file: state.file, line: state.line(tokens[first].start), fn: state.fn, source: v.source, name: v.name, use };
-  (["passed", "returned", "stored"].includes(use) ? state.unknown : state.found).push({ rule: FLOW_RULE, ...finding });
+  (["passed", "returned", "stored"].includes(use) || v.item?.unsure ? state.unknown : state.found).push({ rule: FLOW_RULE, ...finding });
 }
 
 // A hidden call reached: its returns go to the names it assigns, or, used in place, its first return is judged.
@@ -535,8 +572,10 @@ function flowOf(ctx, s) {
 export function hiddenFlows(file, src, plan) {
   const tokens = codeTokens(src);
   const fileEvents = [...new Set(tokens.map((t) => (t.kind === "string" ? t.text.slice(1, -1) : t.text)))].filter((e) => plan.events[e]?.payload?.some((item) => item.hide));
-  const ctx = { file, tokens, plan, fileEvents, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens, fileEvents) };
-  [ctx.aliases, ctx.plain] = [callAliases(tokens, plan, ctx.spans), plainHelpers(ctx)];
+  const ctx = { file, tokens, plan, fileEvents, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens) };
+  let tables;
+  ctx.tables = () => (tables ??= literalTables(tokens));
+  [ctx.named, ctx.aliases, ctx.plain] = [namedHandlers(ctx), callAliases(tokens, plan, ctx.spans), plainHelpers(ctx)];
   const flows = ctx.spans.map((s) => flowOf(ctx, s));
   return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };
 }

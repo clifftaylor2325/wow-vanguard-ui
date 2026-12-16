@@ -148,6 +148,19 @@ it("H81-S2 hidden flow: a handler registered with a variable event name or wrapp
   expect(hiddenFlows("Modules/TEST-ONLY.lua", literal, PLAN).found.map((f) => `${f.name} ${f.use}`)).toEqual(["spell compare"]);
 });
 
+it("H84-R3-8 hidden flow: a loop's event variable stands for the events of the literal table it runs over, else its reads are unknown", () => {
+  const PLAN2 = { ...PLAN, events: { ...PLAN.events, BAG_UPDATE: { payload: [{ hide: false }, { hide: false }] } } };
+  // The findings and the flows left unfollowed of a TEST-ONLY file with a bag and a cast handler, bags registered as `loop` says.
+  const flows = (loop) => {
+    const r = hiddenFlows("Modules/TEST-ONLY.lua", `M.BAG_EVENTS = { "BAG_UPDATE" }\n-- bag\nlocal function onBag(event, bagID, slot)\n  if slot > 4 then return end\nend\n-- cast\nlocal function onCast(event, unit)\n  if ns.IsSecret(unit) then return end\nend\n${loop}\nscope:On("UNIT_SPELLCAST_START", onCast)\n`, PLAN2);
+    return [r.found, r.unknown].map((list) => list.map((f) => `${f.fn}:${f.name} ${f.use}`));
+  };
+  expect(flows("for _, e in ipairs(M.BAG_EVENTS) do scope:On(e, onBag) end")).toEqual([[], []]);
+  const [found2, unknown2] = flows("for _, e in ipairs(bagEvents()) do scope:On(e, onBag) end");
+  expect(found2, "a table it can't read").toEqual([]);
+  expect(unknown2).toContain("onBag:slot compare");
+});
+
 it("hidden flow: a finding's key names the file, function, source, value and use, not the line", () => {
   const [f] = hiddenFlows("Modules/TEST-ONLY.lua", "-- t\nfunction M.Go(unit)\nreturn UnitHealth(unit) + 1\nend\n", PLAN).found;
   expect([flowKey(f), f.line]).toEqual(["Modules/TEST-ONLY.lua|M.Go|UnitHealth|UnitHealth()|arithmetic", 3]);
