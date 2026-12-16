@@ -23,6 +23,7 @@ npm run media     # regenerate Media/Textures and Media/Icons from scripts/lib/m
 npm run package   # dist/Vanguard-<version>.zip from committed files
 npm run preview   # preview/*.png: the default layout and the options window (needs Playwright)
 npm run try       # Try the change: before and after pictures of every preview scene and a live page, in .cache/try (below)
+npm run wander    # seeded random walks over the UI in the test client; a failing walk shrinks to a case the suite replays (scripts/tests/README.md, Wander)
 npm run store-art # dist/store-art/*.png: store, Discord and X banners and logos from the painted crest and the dusk landscape
 ```
 
