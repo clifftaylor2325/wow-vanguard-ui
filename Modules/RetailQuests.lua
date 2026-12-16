@@ -376,12 +376,13 @@ end
 
 -- Clicks ---------------------------------------------------------------------------------------
 
--- A world quest's title clicked: left opens the world map on its zone (after a fight, as other windows do),
--- right stops watching it (the game's own call; one in your area you don't watch has nothing to stop).
+-- A world quest's title clicked: left opens the world map (after a fight, as other windows do) on your zone, where
+-- the world quests the tracker lists are; a zone set from Vanguard's code would taint the map (QuestParts.ShowOnMap).
+-- Right stops watching it (the game's own call; one in your area you don't watch has nothing to stop).
 function RQ.OnWorldQuest(id, button)
   if button == "RightButton" then return ns.CallIf(C_QuestLog, "RemoveWorldQuestWatch", id) end
   if ns.WindowWaitsForCombat(L["The world map"]) then return end
-  ns.CallIf(_G, "OpenWorldMap", ns.PlainNumber(ns.CallIf(C_TaskQuest, "GetQuestZoneID", id)))
+  ns.CallIf(_G, "OpenWorldMap")
 end
 
 -- A tracked activity's title right-clicked: it stops being tracked (the game's own call).

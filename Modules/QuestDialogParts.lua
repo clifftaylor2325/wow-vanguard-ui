@@ -235,6 +235,16 @@ function QP.TryQuestLink(id)
   return util.TryInsertQuestLinkForQuestID(id) == true
 end
 
+-- Opens the game's world map with the quest selected (after a fight, as other windows wait). The map opens on your
+-- zone from the game's own code: Vanguard never runs the game's quest-details opener or sets the map's zone, as that
+-- Blizzard Lua run from an addon taints the map's zone for the session, and each quest pin drawn after it is then set
+-- up tainted (a blocked action in a fight, blamed on Vanguard).
+function QP.ShowOnMap(id)
+  if ns.WindowWaitsForCombat(L["The world map"]) then return end
+  ns.CallIf(C_QuestLog, "SetSelectedQuest", id)
+  ns.CallIf(_G, "OpenWorldMap")
+end
+
 -- A reward card: the icon (cropped, with its count), the name beside it, a border for its quality.
 function QP.Card(parent)
   local c = T.Button(CreateFrame("Button", nil, parent))

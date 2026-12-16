@@ -1241,7 +1241,7 @@ for _, row in ipairs({
   { "header", L["The game's click bindings"] },
   { "text", L["The game has click casting of its own (its Click Casting window). Switched on, it works on the raid and unit frames and Vanguard's bindings and hover keys rest."], "note" },
   { "check", L["Use the game's click bindings instead"], useGameOn, setUseGame, false },
-  { "button", L["Open the game's click bindings"], CC.OpenGameWindow },
+  { "text", CC.GameWindowWay(), "note" },
 }) do WITH_GAME[#WITH_GAME + 1] = row end
 
 -- The rows over the layout row while they apply: the menu-click notice, then the starter layouts' own

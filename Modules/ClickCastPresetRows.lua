@@ -131,6 +131,7 @@ local function guideWords()
     lines[#lines + 1] = ns.Format(words, { action = CP.GAME_NAMES[b.action], click = CC.KeyName(b.key) })
   end
   lines[#lines + 1] = #lines == 1 and L["Both are bound in the game's window."] or L["Put on now, the clicks still to bind do nothing until you bind them there."]
+  lines[#lines + 1] = CC.GameWindowWay()
   return table.concat(lines, "\n")
 end
 
@@ -140,16 +141,16 @@ local function cancelGuide()
   pageChanged()
 end
 
--- The guide's text and buttons: open the game's window, put the layout on (whatever the game's window binds), cancel.
+-- The guide's text (with where the game's window opens) and buttons: put the layout on (whatever the game's window
+-- binds), cancel.
 local function fillGuide(r)
   r.text:SetText(guideWords())
-  r.open = W.Button(r, L["Open the game's window"], CC.OpenGameWindow, BUTTON_W + 20)
   local label = guide.id == "heal" and L["Put heals on Left and Right"] or L["Put the layout on"]
   local id = guide.id
   r.apply = W.Primary(r, label, function() unlessOwn(function() applyNow(id) end) end, BUTTON_W + 20)
   r.accent = r.apply
   r.cancel = W.Button(r, L["Cancel"], cancelGuide, 100)
-  return { r.open, r.apply, r.cancel }
+  return { r.apply, r.cancel }
 end
 
 -- Puts a row's accent button (r.accent) in the current accent again (the options window refreshes its rows after a

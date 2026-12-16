@@ -141,10 +141,10 @@ it("retail quests: world quests in your area then those you watch, each once, an
   expect(isTok(addon, addon.eval("return Vanguard_QuestTrackerFrame.blocks[4].title.__textColor"), "text"), "a world quest's title in the text color").toBe(true);
 });
 
-it("retail quests: a world quest's click opens the map on its zone (after a fight), right-click stops watching it", () => {
+it("retail quests: a world quest's click opens the map on your zone (after a fight), right-click stops watching it", () => {
   const addon = retail(TASKS);
   clickBlock(addon, "TEST-ONLY Far Rares", "LeftButton");
-  expect(addon.eval("return __wfgWorld.openedMap"), "the map opens on its zone").toBe(2214);
+  expect(addon.eval("return __wfgWorld.openedMap"), "the map opens, and Vanguard sets no zone on it (H82-S2-1: that would taint the map)").toBe(false);
   setCombat(addon, true);
   addon.eval("__wfgWorld.openedMap = nil");
   clickBlock(addon, "TEST-ONLY Far Rares", "LeftButton");
@@ -162,7 +162,7 @@ it("retail quests: a world quest's click opens the map on its zone (after a figh
   expect(clicksLine("TEST-ONLY Both"), "a watched one's tooltip says what the clicks do").toBe("Click: show on the map · Right-click: stop watching");
   expect(clicksLine("TEST-ONLY Storm Spirits"), "one only in your area has nothing to stop watching").toBe("Click: show on the map");
   clickBlock(addon, "TEST-ONLY Storm Spirits", "LeftButton");
-  expect(addon.eval("return __wfgWorld.openedMap"), "and its click opens the map on its zone too").toBe(2248);
+  expect(addon.eval("return __wfgWorld.openedMap"), "and its click opens the map too, with no zone set from Vanguard").toBe(false);
 });
 
 // TEST-ONLY Traveler's Log: a tracked activity with one requirement left, a finished one, and one not tracked.

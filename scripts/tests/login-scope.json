@@ -216,6 +216,7 @@
       "Instance prep switched off and back on inside a dungeon: the visit's boss kills still count",
       "Instance prep switched off inside a dungeon ends the visit it was tracking",
       "a long run with a way back in every 40 minutes stays one visit: the last run is still the one before",
+      "a reload in a boss fight inside a dungeon: the boss killed before the fight ends still counts",
       "a reload inside a dungeon more than an hour after the way in is the same visit, not 'Last run: today'",
       "a reload or log out with the card switched off inside a dungeon still ends the visit at that time",
       "a run earlier the same calendar day reads today, even 21 hours before",
@@ -230,7 +231,7 @@
       "the card says when you last came: nothing the first time, then days ago; a quick way back in is the same visit",
       "the card switched off inside a dungeon still forgets the dungeon on the way out, so a later loading screen stamps nothing",
       "the card's headings are section headers (small muted capitals), its lines body text",
-      "the dungeon card switched on inside a dungeon, in a fight: the visit is noted when it ends and its boss kills count",
+      "the dungeon card switched on inside a dungeon, in a fight: the visit is noted at once and the boss fight under way counts",
       "the level range, size and difficulty drop what the client does not give"
     ],
     "scripts/tests/dungeondrops.test.mjs": [
