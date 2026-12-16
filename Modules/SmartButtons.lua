@@ -199,7 +199,9 @@ local function buttons()
 end
 
 -- Fills every button from your bags and spells (out of a fight: the buttons are protected); made at the first fill.
+-- Switched off, it does nothing: a fill asked in a fight can run after the switch-off emptied the buttons.
 function SM.Fill()
+  if not SM.settings then return end
   SM.buttons = SM.buttons or buttons()
   SM.holds = SM.Picks()
   for _, b in ipairs(SM.buttons) do

@@ -196,6 +196,18 @@ it("smart buttons: the tooltip names what a button holds, or that you have none"
   expect(addon.eval("return GameTooltip:IsShown()")).toBe(false);
 });
 
+it("H80-S1-1: smart buttons switched off in a fight stay empty after it, though the bags changed in the fight", () => {
+  const addon = loggedIn(PANTRY);
+  addon.update(0.05);
+  expect(addon.eval(ARMED)[0][0], "filled").toBe("item");
+  setCombat(addon, true);
+  addon.eval('ns.SetModuleEnabled("SmartButtons", false)');
+  addon.fire("BAG_UPDATE_DELAYED");
+  setCombat(addon, false);
+  expect(addon.eval('return ns.ModuleLive("SmartButtons")'), "the module is off").toBe(false);
+  expect(addon.eval(ARMED).map((b) => b[0]), "off: every button empty").toEqual(["none", "none", "none", "none", "none", "none"]);
+});
+
 lifecycleCases("SmartButtons", (saved = "") => loggedIn("", { savedVariables: saved }));
 
 // Never full -------------------------------------------------------------------------------------
