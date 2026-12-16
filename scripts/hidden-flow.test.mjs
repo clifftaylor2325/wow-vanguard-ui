@@ -87,6 +87,11 @@ it("hidden flow: a widget method takes it; passed on, returned or stored it is u
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);
 });
 
+it("H84-R3-6 hidden flow: a widget method that refuses a hidden value from addon code is a finding", () => {
+  expect(found("local hp = UnitHealth(unit)\nbar:SetWidth(hp)\nbar:SetPoint('TOP', nil, 'TOP', 0, hp)\ncd:SetCooldown(hp, 1)")).toEqual(["hp refused", "hp refused", "hp refused"]);
+  expect(found("local hp = UnitHealth(unit)\nfs:SetText(hp)\nbar:SetValue(hp)\nbar:SetMinMaxValues(0, hp)"), "allowed on some kind of widget").toEqual([]);
+});
+
 it("H79-j-5 hidden flow: leaving through an upvalue, a table constructor or an addon method's arguments is unknown, never silent", () => {
   expect(unknown("local hp = UnitHealth(unit)\nlocal function g() return hp > 0 end\nreturn g")).toEqual(["hp upvalue"]);
   expect(unknown("local t = { UnitHealth(unit) }\nreturn t[1] > 0")).toEqual(["UnitHealth() stored"]);

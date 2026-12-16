@@ -15,7 +15,9 @@
 //   (hp = ns.PlainNumber(hp)), and a sink inside a guard's arguments is still a sink. A value that leaves
 //   the function (passed to another function or an addon's own method, returned, stored on a table or in a table
 //   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
-//   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither. Calls are followed through pcall(F, ...)
+//   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither; one that refuses them from the addon's
+//   code on every kind of widget (SetWidth, SetPoint, SetShown, SetCooldown: wow-aspects.lua's REFUSED) is a finding
+//   (H84-R3-6). Calls are followed through pcall(F, ...)
 //   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5), and a call made
 //   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1), aliases written
 //   `= _G.X` or `= C_X and C_X.Y` and each call of a list (`local a, b = X(), Y()`; H81-S4-1). A handler wrapped in
@@ -43,6 +45,11 @@ const SINK_BEFORE = new Set(["if", "elseif", "while", "not", "<", ">", "+", "-",
 const SINK_AFTER = new Set(["then", "do", "and", "or", "<", ">", "+", "-", "*", "/", "%", "^", "]"]);
 // The widget methods the test client allows (scripts/lib/wow-widget-api.lua): the method calls that take a hidden value.
 const WIDGET_METHODS = new Set([...fs.readFileSync(new URL("./wow-widget-api.lua", import.meta.url), "utf8").matchAll(/"([A-Z]\w*)"/g)].map((m) => m[1]));
+// The widget methods that refuse a hidden value from the addon's code on every kind of widget (scripts/lib/wow-aspects.lua's
+// REFUSED, less the names its TAINTED_OK allows on some kind, which a read of the source can't tell apart; H84-R3-6).
+const ASPECTS = fs.readFileSync(new URL("./wow-aspects.lua", import.meta.url), "utf8");
+const TAINTED_OK = new Set([...ASPECTS.match(/local TAINTED_OK = \{([\s\S]*?)\n\}/)[1].matchAll(/(\w+) = \{/g)].map((m) => m[1]));
+const REFUSED = new Set([...ASPECTS.match(/local REFUSED = \{([\s\S]*?)\n\}/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]).filter((m) => !TAINTED_OK.has(m)));
 // Methods the game refuses on a protected frame in combat.
 export const PROTECTED_METHODS = new Set(["Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize",
   "SetWidth", "SetHeight", "SetScale", "SetParent", "SetFrameStrata", "SetFrameLevel", "EnableMouse"]);
@@ -90,13 +97,14 @@ function opAfter(tokens, j) {
   return a;
 }
 
-// How a value from tokens[first] to tokens[last] is used: a sink's name, "passed", "returned", "stored", or null.
+// How a value from tokens[first] to tokens[last] is used: a sink's name ("refused": an argument of a widget method that
+// refuses it), "passed", "returned", "stored", or null.
 function useOf(tokens, first, last) {
   const [before, after] = [opBefore(tokens, first), opAfter(tokens, last)];
   for (const op of [before, after]) if (["==", "~=", "<=", ">=", ".."].includes(op)) return op === ".." ? "join" : "compare";
   if (SINK_BEFORE.has(before) || SINK_AFTER.has(after)) return sinkName(before, after);
   if (before === "return") return "returned";
-  if ((before === "(" || before === ",") && !insideMethodCall(tokens, first)) return "passed";
+  if (before === "(" || before === ",") return argumentUse(tokens, first);
   if (before === "=" && tokens[first - 2]?.text !== "local" && [".", "]", "{"].includes(tokens[first - 3]?.text)) return "stored";
   return before === "{" ? "stored" : null;
 }
@@ -121,11 +129,13 @@ function enclosingCall(tokens, i) {
   return -1;
 }
 
-// Whether the value at tokens[i] is an argument of a widget method (fs:SetText(v)), which takes hidden values; an
-// addon's own method (self:Paint(v)) is a function it is passed to.
-function insideMethodCall(tokens, i) {
+// How an argument at tokens[i] is used: by a widget method, "refused" when it refuses a hidden value from the addon's
+// code (REFUSED), else nothing (fs:SetText(v) takes one); by any other call, an addon's own method (self:Paint(v))
+// included, "passed".
+function argumentUse(tokens, i) {
   const open = enclosingCall(tokens, i);
-  return open > 1 && tokens[open - 2].text === ":" && WIDGET_METHODS.has(tokens[open - 1].text);
+  const method = open > 1 && tokens[open - 2].text === ":" && WIDGET_METHODS.has(tokens[open - 1].text) && tokens[open - 1].text;
+  return method ? (REFUSED.has(method) ? "refused" : null) : "passed";
 }
 
 // The guard (its own name, through a file's alias too) whose arguments hold tokens[first..last] as one whole argument,
