@@ -127,6 +127,7 @@ ns.TestMode.Watch({
   { "18.1", TOOLS, L["log in with another bag or UI addon beside Vanguard"] },
   { "33.1218", TOOLS, L["go away (/afk) and have someone whisper you"] },
   { "33.1226", TOOLS, L["open Your keys (Action bars) with a click cast on a hover key"] },
+  { "33.1296", TOOLS, L["log in outside an instance and wait ten seconds, or press Run the reference check"] },
   { "33.1298", TOOLS, L["press Copy settings as text (Profiles → Share)"] },
   { "33.1299", TOOLS, L["paste setting lines into the import box (/vg import)"] },
   { "33.1300", TOOLS, L["press Import all for pasted setting lines"] },
