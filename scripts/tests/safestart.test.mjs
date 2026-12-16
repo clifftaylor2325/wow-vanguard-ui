@@ -61,7 +61,7 @@ function afterBurst() {
 
 it("safe start: a clean start is judged at the window's end and the next login starts as normal", () => {
   const first = session();
-  expect(state(first).store, "nothing judged before the window ends").toEqual({ rough: 0, failed: {} });
+  expect(state(first).store, "nothing judged before the window ends").toEqual({ rough: 0, failed: {}, seen: {}, known: {} });
   first.advance(61);
   expect(first.eval("return ns.SafeStart.judged"), "the window's end judges the start").toEqual({ errors: 0, failed: {} });
   const next = relog(first);
@@ -180,9 +180,9 @@ it("safe start: /vg safe asks for one out of a safe session; a link with no way 
 
 it("safe start: a logout before the window ends judges the start then; a damaged saved state is made sound", () => {
   expectErrors(failedStart("TestBrokenA"), failedStart("TestBrokenB"));
-  const bad = session({ saved: `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardCharDB.safeStart = { rough = "x", failed = 3 }\n`, modules: broken("TestBrokenA", "TestBrokenB") });
+  const bad = session({ saved: `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardCharDB.safeStart = { rough = "x", failed = 3, known = "y" }\n`, modules: broken("TestBrokenA", "TestBrokenB") });
   bad.fire("PLAYER_LOGOUT");
-  expect(bad.savedVariables().char.safeStart).toMatchObject({ rough: 1, burst: true, failed: ["TestBrokenA", "TestBrokenB"] });
+  expect(bad.savedVariables().char.safeStart).toMatchObject({ rough: 1, burst: true, failed: ["TestBrokenA", "TestBrokenB"], known: {} });
   expect(bad.eval("VanguardCharDB, ns.SafeStart.judged = nil, nil return { ns.SafeStart.Store() == nil, ns.SafeStart.Decide(), ns.SafeStart.Judge() == nil }"), "nothing before the saved files load").toEqual([true, false, true]);
 });
 
@@ -234,6 +234,26 @@ it("safe start: a state an earlier version kept for the whole account is taken u
   expect(state(asked).safe, "an asked-for safe start is kept too").toBe(true);
   const other = session({ saved: otherChar(first, "{}") });
   expect(state(other).safe, "the next character starts as normal").toBe(false);
+});
+
+// A TEST-ONLY module that starts fine but reports n errors (noisy 'from' on) every time it starts.
+const noisy = (n, from = 1) => `ns.Module("TestNoisy", { defaults = {}, live = true, Enable = function() for i = ${from}, ${from + n - 1} do ns.Report("TEST-ONLY noisy " .. i, "x") end end })`;
+
+it("safe start: errors the player started through don't count again, so the same errors at every login start no login safe; a new one still does", () => {
+  expectErrors(...[1, 2, 3, 4, 5, 6, 7].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const first = session({ modules: noisy(5) });
+  const safe = relog(first, { modules: noisy(5) });
+  expect(state(safe).safe, "a burst: the next login is safe").toBe(true);
+  safe.eval('__click("Start")');
+  let next = relog(safe, { modules: noisy(5) });
+  for (let n = 0; n < 3; n++) {
+    expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same five errors: normal, nothing counted").toEqual([false, 0]);
+    next = relog(next, { modules: noisy(5) });
+  }
+  expect(state(next).store.known).toHaveLength(5);
+  const rough = relog(next, { modules: noisy(2, 6) });
+  expect(rough.eval("return ns.SafeStart.Judge().errors"), "two new errors count").toBe(2);
+  expect(state(relog(relog(rough, { modules: noisy(2, 6) }), { modules: noisy(2, 6) })).safe, "two rough starts in a row: safe").toBe(true);
 });
 
 it("safe start: Common problems points at Start safe at the next reload", () => {
