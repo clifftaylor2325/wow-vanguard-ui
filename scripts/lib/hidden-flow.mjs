@@ -519,14 +519,18 @@ function plainUntil(state, name, to) {
 // Whether the held name read at tokens[k] is cleared there (plainUntil).
 const plainAt = (state, name, k) => state.plain.some((p) => p.name === name && p.entry === state.held.get(name) && k <= p.to);
 
+// Tokens an expression can't end on: what stands after one runs on to the next line (H84-R3-5).
+const RUNS_ON = new Set(["=", ",", "+", "-", "*", "/", "%", "^", "<", ">", "~", "#", ".", "and", "or", "not", "(", "[", "{"]);
+
 // The token after which a statement that assigns at tokens[k] has been read: its first token at bracket depth 0 on a
-// later line (Lua has no terminator; a statement that runs on is held to the end of its first line's brackets).
+// later line that the token before can end (Lua has no terminator; `hp =` then `hp + 1` on the next line runs on).
 function statementEnd(state, k) {
   const line = state.line(state.tokens[k].start);
   let depth = 0;
   for (let j = k; j < state.tokens.length; j++) {
     depth += { "(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1 }[state.tokens[j].text] ?? 0;
-    if (depth <= 0 && state.line(state.tokens[j + 1]?.start ?? Infinity) > line) return j;
+    const ends = depth <= 0 && !RUNS_ON.has(state.tokens[j].text);
+    if (ends && state.line(state.tokens[j + 1]?.start ?? Infinity) > line) return j;
   }
   return state.tokens.length;
 }

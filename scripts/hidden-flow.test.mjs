@@ -50,6 +50,12 @@ it("H79-j-4 hidden flow: a guard on the wrong branch, an ignored answer, a sink 
   expect(found("return ns.PlainNumber(UnitHealth(unit) * 100)"), "a hidden call in an expression there").toEqual(["UnitHealth() arithmetic"]);
 });
 
+it("H84-R3-5 hidden flow: a reassignment whose right side runs on to the next line still reads the old value", () => {
+  expect(found("local hp = UnitHealth(unit)\nhp =\n  hp + 1")).toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nhp = 1 +\n  hp")).toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nhp = 1\nif hp > 0 then end"), "a statement that ends on its line").toEqual([]);
+});
+
 it("H79-j-4 hidden flow: what still clears it: a guard that returns on the hidden answer, an and-chain, a plain copy given back, a new hidden value", () => {
   expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) and hp > 0 then end")).toEqual([]);
   expect(found("local hp = UnitHealth(unit)\nif not canaccessvalue(hp) then return end\nif hp > 0 then end")).toEqual([]);
