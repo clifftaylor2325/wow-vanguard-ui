@@ -43,19 +43,11 @@ GT.VIEWERS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCool
 
 -- Placing -------------------------------------------------------------------------------------
 
--- A frame's SetPoint: on an Edit Mode system, the client's own method the game keeps aside as SetPointBase,
--- not Edit Mode's Lua override (it marks Edit Mode's anchors dirty, and that flag written from addon code
--- taints what Edit Mode reads when it next opens). ClearAllPoints stays Edit Mode's own, which also drops a
--- snap the frame had to another system, so Edit Mode never keeps a stale one.
-local function setPointOf(frame)
-  return frame.SetPointBase or frame.SetPoint
-end
-
--- Puts one of the game's frames centered on its spot (a cooldown row sizes itself to its icons).
+-- Puts one of the game's frames centered on its spot (a cooldown row sizes itself to its icons). Anchored through
+-- ns.SetPointRaw, never Edit Mode's override on a system (Core/Movers.lua says why).
 function GT.FitCenter(frame, spot)
-  local set = setPointOf(frame)
   frame:ClearAllPoints()
-  set(frame, "CENTER", spot, "CENTER")
+  ns.SetPointRaw(frame, "CENTER", spot, "CENTER")
 end
 
 -- The smallest a Cooldown Manager row is shrunk to fit its spot: a row that would need more keeps this size
@@ -74,11 +66,10 @@ end
 GT.scaledSpots = {}
 
 -- Sets a game frame's scale to its spot's scale times `own` (the scale the game gives the frame itself), so a scaled
--- spot scales what sits on it (a managed row's parent is the game's container, laid out at UIParent's scale). Set through the client's own method,
--- kept aside as SetScaleBase on an Edit Mode system: Edit Mode's override moves the frame to keep its corner in place.
+-- spot scales what sits on it (a managed row's parent is the game's container, laid out at UIParent's scale). Set through
+-- ns.SetScaleRaw: Edit Mode's override on a system moves the frame to keep its corner in place.
 function GT.ScaleWithSpot(frame, spot, own)
-  local setScale = frame.SetScaleBase or frame.SetScale
-  setScale(frame, spot:GetScale() * own)
+  ns.SetScaleRaw(frame, spot:GetScale() * own)
   GT.scaledSpots[spot] = { frame = frame, scale = spot:GetScale() }
 end
 
@@ -103,10 +94,9 @@ end
 
 -- Puts one of the game's frames over its spot, filling it (the damage meter).
 function GT.FitFill(frame, spot)
-  local set = setPointOf(frame)
   frame:ClearAllPoints()
-  set(frame, "TOPLEFT", spot, "TOPLEFT")
-  set(frame, "BOTTOMRIGHT", spot, "BOTTOMRIGHT")
+  ns.SetPointRaw(frame, "TOPLEFT", spot, "TOPLEFT")
+  ns.SetPointRaw(frame, "BOTTOMRIGHT", spot, "BOTTOMRIGHT")
 end
 
 -- A spot's width on this screen: its roomy width (the main cooldown row's) when the screen has room for its own

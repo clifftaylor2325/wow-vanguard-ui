@@ -189,9 +189,9 @@ end
 local function seat(f, row)
   local s = barScale(row)
   f:SetParent(MS.strip)
-  f:SetScale(s)
+  ns.SetScaleRaw(f, s)
   f:ClearAllPoints()
-  f:SetPoint("RIGHT", row.anchor, "TOPRIGHT", overhang(row) / s, -row.y / s)
+  ns.SetPointRaw(f, "RIGHT", row.anchor, "TOPRIGHT", overhang(row) / s, -row.y / s)
 end
 
 -- Whether a button is on the bar, or on a cluster of slots on it (Forever's bags).
@@ -863,7 +863,7 @@ end
 -- Puts the game's tracker on its spot, no taller than it (its pin).
 local function seatTracker(f)
   f:ClearAllPoints()
-  f:SetPoint("TOPRIGHT", MS.trackerSpot, "TOPRIGHT", 0, 0)
+  ns.SetPointRaw(f, "TOPRIGHT", MS.trackerSpot, "TOPRIGHT", 0, 0)
   f:SetHeight(MS.TRACKER_H)
 end
 
