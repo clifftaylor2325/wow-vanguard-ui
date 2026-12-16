@@ -256,6 +256,19 @@ it("safe start: errors the player started through don't count again, so the same
   expect(state(relog(relog(rough, { modules: noisy(2, 6) }), { modules: noisy(2, 6) })).safe, "two rough starts in a row: safe").toBe(true);
 });
 
+it("safe start: seven errors that come back at every login, started through once, start no later login safe (H83-S1-1)", () => {
+  expectErrors(...[1, 2, 3, 4, 5, 6, 7].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const safe = relog(session({ modules: noisy(7) }), { modules: noisy(7) });
+  expect(state(safe).safe, "a burst: the next login is safe").toBe(true);
+  safe.eval('__click("Start")');
+  let next = relog(safe, { modules: noisy(7) });
+  for (let n = 0; n < 4; n++) {
+    expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same seven errors: normal, nothing counted").toEqual([false, 0]);
+    next = relog(next, { modules: noisy(7) });
+  }
+  expect(state(next).store.known).toHaveLength(7);
+});
+
 it("safe start: Common problems points at Start safe at the next reload", () => {
   const addon = session();
   expect(addon.eval('return ns.Options.FindRow("feedback", "Start safe at the next reload") ~= nil')).toBe(true);

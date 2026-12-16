@@ -13,7 +13,7 @@
 --
 -- VanguardCharDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
 -- force = true for one asked-for safe start, seen = { the last rough start's new error texts }, known = { error texts
--- the player started through, the newest SS.BURST } }.
+-- the player started through, the newest SS.KNOWN } }.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -26,6 +26,9 @@ SS.WINDOW, SS.BURST, SS.BURST_FAILED, SS.ROUGH, SS.ROUGH_RUN = 60, 5, 2, 2, 2
 
 -- What started this session safe ("keys", "force", "burst", "rough"), or nil; and this session's judgement once made.
 SS.reason, SS.judged = nil, nil
+
+-- How many started-through error texts are kept: as many as a session keeps errors (ns.errors), so a whole start fits.
+SS.KNOWN = ns.MAX_ERRORS
 
 -- The saved state's lists, each made a table when it is missing or damaged.
 SS.LISTS = { "failed", "seen", "known" }
@@ -193,10 +196,10 @@ function SS.WAYS.bench()
   ns.OfferReload(ns.Format(L["Turned off {parts}; the rest of Vanguard starts again."], { parts = table.concat(failed, ", ") }))
 end
 
--- Remembers the error texts of the start the player answered with Start, so they don't count again (the newest SS.BURST).
+-- Remembers the error texts of the start the player answered with Start, so they don't count again (the newest SS.KNOWN).
 local function remember(store)
   for _, text in ipairs(store.seen) do store.known[#store.known + 1] = text end
-  while #store.known > SS.BURST do table.remove(store.known, 1) end
+  while #store.known > SS.KNOWN do table.remove(store.known, 1) end
   store.seen = {}
 end
 
