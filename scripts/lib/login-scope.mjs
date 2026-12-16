@@ -26,6 +26,7 @@ export const FULL_FILES = [
   "scripts/tests/savedvariables.test.mjs", // an old save must reach every module's Enable, so no module may be switched off for it
   "scripts/tests/savedvariables-lived-in.test.mjs", // the same for a lived-in save: every setting off its default reaches its module
   "scripts/tests/lifecycle-world.test.mjs", // every live module switched off and on in a populated world; a scoped login would switch only some
+  "scripts/tests/reference.test.mjs", // the reference run measures every module's placed frame and is the record the game's own is held to
 ];
 
 // Single cases (`file|case`) that stay on the full login, in files that are otherwise scoped.

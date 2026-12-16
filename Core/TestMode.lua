@@ -327,12 +327,14 @@ local function selfTestText(test)
 end
 
 -- What the tab shows while Test mode is on: this version's totals, the session, the problems, the last self-test, the
--- buttons, and what is left to see (the longest, last).
+-- reference check (Core/TestModeReference.lua), the buttons, and what is left to see (the longest, last).
 local function playRows()
   local b = buildRecord(TM.Store())
   local rows = { { "header", L["Tonight's play"] } }
-  for _, text in ipairs({ versionText(b.steps), coveredText(), problemsText(b.steps), selfTestText(b.selftest) }) do rows[#rows + 1] = { "text", text } end
+  local texts = { versionText(b.steps), coveredText(), problemsText(b.steps), selfTestText(b.selftest), TM.Reference.Text() }
+  for _, text in ipairs(texts) do rows[#rows + 1] = { "text", text } end
   rows[#rows + 1] = { "button", L["Run the self-test"], function() TM.SelfTest() end }
+  rows[#rows + 1] = { "button", L["Run the reference check"], function() TM.Reference.RunNow() end }
   rows[#rows + 1] = { "button", L["Copy my results"], TM.Show }
   rows[#rows + 1] = { "button", L["Clear the results..."], TM.AskClear }
   rows[#rows + 1] = { "text", stillText(b.steps) }
