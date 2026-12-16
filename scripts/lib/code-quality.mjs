@@ -835,7 +835,7 @@ function fullName(tokens, i) {
 }
 
 // Every function in code tokens as { open, close, name, full }: token indexes of `function` and its `end`.
-function functionSpans(tokens) {
+export function functionSpans(tokens) {
   const stack = [];
   const spans = [];
   tokens.forEach((t, i) => {
@@ -1055,6 +1055,14 @@ function unguardedSecureCalls(file, src) {
   const hits = tokens.flatMap((t, i) => (isSecureCall(tokens, i) && !isCombatSafeAt(ctx, i) ? [t] : []));
   const message = `outside a combat guard: run it through ns.OutOfCombat, or return first when InCombatLockdown() / ns.InCombat()`;
   return hits.map((t) => ({ rule: SECURE_RULE, line: line(t.start), message: `${t.text}() ${message}` }));
+}
+
+// A test, for code tokens, of whether the token at an index is combat-safe as the secure rule judges it
+// (isCombatSafeAt): load time, a function run out of combat, or behind a combat guard of its own function.
+export function combatSafety(tokens) {
+  const spans = functionSpans(tokens);
+  const ctx = { tokens, spans, safe: deferredSpans(tokens, spans, deferRanges(tokens)) };
+  return (i) => isCombatSafeAt(ctx, i);
 }
 
 // The OnUpdate scripts set in code tokens, as { at, handler } (handler: the argument's tokens).

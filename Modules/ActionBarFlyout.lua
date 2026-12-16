@@ -110,8 +110,8 @@ end
 -- The sweep on a client with no duration object: plain start and length; hidden ones clear it (SetCooldown takes no secret).
 local function sweepFromNumbers(child, spell)
   local info = C_Spell.GetSpellCooldown(spell)
-  local start, length = type(info) == "table" and info.startTime, type(info) == "table" and info.duration
-  if not start or ns.IsSecret(start) or ns.IsSecret(length) then return child.cooldown:Clear() end
+  local start, length = type(info) == "table" and ns.PlainNumber(info.startTime), type(info) == "table" and ns.PlainNumber(info.duration)
+  if not (start and length) then return child.cooldown:Clear() end
   ns.Quiet("flyout cooldown", child.cooldown.SetCooldown, child.cooldown, start, length)
 end
 

@@ -10,6 +10,5 @@
   ],
   "errors": [
     "build options card: Core/Locale.lua:55: attempt to compare a secret value"
-  ],
-  "open": "the class name UnitClass(\"player\") gives (ConditionalSecret) answers hidden; the Click casting page's layout row (layoutControl) hands it to ns.Format. Likely never hidden in game for your own class: guard the read anyway (blackout rule)"
+  ]
 }

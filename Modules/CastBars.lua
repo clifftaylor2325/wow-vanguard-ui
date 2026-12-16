@@ -451,7 +451,7 @@ end
 -- The interrupt you know and would use: the first family with a rank you know and can cast now (stance, shield),
 -- else the first you know, or nil.
 function CB.InterruptSpell()
-  local _, class = UnitClass("player")
+  local class = ns.PlainText(select(2, UnitClass("player")))
   local known, fallback = ns.SpellKnownCall(), nil
   if not known then return nil end
   for _, family in ipairs(CB.INTERRUPTS[class] or {}) do

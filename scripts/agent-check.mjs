@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { checkSource } from "./lib/code-quality.mjs";
 import { fightMap, fileSleeps, sleeperProblems } from "./lib/fight-core.mjs";
+import { flowKey, proofAt } from "./lib/hidden-flow.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -58,10 +59,19 @@ function fightCoreFindings(rel, src) {
   return fileSleeps(fightMap(sources), rel) ? sleeperProblems(src) : [];
 }
 
-// Every finding for one covered file: the code-quality rules and the fight core's, then luacheck.
+// Proved, not tested for one addon Lua file (scripts/lib/hidden-flow.mjs): its findings that the baseline does not list.
+// It plans from the whole addon's Lua (what the client can hide is read from the calls the addon makes).
+function proofFindingsIn(rel) {
+  if (!/^(Core|Modules)\/.+\.lua$/.test(rel)) return [];
+  const run = proofAt(root);
+  const fresh = run.findings.filter((f) => f.file === rel && run.fresh.includes(flowKey(f)));
+  return fresh.map((f) => ({ line: f.line, message: `[${f.rule}] ${f.name} (${f.source}) reaches a ${f.use} unguarded in ${f.fn}: guard it (ns.IsSecret, ns.PlainNumber)` }));
+}
+
+// Every finding for one covered file: the code-quality rules, the fight core's and Proved, not tested, then luacheck.
 export function findings(rel) {
   const src = fs.readFileSync(path.join(root, rel), "utf8");
-  const quality = [...checkSource(rel, src), ...fightCoreFindings(rel, src)].map((p) => `${rel}:${p.line}: ${p.message}`);
+  const quality = [...checkSource(rel, src), ...fightCoreFindings(rel, src), ...proofFindingsIn(rel)].map((p) => `${rel}:${p.line}: ${p.message}`);
   return [...quality, ...luacheckLines(rel)];
 }
 

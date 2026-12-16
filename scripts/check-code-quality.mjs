@@ -12,10 +12,13 @@
 // scripts/code-quality-baseline.json, a ratchet like the coverage floor: when
 // a count drops, lower the baseline in the same commit.
 //
-//   node scripts/check-code-quality.mjs [--summary] [--report]
+//   node scripts/check-code-quality.mjs [--summary] [--report] [--write-proof]
 //
 // --summary prints a per-file count instead of every problem; --report also
-// lists every report-only finding.
+// lists every report-only finding. Proved, not tested (scripts/lib/hidden-flow.mjs)
+// fails on a hidden-value flow or a protected call in a fight handler that
+// scripts/hidden-flow-baseline.json does not list, or one it lists that is
+// gone; --write-proof writes the list as the run finds it (to take a fixed one off).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +27,7 @@ import { spawnSync } from "node:child_process";
 import { REPORT_RULES, checkSource, compareToBaseline, ratchetFailures, reportSource, sourceFiles as listSources } from "./lib/code-quality.mjs";
 import { readToc, tocPaths } from "./lib/toc.mjs";
 import { fightCoreProblems } from "./lib/fight-core.mjs";
+import { FLOW_BASELINE, flowKey, proofAt } from "./lib/hidden-flow.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = "scripts/code-quality-baseline.json";
@@ -102,7 +106,20 @@ function luacProblems() {
   return bad.length;
 }
 
-const total = report(process.argv.includes("--summary")) + fightCore();
+// Proved, not tested: prints what is new and what is gone against the baseline, and how many flows leave a function
+// unfollowed (unknown, never counted as safe); returns how many findings fail.
+function proof() {
+  const run = proofAt(root);
+  if (process.argv.includes("--write-proof")) fs.writeFileSync(path.join(root, FLOW_BASELINE), `${JSON.stringify(run.found, null, 2)}\n`);
+  const fresh = run.findings.filter((f) => run.fresh.includes(flowKey(f)));
+  for (const f of fresh) console.log(`${f.file}:${f.line}: [${f.rule}] ${f.name} (${f.source}) reaches a ${f.use} unguarded in ${f.fn}`);
+  for (const key of run.fixed) console.log(`${FLOW_BASELINE}: ${key} is gone: take it off the list (--write-proof)`);
+  const unknown = Object.values(run.unknown).reduce((a, b) => a + b, 0);
+  console.log(`Proved, not tested: ${run.found.length} known finding(s), ${unknown} flow(s) leave their function unfollowed`);
+  return process.argv.includes("--write-proof") ? 0 : run.fresh.length + run.fixed.length;
+}
+
+const total = report(process.argv.includes("--summary")) + fightCore() + proof();
 console.log(total ? `\n${total} code-quality problem(s).` : "OK  every function is documented and at most 10 lines; colors and text sizes come from the theme; hooks, clicks and timers run under ns.Guard");
 const risen = ratchet(reportOnlyCounts(process.argv.includes("--report")), JSON.parse(fs.readFileSync(path.join(root, BASELINE), "utf8")));
 const luac = luacProblems();

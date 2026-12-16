@@ -35,7 +35,7 @@ end
 function PC.CaptionText()
   local level, class = ns.PlainNumber(UnitLevel("player")), UnitClass("player")
   local who = ns.Format(L["Level {level} {class}"], { level = level or "?", class = class or "" })
-  local parts = { UnitName("player") or "", who, GetZoneText() or "", today() }
+  local parts = { ns.PlainText(UnitName("player")) or "", who, GetZoneText() or "", today() }
   local out = {}
   for _, part in ipairs(parts) do
     if not ns.IsSecret(part) and part ~= "" then out[#out + 1] = ns.Literal(part) end

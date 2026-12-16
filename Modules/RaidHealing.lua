@@ -206,7 +206,7 @@ end
 local function readNames()
   local names = parseNames(ns.Settings("RaidHealing", RH.defaults).buffs or "")
   if #names > 0 then return names end
-  local _, class = UnitClass("player")
+  local class = ns.PlainText(select(2, UnitClass("player")))
   return ns.SpellNames(RH.CLASS_BUFFS[class] or {})
 end
 
@@ -623,7 +623,7 @@ end
 
 -- The class buff lists in order, yours first.
 local function classOrder()
-  local _, mine = UnitClass("player")
+  local mine = ns.PlainText(select(2, UnitClass("player")))
   local out = {}
   for _, c in ipairs(RH.ALL_BUFFS) do
     if c[1] == mine then table.insert(out, 1, c) else out[#out + 1] = c end
