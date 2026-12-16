@@ -76,7 +76,8 @@ function ns.CopyProfile(from, into)
 end
 
 -- Deletes a profile (never the active, the staged or the one the next reload loads). A character using it, or with it staged,
--- falls back to Default at its next load (Core/DB.lua); a spec set to it uses the character's profile.
+-- falls back to Default at its next load (Core/DB.lua); a spec set to it uses the character's profile. Its backup note
+-- and its change history (Modules/ChangeHistory.lua) go with it, so a new profile of that name starts clean.
 function ns.DeleteProfile(name)
   local inUse = name == ns.ProfileName() or name == ns.SelectedProfileName() or name == ns.LoadingProfileName()
   if not VanguardDB.profiles[name] or inUse then
@@ -85,6 +86,7 @@ function ns.DeleteProfile(name)
   VanguardDB.profiles[name] = nil
   ns.UnlockProfileReplaced(name)
   if type(VanguardDB.backupOf) == "table" then VanguardDB.backupOf[name] = nil end
+  if type(VanguardDB.changes) == "table" then VanguardDB.changes[name] = nil end
   ns.ProfileStagedChanged()
   return true
 end

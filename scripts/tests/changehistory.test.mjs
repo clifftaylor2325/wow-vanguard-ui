@@ -265,3 +265,18 @@ it("change history: a page whose rows fail to build here is left out, quietly, a
   later(addon, 2);
   expect([lines(addon).length, addon.eval("return #ns.errors")]).toEqual([1, 0]);
 });
+
+it("change history: a deleted profile's lines go with it, so a new profile of that name starts with none (H83-S1-4)", () => {
+  const addon = loggedIn(CLOCK, { savedVariables: "VanguardDB.profiles.Raid = { RaidFrames = { width = 100 } }\nVanguardCharDB.profile = 'Raid'\n" });
+  addon.eval(CLOCK);
+  later(addon, 2);
+  setThrough(addon, "RaidFrames", "width", 150);
+  later(addon, 2);
+  expect(lines(addon), "the change is listed").toHaveLength(1);
+  addon.eval("VanguardCharDB.profile = 'Default' ns.ProfileChanged()");
+  later(addon, 2);
+  expect(addon.eval("return { ns.DeleteProfile('Raid'), VanguardDB.changes.Raid == nil }"), "deleted, its lines gone").toEqual([true, true]);
+  addon.eval("ns.NewProfile('Raid') VanguardCharDB.profile = 'Raid' ns.ProfileChanged()");
+  later(addon, 2);
+  expect(lines(addon), "the new profile has no history").toEqual([]);
+});
