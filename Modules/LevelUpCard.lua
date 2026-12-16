@@ -236,7 +236,6 @@ local function showCard(from, to)
   if not LU.scope:Running() then return false end
   local lines = LU.Lines(from, to)
   if #lines == 0 then return false end
-  LU.last = { from, to }
   LU.Paint(to, lines)
   T.FadeIn(LU.card)
   ns.AutoHide(LU.card, LU.STAY)
@@ -246,14 +245,18 @@ end
 
 -- Puts the card for the levels from `from` (not included) to `to` in the notice lane, when it has something to say
 -- (with nothing, the levels are done with); in a fight it waits for the end (the lane holds it). `asked` (the notice
--- list's Show) shows it at once.
+-- list's Show) shows it at once. The levels it covers become the ones the list's Show shows; a card only the list gets
+-- (notices on Quiet) is done with its levels at once, so the next level's card starts after them.
 function LU.Post(from, to, asked)
   if not (LU.card and LU.scope:Running()) then LU.from = nil return end
   local n = #LU.Lines(from, to)
   if n == 0 then LU.from = nil return end
-  ns.Notices.Post({ key = "levelup", frame = LU.card, asked = asked == true, title = ns.Format(L["Level {level}"], { level = to }),
+  local notice = { key = "levelup", frame = LU.card, asked = asked == true, title = ns.Format(L["Level {level}"], { level = to }),
     text = counted(n, L["1 thing this level changed"], L["{count} things this level changed"]), link = "levelup:",
-    show = showCard, args = { from, to } })
+    show = showCard, args = { from, to } }
+  LU.last = { from, to }
+  if not ns.Notices.Shows(notice) then LU.from = nil end
+  ns.Notices.Post(notice)
 end
 
 -- The notice list's Show: the last card again, as it reads now.

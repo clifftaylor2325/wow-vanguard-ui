@@ -203,6 +203,18 @@ it("the card's buttons open what their lines point at, and the notice list shows
   expect(card(addon).shown, "no card yet: nothing").toBe(false);
 });
 
+it("with notices on Quiet each level's card starts at the level before it, and the list's Show shows the last one (H83-S1-5)", () => {
+  const addon = levelling(PLAN);
+  addon.eval('ns.Settings("Notices").loud = "quiet"');
+  levelUp(addon, 24);
+  expect(addon.eval("return { Vanguard_LevelUpCard:IsShown(), ns.GetModule('LevelUpCard').from == nil }"), "on the list only, its levels done with").toEqual([false, true]);
+  addon.eval('__wfgWorld.setUnit("player", { level = 24 })');
+  levelUp(addon, 25);
+  expect(addon.eval("return ns.GetModule('LevelUpCard').last"), "the next card covers only level 25").toEqual([24, 25]);
+  addon.eval("ns.Links.Open('levelup:')");
+  expect([card(addon).shown, card(addon).title], "Show shows it").toEqual([true, "Level 25"]);
+});
+
 it("the module off: no card at a level-up, and a card that waited in a fight stays away", () => {
   const addon = levelling(PLAN);
   setCombat(addon, true);
