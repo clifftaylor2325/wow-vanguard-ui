@@ -6,7 +6,7 @@ Vanguard is made by one person. Every change runs through a headless copy of the
 
 ## 1.3.0
 
-<!-- SMOKE steps 33.1233 to 33.1321 -->
+<!-- SMOKE steps 33.1233 to 33.1325 -->
 
 Vanguard keeps more of the errands for you. It remembers where you met each NPC and points you back, sorts your bag for town with a button for each errand, says where to level next and puts your places on the map. A watch list calls out missing buffs, procs and cooldowns, smart buttons fill themselves with your best food and potions, a wanted list follows the items you're after into dungeons and trade chat, and the group board reads the game's own group list. You can also share settings and plans as plain text, and a bad login now starts safe.
 
@@ -59,6 +59,10 @@ Vanguard keeps more of the errands for you. It remembers where you met each NPC 
 - A merchant's quantity window no longer leaves its Stack and Max on a bag stack you split later.
 - Vanguard's moved frames leave Edit Mode clean.
 - On Retail, the bag's Bank card banks into the bank tab that is open.
+- **Map** in the quest log opens the world map on your own zone with the quest selected, without the error it could leave behind.
+- The Click casting page no longer has a button that opens the game's own click bindings window; a line says how to get there instead, so the game's window saves its changes.
+- A merchant's Stack and Max say to let go of a held key rather than doing nothing while you walk.
+- A boss killed after a /reload in its fight counts on the dungeon card.
 
 ## 1.2.1
 
