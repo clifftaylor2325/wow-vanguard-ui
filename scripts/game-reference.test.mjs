@@ -111,11 +111,11 @@ it("the rig's measures may sit half a pixel off; a part a side could not make, t
 });
 
 it("a call asked with nothing that answered corrects the docs; an error, a missing call and a question with arguments correct nothing", () => {
-  expect(corrections(record())).toEqual({ UnitTestOnly: { 1: "optional" } });
+  expect(corrections(record())).toEqual({ UnitTestOnly: "optional" });
   expect(corrections({})).toEqual({});
   const more = changed((r) => Object.assign(r.answers, { "C_TestOnly.Get()": "nil", "ATestOnly()": "nothing" }));
   expect(Object.keys(corrections(more)), "sorted").toEqual(["ATestOnly", "C_TestOnly.Get", "UnitTestOnly"]);
-  expect(fixtureOf(record())).toEqual({ stamp: stamp(record()), corrections: { UnitTestOnly: { 1: "optional" } }, record: record() });
+  expect(fixtureOf(record())).toEqual({ stamp: stamp(record()), corrections: { UnitTestOnly: "optional" }, record: record() });
 });
 
 it("against the known lines, a difference is fresh or known, and a known line no longer found is fixed", () => {
@@ -140,6 +140,7 @@ it("the command line names a saved file, --write or --shrink; another word, or -
   expect(() => parseArgs(["--TEST-ONLY"])).toThrow(/unknown argument --TEST-ONLY/);
   expect(() => parseArgs(["a.lua", "b.lua"])).toThrow(/unknown argument b\.lua/);
   expect(() => parseArgs(["--write"])).toThrow(/name the saved file/);
+  expect(() => parseArgs(["Vanguard.lua", "--shrink"]), "a shrink is the kept record's, never a file's").toThrow(/--shrink works on the kept record/);
 });
 
 it("with no record kept the command says so; a saved file's record is reported without writing, and --write keeps it with its list", () => {

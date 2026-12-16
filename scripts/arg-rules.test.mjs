@@ -43,9 +43,10 @@ it("the rules cover each documented call the addon's Lua names that takes an arg
   expect(rules.TestOnlyLook.args.map((arg) => [arg.kind, arg.optional]), "any Lua value may be nil").toEqual([["free", true], ["either", false], ["function", false], ["table", true]]);
 });
 
-it("the game's reference corrects the docs: an argument it took as optional is optional, and nothing else moves", () => {
-  const rules = argRules(DIGEST, SOURCE, { corrections: { "C_TestOnly.GetThing": { 1: "optional", 4: "TEST-ONLY unknown word" }, "C_TestOnly.Unused": { 1: "optional" } } });
-  expect(rules["C_TestOnly.GetThing"].args.map((arg) => arg.optional)).toEqual([true, true, false, false]);
+it("the game's reference corrects the docs: a call it answered when asked with nothing takes nothing, and no other call moves", () => {
+  const rules = argRules(DIGEST, SOURCE, { corrections: { "C_TestOnly.GetThing": "optional", "C_TestOnly.Unused": "optional", TestOnlyLook: "TEST-ONLY unknown word" } });
+  expect(rules["C_TestOnly.GetThing"].args.map((arg) => arg.optional), "every argument, not only the first").toEqual([true, true, true, true]);
+  expect(rules["C_TestOnly.GetThing"].args.map((arg) => arg.kind), "what is handed in is still held to its kind").toEqual(["string", "number", "table", "any"]);
   expect(rules.TestOnlyLook).toEqual(argRules(DIGEST, SOURCE).TestOnlyLook);
   expect(argRules(DIGEST, SOURCE, {}), "a reference with no corrections").toEqual(argRules(DIGEST, SOURCE));
 });

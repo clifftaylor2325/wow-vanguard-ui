@@ -6,6 +6,7 @@
 // game makes to the docs' argument rules (scripts/lib/arg-rules.mjs). scripts/game-reference.mjs is the command;
 // everything here is pure.
 
+import { TAKES_NOTHING } from "./arg-rules.mjs";
 import { savedGlobal } from "./test-mode.mjs";
 
 // The game's record as the repo keeps it, and the list of known differences.
@@ -142,10 +143,10 @@ export function differences(game, client) {
 }
 
 // The corrections the game makes to the docs' argument rules: a call asked with nothing that answered instead of
-// refusing takes its first argument as optional, whatever the docs say. { [call]: { 1: "optional" } }.
+// refusing takes nothing, so every argument of it is optional whatever the docs say. { [call]: "optional" }.
 export function corrections(game) {
   const answered = Object.entries(game.answers ?? {}).filter(([label, answer]) => /^[\w.]+\(\)$/.test(label) && !NOT_ASKED.has(answer) && !String(answer).startsWith("error:"));
-  return Object.fromEntries(answered.map(([label]) => [label.slice(0, -2), { 1: "optional" }]).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return Object.fromEntries(answered.map(([label]) => [label.slice(0, -2), TAKES_NOTHING]).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 // The fixture the repo keeps for a game record: its stamp, the corrections it makes, and the record itself.

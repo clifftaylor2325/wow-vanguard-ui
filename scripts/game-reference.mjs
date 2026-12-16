@@ -34,7 +34,8 @@ export function clientReference(game = null) {
   return record;
 }
 
-// The command line as { file, write, shrink }; throws on a word it does not know.
+// The command line as { file, write, shrink }; throws on a word it does not know, a --write with no file to read and
+// a --shrink with one (the list is the kept record's, so a file's record has none to shrink).
 export function parseArgs(argv) {
   const out = { file: null, write: false, shrink: false };
   for (const a of argv) {
@@ -43,6 +44,7 @@ export function parseArgs(argv) {
     else throw new Error(`unknown argument ${a}`);
   }
   if (out.write && !out.file) throw new Error("name the saved file (Vanguard.lua) to keep its record");
+  if (out.shrink && out.file) throw new Error("--shrink works on the kept record: leave the saved file out");
   return out;
 }
 

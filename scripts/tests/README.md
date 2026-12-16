@@ -471,8 +471,8 @@ differ; `--write` keeps the record as `scripts/fixtures/game-reference.json` and
 in the suite: a new difference fails (the test client moved away from the game), and so does a fixed one still listed
 (`node scripts/game-reference.mjs --shrink` takes it off). The list only shrinks (the baselines check holds it to the
 base branch) until a newer record starts a new one. The record also corrects the argument rules: a call the game
-answered when asked with nothing takes its first argument as optional, whatever the docs say (`corrections` in the
-fixture). Until the first record is read in there is no fixture and the list is empty.
+answered when asked with nothing takes nothing, so its arguments are all optional whatever the docs say
+(`corrections` in the fixture). Until the first record is read in there is no fixture and the list is empty.
 
 ### Game windows
 

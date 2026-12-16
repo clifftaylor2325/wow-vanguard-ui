@@ -53,13 +53,14 @@ function ruleItem(item, structures) {
   return { name: item.name, kind, optional: optional(item) || kind === "free" };
 }
 
-// The corrections the game made to the docs for one call ({ [position]: "optional" }), none without a reference.
-const correctionsOf = (reference, name) => reference?.corrections?.[name] ?? {};
+// The word a reference's corrections hold for a call the game answered when asked with nothing: every argument may
+// be left out, whatever the docs say.
+export const TAKES_NOTHING = "optional";
 
-// One call's rule: { usage, args }, each argument as the docs give it unless the game corrected it.
+// One call's rule: { usage, args }, each argument as the docs give it unless the game corrected the call.
 function ruleOf(name, entry, structures, reference) {
-  const fixed = correctionsOf(reference, name);
-  const args = parseItems(entry.args).map((item, i) => ({ ...ruleItem(item, structures), ...(fixed[i + 1] === "optional" ? { optional: true } : {}) }));
+  const loose = reference?.corrections?.[name] === TAKES_NOTHING;
+  const args = parseItems(entry.args).map((item) => ({ ...ruleItem(item, structures), ...(loose ? { optional: true } : {}) }));
   return { usage: usageLine(name, entry), args };
 }
 

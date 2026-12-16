@@ -1,7 +1,8 @@
 -- Test mode's reference run, part three (Core/TestModeReference.lua): what the game measures. The test client lays
 -- frames out and measures text with its own arithmetic; these are the same sums done by the game, on things that do
--- not depend on anyone's settings: a few texts in Vanguard's text roles (their one-line width, and their height and
--- line count wrapped at a fixed width, with the font the game says it drew them in), and a small rig of plain frames
+-- not depend on anyone's settings: a few texts in the font and size of three of Vanguard's text roles as the theme
+-- first defines them (their one-line width, and their height and line count wrapped at a fixed width, with the font
+-- the game says it drew them in), and a small rig of plain frames
 -- placed by anchors alone on a frame of a known size. The rig is shown for the moment of measuring at no opacity,
 -- takes no mouse, and is hidden again. Last, for the reader's eye only, the size of each frame Vanguard placed.
 
@@ -39,6 +40,14 @@ end
 
 -- Text ---------------------------------------------------------------------------------------------------
 
+-- A font string drawn in a role's own bundled font at the role's own size, with no outline: not T.Text, which
+-- follows the player's Text size, Font and Outline settings, and a measure must not follow a setting.
+local function plain(fs, role)
+  local r = T.ROLES[role]
+  fs:SetFont(r.bold and T.FONTS.bold or T.FONTS.regular, r.size, "")
+  return fs
+end
+
 -- The scratch font string for wrapped text: as wide as the rig's wrap width, wrapping.
 local function block()
   if not R.block then
@@ -62,7 +71,7 @@ end
 -- One role's measures: the font the game says it drew with (path, size, flags), each one-line text's width, and the
 -- paragraph's height and lines wrapped at the rig's width.
 local function roleMeasures(role)
-  local line, wrap = T.Text(R.Widget("FontString"), role), T.Text(block(), role)
+  local line, wrap = plain(R.Widget("FontString"), role), plain(block(), role)
   local font, size, flags = line:GetFont()
   wrap:SetText(R.PARAGRAPH)
   return { font = tostring(font), size = measure(size), flags = tostring(flags or ""), widths = widths(line),
@@ -111,7 +120,7 @@ end
 
 -- A font string on the rig's inner frame in the label role, holding a text.
 local function rigText(inner, text)
-  local fs = T.Text(inner:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "label")
+  local fs = plain(inner:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "label")
   fs:SetText(text)
   return fs
 end

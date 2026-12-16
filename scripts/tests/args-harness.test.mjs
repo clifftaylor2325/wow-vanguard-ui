@@ -69,8 +69,10 @@ it("the rules are the WoW Forever client's: a Retail world takes none, and argRu
 });
 
 it("a game reference's corrections run in place of the kept record's: a call the game answered with nothing takes nothing", () => {
-  const addon = createAddon({ argRules: { corrections: { "C_QuestLog.IsComplete": { 1: "optional" } } } });
+  const addon = createAddon({ argRules: { corrections: { "C_QuestLog.IsComplete": "optional", UnitIsUnit: "optional" } } });
   expect(tried(addon, "C_QuestLog.IsComplete()"), "the game answered, so the test client answers").toBe("ok");
+  expect(tried(addon, "UnitIsUnit()"), "every argument of it, not only the first").toBe("ok");
+  expect(tried(addon, "UnitIsUnit({})"), "what is handed in is still held to its kind").toMatch(/bad argument #1/);
   expect(tried(addon, "C_QuestLog.IsFailed()"), "another call keeps the docs' rule").toMatch(/bad argument #1/);
   expect(argRulesSource({ corrections: {} }), "the same rules as with no record").toBe(argRulesSource(null));
   expect(argRulesSource(), "the kept record's rules are made once").toBe(argRulesSource());

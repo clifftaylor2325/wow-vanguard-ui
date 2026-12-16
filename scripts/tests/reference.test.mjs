@@ -142,6 +142,8 @@ it("the measures: the screen, text in three roles with the font it was drawn in,
   expect(rig).toMatchObject({ innerWidth: 380, innerHeight: 280, innerLeft: 10, innerBottom: 10, scaledWidth: 760, scaledLeft: 2, scaledScale: 0.5, barTop: -4, barLeft: 140, partLeft: 4, fillWidth: 380, fillHeight: 280, paraWidth: 200, bareWidth: 0 });
   expect(rig.bareLeft, "a frame with a point and no size has no left edge to measure").toBe("nil");
   expect(frames.uf_player, "a placed frame's width, height and scale").toMatch(/^[\d.]+ [\d.]+ 1$/);
+  addon.eval('local s = ns.Theme.Settings() s.textScale, s.outline, s.font = 1.3, true, "client" ns.Theme.Refresh()');
+  expect(addon.eval(`return ${R}.Measures().text`), "the player's Text size, Font and Outline settings move nothing").toEqual(text);
 });
 
 it("a measure the game hides or cannot give is kept as a word, and a part that cannot be made keeps the error instead", () => {
