@@ -30,6 +30,8 @@ QM.TURN_IN = { texture = T.Icon("QuestQuery"), color = "gold", size = 12, sublev
 QM.FOLLOWED = 4
 -- How faint a mark on the edge is (the spot is farther than the minimap shows).
 QM.EDGE_ALPHA = 0.5
+-- No spots: one empty list, never written, so a read or redraw with nothing to show makes no table (five a second).
+QM.NONE = {}
 
 -- Whether the module runs now: a stopped one reads and draws nothing (its scope is closed). Read on every tick, so
 -- the scope's flag is read directly, without a method call.
@@ -62,9 +64,9 @@ end
 -- are off or the module is stopped (a read queued before the stop does nothing).
 function QM.Read()
   if not QM.Running() then return end
-  if not QM.settings.show then QM.spots = {} return end
+  if not QM.settings.show then QM.spots = QM.NONE return end
   QM.mapID = not ns.Restricted("Map") and ns.PlainNumber(ns.CallIf(C_Map, "GetBestMapForUnit", "player")) or nil
-  QM.spots = QM.mapID and QM.Spots(QM.mapID) or {}
+  QM.spots = QM.mapID and QM.Spots(QM.mapID) or QM.NONE
 end
 
 -- Placing -----------------------------------------------------------------------------------------
@@ -163,7 +165,7 @@ function QM.Draw()
   local s = QM.settings.show and QM.mapID and #QM.spots > 0 and QM.Scale(QM.mapID)
   local width, n = ns.PlainNumber(QM.layer:GetWidth()), 0
   -- A minimap the client has not sized yet (or one too small for a mark) has no room: dividing by its reach gave NaN offsets.
-  for _, sp in ipairs(s and width and width > QM.SIZE and QM.spots or {}) do
+  for _, sp in ipairs(s and width and width > QM.SIZE and QM.spots or QM.NONE) do
     n = n + 1
     place(n, sp, QM.Offset(s, sp.x, sp.y, width / 2))
   end
@@ -175,17 +177,6 @@ end
 -- Whether the marks show (also while the module is off, for the options).
 local function getShow() return ns.Settings("QuestMinimap", QM.defaults).show end
 
--- Switches the marks, reading and redrawing them at once when the module is on.
-local function setShow(v)
-  ns.Settings("QuestMinimap", QM.defaults).show = v
-  if QM.Running() then QM.Read() QM.Draw() end
-end
-
--- The switch on the Quests page's "Finding your way" card (Core/OptionsQuests.lua places it).
-function QM.Rows()
-  return { { "check", L["Quest spots on the minimap"], getShow, setShow, QM.defaults.show } }
-end
-
 -- The read of the spots each second as you move. It rests in a fight; the log's and the zone's events still read.
 local function tickRead()
   if not ns.InCombat() then QM.Read() end
@@ -194,6 +185,28 @@ end
 -- The redraw of the marks as you move. It rests in a fight.
 local function tickDraw()
   if not ns.InCombat() then QM.Draw() end
+end
+
+-- Starts both tickers through the scope while the marks are switched on, and stops them while they are off (nothing
+-- to read or draw then); they rest while the minimap is hidden.
+local function tickers(scope)
+  local on = QM.settings.show
+  scope:Every("quest minimap read", on and QM.READ or nil, tickRead, QM.layer)
+  scope:Every("quest minimap", on and QM.DRAW or nil, tickDraw, QM.layer)
+end
+
+-- Switches the marks, reading and redrawing them at once when the module is on, the tickers following the switch.
+local function setShow(v)
+  ns.Settings("QuestMinimap", QM.defaults).show = v
+  if not QM.Running() then return end
+  tickers(QM.scope)
+  QM.Read()
+  QM.Draw()
+end
+
+-- The switch on the Quests page's "Finding your way" card (Core/OptionsQuests.lua places it).
+function QM.Rows()
+  return { { "check", L["Quest spots on the minimap"], getShow, setShow, QM.defaults.show } }
 end
 
 -- The marks' layer over the minimap, made once a session with its marks (a texture is never freed).
@@ -215,13 +228,12 @@ end
 
 -- Module entry point (Core/Modules.lua): the marks' layer over the minimap, the spots read each second and
 -- when the log or zone changes, and the marks redrawn a few times a second as you move (both only while the
--- minimap shows). Everything goes through the scope, the two tickers with the layer as owner frame and their
--- rest in a fight, as before; the layer is the scope's frame, so stopping hides the marks.
+-- minimap shows, and only with the marks switched on). Everything goes through the scope, the two tickers with the
+-- layer as owner frame and their rest in a fight, as before; the layer is the scope's frame, so stopping hides the marks.
 function QM.Enable(settings, scope)
-  QM.settings, QM.spots, QM.mapID = settings, {}, nil
+  QM.settings, QM.spots, QM.mapID = settings, QM.NONE, nil
   scope:Frame(layer()):Show()
   for _, event in ipairs(QM.READ_EVENTS) do scope:On(event, QM.OnChange) end
-  scope:Every("quest minimap read", QM.READ, tickRead, QM.layer)
-  scope:Every("quest minimap", QM.DRAW, tickDraw, QM.layer)
+  tickers(scope)
   QM.Read()
 end

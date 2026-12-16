@@ -46,7 +46,7 @@ function ML.DrawMinimap()
   local QM, n = ns.QuestMinimap, 0
   local s = #ML.minimapSpots > 0 and QM.Scale(ML.minimapMap)
   local width = ns.PlainNumber(ML.layer:GetWidth())
-  for _, spot in ipairs(s and width and width > ML.MARK and ML.minimapSpots or {}) do
+  for _, spot in ipairs(s and width and width > ML.MARK and ML.minimapSpots or QM.NONE) do
     local ox, oy, past = QM.Offset(s, spot.x, spot.y, width / 2)
     if not past and n < ML.MINIMAP_MAX then n = n + 1 place(n, spot, ox, oy) end
   end
