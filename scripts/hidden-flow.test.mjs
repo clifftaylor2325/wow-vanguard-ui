@@ -181,6 +181,19 @@ it("H84-R3-8 hidden flow: a loop's event variable stands for the events of the l
   expect(unknown2).toContain("onBag:slot compare");
 });
 
+it("H84-R3-9 hidden flow: a handler given to On or OnUnit with a table of events is followed", () => {
+  const h = '-- h\nlocal function onCast(event, unit, guid)\n  return guid == "x"\nend\n';
+  // The findings and the flows left unfollowed of a TEST-ONLY file: `src`, "fn:name use" each.
+  const flows = (src) => [hiddenFlows("Modules/TEST-ONLY.lua", src, PLAN)].flatMap((r) => [r.found, r.unknown].map((l) => l.map((f) => `${f.fn}:${f.name} ${f.use}`)));
+  expect(flows(`${h}M.EVENTS = { "UNIT_SPELLCAST_START" }\nscope:OnUnit(M.EVENTS, onCast, "player")\n`)[0]).toEqual(["onCast:guid compare"]);
+  expect(flows(`${h}scope:OnUnit({ "UNIT_SPELLCAST_START" }, onCast, "player")\n`)[0]).toEqual(["onCast:guid compare"]);
+  const literal = '-- t\nscope:OnUnit({ "UNIT_SPELLCAST_START" }, function(event, unit, guid)\n  return guid == "x"\nend, "player")\n';
+  expect(flows(literal)[0].map((f) => f.replace(/^.*?:/, ""))).toEqual(["guid compare"]);
+  const unread = flows(`${h}scope:OnUnit(CB.EVENTS, onCast, "player")\nscope:On("UNIT_SPELLCAST_START", other)\n`);
+  expect(unread[0], "a table it can't read").toEqual([]);
+  expect(unread[1]).toContain("onCast:guid compare");
+});
+
 it("hidden flow: a finding's key names the file, function, source, value and use, not the line", () => {
   const [f] = hiddenFlows("Modules/TEST-ONLY.lua", "-- t\nfunction M.Go(unit)\nreturn UnitHealth(unit) + 1\nend\n", PLAN).found;
   expect([flowKey(f), f.line]).toEqual(["Modules/TEST-ONLY.lua|M.Go|UnitHealth|UnitHealth()|arithmetic", 3]);

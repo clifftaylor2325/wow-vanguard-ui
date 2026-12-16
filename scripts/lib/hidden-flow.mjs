@@ -21,8 +21,10 @@
 //   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5), and a call made
 //   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1), aliases written
 //   `= _G.X` or `= C_X and C_X.Y` and each call of a list (`local a, b = X(), Y()`; H81-S4-1). A handler wrapped in
-//   ns.Guard, or registered with a variable event name (as any event the file names), is followed too, and a field of
-//   a structure the plan does not list (AuraData) is judged where it is read (H81-S1, H81-S2).
+//   ns.Guard, or registered with a variable event name or a table of events (the strings of the literal table the file
+//   writes or the loop runs over; when it can't read one, any event the file names, its reads unknown; H84-R3-8,
+//   H84-R3-9), is followed too, and a field of a structure the plan does not list (AuraData) is judged where it is
+//   read (H81-S1, H81-S2).
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
 //   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
 //   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
@@ -206,20 +208,40 @@ function ownTokens(spans, s) {
   return out;
 }
 
-// The token naming the event a function literal at tokens[open] handles (On("EVENT", function ...), OnUnit,
-// RegisterEvent, also inside ns.Guard("where", function ...)): its index (a string or a variable's name), or -1.
-function eventToken(tokens, open) {
+// The first argument of the On/OnUnit/RegisterEvent call a function literal at tokens[open] is the next argument of
+// (also inside ns.Guard("where", function ...)): [from, to] (a string, a variable, a dotted name or a { ... }), or null.
+function eventArgument(tokens, open) {
   const wrapped = tokens[open - 4]?.text === "Guard" && tokens[open - 5]?.text === "." && tokens[open - 6]?.text === "ns";
-  const at = wrapped && tokens[open - 1]?.text === "," && tokens[open - 3]?.text === "(" ? open - 6 : open;
-  const [comma, ev, paren, verb] = [tokens[at - 1], tokens[at - 2], tokens[at - 3], tokens[at - 4]];
-  if (comma?.text !== "," || paren?.text !== "(" || !["string", "word"].includes(ev?.kind)) return -1;
-  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? at - 2 : -1;
+  const comma = (wrapped && tokens[open - 1]?.text === "," && tokens[open - 3]?.text === "(" ? open - 6 : open) - 1;
+  const call = tokens[comma]?.text === "," ? enclosingCall(tokens, comma) : -1;
+  const given = call > 0 && /^(On|OnUnit|RegisterEvent)$/.test(tokens[call - 1]?.text ?? "") && firstComma(tokens, call) === comma;
+  return given ? [call + 1, comma - 1] : null;
 }
 
-// The event a function literal at tokens[open] handles when it is named in a string, or null.
+// The index of the first comma at bracket depth 0 among the arguments of the call whose "(" is tokens[open], or -1.
+function firstComma(tokens, open) {
+  let depth = 0;
+  for (let k = open + 1; k < tokens.length && depth >= 0; k++) {
+    depth += { "(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1 }[tokens[k].text] ?? 0;
+    if (depth === 0 && tokens[k].text === ",") return k;
+  }
+  return -1;
+}
+
+// The event a function literal at tokens[open] handles when it is named in one string, or null.
 function handledEvent(tokens, open) {
-  const ev = tokens[eventToken(tokens, open)];
-  return ev?.kind === "string" ? ev.text.slice(1, -1) : null;
+  const arg = eventArgument(tokens, open);
+  return arg && arg[0] === arg[1] && tokens[arg[0]].kind === "string" ? tokens[arg[0]].text.slice(1, -1) : null;
+}
+
+// The events a call's first argument (tokens[from..to]) names: a string or a loop's variable (eventsGiven), a { ... }
+// of strings, or the dotted name of a table the file writes as a literal; "*" for a name it can't read (H84-R3-9).
+function eventsIn(ctx, from, to) {
+  const { tokens } = ctx;
+  if (from === to) return eventsGiven(ctx, from);
+  if (tokens[from].text === "{" && closeOf(tokens, from) === to) return tokens.slice(from, to).filter((t) => t.kind === "string").map((t) => t.text.slice(1, -1));
+  const name = tokens[from].kind === "word" && dottedEnd(tokens, from) === to && dottedEndingAt(tokens, to);
+  return name ? (ctx.tables().get(name) ?? ["*"]) : [];
 }
 
 // The events the token at tokens[k] given as an event can be: the string's; for a loop's variable, the strings of the
@@ -264,17 +286,17 @@ function paramsOf(tokens, s) {
   return out;
 }
 
-// The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast), and
-// wrapped: On("X", ns.Guard("where", MF.OnCast))): a Map of the (dotted) name to the events it handles.
+// The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast),
+// OnUnit(M.EVENTS, onCast), and wrapped: On("X", ns.Guard("where", MF.OnCast))): a Map of the (dotted) name to the
+// events it handles (eventsIn).
 function namedHandlers(ctx) {
   const [tokens, named] = [ctx.tokens, new Map()];
   tokens.forEach((t, k) => {
-    const guard = ["ns", ".", "Guard", "("].every((text, n) => tokens[k + 2 + n]?.text === text) && tokens[k + 7]?.text === ",";
-    const start = guard ? k + 8 : k + 2;
-    const end = dottedEnd(tokens, start);
-    const given = tokens[k + 1]?.text === "," && tokens[k - 1]?.text === "(" && tokens[start]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text);
-    const name = given && /^(On|OnUnit|RegisterEvent)$/.test(tokens[k - 2]?.text ?? "") && dottedEndingAt(tokens, end);
-    if (name) named.set(name, [...(named.get(name) ?? []), ...eventsGiven(ctx, k)]);
+    const comma = /^(On|OnUnit|RegisterEvent)$/.test(t.text) && tokens[k + 1]?.text === "(" ? firstComma(tokens, k + 1) : -1;
+    const guard = ["ns", ".", "Guard", "("].every((text, n) => tokens[comma + 1 + n]?.text === text) && tokens[comma + 6]?.text === ",";
+    const [start, end] = [guard ? comma + 7 : comma + 1, dottedEnd(tokens, guard ? comma + 7 : comma + 1)];
+    const name = comma > 0 && tokens[start]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text) && dottedEndingAt(tokens, end);
+    if (name) named.set(name, [...(named.get(name) ?? []), ...eventsIn(ctx, k + 2, comma - 1)]);
   });
   return named;
 }
@@ -295,7 +317,8 @@ function hiddenParams(ctx, s) {
 // The events a function handles, [{ event, unsure }]: given with it, or under its name; "*" (an event it can't read)
 // stands for every event the file names that can hide its payload, unsure.
 function handlerEvents(ctx, s) {
-  const given = [...eventsGiven(ctx, eventToken(ctx.tokens, s.open)), ...(ctx.named.get(s.full) ?? ctx.named.get(s.name) ?? [])];
+  const arg = eventArgument(ctx.tokens, s.open);
+  const given = [...(arg ? eventsIn(ctx, ...arg) : []), ...(ctx.named.get(s.full) ?? ctx.named.get(s.name) ?? [])];
   const sure = given.filter((e) => e !== "*").map((event) => ({ event }));
   return given.includes("*") ? sure.concat(ctx.fileEvents.map((event) => ({ event, unsure: true }))) : sure;
 }
