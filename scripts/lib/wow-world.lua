@@ -948,8 +948,9 @@ function UnitExists(unit) return resolveUnit(unit) ~= nil end
 function UnitName(unit) local u = resolveUnit(unit) return u and u.name, u and u.realm end
 -- A unit's GUID: its guid field, else one made from its name (nil when it doesn't exist).
 function UnitGUID(unit) local u = resolveUnit(unit) return u and (u.guid or ("TEST-ONLY-GUID-" .. tostring(u.name))) end
-function UnitHealth(unit) return uf(unit, "hp") or 0 end
-function UnitHealthMax(unit) return uf(unit, "maxhp") or 0 end
+-- Health and its most: the game hides both for a unit that isn't there (Test mode's reference record, 1.60.1).
+function UnitHealth(unit) return resolveUnit(unit) and (uf(unit, "hp") or 0) or world.secret(0) end
+function UnitHealthMax(unit) return resolveUnit(unit) and (uf(unit, "maxhp") or 0) or world.secret(0) end
 -- The number inside a value that may be secret (the harness looks; the addon never does).
 local function inside(v) return worldIsSecret(v) and rawget(v, "n") or v end
 -- The client's dispel type IDs by name. TEST-ONLY: neither Blizzard checkout lists them, so these copy the addon's own
@@ -1904,10 +1905,12 @@ function C_Item.GetItemCount(key, includeBank)
   end
   return n
 end
--- r, g, b and the hex of an item quality.
+-- r, g, b and the hex of an item quality; a quality the game doesn't have raises its usage error, as the game does.
 function C_Item.GetItemQualityColor(q)
-  local colors = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 } }
-  local c = colors[q] or colors[1]
+  local colors = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 },
+    { 0.9, 0.8, 0.5 }, { 0, 0.8, 1 }, { 0, 0.8, 1 } }
+  local c = colors[q]
+  if not c then error("bad argument #1 to '?' (Usage: local r, g, b, qualityString = C_Item.GetItemQualityColor(quality))", 2) end
   return c[1], c[2], c[3], string.format("ff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
 end
 GetItemInfo = C_Item.GetItemInfo
@@ -1916,8 +1919,9 @@ GetItemCount = C_Item.GetItemCount
 C_Container = {
   -- A bag's slot count.
   GetContainerNumSlots = function(bag) return world.bagSizes[bag] or 0 end,
-  -- A bag's name, as the game titles its window (world.bagNames[bag]; "" for none, ContainerDocumentation.lua).
-  GetBagName = function(bag) return world.bagNames[bag] or "" end,
+  -- A bag's name, as the game titles its window (world.bagNames[bag]; "" for none, ContainerDocumentation.lua; nil for
+  -- a bag that isn't there, as the game answers).
+  GetBagName = function(bag) return world.bagNames[bag] or (world.bagSizes[bag] and "" or nil) end,
   -- Free slots, and the bag's family (world.bagFamilies[bag]; 0: anything).
   GetContainerNumFreeSlots = function(bag)
     local used = 0
@@ -2303,7 +2307,7 @@ function GetZonePVPInfo() return world.zone.pvp end
 C_PvP = { GetZonePVPInfo = viaGlobal("GetZonePVPInfo") }
 C_Map = {
   -- The map id, and the player's position on it.
-  GetBestMapForUnit = function() return world.zone.mapId end,
+  GetBestMapForUnit = function(unit) return resolveUnit(unit) and world.zone.mapId or nil end,
   -- The player's map position as a vector with GetXY.
   GetPlayerMapPosition = function()
     return {

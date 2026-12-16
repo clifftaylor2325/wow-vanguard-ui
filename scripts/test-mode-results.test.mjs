@@ -82,11 +82,24 @@ it("the block Copy my results gives reads as the saved file does", () => {
   expect(summaryLines("1", stopped)[1], "a run that stopped early says why").toBe("  self-test x: 4 views, 0 problem(s), stopped: a fight started");
 });
 
+it("the summary reads an empty list in a saved file, which the game writes as {}", () => {
+  const { builds } = readBuilds('VanguardDB = { ["testMode"] = { ["builds"] = { ["1.3.0"] = { ["selftest"] = { ["at"] = "x", ["lines"] = {}, ["views"] = 42, ["problems"] = 0 }, ["readings"] = { ["city"] = {} }, ["notSeen"] = {} } } } }');
+  expect(summaryLines("1.3.0", builds["1.3.0"])).toEqual(["Build 1.3.0 (?)", "  self-test x: 42 views, 0 problem(s)"]);
+});
+
 it("the ledger: a Test mode entry replaces an earlier one for its step and build, never one recorded by hand", () => {
   const hand = { step: "1.4", build: "1.1.0", date: "d", result: "pass", note: "Cliff: fine" };
   const old = { step: "6.6", build: "1.1.0", date: "d", result: "partial", note: "Test mode, older" };
   const { ledger, added, kept } = mergeLedger([hand, old], [{ ...hand, note: "Test mode, new" }, { ...old, note: "Test mode, newer" }, { ...old, build: "1.1.1" }]);
   expect([ledger, added, kept]).toEqual([[hand, { ...old, note: "Test mode, newer" }, { ...old, build: "1.1.1" }], 2, 1]);
+});
+
+it("the ledger keeps a Test mode entry a person added words to after its own ending", () => {
+  const note = "Test mode, played on c: seen 1 time; seen in play, not the whole step. First 2026-12-15 08:33:34, last 2026-12-15 08:33:34.";
+  const annotated = { step: "2.1", build: "1.2.1", date: "d", result: "fail", note: `${note} A false report.` };
+  const plain = { ...annotated, step: "3.2", note };
+  const { ledger, kept } = mergeLedger([annotated, plain], [{ ...annotated, note: "Test mode, new" }, { ...plain, note: "Test mode, new" }]);
+  expect([ledger, kept]).toEqual([[annotated, { ...plain, note: "Test mode, new" }], 1]);
 });
 
 it("the command: reads a file, grades each build (or one), and writes the ledger only when asked, a block only with --mine", () => {
