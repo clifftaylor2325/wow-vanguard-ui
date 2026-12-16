@@ -1,7 +1,7 @@
 // dungeoncard: the dungeon card on the Instance prep checklist (Modules/DungeonCard.lua), in the TEST-ONLY headless client.
 
 import { expect, it } from "vitest";
-import { loggedIn, setCombat } from "./helpers.mjs";
+import { CLICK_LUA, loggedIn, setCombat } from "./helpers.mjs";
 
 // The switch on (it starts off).
 const ON = "VanguardDB.profiles = { Default = { InstancePrep = { dungeonCard = true } } }";
@@ -247,6 +247,36 @@ it("Instance prep switched off inside a dungeon ends the visit it was tracking",
   expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted at the door").toBe(389);
   addon.eval("__t = 2000 ns.SetModuleEnabled('InstancePrep', false)");
   expect([addon.eval("return ns.DungeonCard.inside"), addon.eval("return VanguardCharDB.dungeonRuns[389].at")]).toEqual([null, 2000]);
+});
+
+// After a boss kill inside: out of the dungeon, and back in three days later; the card's line on the visit before.
+const killThenNextVisit = (addon) => {
+  addon.fire("ENCOUNTER_END", 501, "TEST-ONLY Boss One", 1, 5, 1);
+  addon.eval("__inside = false");
+  visit(addon, 2000);
+  addon.eval("__inside = true ns.GetModule('InstancePrep').lastInstance = nil");
+  visit(addon, 1000 + 86400 * 3);
+  addon.slash("prep");
+  return text(addon).filter((l) => /^Last time here/.test(l));
+};
+
+it("Instance prep switched off and back on inside a dungeon: the visit's boss kills still count", () => {
+  const addon = character(ON, "__t = 1000 time = function() return __t end");
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted at the door").toBe(389);
+  addon.eval("ns.SetModuleEnabled('InstancePrep', false) ns.SetModuleEnabled('InstancePrep', true)");
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted again as it starts").toBe(389);
+  expect(killThenNextVisit(addon)).toEqual(["Last time here: kills 1 · wipes 0"]);
+});
+
+it("the dungeon card switched on inside a dungeon, in a fight: the visit is noted when it ends and its boss kills count", () => {
+  const addon = character("VanguardDB.profiles = { Default = { InstancePrep = { dungeonCard = false } } }", "__t = 1000 time = function() return __t end" + CLICK_LUA);
+  addon.eval('ns.Options.Show("town")');
+  setCombat(addon, true);
+  addon.eval('__click("Dungeon card")');
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "nothing in the fight").toBe(0);
+  setCombat(addon, false);
+  expect(addon.eval("return ns.DungeonCard.inside or 0"), "noted after it").toBe(389);
+  expect(killThenNextVisit(addon)).toEqual(["Last time here: kills 1 · wipes 0"]);
 });
 
 it("a reload or log out with the card switched off inside a dungeon still ends the visit at that time", () => {
