@@ -238,7 +238,7 @@ local dressed = setmetatable({}, { __mode = "k" })
 
 -- Puts an icon's pixel-sized parts on whole pixels for the effective scale `scale`, read once by the
 -- caller (the icon and sweep one pixel in, the type edge one pixel wide, its own edge painted again), and
--- notes that scale.
+-- notes that scale (none when it is hidden, so a later compare never meets it and the next plain one refits).
 local function place(parts, scale)
   local px = T.PixelAtScale(scale)
   for _, region in ipairs({ parts.icon, parts.cooldown }) do
@@ -247,7 +247,7 @@ local function place(parts, scale)
   end
   for i, t in ipairs(parts.ring or {}) do if i <= 2 then t:SetHeight(px) else t:SetWidth(px) end end
   T.RepaintFrame(parts.skin)
-  parts.scale = scale
+  parts.scale = ns.PlainNumber(scale)
 end
 
 -- Notes a dressed icon's parts under the holder its style names (nothing when it names none); returns the parts.
@@ -337,13 +337,13 @@ end
 A.SCALE_EPSILON = 0.0001
 
 -- Whether an icon placed at the scale `placed` is still on whole pixels at its holder's scale now (a hidden
--- scale counts as unchanged).
+-- scale now counts as unchanged; one placed at a hidden scale, kept as nil, as changed).
 ---@param scale number
----@param placed number
+---@param placed number|nil
 ---@return boolean
 function A.SameScale(scale, placed)
-  scale = ns.PlainNumber(scale)
-  return scale == nil or math.abs(scale - placed) < A.SCALE_EPSILON
+  scale, placed = ns.PlainNumber(scale), ns.PlainNumber(placed)
+  return scale == nil or (placed ~= nil and math.abs(scale - placed) < A.SCALE_EPSILON)
 end
 
 -- The holders whose icons follow the scale (A.Follow): a set, weak as the frames.
