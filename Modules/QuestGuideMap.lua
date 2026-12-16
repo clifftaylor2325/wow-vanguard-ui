@@ -26,11 +26,13 @@ local function addStart(out, seen, questID, x, y, name)
 end
 
 -- Whether the game's own map would offer this quest line or spot on the map (QuestOfferDataProvider's
--- ShouldAddQuestOffer): not one already in the log, and one that starts on this map or a map inside it.
+-- ShouldAddQuestOffer): not one already in the log, and one that starts on this map or a map inside it. Taint:
+-- MapUtil.IsChildMap only reads; IsChildMapCached would write the game's shared cache from addon code, and the
+-- world map's quest offers read that cache before they set up their pins (protected in a fight).
 local function offered(info, mapID)
   if ns.IsTrue(info.inProgress) then return false end
   local start = ns.PlainNumber(info.startMapID)
-  return start == nil or start == mapID or ns.CallIf(MapUtil, "IsChildMapCached", start, mapID) == true
+  return start == nil or start == mapID or ns.CallIf(MapUtil, "IsChildMap", start, mapID) == true
 end
 
 -- Where quests start on a map: its quest lines' starts (hidden ones left out), then the quest spots marked as starts,
