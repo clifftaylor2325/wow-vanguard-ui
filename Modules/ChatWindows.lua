@@ -124,7 +124,7 @@ local function pinTo(frame, key)
     local point, relPoint, x, y = ns.MoverPoint(key)
     local scale = f:GetScale() or 1
     f:ClearAllPoints()
-    f:SetPoint(point, UIParent, relPoint, x / scale, y / scale)
+    ns.SetPointRaw(f, point, UIParent, relPoint, x / scale, y / scale)
   end)
 end
 

@@ -142,6 +142,19 @@ it("path: the level-up card lists the zones for the new level with Zones to open
   expect(chatHas(addon, /Path is off\. Switch it on under Modules > Quests\./), "/vg path says it is off").toBe(true);
 });
 
+it("H79-f-2 path: the open card is not repainted on each quest log update of a fight, but once when it ends", () => {
+  const addon = loggedIn(WORLD);
+  addon.slash("path");
+  addon.update(0.1);
+  addon.eval("__paints = 0 local paint = ns.Path.Paint ns.Path.Paint = function(...) __paints = __paints + 1 return paint(...) end");
+  setCombat(addon, true);
+  for (let i = 0; i < 5; i++) { addon.fire("QUEST_LOG_UPDATE"); addon.update(0.05); }
+  expect(addon.eval("return __paints"), "nothing in the fight").toBe(0);
+  setCombat(addon, false);
+  addon.update(0.05);
+  expect(addon.eval("return __paints"), "once when it ends").toBe(1);
+});
+
 it("path: hidden values are left out: your level, a quest title, a flight point's faction", () => {
   const addon = loggedIn(WORLD);
   addon.eval("__nodes[10] = { { name = 'TEST-ONLY X', position = { x = 0.3, y = 0.3 }, faction = __wfgWorld.secret(), isUndiscovered = false } }");
@@ -333,6 +346,23 @@ it("map layers: the minimap marks the spots inside it, rests in a fight, and goe
   addon.fire("ZONE_CHANGED_NEW_AREA");
   addon.update(0.3);
   expect(addon.eval("return ns.MapLayers.minimapMap"), "a new zone is read at once").toBe(11);
+});
+
+it("H79-f-3 map layers: with 'On the minimap too' off the minimap's tickers stop, and start again with it", () => {
+  const addon = loggedIn(WORLD + MAP + KEPT);
+  // Whether each minimap ticker job runs: the read, the redraw.
+  const jobs = () => addon.eval("local j = ns.ticker.vgJobs return { j['map layers minimap read'] ~= nil, j['map layers minimap'] ~= nil }");
+  expect(jobs(), "on: both run").toEqual([true, true]);
+  addon.eval("ns.Settings('MapLayers').minimap = false ns.MapLayers.MinimapChanged()");
+  addon.eval(`__reads, __draws = 0, 0 local r, d = ns.MapLayers.ReadMinimap, ns.MapLayers.DrawMinimap
+    ns.MapLayers.ReadMinimap = function(...) __reads = __reads + 1 return r(...) end
+    ns.MapLayers.DrawMinimap = function(...) __draws = __draws + 1 return d(...) end`);
+  for (let i = 0; i < 10; i++) addon.update(0.1);
+  expect([jobs(), addon.eval("return { __reads, __draws }")], "off: neither runs").toEqual([[false, false], [0, 0]]);
+  addon.eval("ns.Settings('MapLayers').minimap = true ns.MapLayers.MinimapChanged() __reads, __draws = 0, 0");
+  for (let i = 0; i < 10; i++) addon.update(0.1);
+  expect(jobs(), "on again: both run").toEqual([true, true]);
+  expect(addon.eval("return __draws") > 0, "and draw").toBe(true);
 });
 
 lifecycleCases("MapLayers", (extra) => loggedIn(WORLD + MAP + KEPT, { savedVariables: extra }));

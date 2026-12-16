@@ -317,9 +317,11 @@ function PA.Toggle()
   PA.Show()
 end
 
--- Something the card reads changed (quest lines, the log, your level): repainted next frame while it shows.
+-- Something the card reads changed (quest lines, the log, your level): repainted next frame while it shows, and not
+-- in a fight (a kill can update the log on every frame of one; nothing on the card is needed mid-fight): the fight's
+-- end (PLAYER_REGEN_ENABLED) repaints it once.
 function PA.Changed()
-  if PA.card:IsShown() then ns.Soon("path card", PA.Paint) end
+  if PA.card:IsShown() and not ns.InCombat() then ns.Soon("path card", PA.Paint) end
 end
 
 -- Opens the quest log on a quest (the outgrown line's Show).
@@ -353,5 +355,5 @@ end
 function PA.Enable(settings, scope)
   PA.settings, PA.scope = settings, scope
   PA.card = scope:Frame(PA.card or ns.LineCard.Build("Vanguard_PathCard"))
-  for _, event in ipairs({ "QUESTLINE_UPDATE", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP" }) do scope:On(event, PA.Changed) end
+  for _, event in ipairs({ "QUESTLINE_UPDATE", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED" }) do scope:On(event, PA.Changed) end
 end

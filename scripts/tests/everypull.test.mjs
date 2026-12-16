@@ -108,6 +108,23 @@ it("watch list: a buff you have had can be added from the page, shown while you 
   expect(addon.eval(`${WL} local out = {} for _, l in ipairs(WL.Lines()) do out[#out + 1] = WL.Name(l) end return out`), "the class's lines back").toEqual(["Arcane Intellect", "Spell 168"]);
 });
 
+it("H80-S1-3 watch list: a 'while you have it' line is not looked at on your aura changes in a fight while aura values are hidden", () => {
+  const addon = loggedIn("");
+  addon.world.setUnit("player", { class: "WARRIOR", className: "Warrior" });
+  addon.eval(`__wfgWorld.learn(12345, { name = "TEST-ONLY Enrage" })
+    VanguardCharDB.watchList = { lines = { { ids = { 12345 }, when = "have" } }, seeded = true }`);
+  addon.update(0.05);
+  addon.eval("local WL = ns.GetModule('WatchList') __looks = 0 local refresh = WL.Refresh WL.Refresh = function() __looks = __looks + 1 return refresh() end");
+  setCombat(addon, true);
+  // n frames, each with a change of your auras.
+  const auraChanges = (n) => { for (let i = 0; i < n; i++) { addon.fire("UNIT_AURA", "player", { isFullUpdate: false }); addon.update(1 / 60); } };
+  auraChanges(3);
+  expect(addon.eval("return __looks"), "values shown: each change is looked at").toBeGreaterThan(0);
+  addon.eval("__looks = 0 C_Secrets = C_Secrets or {} C_Secrets.ShouldAurasBeSecret = function() return true end");
+  auraChanges(60);
+  expect(addon.eval("return __looks"), "values hidden: nothing a look can change").toBe(0);
+});
+
 it("watch list: a rogue's poison line waits for Poisons, then names the weapon without its oil, stone or poison", () => {
   const addon = loggedIn(`${CLICK_LUA}`, { savedVariables: "" });
   addon.world.setUnit("player", { class: "ROGUE", className: "Rogue" });
@@ -160,6 +177,16 @@ it("smart buttons: each button holds the best you can use, the conjured water fi
   expect(addon.eval(ARMED)[5], "no favourite: the first mount you have").toEqual(["spell", 458]);
 });
 
+it("smart buttons: Go fast takes up your mount when the journal says it became usable, with nothing else changed", () => {
+  const addon = loggedIn(`${PANTRY} __usable = false C_MountJournal = { GetMountIDs = function() return { 1 } end,
+    GetMountInfoByID = function() return "Horse", 458, 1, false, __usable, 0, false, false, nil, false, true end }`);
+  addon.update(0.05);
+  expect(addon.eval(ARMED)[5], "refused at login: nothing").toEqual(["none", ""]);
+  addon.eval("__usable = true");
+  addon.fire("MOUNT_JOURNAL_USABILITY_CHANGED");
+  expect(addon.eval(ARMED)[5], "usable again: the mount").toEqual(["spell", 458]);
+});
+
 it("smart buttons: nothing for a kind leaves its button empty and greyed; a fight waits; Go fast falls back to a class spell; the row hides and the keys stay", () => {
   const addon = loggedIn(`${CLICK_LUA}`);
   addon.update(0.05);
@@ -184,6 +211,18 @@ it("smart buttons: the tooltip names what a button holds, or that you have none"
   expect(JSON.stringify(addon.eval("return GameTooltip.__lines")), "Go fast holds nothing").toContain("Go fast: nothing in your bags for it");
   addon.eval('ns.GetModule("SmartButtons").holds.fast = { spell = 133 } Vanguard_SmartFast:GetScript("OnEnter")(Vanguard_SmartFast) Vanguard_SmartFast:GetScript("OnLeave")(Vanguard_SmartFast)');
   expect(addon.eval("return GameTooltip:IsShown()")).toBe(false);
+});
+
+it("H80-S1-1: smart buttons switched off in a fight stay empty after it, though the bags changed in the fight", () => {
+  const addon = loggedIn(PANTRY);
+  addon.update(0.05);
+  expect(addon.eval(ARMED)[0][0], "filled").toBe("item");
+  setCombat(addon, true);
+  addon.eval('ns.SetModuleEnabled("SmartButtons", false)');
+  addon.fire("BAG_UPDATE_DELAYED");
+  setCombat(addon, false);
+  expect(addon.eval('return ns.ModuleLive("SmartButtons")'), "the module is off").toBe(false);
+  expect(addon.eval(ARMED).map((b) => b[0]), "off: every button empty").toEqual(["none", "none", "none", "none", "none", "none"]);
 });
 
 lifecycleCases("SmartButtons", (saved = "") => loggedIn("", { savedVariables: saved }));

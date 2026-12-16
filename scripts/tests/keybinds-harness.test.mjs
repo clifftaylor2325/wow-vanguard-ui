@@ -187,11 +187,11 @@ it("events: keys() fires MODIFIER_STATE_CHANGED for each change and not for a re
   expect(addon.eval("return { IsShiftKeyDown(), IsControlKeyDown() }"), "the modifier reads follow").toEqual([false, true]);
 });
 
-it("events: levelUp fires UNIT_LEVEL then PLAYER_LEVEL_UP, and pushSpellToActionBar places the spell and fires SPELL_PUSHED_TO_ACTIONBAR", () => {
+it("events: levelUp fires PLAYER_LEVEL_UP before the level applies, then UNIT_LEVEL, and pushSpellToActionBar places the spell and fires SPELL_PUSHED_TO_ACTIONBAR", () => {
   const addon = client(["UNIT_LEVEL", "PLAYER_LEVEL_UP", "SPELL_PUSHED_TO_ACTIONBAR"]);
   seen(addon);
   addon.eval("__wfgWorld.levelUp(61)");
-  expect([seen(addon), addon.eval('return UnitLevel("player")')], "the level changes and both events say so").toEqual([["UNIT_LEVEL player", "PLAYER_LEVEL_UP 61"], 61]);
+  expect([seen(addon), addon.eval('return UnitLevel("player")')], "the level changes and both events say so").toEqual([["PLAYER_LEVEL_UP 61", "UNIT_LEVEL player"], 61]);
   addon.eval("__wfgWorld.pushSpellToActionBar(133, 3)");
   expect([seen(addon), addon.eval("return select(2, GetActionInfo(3))")], "the slot holds the spell").toEqual([["SPELL_PUSHED_TO_ACTIONBAR 133 3"], 133]);
 });

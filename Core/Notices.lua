@@ -229,8 +229,11 @@ local function showAsked(notice)
   present(notice)
 end
 
--- Whether a notice goes on screen: asked for, or the setting is not quiet.
-local function shows(notice)
+-- Whether a notice goes on screen: asked for, or the setting is not quiet (else only the list gets it, and the module
+-- that posted it is done with it at once: Modules/LevelUpCard.lua).
+---@param notice table
+---@return boolean
+function N.Shows(notice)
   return notice.asked or N.Settings().loud ~= "quiet"
 end
 
@@ -240,7 +243,7 @@ end
 ---@param notice table
 function N.Post(notice)
   if not notice.asked then keep(notice) end
-  if not shows(notice) then return end
+  if not N.Shows(notice) then return end
   local replaces = N.current and samePlace(N.current, notice) and not fighting()
   if notice.asked or replaces then return showAsked(notice) end
   queue(notice)

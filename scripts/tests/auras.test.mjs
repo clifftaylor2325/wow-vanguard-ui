@@ -1105,6 +1105,14 @@ it("H46-15-3 raid indicators: a second and third icon in a column to the left st
   expect(indicatorSlots(addon, 120, 56), "56 high: two down the edge, the third under the name").toEqual([[2, 14], [2, 24], [12, 18]]);
 });
 
+it("H81-S4-2 an aura icon dressed at a hidden scale keeps no scale, so the next plain one refits it without an error", () => {
+  const addon = loggedIn(`__f = CreateFrame("Frame", nil, UIParent) __wfgWorld.holdSecret(__f, "Scale")
+    __p = ns.Auras.Dress(__f, { size = 30 })`);
+  expect(addon.eval("return { __p.scale == nil, issecretvalue(__p.scale) }"), "no hidden scale stored").toEqual([true, false]);
+  expect(addon.eval("return ns.Auras.SameScale(1, __p.scale)"), "a plain scale after it is not the one placed").toBe(false);
+  expect(addon.eval("return ns.Auras.SameScale(1, __wfgWorld.secret(1))"), "a hidden placed scale counts as none").toBe(false);
+});
+
 it("H17-10-1: the debuff type badge's backing is black in the Classic look, so the dispel letter keeps its contrast", () => {
   const addon = loggedIn(`ns.Theme.Settings().variant = "classic" ns.Theme.Refresh()
     __f = CreateFrame("Frame", nil, UIParent) __p = ns.Auras.Dress(__f, { size = 30, debuff = true })`);

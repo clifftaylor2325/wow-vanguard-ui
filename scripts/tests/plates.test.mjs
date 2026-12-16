@@ -16,6 +16,7 @@ it("a nameplate first drawn in combat gets the client's aura container after the
   expect(row(), "in combat a container can't be made, so the plate gets the fallback icons").toMatchObject({ engine: false, kind: "Frame", unit: "nameplate2" });
   addon.eval("__old = ns.FrameState('vgPlate')[__plates.nameplate2].debuffs.frame");
   setCombat(addon, false);
+  addon.update(0.016);
   expect(row(), "after the fight it gets the client's own container, on the same unit").toMatchObject({ engine: true, kind: "AuraContainer", unit: "nameplate2" });
   expect(addon.eval("return __old:IsShown()"), "and the fallback row is put away").toBe(false);
   const old = loggedIn(UNITS_ENV + PLATE_ENV + "__wfgStub.noAuraContainer = true");
@@ -62,6 +63,7 @@ it("a fallback debuff row put away after a fight is reused by the next plate dra
   addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate5");
   addon.eval("__row = ns.FrameState('vgPlate')[__plates.nameplate5].debuffs");
   setCombat(addon, false);
+  addon.update(0.016);
   expect(addon.eval("return { #ns.GetModule('Nameplates').spare.debuffs, ns.FrameState('vgPlate')[__plates.nameplate5].debuffsOnEngine }"), "after the fight the plate gets the engine row and the fallback row is kept").toEqual([1, true]);
   setCombat(addon, true);
   addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate6");
@@ -449,6 +451,7 @@ it("after a fight, a plate the client has since closed keeps its fallback rows u
   addon.fire("NAME_PLATE_UNIT_REMOVED", "nameplate2");
   addon.eval("__touches = 0 __plates.nameplate2.IsForbidden = function() return true end");
   setCombat(addon, false);
+  addon.update(0.016);
   const out = addon.eval("local fs = ns.FrameState('vgPlate') return { __touches, fs[__plates.nameplate2].debuffs.frame == __closedRow, fs[__plates.nameplate1].debuffsOnEngine }");
   expect(out, "the closed plate's row is left as it was, and the open plate is upgraded").toEqual([0, true, true]);
 });
@@ -458,4 +461,43 @@ it("/vg plates prints its count line in the client's language, settings words in
   addon.eval("SetCVar('nameplateShowEnemies', 0)");
   addon.slash("plates");
   expect(addon.chat().join("\n")).toMatch(/Namensplaketten: 2 gezeichnet, davon 1 Einheiten, die du angreifen kannst\. .*Gegnerische Namensplaketten aus, Freundliche Spieler an, .*Alle anzeigen unbekannt\./);
+});
+
+// KB of Lua garbage 2000 plate scale polls leave with the collector stopped, for a profile with `debuffs` debuff icons.
+const scalePollGarbage = (debuffs) => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV, { savedVariables: `VanguardDB.profiles.Default = { Nameplates = { debuffs = ${debuffs}, buffs = 0 } }\n` });
+  for (let i = 0; i < 30; i++) addon.update(0.016);
+  addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate1");
+  return addon.eval(`local NP = ns.GetModule('Nameplates')
+    local n = 0 for _ in pairs(NP.plates) do n = n + 1 end
+    collectgarbage('collect') collectgarbage('stop')
+    local before = collectgarbage('count')
+    for _ = 1, 2000 do NP.CheckScales() end
+    local kb = collectgarbage('count') - before collectgarbage('restart')
+    return { n, NP.layout.debuffs, math.floor(kb) }`);
+};
+
+it("H79-p-2: the plate scale poll makes no garbage, with no debuff icons shown as with four", () => {
+  expect([scalePollGarbage(0), scalePollGarbage(4)], "[plates, debuffs, KB of garbage per 2000 polls]").toEqual([[2, 0, 0], [2, 4, 0]]);
+});
+
+it("H79-p-1: after a fight, plates first drawn in it get the client's containers a few a frame, not all in the frame the fight ends", () => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV + "ns.GetModule('Nameplates').POOL = 0");
+  setCombat(addon, true);
+  addon.eval(morePlates(5, 24));
+  for (let i = 5; i <= 24; i++) addon.fire("NAME_PLATE_UNIT_ADDED", `nameplate${i}`);
+  // How many client aura containers have been made.
+  const containers = () => addon.eval("local c = 0 for _, f in ipairs(__wfgStub.frames) do if f.__kind == 'AuraContainer' then c = c + 1 end end return c");
+  // How many of the 20 plates have their debuff row on a client container.
+  const onEngine = () => addon.eval("local n = 0 for i = 5, 24 do if ns.FrameState('vgPlate')[__plates['nameplate' .. i]].debuffsOnEngine then n = n + 1 end end return n");
+  const before = containers();
+  setCombat(addon, false);
+  addon.update(0.016);
+  expect(containers() - before, "the first frame after the fight makes NP.POOL_STEP plates' rows (2 plates, 2 rows each)").toBe(4);
+  setCombat(addon, true);
+  for (let i = 0; i < 5; i++) addon.update(0.016);
+  expect(onEngine(), "a new fight pauses the rest").toBe(2);
+  setCombat(addon, false);
+  for (let i = 0; i < 12; i++) addon.update(0.016);
+  expect(onEngine(), "and when it ends every plate is upgraded, a few a frame").toBe(20);
 });

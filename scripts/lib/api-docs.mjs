@@ -205,11 +205,16 @@ export function mentionedEvents(source) {
 }
 
 // The part of a digest the source uses: { functions, events }, each the digest's entries for the names it mentions.
+// A namespace's function looked up by its name in a string (C_ActionBar[name], "GetActionCooldown") counts too.
 export function usedApi(digest, source) {
   const [names, events] = [mentionedNames(source), mentionedEvents(source)];
-  // The entries of one digest list whose name is in a set.
-  const kept = (list, set) => Object.fromEntries(Object.entries(list).filter(([name]) => set.has(name)));
-  return { functions: kept(digest.functions, names), events: kept(digest.events, events) };
+  const quoted = new Set([...source.matchAll(/["'](\w+)["']/g)].map((m) => m[1]));
+  const indexed = new Set([...source.matchAll(/(?<![\w.:])(C_\w+)\[/g)].map((m) => m[1]));
+  // Whether the source mentions a function: by its name, or its own name quoted and its namespace indexed (H81-S3-1).
+  const used = (name) => names.has(name) || (indexed.has(name.split(".")[0]) && quoted.has(name.split(".").pop()));
+  // The entries of one digest list whose name passes a test.
+  const kept = (list, test) => Object.fromEntries(Object.entries(list).filter(([name]) => test(name)));
+  return { functions: kept(digest.functions, used), events: kept(digest.events, (name) => events.has(name)) };
 }
 
 // The digest as a file ---------------------------------------------------------------------------------------------

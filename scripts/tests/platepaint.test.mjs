@@ -235,6 +235,16 @@ it("a hidden or unknown scale counts as holding, and a plate never painted as no
   expect([holds("{ __secret = true }", 1), holds(1, "nil"), holds(1, 0), holds(1, 1)]).toEqual([true, false, false, true]);
 });
 
+it("H81-S4-2 a plate painted at a hidden scale keeps no scale, so the next plain one repaints it without an error", () => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV);
+  addon.eval("__wfgWorld.holdSecret(__plates.nameplate1, 'Scale') ns.Theme.Refresh()");
+  const kept = addon.eval("local s = ns.FrameState('vgPlate')[__plates.nameplate1].vgScale return { s == nil, issecretvalue(s) }");
+  const next = addon.eval("local NP = ns.GetModule('Nameplates') return NP.ScaleHolds(1, ns.FrameState('vgPlate')[__plates.nameplate1].vgScale)");
+  expect({ kept, next }, "no hidden scale stored; a plain scale after it counts as not painted").toEqual({ kept: [true, false], next: false });
+  const hidden = addon.eval("local NP, s = ns.GetModule('Nameplates'), __wfgWorld.secret(1) return { NP.ScaleHolds(1, s), NP.ScaleSame(1, s) }");
+  expect(hidden, "a hidden scale handed in as the painted one counts as none").toEqual([false, false]);
+});
+
 it("nameplates show levels in the difficulty color", () => {
   const addon = loggedIn(UNITS_ENV + CLICK_LUA + PLATE_ENV + LEVELS_ENV);
   addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate1");

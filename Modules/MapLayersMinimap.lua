@@ -46,17 +46,11 @@ function ML.DrawMinimap()
   local QM, n = ns.QuestMinimap, 0
   local s = #ML.minimapSpots > 0 and QM.Scale(ML.minimapMap)
   local width = ns.PlainNumber(ML.layer:GetWidth())
-  for _, spot in ipairs(s and width and width > ML.MARK and ML.minimapSpots or {}) do
+  for _, spot in ipairs(s and width and width > ML.MARK and ML.minimapSpots or QM.NONE) do
     local ox, oy, past = QM.Offset(s, spot.x, spot.y, width / 2)
     if not past and n < ML.MINIMAP_MAX then n = n + 1 place(n, spot, ox, oy) end
   end
   for i = n + 1, #ML.marks do ML.marks[i]:Hide() end
-end
-
--- A layer switch changed: the marks read and drawn again at once.
-function ML.MinimapChanged()
-  ML.ReadMinimap()
-  ML.DrawMinimap()
 end
 
 -- The read as you move. It rests in a fight.
@@ -67,6 +61,21 @@ end
 -- The redraw as you move. It rests in a fight.
 local function tickDraw()
   if not ns.InCombat() then ML.DrawMinimap() end
+end
+
+-- Starts both tickers through the scope while "On the minimap too" is on, and stops them while it is off (nothing to
+-- read or draw then); they rest while the minimap is hidden.
+local function minimapTickers(scope)
+  local on = ML.settings.minimap
+  scope:Every("map layers minimap read", on and ML.MINIMAP_READ or nil, tickRead, ML.layer)
+  scope:Every("map layers minimap", on and ML.MINIMAP_DRAW or nil, tickDraw, ML.layer)
+end
+
+-- A layer switch changed: the marks read and drawn again at once, the tickers following "On the minimap too".
+function ML.MinimapChanged()
+  if ML.Running() then minimapTickers(ML.scope) end
+  ML.ReadMinimap()
+  ML.DrawMinimap()
 end
 
 -- The marks' layer over the minimap, made once a session (a texture is never freed).
@@ -84,11 +93,10 @@ function ML.OnZone()
 end
 
 -- Starts the marks through Map layers' scope (Modules/MapLayers.lua, Enable): the layer is the scope's frame (stopping
--- hides the marks) and the owner of both tickers, which rest while the minimap is hidden.
+-- hides the marks) and the owner of both tickers, which run only with "On the minimap too" on.
 function ML.EnableMinimap(scope)
   scope:Frame(layer()):Show()
   scope:On("ZONE_CHANGED_NEW_AREA", ML.OnZone)
-  scope:Every("map layers minimap read", ML.MINIMAP_READ, tickRead, ML.layer)
-  scope:Every("map layers minimap", ML.MINIMAP_DRAW, tickDraw, ML.layer)
+  minimapTickers(scope)
   ML.ReadMinimap()
 end

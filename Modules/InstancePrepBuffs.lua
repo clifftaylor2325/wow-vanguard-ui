@@ -110,7 +110,7 @@ local function hasAny(names)
   local get = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
   if type(get) ~= "function" then return nil end
   for _, name in ipairs(names) do
-    if get("player", name, "HELPFUL") then return true end
+    if type(get("player", name, "HELPFUL")) == "table" then return true end
   end
   return false
 end

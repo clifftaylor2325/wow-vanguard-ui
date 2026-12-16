@@ -19,11 +19,12 @@ ns.Places = PL
 -- Spots kept, and the share of them a prune keeps (400 -> 360).
 PL.MAX, PL.KEEP = 400, 0.9
 
--- What each window's opening says about the service you're at: the kind, and whether the npc's name is read (a
--- mailbox has none).
+-- What each window's opening says about the service you're at: the kind, whether the npc's name is read (a
+-- mailbox has none) and, for one with an npc, the event of its closing (heard only so a fight notes it).
 PL.EVENTS = {
-  MERCHANT_SHOW = { "vendor", true }, TRAINER_SHOW = { "trainer", true }, BANKFRAME_OPENED = { "bank", true },
-  AUCTION_HOUSE_SHOW = { "auction", true }, TAXIMAP_OPENED = { "flight", true }, MAIL_SHOW = { "mailbox", false },
+  MERCHANT_SHOW = { "vendor", true, "MERCHANT_CLOSED" }, TRAINER_SHOW = { "trainer", true, "TRAINER_CLOSED" },
+  BANKFRAME_OPENED = { "bank", true, "BANKFRAME_CLOSED" }, AUCTION_HOUSE_SHOW = { "auction", true, "AUCTION_HOUSE_CLOSED" },
+  TAXIMAP_OPENED = { "flight", true, "TAXIMAP_CLOSED" }, MAIL_SHOW = { "mailbox", false },
 }
 
 -- How a spot of each kind is named when it has no name of its own, and on a tooltip ("Your merchant").
@@ -222,23 +223,38 @@ function PL.UnitLines(tt, unit)
   if #stock > 0 then tt:AddLine(ns.Format(L["You buy here: {items}"], { items = table.concat(stock, ", ") }), T.RGB("text2")) end
 end
 
--- After a fight the module slept through: each service window opened in it is noted now, where you stand, only while
--- its npc is still there to read (so you are still at it). A mailbox has no npc to show you stayed, so one opened in
--- a fight is not kept: you may have run far from it by the fight's end.
+-- The kinds of service window with an npc that a fight held, as a list; one whose window also closed in the fight is
+-- left out (the npc read now may be anyone).
+local function heldNamed(missed)
+  local kinds = {}
+  for event, kind in pairs(PL.EVENTS) do
+    if missed[event] and kind[2] and not missed[kind[3]] then kinds[#kinds + 1] = kind[1] end
+  end
+  return kinds
+end
+
+-- After a fight the module slept through: the service window opened in it is noted now, where you stand, only while
+-- its npc is still there to read (so you are still at it), only when its window did not close in the fight (else the
+-- npc read now may be a quest giver), and only when one kind opened: after a merchant and then a trainer the npc read
+-- now is the trainer, never the merchant. A mailbox has no npc to show you stayed, so one opened
+-- in a fight is not kept: you may have run far from it by the fight's end.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function PL.Woke(_, missed)
-  for event, kind in pairs(PL.EVENTS) do
-    if missed[event] and kind[2] then PL.Record(kind[1], true) end
-  end
+  local kinds = heldNamed(missed)
+  if #kinds == 1 then PL.Record(kinds[1], true) end
 end
 
--- Module entry point (Core/Modules.lua): each service window's opening through the scope, and the tooltip lines
--- through a gate (they do nothing while the module is stopped).
+-- Does nothing: a window's closing is heard only so that a fight notes it for PL.Woke.
+local function closed() end
+
+-- Module entry point (Core/Modules.lua): each service window's opening (and closing) through the scope, and the
+-- tooltip lines through a gate (they do nothing while the module is stopped).
 function PL.Enable(settings, scope)
   PL.settings = settings
   for event, kind in pairs(PL.EVENTS) do
     scope:On(event, function() PL.Record(kind[1], kind[2]) end)
+    if kind[3] then scope:On(kind[3], closed) end
   end
   scope:Gate("unit lines", PL.UnitLines, ns.GetModule("Tooltips").AddUnitLines)
 end

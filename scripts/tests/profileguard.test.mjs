@@ -3,7 +3,7 @@
 import { expect, it } from "vitest";
 import { createAddon } from "../lib/lua-harness.mjs";
 import { luaValue } from "../lib/lua-emit.mjs";
-import { CLICK_LUA, chatHas, loggedIn, setCombat } from "./helpers.mjs";
+import { CLICK_LUA, chatHas, expectErrors, loggedIn, setCombat } from "./helpers.mjs";
 
 // Settings-loss guard (Core/SettingsGuard.lua) -----------------------------------------------------
 
@@ -388,6 +388,23 @@ it("settings-loss guard: a backup newer than the restore a sharer made still res
   expect(question(tester), "the plain question").toBe("Vanguard's saved settings didn't load. Restore profile Main from this character's backup?");
   answer(tester, true);
   expect(tester.eval("return VanguardDB.profiles.Main.theme.accent[1]"), "the newer copy wins").toBe(0.9);
+});
+
+it("settings-loss guard: a backup kept through a rough session keeps its own age, so a newer restore a sharer made after a loss is offered, not overwritten", () => {
+  expectErrors("TEST-ONLY a: x", "TEST-ONLY b: x");
+  const files = playShared({ name: "Bravo", accent: 0.1 }, { name: "Tester", accent: 0.9 });
+  const rough = relog(files.last, { char: files.Bravo, extra: playerAt("Bravo", 250) });
+  rough.eval('VanguardCharDB.guard.backupStamp = nil ns.Report("TEST-ONLY a", "x") ns.Report("TEST-ONLY b", "x")');
+  rough.fire("PLAYER_LOGOUT");
+  const roughChar = rough.savedVariables().char;
+  const kept = roughChar.guard;
+  expect([kept.stamp, kept.backupStamp], "the character's stamp moves on; the kept backup's age (from a file saved before it had one) stays").toEqual([250, 100]);
+  const restoring = relog(rough, { account: "nil", char: files.Tester, extra: playerAt("Tester", 300) });
+  restoring.eval("ns.SettingsGuard.Restore()");
+  const bravo = relog(restoring, { char: luaValue(roughChar), extra: playerAt("Bravo", 400) });
+  expect(question(bravo), "Bravo is offered Tester's newer restore").toBe("Vanguard's saved settings didn't load. Profile Main was already restored from a newer backup. Use it?");
+  answer(bravo, true);
+  expect(bravo.eval("return VanguardDB.profiles.Main.theme.accent[1]"), "Main keeps Tester's copy").toBe(0.9);
 });
 
 it("settings-loss guard: a damaged record of restored profiles is repaired and asks the plain question", () => {

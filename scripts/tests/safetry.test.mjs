@@ -101,6 +101,25 @@ it("safe try: a try kept from before the reload shows its bar again and ends on 
   expect(other.eval("return { VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "the count drops it too").toEqual([true, false]);
 });
 
+it("safe try: a damaged saved try (no end time, lines that are not a list, a line that is not a table) is dropped at login without an error (H83-S1-3)", () => {
+  const damaged = [
+    '{ profile = "Default", source = "x", lines = {} }',
+    '{ profile = "Default", source = "x", ends = "soon", lines = {} }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = "x" }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { 7 } }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { { path = "RaidFrames", old = 1 } } }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { { setting = 4, old = 1 } } }',
+    '{ profile = 3, source = "x", ends = 1000300, lines = {} }',
+    '{ profile = "Default", source = 5, ends = 1000300, lines = {} }',
+    '"x"',
+  ];
+  for (const saved of damaged) {
+    const addon = loggedIn(`${CLICK_LUA} ${CLOCK}`, { savedVariables: `VanguardDB.safeTry = ${saved}` });
+    later(addon, 20);
+    expect(addon.eval("return { VanguardDB.safeTry == nil, Vanguard_SafeTry ~= nil and Vanguard_SafeTry:IsShown() }"), saved).toEqual([true, false]);
+  }
+});
+
 it("safe try: Import all imports the whole string as before; Cancel changes nothing", () => {
   const addon = ready();
   healer(addon);
@@ -110,6 +129,42 @@ it("safe try: Import all imports the whole string as before; Cancel changes noth
   addon.eval('__click("Import all")');
   expect(addon.eval("local r = ns.Profile().RaidFrames return { r.sortByRole, r.showPower, r.width }"), "every line in, a local value it leaves out kept").toEqual([true, true, 120]);
   expect(chatHas(addon, /as it was before this import is saved as profile/), "chat says where the backup is").toBeTruthy();
+});
+
+it("safe try: Import all, Reset or Copy here into the try's profile ends the try, so the time's end puts nothing back over them (H83-S1-2)", () => {
+  const rf = "local r = ns.Profile().RaidFrames or {} return { r.sortByRole, r.showPower, VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }";
+  const imported = ready();
+  healer(imported);
+  imported.eval('__click("Try for 10 min")');
+  healer(imported);
+  imported.eval('__click("Import all")');
+  expect(imported.eval(rf), "Import all: in, the try over, its bar gone").toEqual([true, true, true, false]);
+  later(imported, 601);
+  expect(imported.eval(rf), "the time's end puts nothing back").toEqual([true, true, true, false]);
+  const reset = ready();
+  healer(reset);
+  reset.eval('__click("Try for 10 min")');
+  reset.eval("ns.ResetProfile()");
+  later(reset, 601);
+  expect(reset.eval(rf), "Reset: the defaults stay (no sort by role, the power bar on)").toEqual([false, true, true, false]);
+  const copied = ready();
+  copied.eval("VanguardDB.profiles['TEST-ONLY other'] = { RaidFrames = { sortByRole = true, showPower = true } }");
+  healer(copied);
+  copied.eval('__click("Try for 10 min")');
+  copied.eval("ns.CopyProfile('TEST-ONLY other')");
+  later(copied, 601);
+  expect(copied.eval(rf), "Copy here: the copy stays").toEqual([true, true, true, false]);
+});
+
+it("safe try: an import, reset or copy into another profile leaves the try running", () => {
+  const addon = ready();
+  addon.eval("VanguardDB.profiles['TEST-ONLY other'] = {}");
+  healer(addon);
+  addon.eval('__click("Try for 10 min")');
+  addon.eval("ns.CopyProfile('Default', 'TEST-ONLY other')");
+  expect(addon.eval("return { VanguardDB.safeTry ~= nil, Vanguard_SafeTry:IsShown() }"), "still under way").toEqual([true, true]);
+  later(addon, 601);
+  expect(addon.eval("return { ns.Profile().RaidFrames.sortByRole, VanguardDB.safeTry == nil }"), "and put back at its end").toEqual([false, true]);
 });
 
 it("safe try: refused while a try runs, in a fight, or with a profile switch waiting; nothing ticked says so", () => {

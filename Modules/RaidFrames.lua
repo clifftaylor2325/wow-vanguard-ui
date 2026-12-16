@@ -680,8 +680,9 @@ end
 
 -- Whether a tile already shows this unit token for the same player, noting the player for next time: the raid
 -- header sets every tile's unit on each pass, and a roster change can hand a token to someone else (a GUID the client
--- hides counts as a change).
+-- hides counts as a change). An empty tile that stays empty is the same too: the header sets nil on every unused tile.
 local function showsAlready(b, unit)
+  if unit == nil then RF.drawnFor[b] = nil return b.tracked == nil end
   local guid = unit and ns.PlainText(UnitGUID(unit))
   local same = unit == b.tracked and guid ~= nil and guid == RF.drawnFor[b]
   RF.drawnFor[b] = guid

@@ -131,10 +131,29 @@ it("a level-up in a fight: the card waits for the fight to end, and two levels i
   addon.eval("__wfgWorld.items[9107].reqLevel = 25");
   levelUp(addon, 25);
   setCombat(addon, false);
+  expect(card(addon).shown, "not at the fight's end: the talent point and the planner's spend land first").toBe(false);
+  addon.advance(2.1);
   const shown = card(addon);
   expect([shown.shown, shown.title], "after it, for the last level").toEqual([true, "Level 25"]);
   expect(shown.lines[3], "both levels' gear: the boots for 25 too").toBe("TEST-ONLY Scouting Cloak (your bags), TEST-ONLY Ironwood Bracers (your bank) and 2 more");
   expect(addon.eval("return __seen['33.1213']"), "the witness").toBe(true);
+});
+
+it("H79-c-3 a level gained in a fight that ends at once: the card waits LU.WAIT, titled with the level the game named", () => {
+  const addon = levelling(PLAN);
+  addon.eval(`__posts = {} local LU = ns.GetModule("LevelUpCard") local post = LU.Post
+    LU.Post = function(from, to, asked) __posts[#__posts + 1] = { from, to, GetTime() } return post(from, to, asked) end`);
+  setCombat(addon, true);
+  // PLAYER_LEVEL_UP comes before the new level is applied, and the fight ends before UnitLevel catches up.
+  addon.fire("PLAYER_LEVEL_UP", 24);
+  addon.advance(0.5);
+  setCombat(addon, false);
+  const ended = addon.eval("return GetTime()");
+  addon.advance(2.1);
+  const posts = addon.eval("return __posts");
+  expect(posts.map((p) => [p[0], p[1]]), "one card, 23 to 24").toEqual([[23, 24]]);
+  expect(posts[0][2] - ended, "LU.WAIT after the fight").toBeGreaterThanOrEqual(2);
+  expect(card(addon).title, "titled with the new level").toBe("Level 24");
 });
 
 it("with nothing to say there is no card, and nothing on the notice list", () => {
@@ -182,6 +201,18 @@ it("the card's buttons open what their lines point at, and the notice list shows
   expect(card(addon).shown, "Show on the list: the card again").toBe(true);
   addon.eval("Vanguard_LevelUpCard:Hide() ns.GetModule('LevelUpCard').last = nil ns.Links.Open('levelup:')");
   expect(card(addon).shown, "no card yet: nothing").toBe(false);
+});
+
+it("with notices on Quiet each level's card starts at the level before it, and the list's Show shows the last one (H83-S1-5)", () => {
+  const addon = levelling(PLAN);
+  addon.eval('ns.Settings("Notices").loud = "quiet"');
+  levelUp(addon, 24);
+  expect(addon.eval("return { Vanguard_LevelUpCard:IsShown(), ns.GetModule('LevelUpCard').from == nil }"), "on the list only, its levels done with").toEqual([false, true]);
+  addon.eval('__wfgWorld.setUnit("player", { level = 24 })');
+  levelUp(addon, 25);
+  expect(addon.eval("return ns.GetModule('LevelUpCard').last"), "the next card covers only level 25").toEqual([24, 25]);
+  addon.eval("ns.Links.Open('levelup:')");
+  expect([card(addon).shown, card(addon).title], "Show shows it").toEqual([true, "Level 25"]);
 });
 
 it("the module off: no card at a level-up, and a card that waited in a fight stays away", () => {

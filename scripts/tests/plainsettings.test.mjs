@@ -165,6 +165,17 @@ it("settings you can say: a try of said settings on another profile waits to be 
   expect(chatHas(addon, /Use profile TEST-ONLY other again to put back what you tried\./), "chat says why").toBe(true);
 });
 
+it("settings you can say: Import all of pasted lines during a try of the same profile ends the try (H83-S1-2)", () => {
+  const addon = ready();
+  paste(addon, "Raid frames > Width = 120");
+  addon.eval('__click("Try for 10 min")');
+  paste(addon, "Raid frames > Width = 110");
+  addon.eval('__click("Import all")');
+  addon.eval("__now = __now + 601");
+  addon.advance(1.5);
+  expect(addon.eval("return { ns.Settings('RaidFrames').width, VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "the import stays, the try is over").toEqual([110, true, false]);
+});
+
 it("settings you can say: Import all puts every line in after a backup and offers the reload; it waits for a fight and refuses a waiting switch", () => {
   const addon = ready();
   paste(addon, "Raid frames > Width = 120");

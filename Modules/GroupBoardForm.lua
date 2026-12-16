@@ -75,7 +75,9 @@ local function listingBlock()
 end
 
 -- List in the game's list (a click: the game allows the listing only from one): the group, for the dungeon's activity.
+-- Nothing while the board is off.
 function GB.ListGroup()
+  if not GB.Active() then return end
   local blocked, activity = listingBlock()
   if blocked then return GB.FormStatus(blocked) end
   local ok, done = pcall(C_LFGList.CreateListing, { activityIDs = { activity }, isAutoAccept = false, isCrossFactionListing = false,
@@ -94,8 +96,10 @@ function GB.OnListingFailed()
   GB.FormStatus(L["The game's group list didn't take the listing."])
 end
 
--- Post in chat: the chat box opens with the line filled in; you pick the channel and press Enter.
+-- Post in chat: the chat box opens with the line filled in; you pick the channel and press Enter. Nothing while the
+-- board is off.
 function GB.PostLine()
+  if not GB.Active() then return end
   local util = type(ChatFrameUtil) == "table" and ChatFrameUtil.OpenChat
   local open = type(util) == "function" and util or _G.ChatFrame_OpenChat
   if type(open) == "function" then open(GB.FormLine()) end
@@ -174,9 +178,10 @@ local function startNeeds()
   for _, r in ipairs(GB.FORM_ROLES) do GB.form.need[r[1]] = r[1] ~= mine end
 end
 
--- The board's List my group button: the form, on the dungeon it starts on, with an empty status.
+-- The board's List my group button: the form, on the dungeon it starts on, with an empty status. The form is the
+-- board's scope's, so it closes when the module stops.
 function GB.OpenForm()
-  GB.formFrame = GB.formFrame or buildForm()
+  GB.formFrame = GB.scope:Frame(GB.formFrame or buildForm())
   local choices = GB.FormChoices()
   GB.formFrame.pick.choices, GB.form.dungeon = choices, GB.FormDungeon(choices)
   startNeeds()

@@ -207,6 +207,20 @@ it("the store upload gets the local route's release notes through -m dist/pkgmet
   expect(jobText(workflow("release.yml"), "release")).toContain("- run: node scripts/release-local.mjs --notes-only");
 });
 
+it("H79-j-7 a missing store key fails the listings job before the packager, which would skip it and pass", () => {
+  const listings = jobText(workflow("release.yml"), "listings");
+  const [run] = runBlocks(stepNamed(listings, "Require the store keys"));
+  expect(run).toContain("for key in CF_API_KEY WAGO_API_TOKEN; do");
+  expect(run).toMatch(/\[ -n "\$\{!key\}" \] \|\| \{ echo "::error::.*"; exit 1; \}/);
+  expect(run, "env only, no expression in the script").not.toContain("${{");
+  expect(stepNamed(listings, "Upload with the packager"), "the upload never skips itself").not.toMatch(/^\s+if:/m);
+  expect(listings.indexOf("Require the store keys")).toBeLessThan(listings.indexOf("Upload with the packager"));
+  for (const [keys, status] of [["CF_API_KEY=a WAGO_API_TOKEN=b", 0], ["CF_API_KEY=a", 1], ["WAGO_API_TOKEN=b", 1]]) {
+    const env = Object.fromEntries(keys.split(" ").map((kv) => kv.split("=")));
+    expect(spawnSync("bash", ["-c", run], { env: { PATH: process.env.PATH, ...env } }).status, keys).toBe(status);
+  }
+});
+
 it("lua-suite keeps read-only permissions", () => {
   expect(workflow("lua-suite.yml")).toMatch(/^permissions:\n {2}contents: read\n/m);
 });

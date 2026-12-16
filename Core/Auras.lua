@@ -93,7 +93,8 @@ function A.Get(unit, i, filter)
   if type(get) ~= "function" then return nil end
   local ok, aura = pcall(get, unit, i, A.Filter(filter))
   if not ok then return nil, true end
-  return type(aura) == "table" and aura or nil
+  if type(aura) ~= "table" then return nil end
+  return aura
 end
 
 -- Whether a UNIT_AURA's update info says every aura changed, or hides whether it did: in a fight in an instance the
@@ -238,7 +239,7 @@ local dressed = setmetatable({}, { __mode = "k" })
 
 -- Puts an icon's pixel-sized parts on whole pixels for the effective scale `scale`, read once by the
 -- caller (the icon and sweep one pixel in, the type edge one pixel wide, its own edge painted again), and
--- notes that scale.
+-- notes that scale (none when it is hidden, so a later compare never meets it and the next plain one refits).
 local function place(parts, scale)
   local px = T.PixelAtScale(scale)
   for _, region in ipairs({ parts.icon, parts.cooldown }) do
@@ -247,7 +248,7 @@ local function place(parts, scale)
   end
   for i, t in ipairs(parts.ring or {}) do if i <= 2 then t:SetHeight(px) else t:SetWidth(px) end end
   T.RepaintFrame(parts.skin)
-  parts.scale = scale
+  parts.scale = ns.PlainNumber(scale)
 end
 
 -- Notes a dressed icon's parts under the holder its style names (nothing when it names none); returns the parts.
@@ -321,11 +322,13 @@ end
 -- edge placed then is some 50 units thick once the plate grows, a dark square around the icon. The
 -- holder's scale is read once for all its icons (each icon is placed at its holder's scale, as before). A holder
 -- the client keeps from addons (A.ShutFrom) is not asked: one held for a fight is refit at the next call after it.
+-- A holder with no icon dressed yet (a row of 0 icons) costs nothing, not even a table: plates poll twice a second.
 ---@param holder table
 ---@param holds function
 function A.Refit(holder, holds)
-  if A.ShutFrom(holder) then return end
-  local scale, icons = holder:GetEffectiveScale(), dressed[holder] or {}
+  local icons = dressed[holder]
+  if not icons or A.ShutFrom(holder) then return end
+  local scale = holder:GetEffectiveScale()
   for f, parts in pairs(icons) do
     if not holds(scale, parts.scale) then refitIcon(icons, f, parts, scale) end
   end
@@ -335,13 +338,13 @@ end
 A.SCALE_EPSILON = 0.0001
 
 -- Whether an icon placed at the scale `placed` is still on whole pixels at its holder's scale now (a hidden
--- scale counts as unchanged).
+-- scale now counts as unchanged; one placed at a hidden scale, kept as nil, as changed).
 ---@param scale number
----@param placed number
+---@param placed number|nil
 ---@return boolean
 function A.SameScale(scale, placed)
-  scale = ns.PlainNumber(scale)
-  return scale == nil or math.abs(scale - placed) < A.SCALE_EPSILON
+  scale, placed = ns.PlainNumber(scale), ns.PlainNumber(placed)
+  return scale == nil or (placed ~= nil and math.abs(scale - placed) < A.SCALE_EPSILON)
 end
 
 -- The holders whose icons follow the scale (A.Follow): a set, weak as the frames.

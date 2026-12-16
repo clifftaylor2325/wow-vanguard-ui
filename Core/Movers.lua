@@ -209,6 +209,29 @@ function ns.MoverSaved(key)
   return type(p) == "table" and (POINTS[p.point] ~= nil or p.rel ~= nil)
 end
 
+-- The game's frames Edit Mode manages (its systems: the main chat window, the quest tracker, the bag and micro menu
+-- bars, the group finder eye...) carry Edit Mode's Lua overrides of SetPoint and SetScale
+-- (EditModeSystemMixin:OnSystemLoad), which mark Edit Mode's anchors dirty; that flag written from addon code taints
+-- every system's anchor-changed handler Edit Mode runs from it while it is open. The client's own methods, kept aside
+-- as SetPointBase and SetScaleBase, move the frame without it; any other frame has only its own. ClearAllPoints stays
+-- Edit Mode's, which drops a snap the frame had to another system, so Edit Mode never keeps a stale one.
+
+-- Anchors a frame through the client's own SetPoint (SetPointBase on an Edit Mode system).
+---@param frame table
+function ns.SetPointRaw(frame, ...)
+  local set = frame.SetPointBase or frame.SetPoint
+  set(frame, ...)
+end
+
+-- Scales a frame through the client's own SetScale (SetScaleBase on an Edit Mode system): its anchor offsets are
+-- left as they are, so the caller anchors it again.
+---@param frame table
+---@param scale number
+function ns.SetScaleRaw(frame, scale)
+  local set = frame.SetScaleBase or frame.SetScale
+  set(frame, scale)
+end
+
 -- Anchors a frame (or a mover handle) at the mover's point on UIParent. The offsets
 -- are saved in UIParent's units and a frame's own are its scale's, so they are
 -- divided by it: a scaled frame keeps its anchor point where it is and grows around it.
@@ -216,7 +239,7 @@ local function anchor(frame, m)
   local point, relPoint, x, y = pointFor(m)
   local s = ns.PlainNumber(frame:GetScale()) or 1
   frame:ClearAllPoints()
-  frame:SetPoint(point, UIParent, relPoint, x / s, y / s)
+  ns.SetPointRaw(frame, point, UIParent, relPoint, x / s, y / s)
 end
 
 -- Draws a mover's frame at its opacity times the alpha its module last gave it.
@@ -243,7 +266,7 @@ end
 -- Sets a mover's frame to its saved scale and opacity; pixel-sized frames round again for the new scale.
 local function applyLook(m)
   local scale, alpha = ns.MoverLook(m.key)
-  m.frame:SetScale(scale)
+  ns.SetScaleRaw(m.frame, scale)
   T.Rescale()
   if alpha == 1 and not m.ownAlpha then return end
   if not m.ownAlpha then watchAlpha(m) end

@@ -319,10 +319,11 @@ function world.pushSpellToActionBar(spellID, slot)
   stub.fire("SPELL_PUSHED_TO_ACTIONBAR", spellID, slot)
 end
 
--- The player reaches a level: UNIT_LEVEL fires with the change, then PLAYER_LEVEL_UP(level).
+-- The player reaches a level: PLAYER_LEVEL_UP(level) fires before the new level is applied (UnitLevel still says the
+-- old one; forever Blizzard_MicroMenu/Shared/MicroMenuContainer.lua's OnLoad comment), then UNIT_LEVEL with the change.
 function world.levelUp(level)
-  world.setUnit("player", { level = level })
   stub.fire("PLAYER_LEVEL_UP", level)
+  world.setUnit("player", { level = level })
 end
 
 -- The stance strip as { icon, spellID, active, castable } per form, in strip order; empty for a class with none.

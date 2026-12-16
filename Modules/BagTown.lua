@@ -175,14 +175,13 @@ local function onlyBank()
   return shown("BankFrame") and not ns.InCombat() and not ns.SpellWaitsForTarget()
 end
 
--- One stack into the bank, then the next a moment later; at the end (or when the bank closes) chat says how many went.
+-- One stack into the bank tab that is open (as Send group to bank puts it, Modules/BagCategories.lua), then the next
+-- a moment later; at the end (or when the bank closes) chat says how many went (a refundable stack kept back is not one).
 function BG.BankStep(run)
   local r = onlyBank() and table.remove(run.rows, 1)
   if not r then return ns.Chat(ns.GetModule("TownRun").Counted(run.done, L["Banked 1 stack."], L["Banked {count} stacks."])) end
-  if ns.GetModule("Merchant").SlotItem(r.bag, r.slot) == r.id then
-    C_Container.UseContainerItem(r.bag, r.slot)
-    run.done = run.done + 1
-  end
+  local same = ns.GetModule("Merchant").SlotItem(r.bag, r.slot) == r.id
+  if same and BG.DepositOne(r.bag, r.slot, BG.OpenBankType()) then run.done = run.done + 1 end
   C_Timer.After(BG.BANK_STEP, ns.Guard("timer bank card", function() BG.BankStep(run) end))
 end
 

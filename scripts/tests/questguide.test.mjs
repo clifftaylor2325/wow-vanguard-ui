@@ -214,7 +214,9 @@ it("quest guidance: quest-start pins on the world map, unless the game shows its
 
 it("quest guidance: quest-start pins leave out what the game's map would: quests in the log, other maps' lines, and continent maps", () => {
   const addon = loggedIn(QUESTS_ENV + ARROW_ENV + MAP_ENV + CLICK_LUA + `
-    MapUtil = { IsChildMapCached = function(a, b) return a == 11 and b == 10 end, ShouldMapTypeShowQuests = function(t) return t ~= 2 end }
+    __cachedCalls = 0
+    MapUtil = { IsChildMap = function(a, b) return a == 11 and b == 10 end, ShouldMapTypeShowQuests = function(t) return t ~= 2 end,
+      IsChildMapCached = function() __cachedCalls = __cachedCalls + 1 return false end }
     __types = { [10] = 3, [12] = 2 }
     C_Map.GetMapInfo = function(id) return { mapType = __types[id] } end
     C_QuestLine.GetAvailableQuestLines = function(id) return { { questID = 90071, x = 0.5, y = 0.25, inProgress = true },
@@ -225,6 +227,8 @@ it("quest guidance: quest-start pins leave out what the game's map would: quests
   addon.eval("WorldMapFrame:Show()");
   addon.update(0);
   expect(pins(addon).map((p) => p[0]), "not the quest in the log, not the line from map 99; a child map's and this map's stay").toEqual([90076, 90077]);
+  addon.slash("path");
+  expect(addon.eval("return __cachedCalls"), "never the game's shared child-map cache (TEST-ONLY counter): a write from addon code taints the world map's quest offers").toBe(0);
   addon.eval("__mapID = 12 __requested = {} WorldMapFrame:OnMapChanged()");
   addon.update(0);
   expect([pins(addon), addon.eval("return __requested")], "a continent map: no pins and no request").toEqual([{}, {}]);

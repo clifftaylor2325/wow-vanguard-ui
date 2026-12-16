@@ -210,3 +210,21 @@ it("List in the game's list lists the group for the dungeon's activity, only whe
   setCombat(addon, false);
   expect(addon.eval("return #__listings"), "three listings asked in all").toBe(3);
 });
+
+it("the List my group form closes when the group board is switched off, and its buttons do nothing then (H83-S2-1)", () => {
+  const addon = board();
+  results(addon, `__results = { [1] = { leaderName = "Lead", activityIDs = { 11 }, numMembers = 1 } }`);
+  click(addon, "Vanguard_GroupBoard", "listMine");
+  addon.eval("ns.SetModuleEnabled('GroupBoard', false)");
+  addon.advance(0.5);
+  expect(addon.eval("return { Vanguard_GroupBoard:IsShown(), Vanguard_GroupForm:IsShown() }"), "the form goes with the board").toEqual([false, false]);
+  click(addon, "Vanguard_GroupForm", "list");
+  click(addon, "Vanguard_GroupForm", "post");
+  expect(addon.eval("return { #__listings, #__opened }"), "nothing listed or opened from a module that is off").toEqual([0, 0]);
+  addon.eval("ns.SetModuleEnabled('GroupBoard', true)");
+  addon.advance(0.5);
+  addon.slash("lfg");
+  click(addon, "Vanguard_GroupBoard", "listMine");
+  click(addon, "Vanguard_GroupForm", "list");
+  expect([addon.eval("return Vanguard_GroupForm:IsShown()"), addon.eval("return __listings")], "on again, the form opens and lists").toEqual([true, [11]]);
+});

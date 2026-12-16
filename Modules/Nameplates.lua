@@ -465,18 +465,37 @@ local function replaceRow(f, key)
   return true
 end
 
+-- Whether one of a plate's rows is still Vanguard's fallback row (the plate was first drawn in a fight).
+local function onFallback(f, key)
+  return f[key] ~= nil and not f[key .. "OnEngine"]
+end
+
 -- One plate's fallback rows swapped for the client's own containers.
 local function upgradePlate(f)
   for _, key in ipairs(NP.ROWS) do
-    if f[key] and not f[key .. "OnEngine"] then replaceRow(f, key) end
+    if onFallback(f, key) then replaceRow(f, key) end
   end
 end
 
+-- One frame's share of the upgrade after a fight: up to NP.POOL_STEP plates with a fallback row get the
+-- client's containers (each plate on its own: one the client refuses stops no other). True while plates are left.
+local function upgradeSome()
+  local done = 0
+  while done < NP.POOL_STEP and NP.upgradeAt <= #NP.built do
+    local f = NP.built[NP.upgradeAt]
+    if onFallback(f, "debuffs") or onFallback(f, "buffs") then ns.Try("nameplate rows", upgradePlate, f) done = done + 1 end
+    NP.upgradeAt = NP.upgradeAt + 1
+  end
+  return NP.upgradeAt <= #NP.built
+end
+
 -- After a fight: plates first drawn in it got the fallback icons, so give them the client's own aura
--- containers now that they can be made, each plate on its own (one the client refuses stops no other).
+-- containers now that they can be made, a few a frame as NP.CatchUp does (each plate's rows take the client
+-- some 20 ms); ns.Spread waits out a new fight, and the fallback rows keep working meanwhile.
 local function upgradeRows()
   if not ns.AuraEngine.Available() then return end
-  for _, f in ipairs(NP.built) do ns.Try("nameplate rows", upgradePlate, f) end
+  NP.upgradeAt = 1
+  ns.Spread("nameplate rows", upgradeSome)
 end
 
 -- Whether a plate's row is not the one the layout asks for now, by its signature (counts, icon size,
@@ -769,9 +788,10 @@ local function targetShown(unit, isTarget)
 end
 
 -- Paints a plate's target or focus border, the target's glow and the marker for `mark` (targetShown), and
--- records the state and the plate's scale (read once by the caller) they show.
+-- records the state and the plate's scale (read once by the caller) they show. A hidden scale is kept as none, so
+-- a later compare never meets it and the next plain scale paints again.
 local function paintTarget(f, mark, scale)
-  f.vgTarget, f.vgScale = mark, scale
+  f.vgTarget, f.vgScale = mark, ns.PlainNumber(scale)
   T.SetBorder(f, mark and NP.MARK_COLORS[mark] or nil)
   T.SizeGlow(f.glow, f, NP.GLOW)
   T.ShowGlow(f.glow, mark == "target")
@@ -780,20 +800,22 @@ local function paintTarget(f, mark, scale)
 end
 
 -- True when a plate's scale now is within NP.SCALE_SLACK of the scale its border and glow were
--- painted at (none yet counts as no), so they still look their pixel size. A hidden scale counts as yes.
+-- painted at (none yet counts as no), so they still look their pixel size. A hidden scale now counts as yes,
+-- a hidden one painted at as none.
 function NP.ScaleHolds(scale, painted)
-  scale = ns.PlainNumber(scale)
+  scale, painted = ns.PlainNumber(scale), ns.PlainNumber(painted)
   if not scale then return true end
-  if type(painted) ~= "number" or painted <= 0 then return false end
+  if not painted or painted <= 0 then return false end
   local ratio = scale / painted
   return ratio <= NP.SCALE_SLACK and ratio * NP.SCALE_SLACK >= 1
 end
 
 -- True when a plate's scale now is the very one its aura icons were placed at (a hidden scale counts as
--- yes): the test after Vanguard itself rescaled the plate, where the slack above would let a 15% step pass.
+-- yes; one placed at a hidden scale as no): the test after Vanguard itself rescaled the plate, where the slack above
+-- would let a 15% step pass.
 function NP.ScaleSame(scale, placed)
   scale = ns.PlainNumber(scale)
-  return scale == nil or scale == placed
+  return scale == nil or scale == ns.PlainNumber(placed)
 end
 
 -- Draws a plate at `scale` times its size (your target's, by the Target plate size setting; 1 for any

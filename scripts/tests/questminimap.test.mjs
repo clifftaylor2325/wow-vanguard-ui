@@ -172,6 +172,31 @@ it("quest minimap: with the switch off the client's spots aren't read, and ticki
   expect([addon.eval("return __reads"), marks(addon).length], "read and drawn without waiting for a tick").toEqual([1, 3]);
 });
 
+// The minimap jobs that run now: quest spots' read and draw, Map layers' read and draw.
+const JOBS = `local j = ns.ticker.vgJobs return { j['quest minimap read'] ~= nil, j['quest minimap'] ~= nil,
+  j['map layers minimap read'] ~= nil, j['map layers minimap'] ~= nil }`;
+
+it("H80-S2-1 quest minimap: with the switch off neither ticker runs, and ticking it starts both again", () => {
+  const addon = loggedIn(MINIMAP_ENV);
+  expect(addon.eval(JOBS).slice(0, 2), "on: both").toEqual([true, true]);
+  addon.eval("ns.QuestMinimap.Rows()[1][4](false)");
+  expect(addon.eval(JOBS).slice(0, 2), "off: neither").toEqual([false, false]);
+  addon.eval("ns.QuestMinimap.Rows()[1][4](true)");
+  expect(addon.eval(JOBS).slice(0, 2), "on again: both").toEqual([true, true]);
+});
+
+it("H80-S2-1 the minimap redraws make no table on a map with no spot (quest spots and Map layers)", () => {
+  const addon = loggedIn(MINIMAP_ENV + "C_QuestLog.GetQuestsOnMap = function() return {} end");
+  addon.eval("ns.GetModule('MapLayers').settings.minimap = true ns.MapLayers.MinimapChanged()");
+  addon.advance(1);
+  expect(addon.eval(JOBS), "every minimap job runs").toEqual([true, true, true, true]);
+  const garbage = addon.eval(`local QM, ML = ns.QuestMinimap, ns.MapLayers
+    collectgarbage("stop") local before = collectgarbage("count")
+    for _ = 1, 200 do QM.Draw() ML.DrawMinimap() end
+    local grown = collectgarbage("count") - before collectgarbage("restart") return grown`);
+  expect(garbage, "no table per redraw (KB grown over 200 of each)").toBeLessThan(1);
+});
+
 it("quest minimap: reading the spots builds no quest record, only whether each quest is in the log and ready", () => {
   const addon = loggedIn(MINIMAP_ENV);
   addon.eval("local QT = ns.GetModule('QuestTracker') __records = 0 local quest = QT.Quest QT.Quest = function(id) __records = __records + 1 return quest(id) end");

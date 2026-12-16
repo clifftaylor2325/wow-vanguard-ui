@@ -105,6 +105,17 @@ it("Bank puts the Bank card's stacks into the bank one at a time, only while the
   expect(townButton(addon, "town:bank"), "a trade open too: using an item would offer it").toBe(false);
 });
 
+it("Bank puts the Bank card's stacks into the bank tab that is open, as a right-click would; a refundable stack stays and isn't counted", () => {
+  const addon = inTown("__wfgWorld.bags[0][10] = { itemID = 9303 }");
+  addon.eval("function BankUtil_IsAccountBankDepositRefundable(loc) local _, slot = loc:GetBagAndSlot() return slot == 10 end");
+  openWindow(addon, "BankFrame", "BANKFRAME_OPENED");
+  addon.eval("BankFrame.GetActiveBankType = function() return 2 end __wfgWorld.bankRoom = 5");
+  clickTown(addon, "town:bank");
+  addon.advance(0.5);
+  expect(addon.eval("return __wfgWorld.usedBankTypes"), "the Warband tab is open: the one stack sent there").toEqual([2]);
+  expect([chatHas(addon, /Banked 1 stack\./), addon.eval("return __wfgWorld.bags[0][10] ~= nil")], "the refundable one stays in the bag, not counted").toEqual([true, true]);
+});
+
 it("Attach sends the Mail card through its preset from that card's slots; Post runs the Post card alone", () => {
   const addon = inTown(`__wfgWorld.items[9308] = { name = "TEST-ONLY Copper Bar", quality = 1, classID = 7, sellPrice = 10 }
     __wfgWorld.bags[0][10] = { itemID = 9308, count = 2 } VanguardCharDB.stockList[9308] = 2`);

@@ -948,14 +948,16 @@ function AH.TypedLevel(box)
   if n and n >= 1 and n <= AH.MAX_LEVEL then return n end
 end
 
--- The dialog's entry: its term with what the dialog says (the price alert only with a max price),
--- or the bare term without any filter.
+-- The dialog's entry: its term with what the dialog says (the price alert only with a max price; an entry the wanted
+-- list made keeps whose it is, Modules/Wanted.lua), or the bare term without any filter.
 local function filteredEntry(d)
   local quality = d.draft.quality ~= AH.ANY and d.draft.quality or nil
   local f = { term = d.term, exact = d.draft.exact or nil, quality = quality, maxPrice = AH.ParseMoney(d.price:GetText()),
     minLevel = AH.TypedLevel(d.minLevel), maxLevel = AH.TypedLevel(d.maxLevel), want = AH.TypedCount(d.want) }
   f.alert = f.maxPrice and d.draft.alert or nil
-  if f.exact or f.quality or f.maxPrice or f.minLevel or f.maxLevel or f.want then return f end
+  local was = type(d.entry) == "table" and d.entry or {}
+  f.wanted, f.wantedBy = was.wanted, was.wantedBy
+  if f.exact or f.quality or f.maxPrice or f.minLevel or f.maxLevel or f.want or f.wanted then return f end
   return d.term
 end
 

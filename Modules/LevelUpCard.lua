@@ -236,7 +236,6 @@ local function showCard(from, to)
   if not LU.scope:Running() then return false end
   local lines = LU.Lines(from, to)
   if #lines == 0 then return false end
-  LU.last = { from, to }
   LU.Paint(to, lines)
   T.FadeIn(LU.card)
   ns.AutoHide(LU.card, LU.STAY)
@@ -246,14 +245,18 @@ end
 
 -- Puts the card for the levels from `from` (not included) to `to` in the notice lane, when it has something to say
 -- (with nothing, the levels are done with); in a fight it waits for the end (the lane holds it). `asked` (the notice
--- list's Show) shows it at once.
+-- list's Show) shows it at once. The levels it covers become the ones the list's Show shows; a card only the list gets
+-- (notices on Quiet) is done with its levels at once, so the next level's card starts after them.
 function LU.Post(from, to, asked)
   if not (LU.card and LU.scope:Running()) then LU.from = nil return end
   local n = #LU.Lines(from, to)
   if n == 0 then LU.from = nil return end
-  ns.Notices.Post({ key = "levelup", frame = LU.card, asked = asked == true, title = ns.Format(L["Level {level}"], { level = to }),
+  local notice = { key = "levelup", frame = LU.card, asked = asked == true, title = ns.Format(L["Level {level}"], { level = to }),
     text = counted(n, L["1 thing this level changed"], L["{count} things this level changed"]), link = "levelup:",
-    show = showCard, args = { from, to } })
+    show = showCard, args = { from, to } }
+  LU.last = { from, to }
+  if not ns.Notices.Shows(notice) then LU.from = nil end
+  ns.Notices.Post(notice)
 end
 
 -- The notice list's Show: the last card again, as it reads now.
@@ -272,16 +275,24 @@ local function onLevelUp(_, level)
   LU.scope:After("level-up card", LU.WAIT, function() LU.Post(from, to) end)
 end
 
--- After a fight the module slept through: the levels gained in it get one card now (the fight's end is the moment
--- the card waited for), from the level before the first one gained in the fight to the level you are now.
+-- The level a card goes to: the level you are now, or the level the game named when it is higher (PLAYER_LEVEL_UP
+-- fires before the new level is applied).
+local function levelNow(named)
+  return math.max(named, ns.PlainNumber(UnitLevel("player")) or named)
+end
+
+-- After a fight the module slept through: the levels gained in it get one card, LU.WAIT after the fight's end (so the
+-- talent point, and the talent planner's spend, land first), from the level before the first one gained in the fight
+-- to the level you are by then.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function LU.Woke(_, missed)
   local first = missed.PLAYER_LEVEL_UP
-  local level, now = first and ns.PlainNumber(first[1]), ns.PlainNumber(UnitLevel("player"))
-  if not (level and now) then return end
+  local level = first and ns.PlainNumber(first[1])
+  if not level then return end
   LU.from = LU.from or level - 1
-  LU.Post(LU.from, now)
+  local from = LU.from
+  LU.scope:After("level-up card", LU.WAIT, function() LU.Post(from, levelNow(level)) end)
 end
 
 -- Module entry point (Core/Modules.lua): the card (made once; the notice lane places it) and the listener go through

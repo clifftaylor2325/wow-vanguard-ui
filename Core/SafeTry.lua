@@ -181,9 +181,28 @@ end
 
 -- Trying, keeping and putting back -----------------------------------------------------------------------
 
--- The try under way (VanguardDB.safeTry), or nil.
+-- Whether a kept line is sound: a table, its path (if any) a list and its setting's name (if any) a string.
+local function soundLine(line)
+  if type(line) ~= "table" then return false end
+  return (line.path == nil or type(line.path) == "table") and (line.setting == nil or type(line.setting) == "string")
+end
+
+-- Whether a saved try is sound: a profile's name, an end time, a source's name if any, and a list of sound lines.
+local function sound(try)
+  local fields = type(try.profile) == "string" and type(try.ends) == "number" and type(try.lines) == "table"
+  if not (fields and (try.source == nil or type(try.source) == "string")) then return false end
+  for _, line in ipairs(try.lines) do
+    if not soundLine(line) then return false end
+  end
+  return true
+end
+
+-- The try under way (VanguardDB.safeTry), or nil. A damaged one (a hand edit, a file cut short) is dropped, so it
+-- can't error at every login and every second after.
 function ST.Current()
-  return type(VanguardDB.safeTry) == "table" and VanguardDB.safeTry or nil
+  local try = VanguardDB.safeTry
+  if type(try) ~= "table" or not sound(try) then VanguardDB.safeTry = nil end
+  return VanguardDB.safeTry
 end
 
 -- Sets t's value at path (making the tables on the way, unless v is nil and one is missing).
@@ -271,6 +290,16 @@ function ST.Keep()
   local words = ns.Format(L["Kept the {count} settings you tried."], { count = #try.lines })
   noted(words)
   ns.Chat(words)
+end
+
+-- Ends a try on profile `name` with nothing put back, when that profile's settings are replaced or merged outside the
+-- try (an import, a reset, a copy into it): the time's end must not put the pre-try values over them. The bar goes.
+---@param name string
+function ST.Overwritten(name)
+  local try = ST.Current()
+  if not (try and try.profile == name) then return end
+  VanguardDB.safeTry = nil
+  ST.Refresh()
 end
 
 -- Writes back every value the try kept into its profile, telling the listeners before and after as an import does

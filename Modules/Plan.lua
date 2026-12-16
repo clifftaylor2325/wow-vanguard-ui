@@ -23,6 +23,8 @@ ns.Options.MODULE_INFO.Plan = { L["Plan"],
 PLAN.SHOWN, PLAN.EVERY = 5, 1
 -- The longest plan kept, in lines.
 PLAN.MAX = 200
+-- The steps with no plan: one empty list, never written to (asked for each second and on every quest or bag event).
+PLAN.NONE = {}
 
 -- The plan ---------------------------------------------------------------------------------------------------
 
@@ -40,12 +42,18 @@ local function restored(step, plan, i)
   return step
 end
 
--- The steps of the saved plan, read once per plan: each line a step, with what the plan kept for it.
+-- Whether the game names the map you are on (it names none on a boat between continents, or for a moment at login).
+local function mapKnown()
+  return ns.PlainNumber(ns.CallIf(C_Map, "GetBestMapForUnit", "player")) ~= nil
+end
+
+-- The steps of the saved plan, read once per plan: each line a step, with what the plan kept for it. Steps read while
+-- the game names no map for you are marked blind (no spot could be read): PLAN.Tick1 reads them again once it does.
 function PLAN.Steps()
   local plan = PLAN.Saved()
-  if not plan then PLAN.steps = nil return {} end
+  if not plan then PLAN.steps = nil return PLAN.NONE end
   if PLAN.steps and PLAN.steps.plan == plan then return PLAN.steps end
-  PLAN.steps = { plan = plan }
+  PLAN.steps = { plan = plan, blind = not mapKnown() }
   for i, line in ipairs(plan.lines) do PLAN.steps[i] = restored(PST.Read(line), plan, i) end
   return PLAN.steps
 end
@@ -101,10 +109,11 @@ local function shownDone(steps, i, current, log)
 end
 
 -- Asks the game about every step not ticked yet (the quest log read once) and ticks those it shows done; the card
--- follows when one did.
+-- follows when one did. With no plan nothing is read.
 function PLAN.Check()
-  local plan, steps, current, log = PLAN.Saved(), PLAN.Steps(), PLAN.Current(), PST.Log()
+  local plan = PLAN.Saved()
   if not plan then return end
+  local steps, current, log = PLAN.Steps(), PLAN.Current(), PST.Log()
   local moved = false
   for i = 1, #steps do
     if not plan.ticked[i] and shownDone(steps, i, current, log) then moved = tick(plan, steps, i) or moved end
@@ -132,9 +141,20 @@ function PLAN.Tick()
   ns.Witness("33.1305")
 end
 
+-- The steps were read while the game named no map for you: once it names one they are read again (their spots with
+-- them), and the arrow and the card follow. True when they were.
+local function readAgainOnceMapped()
+  local steps = PLAN.steps
+  if not (steps and steps.blind and mapKnown()) then return false end
+  PLAN.steps, PLAN.pointed = nil, nil
+  PLAN.Moved()
+  return true
+end
+
 -- Each second out of a fight: only the spot of the step you are on needs looking at as you move; the rest waits for
--- the game's events.
+-- the game's events. Steps read with no map are read again first, once there is one.
 function PLAN.Tick1()
+  if readAgainOnceMapped() then return end
   local plan, steps, i = PLAN.Saved(), PLAN.Steps(), PLAN.Current()
   if ns.InCombat() or not (i and steps[i].kind == "go" and PST.Done(steps[i], {})) then return end
   tick(plan, steps, i)

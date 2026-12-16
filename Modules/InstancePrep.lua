@@ -489,6 +489,17 @@ function PR.OnLogout()
   ns.DungeonCard.Left()
 end
 
+-- Notes the visit for the dungeon card (Modules/DungeonCard.lua), so its boss kills and wipes count, when you stand
+-- inside a dungeon or raid with the card on and the module running; asked in a fight, once it ends.
+local function recordInside()
+  if PR.Running() and cardOn() and PR.DOORS[ns.Where()] then ns.DungeonCard.Record() end
+end
+
+-- The card's visit noted now, or after the fight (the dungeon card switched on, the module started, a door reached).
+function PR.RecordVisit()
+  ns.OutOfCombat(recordInside, "dungeon record")
+end
+
 -- You came into a world: at a dungeon or raid's door, once per visit (a reload
 -- inside doesn't count again: the event says so, as the memory of the visit is gone),
 -- the card shows if something is low. Not in combat.
@@ -496,7 +507,7 @@ function PR.OnEnter(_, _, isReloadingUi)
   local where = ns.Where()
   if not PR.DOORS[where] then return leftDoor() end
   local id = ns.PlainNumber((select(8, ask("GetInstanceInfo"))))
-  if cardOn() then ns.DungeonCard.Record() end
+  PR.RecordVisit()
   if isReloadingUi == true then PR.lastInstance = id return end
   if not PR.settings.onEnter or ns.InCombat() or (id and id == PR.lastInstance) then return end
   PR.lastInstance = id
@@ -584,6 +595,7 @@ function PR.Enable(settings, scope)
   scope:On("BAG_UPDATE_DELAYED", PR.OnBags)
   scope:On("PLAYER_ENTERING_WORLD", PR.OnWorld)
   ns.OnItemLoaded(function(event, fn) scope:On(event, fn) end, PR.namePending, PR.NameLoaded)
+  PR.RecordVisit()
 end
 
 -- Switched off: the wanted-amounts window, a second frame made when it is first opened, closes with the card.

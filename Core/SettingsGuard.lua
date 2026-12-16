@@ -152,6 +152,12 @@ local function accountGuard()
   return VanguardDB.guard
 end
 
+-- When this backup was made (backupStamp): a backup kept through a rough or safe session keeps its age while the
+-- character's stamp moves on. A backup saved before that field has only the character's stamp.
+local function backupAge(backup)
+  return tonumber(backup.backupStamp) or tonumber(backup.stamp)
+end
+
 -- True when the profile this backup restores into is there and was restored already (by another character
 -- sharing it) from a backup as new as this one or newer: a Restore would put an older copy over it.
 local function alreadyRestored(backup)
@@ -159,7 +165,7 @@ local function alreadyRestored(backup)
   local restored = acct and tbl(acct.restored)
   local name = restoreName(backup)
   local stamp = restored and tonumber(restored[name])
-  return stamp ~= nil and stamp >= (tonumber(backup.stamp) or 0) and VanguardDB.profiles[name] ~= nil
+  return stamp ~= nil and stamp >= (backupAge(backup) or 0) and VanguardDB.profiles[name] ~= nil
 end
 
 -- Puts a restored profile in place, noting the backup's stamp (a character with an older backup of it
@@ -188,7 +194,7 @@ function G.Restore()
   local data, why = readBackup(backup and backup.backup or "")
   if not data then return ns.Chat(ns.Format(L["The backup can't be restored: {reason}."], { reason = tostring(why) })) end
   local name = restoreName(backup)
-  putRestored(name, data, backup.stamp)
+  putRestored(name, data, backupAge(backup))
   G.Resolve()
   ns.OfferReload(ns.Format(L["Restored profile {profile} from this character's backup."], { profile = name }))
 end
@@ -320,11 +326,12 @@ end
 -- names is still missing (a pasted string or a fresh start must not erase its only copy); else one of
 -- the profile the character uses after the next reload, the one the account note names (a restored
 -- profile that is only staged would otherwise lose its only copy to the profile still on screen; a
--- deleted profile, or a name that restores as "Restored", must not freeze it).
+-- deleted profile, or a name that restores as "Restored", must not freeze it). An old one keeps its age; a new one
+-- has none yet (the save's time).
 local function keptBackup()
   local old = G.Backup()
-  if old and G.lostSeen and not VanguardDB.profiles[restoreName(old)] then return old.profile, old.backup end
-  if old and ns.SafeStart.KeepBackup() then return old.profile, old.backup end
+  if old and G.lostSeen and not VanguardDB.profiles[restoreName(old)] then return old.profile, old.backup, backupAge(old) end
+  if old and ns.SafeStart.KeepBackup() then return old.profile, old.backup, backupAge(old) end
   local name = ns.ProfileAfterReload() or ns.ProfileName()
   if not VanguardDB.profiles[name] then name = ns.ProfileName() end
   return name, backupString(name)
@@ -352,8 +359,8 @@ function G.Save()
   local t, key, acct = now(), G.CharKey() or G.key, accountGuard()
   acct.stamp = t
   if key then acct.chars[key] = { profile = ns.SelectedProfileName(), uses = ns.ProfilesHeld(), stamp = t } end
-  local profile, backup = keptBackup()
-  VanguardCharDB.guard = { stamp = charStamp(key, t), profile = profile, backup = backup }
+  local profile, backup, made = keptBackup()
+  VanguardCharDB.guard = { stamp = charStamp(key, t), profile = profile, backup = backup, backupStamp = made or t }
 end
 
 -- Logout's stamp and backup run after every module's own logout work (a situation's recording saved, say), so the backup

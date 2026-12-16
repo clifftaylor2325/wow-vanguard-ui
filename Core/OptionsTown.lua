@@ -149,9 +149,10 @@ end
 local PREP_SECONDS = { min = 5, max = 60, step = 5, format = function(v) return ns.Format(L["{seconds} s"], { seconds = v }) end }
 local PREP_PERCENT = { min = 10, max = 90, step = 5, format = function(v) return string.format("%d%%", v) end }
 
--- The dungeon card's switch, its tip saying what this client's card shows (Modules/DungeonCard.lua, DC.LABEL).
+-- The dungeon card's switch, its tip saying what this client's card shows (Modules/DungeonCard.lua, DC.LABEL);
+-- switched on inside a dungeon, the visit counts its boss fights from then.
 local function dungeonCardRows()
-  return { O.Renamed(check(ns.DungeonCard.NAME, setting("InstancePrep", "dungeonCard")), ns.DungeonCard.LABEL) }
+  return { O.Renamed(check(ns.DungeonCard.NAME, liveMethod("InstancePrep", "dungeonCard", "RecordVisit")), ns.DungeonCard.LABEL) }
 end
 
 -- The raid list's switch (Modules/InstancePrepRaid.lua), what it checks in its tip.

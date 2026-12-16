@@ -33,7 +33,7 @@ end
 
 -- The caption's words: name, level, class, zone and date, those the client gives.
 function PC.CaptionText()
-  local level, class = ns.PlainNumber(UnitLevel("player")), UnitClass("player")
+  local level, class = ns.PlainNumber(UnitLevel("player")), ns.PlainText(UnitClass("player"))
   local who = ns.Format(L["Level {level} {class}"], { level = level or "?", class = class or "" })
   local parts = { ns.PlainText(UnitName("player")) or "", who, GetZoneText() or "", today() }
   local out = {}

@@ -7,10 +7,14 @@
 -- What Vanguard can see is how a session started: the errors kept in its first SS.WINDOW seconds, and the modules
 -- whose start failed (Core/Modules.lua). A start with a burst of them makes the next login safe; two rough starts in a
 -- row do too. A safe session judges nothing: it stays safe, reload after reload, until the player picks a way on.
--- While a start is rough or safe, logout keeps this character's old backup, so "last good" stays good.
+-- While a start is rough or safe, logout keeps this character's old backup, so "last good" stays good. The judgement
+-- is this character's: another character's bad login starts nothing safe here. Errors the player already started
+-- through (Start as normal) don't count again, so the same error at every login doesn't start every other one safe;
+-- they still count for the backup, so a start through them never replaces the last good one.
 --
--- VanguardDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
--- force = true for one asked-for safe start }.
+-- VanguardCharDB.safeStart = { rough = rough starts in a row, burst = true after a burst, failed = { module names },
+-- force = true for one asked-for safe start, seen = { the last rough start's new error texts }, known = { error texts
+-- the player started through, the newest SS.KNOWN } }.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -24,13 +28,29 @@ SS.WINDOW, SS.BURST, SS.BURST_FAILED, SS.ROUGH, SS.ROUGH_RUN = 60, 5, 2, 2, 2
 -- What started this session safe ("keys", "force", "burst", "rough"), or nil; and this session's judgement once made.
 SS.reason, SS.judged = nil, nil
 
--- The saved state (VanguardDB.safeStart), made sound; nil before the saved variables load.
+-- How many started-through error texts are kept: as many as a session keeps errors (ns.errors), so a whole start fits.
+SS.KNOWN = ns.MAX_ERRORS
+
+-- The saved state's lists, each made a table when it is missing or damaged.
+SS.LISTS = { "failed", "seen", "known" }
+
+-- The state an earlier version kept for the whole account (VanguardDB.safeStart), taken up once by the first
+-- character that logs in, else a new one.
+local function adopted()
+  local old = type(VanguardDB) == "table" and VanguardDB.safeStart
+  if type(VanguardDB) == "table" then VanguardDB.safeStart = nil end
+  return type(old) == "table" and old or {}
+end
+
+-- The saved state (VanguardCharDB.safeStart), made sound; nil before the saved variables load.
 function SS.Store()
-  if type(VanguardDB) ~= "table" then return nil end
-  local saved = type(VanguardDB.safeStart) == "table" and VanguardDB.safeStart or {}
+  if type(VanguardCharDB) ~= "table" then return nil end
+  local saved = type(VanguardCharDB.safeStart) == "table" and VanguardCharDB.safeStart or adopted()
   if type(saved.rough) ~= "number" then saved.rough = 0 end
-  if type(saved.failed) ~= "table" then saved.failed = {} end
-  VanguardDB.safeStart = saved
+  for _, key in ipairs(SS.LISTS) do
+    if type(saved[key]) ~= "table" then saved[key] = {} end
+  end
+  VanguardCharDB.safeStart = saved
   return saved
 end
 
@@ -67,26 +87,37 @@ local function failedModules()
   return out
 end
 
+-- The texts of this session's loud errors that the player has not already started through (known).
+local function newErrors(known)
+  local skip, out = {}, {}
+  for _, text in ipairs(known) do skip[text] = true end
+  for _, e in ipairs(ns.errors) do
+    if not (e.quiet or skip[e.text]) then out[#out + 1] = e.text end
+  end
+  return out
+end
+
 -- Judges how this session started (once, at the window's end or at an earlier logout): a burst marks the next login
 -- safe, a rough start adds to the run, a clean one ends it. A safe session judges nothing.
 function SS.Judge()
   local store = SS.Store()
   if SS.judged or SS.Active() or not store then return SS.judged end
-  local errors, failed = ns.LoudErrorCount(), failedModules()
-  SS.judged = { errors = errors, failed = failed }
-  local rough = errors >= SS.ROUGH or #failed > 0
-  store.burst = errors >= SS.BURST or #failed >= SS.BURST_FAILED or nil
+  local fresh, failed = newErrors(store.known), failedModules()
+  SS.judged = { errors = #fresh, loud = ns.LoudErrorCount(), failed = failed }
+  local rough = #fresh >= SS.ROUGH or #failed > 0
+  store.burst = #fresh >= SS.BURST or #failed >= SS.BURST_FAILED or nil
   store.rough = rough and store.rough + 1 or 0
-  store.failed = rough and failed or {}
+  store.failed, store.seen = rough and failed or {}, rough and fresh or {}
   return SS.judged
 end
 
--- Whether logout keeps this character's old backup (Core/SettingsGuard.lua): in a safe session, and after a rough start.
+-- Whether logout keeps this character's old backup (Core/SettingsGuard.lua): in a safe session, and after a start
+-- with loud errors (known ones too: a start through them is not a good one) or a failed part.
 ---@return boolean
 function SS.KeepBackup()
   if SS.Active() then return true end
   local judged = SS.Judge()
-  return judged ~= nil and (judged.errors >= SS.ROUGH or #judged.failed > 0)
+  return judged ~= nil and (judged.loud >= SS.ROUGH or #judged.failed > 0)
 end
 
 -- The card ----------------------------------------------------------------------------------------
@@ -167,8 +198,16 @@ function SS.WAYS.bench()
   ns.OfferReload(ns.Format(L["Turned off {parts}; the rest of Vanguard starts again."], { parts = table.concat(failed, ", ") }))
 end
 
--- As normal: every part starts again after the reload it offers.
+-- Remembers the error texts of the start the player answered with Start, so they don't count again (the newest SS.KNOWN).
+local function remember(store)
+  for _, text in ipairs(store.seen) do store.known[#store.known + 1] = text end
+  while #store.known > SS.KNOWN do table.remove(store.known, 1) end
+  store.seen = {}
+end
+
+-- As normal: every part starts again after the reload it offers; the errors it started through no longer count.
 function SS.WAYS.normal()
+  remember(SS.Store())
   settle()
   ns.OfferReload(L["Vanguard starts as normal."])
 end

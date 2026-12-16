@@ -18,9 +18,10 @@ const failedStart = (name) => new RegExp(`^module ${name}: Modules/TEST-ONLY\\.l
 
 // A session: the saved files given (Lua text, else a fresh account with setup done and the heavy modules off), the
 // keys held as the game loads, and the TEST-ONLY modules registered before login.
-function session({ saved, keys, modules = "" } = {}) {
+function session({ saved, keys, modules = "", name } = {}) {
   const addon = createAddon({ savedVariables: saved ?? SETUP_DONE + modulesOffLua(HEAVY) });
   addon.eval(CLICK_LUA);
+  if (name) addon.eval(`UnitName = function(unit) if unit == "player" then return "${name}", nil end return nil end`);
   if (modules) asAddon(addon, modules);
   if (keys) addon.keys(keys);
   addon.login();
@@ -38,7 +39,7 @@ function relog(addon, options = {}) {
 const state = (addon) => addon.eval(`
   local running = 0
   for _, name in ipairs(ns.ModuleNames()) do if ns.GetModule(name).enabled then running = running + 1 end end
-  return { store = VanguardDB.safeStart, safe = ns.SafeStart.Active(), running = running }`);
+  return { store = VanguardCharDB.safeStart, safe = ns.SafeStart.Active(), running = running }`);
 
 // The safe start card's lines while it shows, else null.
 const card = (addon) => addon.eval(`
@@ -60,9 +61,9 @@ function afterBurst() {
 
 it("safe start: a clean start is judged at the window's end and the next login starts as normal", () => {
   const first = session();
-  expect(state(first).store, "nothing judged before the window ends").toEqual({ rough: 0, failed: {} });
+  expect(state(first).store, "nothing judged before the window ends").toEqual({ rough: 0, failed: {}, seen: {}, known: {} });
   first.advance(61);
-  expect(first.eval("return ns.SafeStart.judged"), "the window's end judges the start").toEqual({ errors: 0, failed: {} });
+  expect(first.eval("return ns.SafeStart.judged"), "the window's end judges the start").toEqual({ errors: 0, loud: 0, failed: {} });
   const next = relog(first);
   expect([state(next).safe, state(next).running > 0, card(next)], "the next login builds the modules, no card").toEqual([false, true, null]);
 });
@@ -134,7 +135,7 @@ it("safe start: a module with no live or reload declaration that fails to start 
   const bad = session({ modules: plain });
   expect(bad.eval('return ns.GetModule("TestPlain").failed')).toBe(true);
   bad.fire("PLAYER_LOGOUT");
-  expect(bad.savedVariables().account.safeStart).toEqual({ rough: 1, failed: ["TestPlain"] });
+  expect(bad.savedVariables().char.safeStart).toMatchObject({ rough: 1, failed: ["TestPlain"] });
 });
 
 it("safe start: a clean start after a rough one ends the run", () => {
@@ -170,7 +171,7 @@ it("safe start: the Feedback page asks for one safe start at the next reload, us
 it("safe start: /vg safe asks for one out of a safe session; a link with no way named shows the card", () => {
   const first = session();
   first.slash("safe");
-  expect(first.eval("return VanguardDB.safeStart.force")).toBe(true);
+  expect(first.eval("return VanguardCharDB.safeStart.force")).toBe(true);
   const safe = relog(first);
   safe.eval("Vanguard_SafeStart:Hide() ns.Links.Open('safestart:')");
   expect(card(safe)[0]).toBe("Vanguard started safe");
@@ -179,10 +180,10 @@ it("safe start: /vg safe asks for one out of a safe session; a link with no way 
 
 it("safe start: a logout before the window ends judges the start then; a damaged saved state is made sound", () => {
   expectErrors(failedStart("TestBrokenA"), failedStart("TestBrokenB"));
-  const bad = session({ saved: `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardDB.safeStart = { rough = "x", failed = 3 }\n`, modules: broken("TestBrokenA", "TestBrokenB") });
+  const bad = session({ saved: `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardCharDB.safeStart = { rough = "x", failed = 3, known = "y" }\n`, modules: broken("TestBrokenA", "TestBrokenB") });
   bad.fire("PLAYER_LOGOUT");
-  expect(bad.savedVariables().account.safeStart).toEqual({ rough: 1, burst: true, failed: ["TestBrokenA", "TestBrokenB"] });
-  expect(bad.eval("VanguardDB, ns.SafeStart.judged = nil, nil return { ns.SafeStart.Store() == nil, ns.SafeStart.Decide(), ns.SafeStart.Judge() == nil }"), "nothing before the saved files load").toEqual([true, false, true]);
+  expect(bad.savedVariables().char.safeStart).toMatchObject({ rough: 1, burst: true, failed: ["TestBrokenA", "TestBrokenB"], known: {} });
+  expect(bad.eval("VanguardCharDB, ns.SafeStart.judged = nil, nil return { ns.SafeStart.Store() == nil, ns.SafeStart.Decide(), ns.SafeStart.Judge() == nil }"), "nothing before the saved files load").toEqual([true, false, true]);
 });
 
 it("safe start: in a safe session every options page opens without an error, and logout keeps the old backup", () => {
@@ -194,6 +195,95 @@ it("safe start: in a safe session every options page opens without an error, and
   safe.slash("accent arcane");
   safe.fire("PLAYER_LOGOUT");
   expect(safe.savedVariables().char.guard.backup, "the backup from before the safe start").toBe(backup);
+});
+
+// The account file of a logged-out session, with another character's own file (Lua text).
+const otherChar = (addon, char) => {
+  addon.fire("PLAYER_LOGOUT");
+  return `VanguardDB = ${luaValue(addon.savedVariables().account)}\nVanguardCharDB = ${char}\n`;
+};
+
+// Two characters on profiles of their own (Ava and Bo, each with the heavy modules off), Ava's file first.
+const TWO_CHARS = `${SETUP_DONE}${modulesOffLua(HEAVY)}
+for _, name in ipairs({ "Ava", "Bo" }) do
+  local modules = {}
+  for k, v in pairs(VanguardDB.profiles.Default.modules) do modules[k] = v end
+  VanguardDB.profiles[name] = { modules = modules }
+end
+VanguardCharDB = { profile = "Ava" }
+`;
+
+it("safe start: one character's bad start starts no other character safe; its own next login is, and Turn off writes into its profile", () => {
+  expectErrors(failedStart("TestBrokenA"), failedStart("TestBrokenB"));
+  const ava = session({ saved: TWO_CHARS, name: "Ava", modules: broken("TestBrokenA", "TestBrokenB") });
+  const avaChar = (ava.fire("PLAYER_LOGOUT"), luaValue(ava.savedVariables().char));
+  const bo = session({ saved: otherChar(ava, '{ profile = "Bo" }'), name: "Bo" });
+  expect([state(bo).safe, card(bo) === null], "Bo starts as normal, no card").toEqual([false, true]);
+  const again = session({ saved: otherChar(bo, avaChar), name: "Ava" });
+  expect([state(again).safe, again.eval("return ns.ProfileName()")], "Ava's next login is safe").toEqual([true, "Ava"]);
+  again.eval('__click("Turn off")');
+  expect(again.eval("return { VanguardDB.profiles.Ava.modules.TestBrokenA, VanguardDB.profiles.Bo.modules.TestBrokenA == nil }"), "Ava's profile, not Bo's").toEqual([false, true]);
+});
+
+it("safe start: a state an earlier version kept for the whole account is taken up once, by the next character, without an error", () => {
+  const old = `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardDB.safeStart = { rough = 1, burst = true, failed = { "Chat" } }\n`;
+  const first = session({ saved: old });
+  expect([state(first).safe, first.eval("return VanguardDB.safeStart")], "safe as the old state said; the account copy gone").toEqual([true, null]);
+  expect(card(first)).toContain("Turn off what failed: Chat");
+  const asked = session({ saved: `${SETUP_DONE}${modulesOffLua(HEAVY)}\nVanguardDB.safeStart = { force = true }\n` });
+  expect(state(asked).safe, "an asked-for safe start is kept too").toBe(true);
+  const other = session({ saved: otherChar(first, "{}") });
+  expect(state(other).safe, "the next character starts as normal").toBe(false);
+});
+
+// A TEST-ONLY module that starts fine but reports n errors (noisy 'from' on) every time it starts.
+const noisy = (n, from = 1) => `ns.Module("TestNoisy", { defaults = {}, live = true, Enable = function() for i = ${from}, ${from + n - 1} do ns.Report("TEST-ONLY noisy " .. i, "x") end end })`;
+
+it("safe start: errors the player started through don't count again, so the same errors at every login start no login safe; a new one still does", () => {
+  expectErrors(...[1, 2, 3, 4, 5, 6, 7].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const first = session({ modules: noisy(5) });
+  const safe = relog(first, { modules: noisy(5) });
+  expect(state(safe).safe, "a burst: the next login is safe").toBe(true);
+  safe.eval('__click("Start")');
+  let next = relog(safe, { modules: noisy(5) });
+  for (let n = 0; n < 3; n++) {
+    expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same five errors: normal, nothing counted").toEqual([false, 0]);
+    next = relog(next, { modules: noisy(5) });
+  }
+  expect(state(next).store.known).toHaveLength(5);
+  const rough = relog(next, { modules: noisy(2, 6) });
+  expect(rough.eval("return ns.SafeStart.Judge().errors"), "two new errors count").toBe(2);
+  expect(state(relog(relog(rough, { modules: noisy(2, 6) }), { modules: noisy(2, 6) })).safe, "two rough starts in a row: safe").toBe(true);
+});
+
+it("safe start: seven errors that come back at every login, started through once, start no later login safe (H83-S1-1)", () => {
+  expectErrors(...[1, 2, 3, 4, 5, 6, 7].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const safe = relog(session({ modules: noisy(7) }), { modules: noisy(7) });
+  expect(state(safe).safe, "a burst: the next login is safe").toBe(true);
+  safe.eval('__click("Start")');
+  let next = relog(safe, { modules: noisy(7) });
+  for (let n = 0; n < 4; n++) {
+    expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same seven errors: normal, nothing counted").toEqual([false, 0]);
+    next = relog(next, { modules: noisy(7) });
+  }
+  expect(state(next).store.known).toHaveLength(7);
+});
+
+it("safe start: a start through errors the player started through keeps the last good backup at logout (H84-R1-2)", () => {
+  expectErrors(...[1, 2, 3, 4, 5].map((i) => `TEST-ONLY noisy ${i}: x`));
+  const first = session();
+  first.slash("accent fel");
+  first.fire("PLAYER_LOGOUT");
+  const good = first.savedVariables().char.guard.backup;
+  const safe = relog(relog(first, { modules: noisy(5) }), { modules: noisy(5) });
+  expect(state(safe).safe, "a burst: safe").toBe(true);
+  safe.eval('__click("Start")');
+  const next = relog(safe, { modules: noisy(5) });
+  expect([state(next).safe, next.eval("return ns.SafeStart.Judge().errors")], "the same five errors: normal, nothing counted").toEqual([false, 0]);
+  next.slash("accent arcane");
+  expect(next.eval("return ns.SafeStart.KeepBackup()"), "five loud errors: logout keeps the old backup").toBe(true);
+  next.fire("PLAYER_LOGOUT");
+  expect(next.savedVariables().char.guard.backup, "the last good backup stays good").toBe(good);
 });
 
 it("safe start: Common problems points at Start safe at the next reload", () => {

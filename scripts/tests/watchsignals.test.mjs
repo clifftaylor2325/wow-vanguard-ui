@@ -195,3 +195,51 @@ it("watch list: a saved line without a way of telling counts as its kind's first
   expect(icons(addon), "a buff line: missing").toEqual([["TEST-ONLY-overpower", true, "!", false]]);
   expect(spoken(addon), "and told").toEqual(["Overpower is missing"]);
 });
+
+// Counts the checks (WL.Refresh) from here on, in __looks.
+const COUNT_LOOKS = `${WL} __looks = 0 local refresh = WL.Refresh WL.Refresh = function() __looks = __looks + 1 return refresh() end`;
+// Fires n frames of an aura change on a unit and returns the checks they made.
+const auraFrames = (addon, unit, n) => {
+  addon.eval("__looks = 0");
+  for (let i = 0; i < n; i++) {
+    addon.fire("UNIT_AURA", unit, { isFullUpdate: false, updatedAuraInstanceIDs: [i + 1] });
+    addon.update(1 / 60);
+  }
+  return addon.eval("return __looks");
+};
+
+it("watch list: in a fight your own auras changing look again only for a line shown while you have it", () => {
+  const addon = warrior();
+  addon.eval(`${WL} WL.Add(6673) ${COUNT_LOOKS}`);
+  expect(auraFrames(addon, "player", 3), "out of a fight: a missing line is checked").toBe(3);
+  addon.eval("__wfgStub.inCombat = true");
+  expect(auraFrames(addon, "player", 30), "in a fight, no line that reads them: no look").toBe(0);
+  addon.eval(`__wfgWorld.learn(12345, { name = "TEST-ONLY Enrage" }) ${WL} WL.Add(12345) WL.SetWhen(#WL.Lines(), "have")`);
+  expect(auraFrames(addon, "player", 30), "a line shown while you have it: looked at each time").toBe(30);
+});
+
+it("watch list: checks in a row keep the one look already waiting for a cooldown's end", () => {
+  const addon = warrior();
+  addon.eval(`__wfgWorld.spellCooldowns[1719] = { start = GetTime(), duration = 30 } ${WL} WL.Add(1719, "cooldown")
+    __restarts = 0 local still = ns.AfterStill
+    ns.AfterStill = function(k, ...) if k == "watch list wake" then __restarts = __restarts + 1 end return still(k, ...) end`);
+  for (let i = 0; i < 60; i++) { addon.eval(`${WL} WL.Refresh()`); addon.update(1 / 60); }
+  expect(addon.eval("return __restarts"), "the waiting look kept").toBe(0);
+  addon.eval(`${WL} __wfgWorld.spellCooldowns[1719] = { start = GetTime(), duration = 5 } WL.Refresh()`);
+  expect(addon.eval("return __restarts"), "a sooner change: a new look").toBe(1);
+  addon.eval("__wfgWorld.spellCooldowns[1719] = nil");
+  addon.advance(6);
+  expect(spoken(addon), "ready told when the look comes").toEqual(["Recklessness is ready"]);
+  expect(addon.eval(`${WL} return WL.wakeAt`), "none waits after it").toBe(null);
+});
+
+it("watch list: your target's auras changing while the client hides them look once, to clear a debuff line", () => {
+  const addon = warrior();
+  addon.world.setUnit("target", { name: "TEST-ONLY Boar", reaction: 2 });
+  addon.eval(`${WL} WL.Add(772, "debuff") WL.SetWhen(1, "absent") ${COUNT_LOOKS}`);
+  expect(icons(addon).length, "absent shown").toBe(1);
+  addon.eval("C_Secrets = C_Secrets or {} C_Secrets.ShouldAurasBeSecret = function() return true end");
+  expect(auraFrames(addon, "target", 1), "the first look clears it").toBe(1);
+  expect(icons(addon).length, "cleared").toBe(0);
+  expect(auraFrames(addon, "target", 30), "then nothing to read: no look").toBe(0);
+});

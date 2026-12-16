@@ -117,9 +117,15 @@ local function stacksIn(cat)
   return out
 end
 
--- Sends one stack to the bank tab that is open, like the game's own right-click. A stack the game would first
--- warn about (depositing it in the Warband bank ends its refund) stays put: returns false for that, else true.
-local function depositOne(bag, slot, bankType)
+-- The bank tab that is open (BankFrame's bank type: the character's or the Warband's), nil on a client without tabs.
+function BG.OpenBankType()
+  return ns.CallIf(_G.BankFrame, "GetActiveBankType", _G.BankFrame)
+end
+
+-- Sends one stack to the bank tab that is open (bankType, BG.OpenBankType), like the game's own right-click; the Bank
+-- card's button (Modules/BagTown.lua) uses it too. A stack the game would first warn about (depositing it in the
+-- Warband bank ends its refund) stays put: returns false for that, else true.
+function BG.DepositOne(bag, slot, bankType)
   local refundable = ns.CallIf(_G, "BankUtil_IsAccountBankDepositRefundable", ItemLocation:CreateFromBagAndSlot(bag, slot))
   if not ns.IsSecret(refundable) and refundable then return false end
   C_Container.UseContainerItem(bag, slot, nil, bankType, false)
@@ -128,10 +134,10 @@ end
 
 -- Sends each stack to the bank tab that is open; how many stayed in the bags as refundable.
 local function depositAll(stacks)
-  local bankType = ns.CallIf(_G.BankFrame, "GetActiveBankType", _G.BankFrame)
+  local bankType = BG.OpenBankType()
   local kept = 0
   for _, spot in ipairs(stacks) do
-    if not depositOne(spot[1], spot[2], bankType) then kept = kept + 1 end
+    if not BG.DepositOne(spot[1], spot[2], bankType) then kept = kept + 1 end
   end
   return kept
 end

@@ -84,16 +84,20 @@ end
 
 -- Range ------------------------------------------------------------------------------------
 
+-- Whether the unit's GUID is yours; with either GUID hidden the unit counts as not you.
+local function sameGuid(unit)
+  local guid, mine = ns.CallIf(_G, "UnitGUID", unit), ns.CallIf(_G, "UnitGUID", "player")
+  return not ns.IsSecret(guid) and not ns.IsSecret(mine) and guid ~= nil and guid == mine
+end
+
 -- You are always in your own range; UnitInRange doesn't check it. An encounter can hide UnitIsUnit's
 -- answer (a comparison): then the unit's GUID, while the client still gives it plainly, is compared with
--- yours. With both hidden the unit counts as not you; nothing is kept per tile, since a roster change
--- can give the tile's token to someone else.
+-- yours. Nothing is kept per tile, since a roster change can give the tile's token to someone else.
 local function isPlayer(unit)
   if unit == "player" then return true end
   local same = ns.CallIf(_G, "UnitIsUnit", unit, "player")
-  if not ns.IsSecret(same) then return same == true end
-  local guid, mine = ns.CallIf(_G, "UnitGUID", unit), ns.CallIf(_G, "UnitGUID", "player")
-  return not ns.IsSecret(guid) and not ns.IsSecret(mine) and guid ~= nil and guid == mine
+  if ns.IsSecret(same) then return sameGuid(unit) end
+  return same == true
 end
 
 -- Sets a button's alpha, only when it changes (b.rangeAlpha remembers it).
@@ -129,14 +133,15 @@ local function checkRange()
   RF.EndWalk(failed)
 end
 
--- Checks range five times a second (range has no dependable event), only while the raid header is
--- visible. Nothing runs until the header exists: with the raid frames off there are no tiles to fade. The job is the
--- module's scope's, so it stops with the module (RS.Disable lets the next start begin it again).
+-- Checks range five times a second (range has no dependable event), only while the raid header is visible and
+-- "Fade players out of range" is on (off, no tile can fade). Nothing runs until the header exists: with the raid
+-- frames off there are no tiles to fade. The job is the module's scope's, so it stops with the module (RS.Disable
+-- lets the next start begin it again); RS.following is whether it runs, so a new tile asks again for nothing.
 local function followHeader()
-  local header = RF.header
-  if not header or RS.following then return end
-  RS.following = true
-  RS.scope:Every("raid range", RANGE_EVERY, checkRange, header)
+  local header, on = RF.header, RS.settings.rangeFade == true
+  if not header or RS.following == on then return end
+  RS.following = on
+  RS.scope:Every("raid range", on and RANGE_EVERY or nil, checkRange, header)
 end
 
 -- Parts ------------------------------------------------------------------------------------
@@ -297,8 +302,10 @@ local function each(fn)
   RF.EndWalk(failed)
 end
 
--- Refreshes every mark on every shown button.
+-- Refreshes every mark on every shown button (a switch on the Raid frames page changed), the range job following
+-- "Fade players out of range".
 function RS.UpdateAll()
+  followHeader()
   each(update)
 end
 

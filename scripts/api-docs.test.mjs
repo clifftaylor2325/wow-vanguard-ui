@@ -151,6 +151,13 @@ it("the part of a digest some source uses is the entries for the names it mentio
   expect(usedApi(digest, "x.C_TestOnly.GetThing()")).toEqual({ functions: {}, events: {} });
 });
 
+it("H81-S3-1 a namespace's function looked up by its name in a string is used; a quoted name alone is not", () => {
+  const digest = docDigest([DOC]);
+  const byName = 'local function call(name, ...) return C_TestOnly[name](...) end\nlocal t = call("GetThing", "player")';
+  expect(Object.keys(usedApi(digest, byName).functions)).toEqual(["C_TestOnly.GetThing"]);
+  expect(usedApi(digest, 'print("GetThing", C_TestOnly)').functions).toEqual({});
+});
+
 it("the digest file holds an entry a line and reads back as the digest with its source", () => {
   const digest = docDigest([DOC]);
   const source = { repo: "TEST-ONLY", branch: "b", commit: "c", build: "0" };

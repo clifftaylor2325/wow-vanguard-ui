@@ -156,6 +156,36 @@ it("plan: a spot written without a map keeps the map it was pasted on, after a r
   expect(spots(later), "still on map 37, wherever you log in").toEqual(["37 10.0 10.0"]);
 });
 
+it("H79-e-1 plan: with no plan the quest log is never read, and the steps asked for each second make no new table", () => {
+  const addon = ready();
+  addon.eval("__logs = 0 local log = ns.PlanSteps.Log ns.PlanSteps.Log = function(...) __logs = __logs + 1 return log(...) end");
+  setCombat(addon, true);
+  for (let i = 0; i < 10; i++) { addon.fire("QUEST_LOG_UPDATE"); addon.advance(0.2); }
+  for (let i = 0; i < 10; i++) { addon.fire("BAG_UPDATE_DELAYED"); addon.advance(0.2); }
+  setCombat(addon, false);
+  expect(addon.eval("return __logs"), "no plan: no quest log walk").toBe(0);
+  expect(addon.eval("return ns.Plan.Steps() == ns.Plan.Steps() and #ns.Plan.Steps() == 0"), "one shared empty list").toBe(true);
+  paste(addon, "take [33]\ntrain");
+  expect(addon.eval("return __logs") > 0, "a plan: the log is read").toBe(true);
+});
+
+it("H79-e-2 plan: steps read at a login where the game names no map yet get their spots once it names one", () => {
+  const saved = 'VanguardCharDB.plan = { lines = { "go to 10 10", "go to TEST-ONLY Elwynn 20 20", "train" }, ticked = {}, ids = {}, maps = { 37, 37 } }';
+  const addon = loggedIn(`${CLICK_LUA} ${WORLD} __noMap = true
+    local real = C_Map.GetBestMapForUnit
+    C_Map.GetBestMapForUnit = function(u) if __noMap then return nil end return real(u) end`, { savedVariables: saved });
+  addon.advance(0.1);
+  // Each step's kind, in order.
+  const kinds = () => addon.eval("local out = {} for i, s in ipairs(ns.Plan.Steps()) do out[i] = s.kind end return out");
+  expect(kinds(), "no map: nothing to read a spot against").toEqual(["tick", "tick", "tick"]);
+  addon.eval("__noMap = false");
+  addon.advance(1.5);
+  expect(kinds(), "read again once the game names the map").toEqual(["go", "go", "tick"]);
+  expect(spots(addon), "the arrow on the step you are on, on the map it was pasted on").toEqual(["37 10.0 10.0"]);
+  walk(addon, 0.1, 0.1);
+  expect(card(addon).title, "it ticks at its spot").toBe("Plan · 1 of 3 done");
+});
+
 it("plan: the step you are on ticks by its spot only out of a fight", () => {
   const addon = ready();
   paste(addon, "go to TEST-ONLY Elwynn 50 50\ntrain");

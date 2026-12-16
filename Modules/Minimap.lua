@@ -238,9 +238,9 @@ local function placeLeftover(spec)
   if not obj then return end
   ns.Pin(obj, function(f)
     f:SetParent(MM.overlay)
-    f:SetScale(MM.LeftoverScale(spec))
+    ns.SetScaleRaw(f, MM.LeftoverScale(spec))
     f:ClearAllPoints()
-    f:SetPoint(MM.Spot(spec))
+    ns.SetPointRaw(f, MM.Spot(spec))
     if spec.slot then MM.SlotButton(f, spec.slot) end
   end)
 end
