@@ -49,9 +49,10 @@ function sleptAt(base, sources, map) {
   return before;
 }
 
-// The files the change touches, from `from` (the merge base) to the working tree, untracked files included.
+// The files the change touches, from `from` (the merge base) to the working tree, untracked files included. A move
+// names both its old and its new path (--no-renames): moving an always-high file away is a change to it (H84-R3-2).
 function changedFiles(from) {
-  const tracked = git(["diff", "--name-only", from]).split("\n");
+  const tracked = git(["diff", "--name-only", "--no-renames", from]).split("\n");
   const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n");
   return [...new Set([...tracked, ...untracked])].filter(Boolean).sort();
 }
@@ -60,7 +61,7 @@ function changedFiles(from) {
 function localeChanges(from, files) {
   const changed = new Map();
   for (const file of files.filter((f) => f.startsWith("Locales/"))) {
-    const hunks = git(["diff", "-U0", from, "--", file]).split("\n@@").slice(1).join("\n").split("\n");
+    const hunks = git(["diff", "-U0", "--no-renames", from, "--", file]).split("\n@@").slice(1).join("\n").split("\n");
     const lines = hunks.length > 1 ? hunks.filter((l) => /^[+-]/.test(l)).map((l) => l.slice(1)) : fs.readFileSync(path.join(root, file), "utf8").split("\n");
     changed.set(file, lines);
   }

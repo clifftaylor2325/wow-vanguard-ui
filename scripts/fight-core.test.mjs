@@ -2,8 +2,10 @@
 // to them, the rule that keeps fight-time work out of those files, and the risk tier a change gets from what it
 // touches (scripts/risk-tier.mjs).
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { expect, it } from "vitest";
 import { sourceFiles } from "./lib/code-quality.mjs";
 import { classifyFile, fightCoreProblems, fightMap, ownersIn, riskTier, sleeperProblems, sleepingModulesIn } from "./lib/fight-core.mjs";
@@ -136,4 +138,33 @@ it("H79-j-3 risk-tier fails naming the base when it cannot read it, instead of t
   expect(run.status).toBe(1);
   expect(run.stderr).toMatch(/cannot read the base no-such-ref-h79/);
   expect(run.stdout).toBe("");
+});
+
+// A TEST-ONLY scratch clone of the repo whose last commit holds this working tree's tier scripts, and a git there.
+function scratchClone() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vg-tier-"));
+  // git in the clone, as a TEST-ONLY committer.
+  const git = (...args) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", ...args], { cwd: dir });
+  execFileSync("git", ["clone", "-q", "--shared", path.resolve("."), dir]);
+  fs.symlinkSync(path.resolve("node_modules"), path.join(dir, "node_modules"));
+  const scripts = ["scripts/risk-tier.mjs", ...fs.readdirSync("scripts/lib").filter((f) => f.endsWith(".mjs")).map((f) => `scripts/lib/${f}`)];
+  scripts.forEach((file) => fs.copyFileSync(file, path.join(dir, file)));
+  git("add", "-A");
+  git("commit", "-q", "--allow-empty", "-m", "TEST-ONLY tier scripts");
+  return { dir, git };
+}
+
+// What scripts/risk-tier.mjs prints for a change `change(dir, git)` makes in a scratch clone, against its last commit.
+function tierOfChange(change) {
+  const { dir, git } = scratchClone();
+  try {
+    change(dir, git);
+    return spawnSync("node", ["scripts/risk-tier.mjs", "--base", "HEAD"], { cwd: dir, encoding: "utf8" }).stdout;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+it("H84-R3-2 risk-tier names a move's old path too: moving an always-high file to a words path is high", () => {
+  expect(tierOfChange((dir, git) => git("mv", ".github/workflows/verify.yml", "docs/verify-old.md"))).toMatch(/High.*\n.*\.github\/workflows\/verify\.yml: high/s);
 });
