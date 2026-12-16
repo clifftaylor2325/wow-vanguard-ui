@@ -332,9 +332,10 @@ function playStep(L, [event, i, v]) {
 }
 
 // The addon logged in on a finished-setup account, with the raid formed and the pull started. The secret aspects'
-// wrappers stay out: they are harness instructions, and the sampler's addon counts move when the harness's do.
+// wrappers and the argument rules stay out: they are harness instructions, and the sampler's addon counts move when
+// the harness's do.
 export function raidAddon() {
-  const addon = createAddon({ savedVariables: SETUP_DONE, instructionBudget: Infinity, secretAspects: false });
+  const addon = createAddon({ savedVariables: SETUP_DONE, instructionBudget: Infinity, secretAspects: false, argRules: false });
   addon.login();
   addon.eval(DRIVER);
   const known = addon.eval("return __vgBenchRaid()");

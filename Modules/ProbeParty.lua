@@ -47,7 +47,7 @@ local function questLines()
   local id = ns.GuideData.LogQuests(1)[1]
   if not id then return { "quest share: no quest in your log" } end
   local out = { P.Row("C_QuestLog.IsPushableQuest", id) }
-  for _, unit in ipairs(P.PARTY_UNITS) do out[#out + 1] = P.Row("C_QuestLog.IsUnitOnQuest", id, unit) end
+  for _, unit in ipairs(P.PARTY_UNITS) do out[#out + 1] = P.Row("C_QuestLog.IsUnitOnQuest", unit, id) end
   return out
 end
 

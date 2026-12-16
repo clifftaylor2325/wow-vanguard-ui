@@ -2117,7 +2117,7 @@ C_QuestLog = {
   GetSelectedQuest = function() return world.selectedQuest end,
   IsPushableQuest = function(id) local _, q = questIndex(id) return q ~= nil and q.pushable == true end,
   -- QuestLogDocumentation.lua: whether a party member is on a quest in your log (the quest's onUnits = { party1 = true }).
-  IsUnitOnQuest = function(id, unit) local _, q = questIndex(id) return q ~= nil and (q.onUnits or {})[unit] == true end,
+  IsUnitOnQuest = function(unit, id) local _, q = questIndex(id) return q ~= nil and (q.onUnits or {})[unit] == true end,
   SetAbandonQuest = function() world.abandoning = world.selectedQuest end,
   GetAbandonQuest = function() return world.abandoning end,
   -- QuestLogDocumentation.lua: the item IDs the game destroys with the quest being abandoned (a quest's abandonItems).

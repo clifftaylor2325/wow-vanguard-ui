@@ -472,6 +472,7 @@ local function ruled(wrapped)
   wrappedByRule[wrapped] = true
   return wrapped
 end
+stub.ruled = ruled
 
 -- A driver call that goes through the manager's SetAttribute first, and stops there when that is blocked.
 local function throughDriverManager(call)

@@ -115,10 +115,15 @@ export function marksOf(entry) {
   return Object.entries(entry).filter(([key, value]) => !NOT_MARKS.has(key) && value !== false).map(([key, value]) => key + markValue(value)).sort();
 }
 
-// One argument, return, payload item or field as text: "unit:UnitToken", "auras:table<AuraData>?[NeverSecret]".
+// The mark an item with a default value carries: the client fills it in, so a call may leave the argument out
+// (the argument rules read it, scripts/lib/arg-rules.mjs). The value itself is left out: it can hold any text.
+export const DEFAULT_MARK = "Default";
+
+// One argument, return, payload item or field as text: "unit:UnitToken", "auras:table<AuraData>?[NeverSecret]",
+// "usePredicted:bool[Default]".
 function itemText(item) {
   const type = item.InnerType ? `${item.Type}<${item.InnerType}>` : item.Type;
-  const marks = marksOf(item);
+  const marks = [...marksOf(item), ...("Default" in item ? [DEFAULT_MARK] : [])].sort();
   return `${item.Name}:${type}${item.Nilable ? "?" : ""}${marks.length ? `[${marks.join(" ")}]` : ""}`;
 }
 
