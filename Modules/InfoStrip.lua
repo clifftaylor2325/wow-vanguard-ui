@@ -34,6 +34,9 @@ IS.WIDTH, IS.ROW = 182, 18
 -- rows it shows, the room it keeps under its rows, and the gap from its last row down to the quest tracker's spot.
 IS.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -200 }
 IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
+-- The hem the strip wears under the minimap's Standard dress (Modules/MinimapStandard.lua): how deep its two bottom
+-- corners are cut to a point, and the room it adds under the rows so the cut stays clear of the last row's text.
+IS.HEM = { depth = 12, room = 8 }
 -- Where each block sits: row, and its side of the row (two columns, so no two blocks run together).
 IS.BLOCKS = {
   durability = { 1, "LEFT" }, bags = { 1, "RIGHT" },
@@ -495,6 +498,11 @@ function IS.Row()
   return math.floor(IS.ROW * textGrowth() + 0.5)
 end
 
+-- The room the hem adds under the strip's rows: IS.HEM.room while it wears one (IS.SetHem), else none.
+function IS.HemRoom()
+  return IS.hem and IS.HEM.room or 0
+end
+
 -- The strip's width at the current Text size: from IS.WIDTH, or joined on under the map (IS.JoinUnder) from the map's
 -- width, unrounded, so at 100 % its sides run on from the map's.
 function IS.Width()
@@ -581,7 +589,7 @@ end
 local function fitRows()
   local rows = rowsShown()
   IS.frame:SetShown(rows > 0 and V.Shows(IS.frame))
-  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE)
+  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE + IS.HemRoom())
   placeBlocks()
 end
 
@@ -1007,7 +1015,7 @@ end
 -- The quest tracker's default spot: under the strip's last row at the current Text size, so a larger Text
 -- size never runs the strip into the tracker.
 function IS.TrackerPoint()
-  local y = IS.Home()[4] - IS.Row() * IS.MOST_ROWS - IS.EDGE - IS.TRACKER_GAP
+  local y = IS.Home()[4] - IS.Row() * IS.MOST_ROWS - IS.EDGE - IS.HemRoom() - IS.TRACKER_GAP
   return { "TOPRIGHT", "TOPRIGHT", IS.HOME[3], y }
 end
 
@@ -1049,12 +1057,38 @@ function IS.JoinUnder(width)
   fitRows()
 end
 
+-- The hem's shape (T.SetShape): both bottom corners cut IS.HEM.depth deep with the point art, the top ones square.
+---@param frame table the strip
+---@return table
+function IS.HemShape(frame)
+  local depth = T.PixelRound(frame, IS.HEM.depth)
+  return { r = { TOPLEFT = 0, TOPRIGHT = 0, BOTTOMLEFT = depth, BOTTOMRIGHT = depth }, art = { BOTTOMLEFT = "point", BOTTOMRIGHT = "point" } }
+end
+
+-- Gives the strip its hem under the minimap's Standard dress, or takes it off: the cut corners and the room under
+-- the rows, and the quest tracker's default spot follows the strip's foot (out of a fight).
+---@param on boolean
+function IS.SetHem(on)
+  if on == (IS.hem == true) then return end
+  IS.hem = on
+  T.SetShape(IS.frame, on and IS.HemShape or nil)
+  fitRows()
+  ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
+end
+
+-- The strip's default spot as it is made, its height kept so IS.Rehome moves it only once the map's foot moves.
+local function firstHome()
+  local home = IS.Home()
+  IS.homeY = home[4]
+  return home
+end
+
 -- The movable strip, just under the minimap.
 local function build()
   local f = T.HudPanel(CreateFrame("Frame", "Vanguard_InfoStrip", UIParent))
   IS.frame = f
   f:SetSize(IS.Width(), IS.Row() * 2 + IS.EDGE)
-  ns.Mover(f, "infostrip", L["Info strip"], IS.Home())
+  ns.Mover(f, "infostrip", L["Info strip"], firstHome())
   IS.fonts = {}
   for _, key in ipairs(sortedKeys(IS.BLOCKS)) do IS.fonts[key] = addText(key) end
   addButtons(f)

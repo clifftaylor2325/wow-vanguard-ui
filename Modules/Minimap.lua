@@ -55,6 +55,8 @@ MM.ICON_SCALE = 0.85
 -- The accent diamonds on the map's corners (UI units across), and how near (UI units) the info strip's top must
 -- come to the map's foot, and its right edge to the map's, to count as joined on under it.
 MM.CORNER, MM.DOCK_SLACK = 8, 3
+-- How many frame levels the zone name stands over the overlay (the Standard dress's plate sits one over it).
+MM.ZONE_LIFT = 2
 -- The bands along the map's top and bottom edges (UI units high), and how
 -- solid they are over the map.
 MM.BAND = { top = 20, bottom = 24 }
@@ -294,6 +296,7 @@ function MM.UpdateZone()
   local pvp = zonePvP()
   MM.zone:SetText(zone)
   T.Color(MM.zone, ZONE_COLORS[pvp] or "gold")
+  MM.Standard.FitPlate()
 end
 
 -- r, g, b of a named color (no alpha, so it can end a tooltip line's arguments).
@@ -637,9 +640,13 @@ end
 -- role (a bold 13 that keeps Fira Sans when the faction look sets the display font on window titles),
 -- kept to the button's width (a long name is cut short rather than run under the corner buttons), and
 -- the coordinates centered on the bottom band (inside the map, so a map in a
--- screen corner never pushes them off screen).
+-- screen corner never pushes them off screen). The zone name stands on a frame MM.ZONE_LIFT levels over the overlay,
+-- so the Standard dress's plate (MinimapStandard.lua) fits between the band and the name.
 local function addTexts(overlay, size)
-  MM.zone = T.Text(overlay:CreateFontString(nil, "OVERLAY"), "zone", false)
+  MM.zoneLift = CreateFrame("Frame", nil, overlay)
+  MM.zoneLift:SetAllPoints(overlay)
+  MM.zoneLift:SetFrameLevel(overlay:GetFrameLevel() + MM.ZONE_LIFT)
+  MM.zone = T.Text(MM.zoneLift:CreateFontString(nil, "OVERLAY"), "zone", false)
   MM.zone:SetPoint("CENTER", MM.zoneButton, "CENTER")
   MM.zone:SetWidth(MM.ZoneWidth(size))
   MM.zone:SetWordWrap(false)
@@ -742,17 +749,26 @@ local function joinStrip(docked)
   info.JoinUnder(docked and MM.holder:GetWidth() * MM.holder:GetEffectiveScale() / strip:GetEffectiveScale() or nil)
 end
 
--- Puts the bottom diamonds on the foot of what the map makes up: with the info strip joined on under it, the strip's
--- bottom corners (the map and strip read as one card, square where they meet), else the map's own. Again after a
--- drag, a reset or a show.
+-- Shows the corner diamonds for how the card stands: all four on the map alone; joined on, the top two on the map and
+-- the bottom two on the strip's foot; none under the Standard dress, which trims the card itself.
+local function showCorners(docked, dressed)
+  for i = 1, 2 do MM.corners[i]:SetShown(not dressed) end
+  for _, d in ipairs(MM.foot) do d:SetShown(not docked) end
+  if MM.stripFoot or docked then
+    for _, d in ipairs(stripFoot(ns.MoverFrame("infostrip"))) do d:SetShown(docked and not dressed) end
+  end
+end
+
+-- Puts the card together for where the map and the strip stand: joined (the strip held to the map's width, square
+-- where they meet) or parted, the Standard dress on a joined card (MinimapStandard.lua), and the corner diamonds.
+-- Again after a drag, a reset, a show or hide, a scale change and a theme change.
 function MM.PlaceFoot()
   if not MM.foot then return end
   local docked = MM.StripDocked()
+  local dressed = docked and MM.Standard.Allowed()
   joinStrip(docked)
-  for _, d in ipairs(MM.foot) do d:SetShown(not docked) end
-  if MM.stripFoot or docked then
-    for _, d in ipairs(stripFoot(ns.MoverFrame("infostrip"))) do d:SetShown(docked) end
-  end
+  MM.Standard.Apply(dressed)
+  showCorners(docked, dressed)
 end
 
 -- Dresses the overlay: the bands, the texts on them, the zone button and the corner marks.
@@ -835,6 +851,7 @@ end
 function MM.WatchFoot()
   ns.OnMoverPlaced(function(key) if MM.FOOT_MOVERS[key] then MM.PlaceFoot() end end)
   T.OnScale(MM.PlaceFoot)
+  T.OnChanged(MM.PlaceFoot)
   footFollows(MM.holder)
   ns.Soon("minimap foot", watchStripFoot)
 end

@@ -914,10 +914,9 @@ it("quest tracker: an item shows its cooldown and range, and the game's tooltip"
   const red = () => isTok(addon, addon.eval("return Vanguard_QuestItem1.icon.__vertexColor"), "outOfRange");
   addon.update(0.01);
   expect(red(), "a fresh item is not tinted").toBe(false);
-  addon.eval("__range[1] = 0");
-  addon.update(0.1);
-  expect(red(), "the range is checked a few times a second, not every frame").toBe(false);
-  addon.update(0.2);
+  addon.eval("__range[1] = 0 __rangeCalls = 0 local inRange = IsQuestLogSpecialItemInRange IsQuestLogSpecialItemInRange = function(i) __rangeCalls = __rangeCalls + 1 return inRange(i) end");
+  for (let i = 0; i < 60; i++) addon.update(1 / 60);
+  expect(addon.eval("return __rangeCalls"), "over a second of frames the range is checked four times, not every frame").toBeLessThanOrEqual(5);
   expect(red(), "out of range (0): the icon goes red").toBe(true);
   addon.eval("__range[1] = 1");
   addon.update(0.3);
