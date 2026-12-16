@@ -37,3 +37,9 @@ it("wander: a walk finds a planted bug, shrinks it to the two steps that cause i
   expect(again.failure?.at, "the shrunk steps fail at their last").toBe(2);
   expectErrors(digitsPattern(PLANTED_TEXT));
 });
+
+it("wander: a false alarm's error is walked past and taken off the client, so the suite's error guard does not see it", () => {
+  const alarms = [{ error: PLANTED_TEXT, reason: "TEST-ONLY: the planted bug, named as a false alarm" }];
+  const run = replay({ steps: [{ move: "options", args: {} }, { move: "fight", args: {} }, { move: "peace", args: {} }], env: PLANTED, alarms, keep: true });
+  expect([run.steps.length, run.failure], "all three steps ran, with no finding").toEqual([3, undefined]);
+});

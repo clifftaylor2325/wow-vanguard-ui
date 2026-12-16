@@ -30,8 +30,9 @@ export const LOCALES = ["enUS", "deDE", "frFR", "esES", "ruRU", "koKR", "zhCN"];
 // The /vg words that open a window of Vanguard's (docs/COMMANDS.md).
 export const WINDOWS = ["setup", "fix", "whatsnew", "help", "changes", "quests", "town", "notices", "alts", "cooldowns", "binds", "preview 25", "preview off", "errors"];
 
-// Test Lua each client gets: the options rows a click can flip on a page, a click on one, a drag handle by its key, the
-// Escape key, and the facts the moves' conditions read. Test code, so the taint rules count none of it as the addon's.
+// Test Lua each client gets: the options rows a click can flip on a page, a click on one (true once the row was found
+// and revealed, which may switch the tab, though it may not show), a drag handle by its key, the Escape key, and the
+// facts the moves' conditions read. Test code, so the taint rules count none of it as the addon's.
 const HELPERS = `
 local FLIPS = { check = true, cycle = true, slider = true }
 local function liveRow(w, page)
@@ -55,8 +56,7 @@ function __wanderFlip(page, caption, n)
   for _, w in ipairs(__wanderRows(page)) do
     if (w.row.english or tostring(w.row[2])) == caption then seen = seen + 1 end
     if seen == n then
-      if not ns.Options.RevealRow(w) then return false end
-      __wfgStub.click(w, "LeftButton", false)
+      if ns.Options.RevealRow(w) then __wfgStub.click(w, "LeftButton", false) end
       return true
     end
   end
@@ -134,9 +134,10 @@ function readFacts(s) {
   s.facts = { ...f, profiles: Object.values(f.profiles ?? {}), movers: Object.values(f.movers ?? {}) };
 }
 
-// A new session: a client logged in on the account, at the first screen, in the language asked for.
-export function startSession({ client = "forever", locale = "enUS", account = ACCOUNT, env = "" } = {}) {
-  const s = { client, locale, env, start: { client, locale }, screen: SCREENS[0], hidden: false, retired: [], places: { ah: false, mail: false }, alarms: falseAlarms() };
+// A new session: a client logged in on the account, at the first screen, in the language asked for. alarms are the
+// false alarms it walks past (the file's by default); env is TEST-ONLY Lua each of its clients runs before login.
+export function startSession({ client = "forever", locale = "enUS", account = ACCOUNT, env = "", alarms = falseAlarms() } = {}) {
+  const s = { client, locale, env, alarms, start: { client, locale }, screen: SCREENS[0], hidden: false, retired: [], places: { ah: false, mail: false } };
   s.addon = startClient(s, account);
   readFacts(s);
   return s;
@@ -227,11 +228,15 @@ function canHide(s) {
   return s.facts.fight && !s.hidden && !s.places.ah && !s.places.mail && s.client !== "retail";
 }
 
-// Shows an options page through its button in the window's nav (ns.Options.Show where a page has none).
+// Shows an options page through its button in the window's nav (ns.Options.Show where a page has none). False, having
+// done nothing, when the window lists no such page; true once it has acted, whichever page it ends on.
 function showPage(s, page) {
-  return s.addon.eval(`local b = Vanguard_Options.nav and Vanguard_Options.nav[${luaString(page)}]
-    if b and b.__scripts.OnClick then __wfgStub.click(b, "LeftButton", false) else ns.Options.Show(${luaString(page)}) end
-    return ns.Options.current == ${luaString(page)}`);
+  return s.addon.eval(`local key, known = ${luaString(page)}, false
+    for _, p in ipairs(ns.Options.PAGES) do known = known or p.key == key end
+    if not known then return false end
+    local b = Vanguard_Options.nav and Vanguard_Options.nav[key]
+    if b and b.__scripts.OnClick then __wfgStub.click(b, "LeftButton", false) else ns.Options.Show(key) end
+    return true`);
 }
 
 // A row on the shown page: its caption, and which of the rows with that caption it is (1 for the first).
@@ -318,9 +323,21 @@ export function digitsPattern(text) {
   return new RegExp(`^${escaped}$`);
 }
 
-// The errors a client holds that no false alarm names.
+// Lua that forgets the entries whose text is in the set __wanderDrop names: from ns.errors, what ns.ClearErrors forgot
+// (the harness keeps them in __wfgCleared) and the rule breaks the harness recorded.
+const DROP_LUA = `for _, list in ipairs({ ns.errors, __wfgCleared or {}, __wfgStub.violations or {} }) do
+  for i = #list, 1, -1 do if __wanderDrop[list[i].text] then table.remove(list, i) end end
+end`;
+
+// The errors a client holds that no false alarm names. Those a false alarm names are taken off the client, so the
+// suite's error guard, which knows no false alarm, does not judge them either.
 function findings(addon, alarms) {
-  return caught(addon).filter((e) => !alarms.some((a) => digitsPattern(a.error).test(e.text)));
+  // Whether a false alarm names this entry.
+  const named = (e) => alarms.some((a) => digitsPattern(a.error).test(e.text));
+  const all = caught(addon);
+  const drop = all.filter(named).map((e) => `[${luaString(e.text)}] = true`);
+  if (drop.length) addon.eval(`__wanderDrop = { ${drop.join(", ")} }\n${DROP_LUA}`);
+  return all.filter((e) => !named(e));
 }
 
 // What this step left: the findings of the client in use and of any it retired. A retired client found clean is let go.
@@ -489,18 +506,25 @@ function dropPairs(list, fails) {
 // Whether two findings lists share an error (digits may differ).
 const sameFailure = (a, b) => a.some((x) => b.some((y) => digitsPattern(x.text).test(y.text)));
 
-// Shrinks a failed walk: the fewest steps that still fail with one of its errors, as { steps, errors, replays }.
+// Shrinks a failed walk: the fewest steps that still fail with one of its errors, as { steps, errors, replays, shrunk }.
+// When the shrunk steps do not fail that way again on a last replay (a failure that hangs on something no step
+// records), the walk's own steps and errors come back with shrunk false.
 export function shrinkWalk(record, { budget = 150, account, env } = {}) {
-  let replays = 0;
-  // A candidate's replay: the steps that ran when it failed the same way, else null.
-  const fails = (candidate) => {
-    replays++;
-    const r = replay({ steps: candidate, client: record.client, locale: record.locale, account, env });
-    return r.failure && sameFailure(record.failure.errors, r.failure.errors) ? r.steps : null;
-  };
-  const steps = shrink(record.steps, fails, budget);
-  const last = replay({ steps, client: record.client, locale: record.locale, account, env });
-  return { steps: last.steps, errors: (last.failure ?? record.failure).errors.map((e) => e.text), replays: replays + 1 };
+  const r = replayer(record, account, env);
+  const last = r.run(shrink(record.steps, r.fails, budget));
+  const kept = r.same(last) ? last : record;
+  return { steps: kept.steps, errors: kept.failure.errors.map((e) => e.text), replays: r.count, shrunk: kept === last };
+}
+
+// Replays for a failed walk, counted: run(steps) on the walk's client, same(run) whether it failed as the walk did, and
+// fails(candidate), the shrinker's test, the steps that ran when it failed that way, else null.
+function replayer(record, account, env) {
+  const r = { count: 0 };
+  // The three, in that order.
+  r.run = (steps) => ++r.count && replay({ steps, client: record.client, locale: record.locale, account, env });
+  r.same = (run) => Boolean(run.failure) && sameFailure(record.failure.errors, run.failure.errors);
+  r.fails = (candidate) => [r.run(candidate)].map((run) => (r.same(run) ? run.steps : null))[0];
+  return r;
 }
 
 // A step as one line for a person: what the player did.

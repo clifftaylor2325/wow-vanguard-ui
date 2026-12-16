@@ -466,7 +466,8 @@ shrunk case keeps only the steps it needs.
   so a moved line keeps it), and fails once it no longer does, so the `open` line comes out with the fix and the case
   stays as a test that replays clean. Replace the `open` text with the issue or the reason before committing.
 - A false alarm, an error a walk reaches that no player can meet, goes in `scripts/tests/wander-false-alarms.json` as
-  `{ "error", "reason" }` (the error text; its digits may differ). Better still, give the move a condition that keeps
+  `{ "error", "reason" }` (the error text; its digits may differ). The walk takes a named entry off the client, so the
+  suite's error guard does not judge it either. Better still, give the move a condition that keeps
   the walk out of that state.
 - The suite takes one 40-step walk from a fixed seed, which must end clean and replay to the same steps, finds and
   shrinks a bug it plants (`wander.test.mjs`), tests the shrinker alone (`wander-shrink.test.mjs`) and replays the

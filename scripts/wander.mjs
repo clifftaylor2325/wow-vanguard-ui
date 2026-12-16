@@ -53,7 +53,8 @@ function report(record) {
   console.log(`seed ${record.seed}: failed at step ${record.failure.at}\n  ${record.failure.errors.map((e) => e.text).join("\n  ")}`);
   if (flag("no-shrink")) return console.log(listed(record.steps));
   const shrunk = shrinkWalk(record, { budget: Number(arg("budget", 150)) });
-  console.log(`  shrunk to ${shrunk.steps.length} step(s) in ${shrunk.replays} replays:\n${listed(shrunk.steps)}`);
+  const how = shrunk.shrunk ? `shrunk to ${shrunk.steps.length} step(s) in ${shrunk.replays} replays` : `did not shrink (the shrunk steps no longer failed): all ${shrunk.steps.length}`;
+  console.log(`  ${how}:\n${listed(shrunk.steps)}`);
   if (flag("save")) console.log(`  saved as ${save(record, shrunk)}`);
 }
 
