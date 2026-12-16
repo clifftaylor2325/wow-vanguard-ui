@@ -10,6 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { SCENES, TOC_VERSION } from "./lib/preview-scenes.mjs";
 import { LIVE_SCRIPTS, livePage, writeLiveScripts } from "./lib/try-live.mjs";
 
@@ -33,7 +34,7 @@ export async function writeLiveCopy(dir) {
   fs.writeFileSync(path.join(dir, "live.json"), `${JSON.stringify(liveInfo(dir), null, 1)}\n`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = arg("out");
   if (!out) {
     console.error("live-copy: say where with --out <folder>");
