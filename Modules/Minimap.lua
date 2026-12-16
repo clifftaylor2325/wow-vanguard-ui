@@ -29,12 +29,12 @@ local MM = ns.Module("Minimap", {
 -- The game's minimap buttons this map takes onto its corners: where to find
 -- each (a path of keys from the global table) and which corner it sits in. The two you
 -- click for a menu (tracking, the addon compartment) become slot buttons on
--- the bottom band with the theme's icon (slot); the mail indicator a slot of its own on the top band
--- (alert: its icon lit in the accent, the game's envelope and its flourish kept out of sight); the others are indicators.
+-- the bottom band with the theme's icon (slot); the mail indicator a slot too, on the top band (alert: no clicks,
+-- its icon lit in the accent, the game's envelope and its flourish kept out of sight); the others are indicators.
 -- On a round map `angle` (degrees, anticlockwise from three o'clock) puts it on the rim instead.
 MM.LEFTOVERS = {
   { paths = { { "MinimapCluster", "Tracking" } }, point = "BOTTOMLEFT", x = 3, y = 3, slot = "MinimapTracking", angle = 225 },
-  { paths = { { "MinimapCluster", "IndicatorFrame", "MailFrame" } }, point = "TOPRIGHT", x = -3, y = -1, alert = "Mail", angle = 45 },
+  { paths = { { "MinimapCluster", "IndicatorFrame", "MailFrame" } }, point = "TOPRIGHT", x = -3, y = -1, slot = "Mail", alert = true, angle = 45 },
   -- The crafting-order icon (shown while personal orders wait), under the mail, below the top band.
   -- Retail only: WoW Forever's indicator frame has no such child, so first() skips it.
   { paths = { { "MinimapCluster", "IndicatorFrame", "CraftingOrderFrame" } }, point = "TOPRIGHT", x = -2, y = -22, angle = 30 },
@@ -238,9 +238,9 @@ function MM.AlertSlot(obj, icon)
   addSlot(obj, icon)
 end
 
--- The scale a leftover button is drawn at: slot buttons and alerts at 1, else its own scale, else MM.ICON_SCALE.
+-- The scale a leftover button is drawn at: slot buttons (and the alert slot) at 1, else its own scale, else MM.ICON_SCALE.
 function MM.LeftoverScale(spec)
-  return (spec.slot or spec.alert) and 1 or spec.scale or MM.ICON_SCALE
+  return spec.slot and 1 or spec.scale or MM.ICON_SCALE
 end
 
 -- SetPoint arguments for a leftover button: its corner of the map, or on a round map the rim at its angle.
@@ -262,8 +262,7 @@ local function placeLeftover(spec)
     ns.SetScaleRaw(f, MM.LeftoverScale(spec))
     f:ClearAllPoints()
     ns.SetPointRaw(f, MM.Spot(spec))
-    if spec.slot then MM.SlotButton(f, spec.slot) end
-    if spec.alert then MM.AlertSlot(f, spec.alert) end
+    if spec.alert then MM.AlertSlot(f, spec.slot) elseif spec.slot then MM.SlotButton(f, spec.slot) end
   end)
 end
 
