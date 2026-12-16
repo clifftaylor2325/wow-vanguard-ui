@@ -507,10 +507,11 @@ local function watchesHave()
   return false
 end
 
--- Your auras changed: looks again, in a fight only for a line shown while you have it (a missing line is checked
--- when the fight ends; UNIT_AURA comes most frames of a fight).
+-- Your auras changed: looks again, in a fight only for a line shown while you have it and only while the game shows
+-- aura values (a missing line, or any line while they are hidden, is checked when the fight ends; UNIT_AURA comes
+-- most frames of a fight).
 local function onPlayerAura()
-  if ns.InCombat() and not watchesHave() then return end
+  if ns.InCombat() and (ns.AurasSecret() or not watchesHave()) then return end
   refreshSoon()
 end
 

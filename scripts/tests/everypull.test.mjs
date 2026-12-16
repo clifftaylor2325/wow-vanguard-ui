@@ -108,6 +108,23 @@ it("watch list: a buff you have had can be added from the page, shown while you 
   expect(addon.eval(`${WL} local out = {} for _, l in ipairs(WL.Lines()) do out[#out + 1] = WL.Name(l) end return out`), "the class's lines back").toEqual(["Arcane Intellect", "Spell 168"]);
 });
 
+it("H80-S1-3 watch list: a 'while you have it' line is not looked at on your aura changes in a fight while aura values are hidden", () => {
+  const addon = loggedIn("");
+  addon.world.setUnit("player", { class: "WARRIOR", className: "Warrior" });
+  addon.eval(`__wfgWorld.learn(12345, { name = "TEST-ONLY Enrage" })
+    VanguardCharDB.watchList = { lines = { { ids = { 12345 }, when = "have" } }, seeded = true }`);
+  addon.update(0.05);
+  addon.eval("local WL = ns.GetModule('WatchList') __looks = 0 local refresh = WL.Refresh WL.Refresh = function() __looks = __looks + 1 return refresh() end");
+  setCombat(addon, true);
+  // n frames, each with a change of your auras.
+  const auraChanges = (n) => { for (let i = 0; i < n; i++) { addon.fire("UNIT_AURA", "player", { isFullUpdate: false }); addon.update(1 / 60); } };
+  auraChanges(3);
+  expect(addon.eval("return __looks"), "values shown: each change is looked at").toBeGreaterThan(0);
+  addon.eval("__looks = 0 C_Secrets = C_Secrets or {} C_Secrets.ShouldAurasBeSecret = function() return true end");
+  auraChanges(60);
+  expect(addon.eval("return __looks"), "values hidden: nothing a look can change").toBe(0);
+});
+
 it("watch list: a rogue's poison line waits for Poisons, then names the weapon without its oil, stone or poison", () => {
   const addon = loggedIn(`${CLICK_LUA}`, { savedVariables: "" });
   addon.world.setUnit("player", { class: "ROGUE", className: "Rogue" });
