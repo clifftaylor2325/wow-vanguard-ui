@@ -1,13 +1,14 @@
--- Item rules: one small window per item with every rule Vanguard keeps about it, from the seven lists that hold them:
+-- Item rules: one small window per item with every rule Vanguard keeps about it, from the eight lists that hold them:
 --   * the sell list (Merchant helpers; this character's), a switch;
 --   * Not for sale (the auction helper; the whole account), a switch;
 --   * Keep stocked (Errands; this character's), a switch, with the amount it keeps (the Keep stocked window edits it);
 --   * the bank list (the bag's Bank card in town; this character's), a switch;
+--   * the wanted list (Modules/Wanted.lua; this character's), a switch;
 --   * mail presets (Mail helper; the profile's), which preset's words take it, and to whom;
 --   * bag groups (the bag's Groups; the profile's), which group holds it;
 --   * price alerts (the auction helper's shopping lists; the whole account), the price an alert rings at.
 -- Each says whose it is. Two rules that pull against each other (sold and kept stocked, sold or kept and mailed away)
--- get a warning line. The lists keep their owners and their own editors; this only reads them, and its four switches
+-- get a warning line. The lists keep their owners and their own editors; this only reads them, and its five switches
 -- do what each list's own control does. Opened from the bag's Groups menu with an item held ("Rules for held item"),
 -- by dropping an item on the window's slot, and with /vg rules <item>. Nothing here runs in a fight's protected paths.
 
@@ -56,7 +57,7 @@ end
 
 -- The rules ----------------------------------------------------------------------------------------
 
--- The four lists a switch here changes: the caption, whose list it is, whether the item is on it, and what a
+-- The five lists a switch here changes: the caption, whose list it is, whether the item is on it, and what a
 -- click does (the bank list is the bag's Bank card in town, Modules/BagTown.lua).
 IR.SWITCHES = {
   { L["On your sell list"], L["this character"], onSellList, function(id, on) ns.GetModule("Merchant").SellList()[id] = on or nil end },
@@ -66,6 +67,8 @@ IR.SWITCHES = {
     function(id, on) local SW = ns.GetModule("Errands").StockWindow if on then SW.Add(id) else SW.Remove(id) end end },
   { L["Goes to the bank"], L["this character"], function(id) return ns.GetModule("Bags").BankList()[id] == true end,
     function(id, on) ns.GetModule("Bags").BankList()[id] = on or nil end },
+  { L["On your wanted list"], L["this character"], function(id) return ns.Wanted.List()[id] ~= nil end,
+    function(id, on) ns.Wanted.Set(id, on) end },
 }
 
 -- The mail line: which presets send it, or none; whose they are.
@@ -162,7 +165,7 @@ local function itemSlot(f)
   itemName(f)
 end
 
--- The rows under the item: the four switches, then the three lines, then the warnings (as many as there are).
+-- The rows under the item: the five switches, then the three lines, then the warnings (as many as there are).
 local function rows(f)
   local y = ns.DIALOG.head + IR.SLOT + T.SPACE.gap
   for i = 1, #IR.SWITCHES do switchRow(f, i, y) y = y + W.ROW_HEIGHT end

@@ -4,7 +4,9 @@
 --     client puts on its map; anywhere else, the log's dungeon and raid quests),
 --     lowest level first, "done" when turned in ready;
 --   * the keys on your key ring and in your bags;
---   * when you last came here before this visit (kept per character and dungeon).
+--   * when you last came here before this visit (kept per character and dungeon), and that visit's boss kills and
+--     wipes, with the boss of the last wipe (from the game's encounter ends);
+--   * what drops there that you want, or that beats what you wear (Modules/DungeonDrops.lua).
 -- Everything comes from the client and your own log: no dungeon, quest or loot
 -- database ships. Any value the client hides or lacks is left out, never
 -- compared, and nothing is read in combat.
@@ -105,7 +107,36 @@ function DC.Record()
   local sameVisit = type(seen) == "table" and type(seen.at) == "number" and now - seen.at < DC.SAME_VISIT
   DC.inside = id
   if sameVisit then seen.at = now return end
-  visits()[id] = { at = now, prior = type(seen) == "table" and seen.at or nil }
+  visits()[id] = { at = now, prior = type(seen) == "table" and seen.at or nil, last = DC.Tally(seen) }
+end
+
+-- A visit's boss fights as the next visit keeps them: { kills, wipes, wipeOn }, or nil when it had none.
+function DC.Tally(seen)
+  if type(seen) ~= "table" or not (seen.kills or seen.wipes) then return nil end
+  return { kills = seen.kills or 0, wipes = seen.wipes or 0, wipeOn = seen.wipeOn }
+end
+
+-- A boss fight ended (ENCOUNTER_END) in the dungeon Record saw you in: a kill or a wipe counts for this visit, and a
+-- wipe keeps the boss's name. A hidden answer counts nothing.
+function DC.OnEncounterEnd(_, _, name, _, _, success)
+  local seen = visits()[DC.inside or 0]
+  success = ns.PlainNumber(success)
+  if type(seen) ~= "table" or not success then return end
+  local key = success == 1 and "kills" or "wipes"
+  seen[key] = (seen[key] or 0) + 1
+  if success ~= 1 then seen.wipeOn = ns.PlainText(name) or seen.wipeOn end
+end
+
+-- "Last time here: kills 2 · wipes 1" and the boss of the last wipe, for the dungeon you stand at; none when the
+-- earlier visit fought no boss.
+function DC.LastFights()
+  local id = here()
+  local last = id and type(visits()[id]) == "table" and visits()[id].last
+  if type(last) ~= "table" then return {} end
+  local out = { { ns.Format(L["Last time here: kills {kills} · wipes {wipes}"], { kills = last.kills or 0, wipes = last.wipes or 0 }) } }
+  if last.wipeOn then out[2] = { ns.Format(L["The last wipe was on {boss}."], { boss = last.wipeOn }) } end
+  ns.Witness("33.1291")
+  return out
 end
 
 -- You left the dungeon Record saw you in (a wipe and the run back, say): its visit now ends at this moment, so
@@ -243,7 +274,7 @@ end
 -- affixes, Modules/RetailMythicPlus.lua); none on WoW Forever.
 DC.EXTRA = {}
 
--- The dungeon's heading, the client's own lines and, when there was an earlier visit, its last-run line.
+-- The dungeon's heading, the client's own lines and, when there was an earlier visit, its last-run line and its fights.
 local function headLines(heading)
   local out = { { heading, "head" } }
   for _, fn in ipairs(DC.EXTRA) do
@@ -251,6 +282,7 @@ local function headLines(heading)
   end
   local last = DC.LastRun()
   if last then out[#out + 1] = { last } end
+  for _, line in ipairs(DC.LastFights()) do out[#out + 1] = line end
   return out
 end
 

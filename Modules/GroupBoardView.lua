@@ -1,10 +1,12 @@
 -- The group board's window (Modules/GroupBoard.lua reads the posts): a title
 -- with the count, a filter button (all posts, looking for more, looking for a
 -- group, needs my role: posts that need your role first, the rest dimmed) and
--- the "only for my level" switch, then a row per post, newest first (the list scrolls past ten rows):
+-- the "only for my level" switch, then a row per post, newest first (the list scrolls past ten rows), from chat and
+-- from the game's own group list (Modules/GroupBoardList.lua):
 -- the kind, the dungeon and its level range (in its difficulty color), the roles
 -- named, who posted and how long ago. Hover a row for the whole line; click it
--- to open a whisper with a message filled in. /vg lfg opens and closes it.
+-- to open a whisper with a message filled in. Under the rows, Search the list and List my group
+-- (Modules/GroupBoardForm.lua). /vg lfg opens and closes it.
 
 local ADDON, ns = ...
 
@@ -25,13 +27,17 @@ local PAD, SPAN, INDENT = T.SPACE.pad, 436, 2
 local FILTER_TOP = T.CONTROL.inset + T.SPACE.col
 local BODY_TOP = FILTER_TOP + T.BUTTON_H + T.SPACE.gap
 local NOTE_H, HINT_H = 24, 24
+-- The row of the board's two buttons over the hint (Search the list, List my group), and its gap.
+local ACTIONS_H = T.BUTTON_H + T.SPACE.gap
 
 -- The board's width and height (the rows are T.ROW.height tall), the rows shown at most and the seconds between age updates.
 -- The width leaves the list's scroll thumb its column (T.SPACE.col out of the view), so it ends on the right pad line.
 GB.W, GB.ROW_H, GB.ROWS, GB.AGE_EVERY = SPAN + 2 * PAD + T.SPACE.col, T.ROW.height, 10, 10
 -- Seconds between looks while the mouse is on a row: the board holds still, then redraws once it leaves.
 GB.HOLD = 0.5
-GB.H = BODY_TOP + GB.ROWS * GB.ROW_H + T.SPACE.tight + NOTE_H + T.SPACE.gap + HINT_H + PAD
+GB.H = BODY_TOP + GB.ROWS * GB.ROW_H + T.SPACE.tight + NOTE_H + T.SPACE.gap + ACTIONS_H + HINT_H + PAD
+-- The width of each of the two buttons over the hint.
+GB.ACTION_W = (SPAN - T.SPACE.gap) / 2
 -- The filter button's choices in order, and its caption for each.
 GB.FILTERS = {
   all = { "LFM", L["All posts"] }, LFM = { "LFG", L["Looking for more"] }, LFG = { "role", L["Looking for a group"] },
@@ -145,6 +151,21 @@ local function addHint(f)
   f.hint:SetText(L["Click a post to open a whisper with a message filled in. Nothing is sent until you press Enter."])
 end
 
+-- The two buttons over the hint: Search the list (the game's group list, Modules/GroupBoardList.lua) and List my group
+-- (Modules/GroupBoardForm.lua).
+local function addActions(f)
+  f.search = W.Button(f, L["Search the list"], function() GB.SearchList() end, GB.ACTION_W)
+  f.search:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, PAD + HINT_H + T.SPACE.gap)
+  f.listMine = W.Button(f, L["List my group"], function() GB.OpenForm() end, GB.ACTION_W)
+  f.listMine:SetPoint("LEFT", f.search, "RIGHT", T.SPACE.gap, 0)
+end
+
+-- The foot of the board: the two buttons, and the hint under them.
+local function addFoot(f)
+  addActions(f)
+  addHint(f)
+end
+
 -- Whether the mouse is on one of the posts: the board holds still then, so the tooltip and the click
 -- always belong to the post the player read.
 function GB.Reading(f)
@@ -173,7 +194,7 @@ function GB.Build()
   addTop(f)
   addFilters(f)
   addBody(f)
-  addHint(f)
+  addFoot(f)
   GB.frame = f
   GB.Finish(f)
 end
@@ -246,6 +267,13 @@ function GB.PaintRow(b, e, now)
   b:Show()
 end
 
+-- A row tooltip's lines on why the post fits you (Modules/GroupFit.lua) and where it came from (chat, the game's list).
+local function addWhy(tip, e)
+  local fit, source = GB.FitLine(e), GB.SourceLine(e)
+  if fit then tip:AddLine(T.Paint(fit, "accentText"), nil, nil, nil, true) end
+  if source then tip:AddLine(T.Paint(source, "text2"), nil, nil, nil, true) end
+end
+
 -- The whole line, who posted it (with the realm or ruleset part) and what a click does.
 function GB.RowTooltip(b)
   local tip = GameTooltip
@@ -254,8 +282,7 @@ function GB.RowTooltip(b)
   tip:SetText(b.entry.sender)
   local r, g, bl = T.RGB("text")
   tip:AddLine(b.entry.text, r, g, bl, true)
-  local fit = GB.FitLine(b.entry)
-  if fit then tip:AddLine(T.Paint(fit, "accentText"), nil, nil, nil, true) end
+  addWhy(tip, b.entry)
   tip:AddLine(T.Paint(L["Click: whisper with a message filled in"], "text2"))
   tip:Show()
 end

@@ -231,6 +231,14 @@
       "the card's headings are section headers (small muted capitals), its lines body text",
       "the level range, size and difficulty drop what the client does not give"
     ],
+    "scripts/tests/dungeondrops.test.mjs": [
+      "an empty journal leaves its lines out; what you see drop in the loot window and loot rolls counts instead",
+      "an invite from the group board shows the dungeon's loot lines, found in the journal by its name",
+      "inside a dungeon the card names the wanted items that drop here, with their boss, and the journal's upgrades",
+      "past three names the line says how many more; the memory has a cap per dungeon and on dungeons",
+      "the journal is not read in a fight, with its window open, or when its calls are missing",
+      "the next visit's card says how the last one's boss fights went: kills, wipes and the boss of the last wipe"
+    ],
     "scripts/tests/errandsfixes.test.mjs": [],
     "scripts/tests/errorrail.test.mjs": [],
     "scripts/tests/errors.test.mjs": [
@@ -259,6 +267,7 @@
     ],
     "scripts/tests/graphics.test.mjs": [],
     "scripts/tests/groupboard.test.mjs": [],
+    "scripts/tests/groupboardlist.test.mjs": [],
     "scripts/tests/groupfit.test.mjs": [],
     "scripts/tests/groupthreat.test.mjs": [],
     "scripts/tests/guideprobe.test.mjs": [],
@@ -762,6 +771,7 @@
       "action bars: the checklist row in the options sets a bar's conditions, and the client's state drives it",
       "the state the client reports at registration comes from its own parser when it has one"
     ],
+    "scripts/tests/wanted.test.mjs": [],
     "scripts/tests/waypoints.test.mjs": [],
     "scripts/tests/whatsnew.test.mjs": [],
     "scripts/tests/whatsthis.test.mjs": [

@@ -71,6 +71,7 @@ local HELP = {
   { "recap [say|party|raid|instance|guild]", L["the last fight's interrupts, dispels, damage taken and deaths from the game's damage meter, in your chat or sent to that channel"] },
   { "where <item>", L["where to get more of an item: bags, bank, your other characters, its merchant, the auction price"] },
   { "rules <item>", L["an item's rules in one window: sell list, Not for sale, Keep stocked, mail, bag group, price alert"] },
+  { "want [item]", L["the wanted list: put an item on it or take it off (a link or its ID), or with none show the Wanted card"] },
   { "remembers", L["what Vanguard remembers: counts, how fresh, whose it is, and Forget for each"] },
   { "vendors [clear]", L["how many merchants Vanguard remembers (for tooltips and the stock list); clear forgets them"] },
   { "ranks [swap]", L["spell ranks: bar buttons holding an older rank than you know; swap puts the newest rank there (out of combat). Off until Spell ranks is switched on"] },
@@ -1051,6 +1052,8 @@ local COMMANDS = {
   where = function(rest) ns.WhereToGet.Command(rest) end,
   -- Item rules' window for an item.
   rules = function(rest) ns.ItemRules.Command(rest) end,
+  -- The wanted list: an item on or off it, or its card.
+  want = function(rest) ns.Wanted.Command(rest) end,
   -- What Vanguard remembers, on the General page.
   remembers = function() ns.Options.Remembers.Show() end,
   ranks = function(rest) ns.GetModule("SpellRanks").RanksCommand(rest) end,

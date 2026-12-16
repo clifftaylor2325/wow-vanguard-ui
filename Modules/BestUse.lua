@@ -7,8 +7,8 @@
 --     bound, or binds when picked up, can't be auctioned, so that choice is left out for it. A verdict on value
 --     alone shows only when there is a choice to make (two of them have a value).
 -- It is a line on the item's tooltip (so in the bags, on a quest's reward cards and over a loot roll's item), and,
--- when a loot roll starts, one short line above the game's own roll window for that roll (no chat line). An item you
--- wear gets none. Nothing is sent, sold or posted for you.
+-- when a loot roll starts, one short line above the game's own roll window for that roll (no chat line), led by "On your
+-- wanted list" for an item on the Wanted list. An item you wear gets none. Nothing is sent, sold or posted for you.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -215,17 +215,27 @@ local function lineFor(roll)
   return f
 end
 
--- A roll window showed (its OnShow, after the game's own, which set the window's rollID): the verdict for the item
--- rolled for as one line above it, "Best use: wear it (+8% over ...)", or no line (an item you wear, no verdict).
+-- The roll line's words and colour for an item: "On your wanted list" first for a wanted one (Modules/Wanted.lua), then
+-- "Best use: wear it (+8% over ...)"; nil for neither.
+function BU.RollText(link)
+  local verdict, color = BU.Verdict(link)
+  local said = verdict and ns.Format(L["Best use: {verdict}"], { verdict = verdict })
+  if not ns.Wanted.Has(itemID(link)) then return said, color end
+  ns.Witness("33.1286")
+  return said and (L["On your wanted list"] .. " · " .. said) or L["On your wanted list"], "good"
+end
+
+-- A roll window showed (its OnShow, after the game's own, which set the window's rollID): the line for the item rolled
+-- for above it (BU.RollText), or no line (an item you wear and don't want, no verdict).
 function BU.OnRollShown(roll)
   local rollID = ns.PlainNumber(roll.rollID)
   local link = rollID and ns.PlainText(ns.Client.Call("GetLootRollItemLink", rollID))
-  local verdict, color = BU.Verdict(link)
+  local text, color = BU.RollText(link)
   local line = lineFor(roll)
-  line:SetShown(verdict ~= nil)
-  if not verdict then return end
+  line:SetShown(text ~= nil)
+  if not text then return end
   T.Text(line.text, "small", color)
-  line.text:SetText(ns.Format(L["Best use: {verdict}"], { verdict = verdict }))
+  line.text:SetText(text)
   ns.WitnessFit("33.1207", line)
 end
 

@@ -4,7 +4,8 @@
 -- on a board (Modules/GroupBoardView.lua): looking for more or looking for a
 -- group, the dungeon with its level range, the roles named, who and how long
 -- ago. Clicking a row opens a whisper to them in the chat box with a short
--- message filled in; nothing is ever sent for you (you press Enter).
+-- message filled in; nothing is ever sent for you (you press Enter). The game's own group list joins the board
+-- (Modules/GroupBoardList.lua), with a form to list your own group (Modules/GroupBoardForm.lua).
 -- Chat is read through ns.On only, never changed or hidden. Where the game
 -- hides chat from addons (instances), the line comes secret and is skipped
 -- before anything reads it. Dungeon names, short names and level ranges are
@@ -182,11 +183,14 @@ end
 
 -- The board -------------------------------------------------------------------------------------
 
--- Drops posts older than the setting's minutes, and the oldest past GB.MAX.
+-- Drops chat posts older than the setting's minutes, and the oldest past GB.MAX. The game's group list rows stay: they
+-- have their own cap and go at its next read (Modules/GroupBoardList.lua), so a search never pushes chat posts off.
 function GB.Prune(now)
-  local keep, limit = {}, GB.settings.minutes * 60
+  local keep, limit, posts = {}, GB.settings.minutes * 60, 0
   for _, e in ipairs(GB.entries) do
-    if now - e.time < limit and #keep < GB.MAX then keep[#keep + 1] = e end
+    local post = e.source ~= "list" and now - e.time < limit
+    if post then posts = posts + 1 end
+    if e.source == "list" or (post and posts <= GB.MAX) then keep[#keep + 1] = e end
   end
   GB.entries = keep
 end
@@ -199,10 +203,11 @@ function GB.OnPost(fn)
   GB.postListeners[#GB.postListeners + 1] = ns.Guard("group board post", fn)
 end
 
--- Puts a post on top of the board, in place of the sender's earlier one.
+-- Puts a post on top of the board, in place of the sender's earlier one (a chat post in place of the group they listed
+-- in the game's list is marked as in both, Modules/GroupBoardList.lua).
 function GB.Add(e)
   for i, old in ipairs(GB.entries) do
-    if old.sender == e.sender then table.remove(GB.entries, i) break end
+    if old.sender == e.sender then e.both = old.both or old.source ~= e.source or nil table.remove(GB.entries, i) break end
   end
   table.insert(GB.entries, 1, e)
   GB.Prune(e.time)
@@ -451,5 +456,6 @@ function GB.Enable(settings, scope)
   GB.LoadWords()
   for event in pairs(GB.EVENTS) do scope:On(event, GB.OnChat) end
   scope:On("PARTY_INVITE_REQUEST", GB.OnInvite)
+  GB.ListEnable(scope)
   if GB.frame then GB.Adopt(GB.frame) end
 end

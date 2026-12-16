@@ -135,6 +135,8 @@ read_globals = {
   "IsInRaid", "UnitResistance", "IsResting", "UnitIsGroupLeader", "UnitIsGroupAssistant", "UnitCanAttack", "UnitIsTapDenied", "UnitIsGhost", "UnitIsFeignDeath", "UnitAffectingCombat", "UnitDetailedThreatSituation",
   -- #208 Quest guidance: the client's quest lines (quest-start spots on a map).
   "C_QuestLine", "C_EncounterJournal",
+  -- Dungeons: the game's group list beside the group board (search results, the listing form).
+  "C_LFGList",
   -- F6 Auction helper: the auction house API and the game's auction house window.
   "C_AuctionHouse", "AuctionHouseFrame", "AuctionCategories",
   -- Auction helper, tabs: the window's tab row (the game's tab count call) and its display modes; the tab it has picked.
