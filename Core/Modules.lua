@@ -149,7 +149,8 @@ end
 -- The lifecycle (docs/design/MODULE-LIFECYCLE.md) --------------------------------------------------------------
 -- built: the login pass has run (nothing settles before it); queued: a settle waits for the fight to end; restarts:
 -- the live modules to build again at the next settle (ns.RestartModule).
-local life = { built = false, queued = false, restarts = {}, KEY = "module lifecycle" }
+-- safe: the session started safe (Core/SafeStart.lua), so no module starts in it.
+local life = { built = false, queued = false, safe = false, restarts = {}, KEY = "module lifecycle" }
 
 -- Whether a module is built and running now.
 local function running(def)
@@ -161,9 +162,9 @@ local function parentRunning(name)
   return modules[name] ~= nil and running(modules[name])
 end
 
--- Whether a module may start: wanted, and every module it requires running already.
+-- Whether a module may start: not in a safe session, wanted, and every module it requires running already.
 local function startable(def)
-  return ns.ModuleWanted(def.name) and parentsPass(def, parentRunning)
+  return not life.safe and ns.ModuleWanted(def.name) and parentsPass(def, parentRunning)
 end
 
 local keeps
@@ -407,7 +408,9 @@ local function loginStart(def)
   end
 end
 
+-- The login pass: every module in load order, none in a safe session (each noted as it would be, then left off).
 ns.On("PLAYER_LOGIN", function()
+  life.safe = ns.SafeStart.Decide()
   for _, name in ipairs(order) do loginStart(modules[name]) end
   life.built = true
 end)

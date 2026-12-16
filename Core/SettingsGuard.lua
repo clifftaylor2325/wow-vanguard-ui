@@ -324,6 +324,7 @@ end
 local function keptBackup()
   local old = G.Backup()
   if old and G.lostSeen and not VanguardDB.profiles[restoreName(old)] then return old.profile, old.backup end
+  if old and ns.SafeStart.KeepBackup() then return old.profile, old.backup end
   local name = ns.ProfileAfterReload() or ns.ProfileName()
   if not VanguardDB.profiles[name] then name = ns.ProfileName() end
   return name, backupString(name)

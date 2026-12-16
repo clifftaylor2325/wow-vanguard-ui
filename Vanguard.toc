@@ -137,6 +137,7 @@ Core/Visibility.lua
 Core/Notices.lua
 Core/Links.lua
 Core/LineCard.lua
+Core/SafeStart.lua
 Core/LayoutRoom.lua
 Core/Role.lua
 Modules/UnitFrames.lua

@@ -9717,6 +9717,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the Level-up card shows when the fight ends, not in it ("Level …"); the item tooltip has no "Sold by" line while the fight is on and has it again after; the changed setting shows on Profiles → Recent changes once the fight is over. Nothing Vanguard shows for the fight itself (frames, bars, raid frames, click casting) changes.
 - If it fails, paste: a screenshot of the card or tooltip, the step id and `/vg errors`.
 
+### 33.1308 Safe start: asked for, then the three ways on (WoW Forever and Retail)
+
+- Do: in `/vg` → Feedback, press **Start safe at the next reload** and reload. Read the card, then press **Start** and reload. Then hold Ctrl and Shift while the game loads (from the character screen, Enter World) and press **Go back** on the card.
+- Expect: after the first reload none of Vanguard's frames are built: the game's own unit frames, bars, chat and bags show; chat says "Vanguard started safe: its parts are off. …"; the card "Vanguard started safe" sits in the notice spot with Go back (this character has a backup) and Start, and no Turn off line. `/vg` still opens. Start offers a reload, after which everything is back. Holding the keys starts safe again; Go back offers the reload that restores the backup. No error in `/vg errors`.
+- If it fails, paste: a screenshot of the card and the screen, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

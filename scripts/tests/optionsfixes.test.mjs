@@ -38,7 +38,7 @@ it("common problems: every problem points to a row both clients have, in 40 char
     const fixes = Object.values(addon.eval(FIXES)).map((line) => line.split("|"));
     expect(fixes.filter((f) => f[3] !== "true").map((f) => f[2]), "a fix whose row this client lacks").toEqual([]);
     expect(fixes.filter((f) => f[0].length > 40).map((f) => f[0]), "a problem is a caption: 40 characters at most").toEqual([]);
-    expect(fixes.length, "fifteen problems").toBe(15);
+    expect(fixes.length, "sixteen problems").toBe(16);
     expect(Object.values(addon.eval("local n = {} for i, g in ipairs(ns.Options.Fixes.GROUPS) do n[i] = #g[2] end return n")).every((n) => n <= 5), "five at most under a label").toBe(true);
   }
 });
@@ -49,7 +49,7 @@ it("common problems: /vg fix opens General on its Common problems tab, each prob
   expect(addon.eval(`${VIEW} local names = {} for i, s in ipairs(view.sheets) do names[i] = s.tabName end return { ns.Options.current, names, view.sheets[4]:IsShown() }`),
     "General, the Common problems tab shown (What Vanguard remembers comes after it)").toEqual(["general", ["Look", "HUD", "Layout", "Common problems", "Remembered"], true]);
   const shown = problemRows(addon);
-  expect(shown.length, "fifteen rows").toBe(15);
+  expect(shown.length, "sixteen rows").toBe(16);
   expect(shown[0], "the first: everything too big, fixed by Fit my screen").toEqual(["Everything is too big", "Fit my screen"]);
   expect(shown.find((r) => r[0] === "Chat is full of gold sellers"), "a problem names its fix").toEqual(["Chat is full of gold sellers", "Filter chat"]);
 });

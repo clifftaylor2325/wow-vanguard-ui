@@ -98,6 +98,7 @@ local HELP = {
   { "report", L["one block to copy for a bug report: what /vg status and /vg errors say, ready to paste at vanguardui.com/feedback"] },
   { "feedback [bug|feature]", L["a bug report or feature request written here: the questions vanguardui.com/feedback asks, then one block to paste there (it fills the form)"] },
   { "bug [words]", L["note a bug in the saved bug log, with where you are and a screenshot; with no words, a box to type them"] },
+  { "safe", L["start safe at the next reload: Vanguard's parts off, the game's own UI, and a card with the ways on (in a safe start, the card again)"] },
   { "gaps [add <item>|remove <item>|spell add <spell>|spell remove <spell>|clear]", L["Cooldown gaps (switch it on under Cooldowns): choose items such as a Healthstone or potion, and spells, to show beside trinkets, pet abilities and totems; no verb lists them"] },
   { "perf [cpu|watch|slow]", L["Vanguard's CPU (ms a frame) and memory now; cpu turns the game's script profiling on or off (reload) for the busiest functions; watch prints them every minute; slow lists the slowest handlers (slow reset starts over)"] },
   { "mem", L["prints the size of the saved files, then watches Vanguard's memory for a minute (out of combat), then says how much it grew and whether it kept any; again ends it early"] },
@@ -1097,6 +1098,8 @@ local COMMANDS = {
   graphics = function(rest) ns.Graphics.Command(rest) end,
   -- /vg bug [words]: notes a bug in the bug log, or opens the box to type one (Core/BugLog.lua).
   bug = function(rest) ns.BugLog.Command(rest) end,
+  -- /vg safe: Safe start's card in a safe session, else a safe start at the next reload (Core/SafeStart.lua).
+  safe = function() ns.SafeStart.Command() end,
 }
 
 -- /vg entry point: no arguments opens the options window. A command runs under
