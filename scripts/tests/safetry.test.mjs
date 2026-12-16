@@ -101,6 +101,25 @@ it("safe try: a try kept from before the reload shows its bar again and ends on 
   expect(other.eval("return { VanguardDB.safeTry == nil, Vanguard_SafeTry:IsShown() }"), "the count drops it too").toEqual([true, false]);
 });
 
+it("safe try: a damaged saved try (no end time, lines that are not a list, a line that is not a table) is dropped at login without an error (H83-S1-3)", () => {
+  const damaged = [
+    '{ profile = "Default", source = "x", lines = {} }',
+    '{ profile = "Default", source = "x", ends = "soon", lines = {} }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = "x" }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { 7 } }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { { path = "RaidFrames", old = 1 } } }',
+    '{ profile = "Default", source = "x", ends = 1000300, lines = { { setting = 4, old = 1 } } }',
+    '{ profile = 3, source = "x", ends = 1000300, lines = {} }',
+    '{ profile = "Default", source = 5, ends = 1000300, lines = {} }',
+    '"x"',
+  ];
+  for (const saved of damaged) {
+    const addon = loggedIn(`${CLICK_LUA} ${CLOCK}`, { savedVariables: `VanguardDB.safeTry = ${saved}` });
+    later(addon, 20);
+    expect(addon.eval("return { VanguardDB.safeTry == nil, Vanguard_SafeTry ~= nil and Vanguard_SafeTry:IsShown() }"), saved).toEqual([true, false]);
+  }
+});
+
 it("safe try: Import all imports the whole string as before; Cancel changes nothing", () => {
   const addon = ready();
   healer(addon);
