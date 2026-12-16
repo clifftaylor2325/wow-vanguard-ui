@@ -117,13 +117,15 @@ end
 -- After a fight the module slept through (Core/Modules.lua), before any timer it held runs: a buy that was running
 -- ends, as a fight always ends one (its held chunk then finds it stopped and says what it bought; another merchant
 -- opened in the fight must not finish it); a merchant opened or closed in the fight is read again from its window,
--- one opened and still open gets its repair and junk sale now, and a cost line that missed a change is painted again.
+-- the quantity window opened in the fight is read again, one merchant opened and still open gets its repair and junk
+-- sale now, and a cost line that missed a change is painted again.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function MC.Woke(_, missed)
   local run = MC.buying
   if run then run.stopped, MC.buying = true, nil end
   if missed.MERCHANT_SHOW or missed.MERCHANT_CLOSED then MC.SetOpen(merchantShown()) end
+  MC.SplitWoke(missed)
   if MC.open and missed.MERCHANT_SHOW then return onMerchant() end
   MC.RepaintCost()
 end

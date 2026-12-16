@@ -737,3 +737,32 @@ it("H75-w-1 the junk sale's retries stop while a spell waits for its target", ()
   addon.eval("__wfgWorld.spellTargetsItem = false ns.GetModule('Merchant').SellJunk(3)");
   expect(used(addon), "the spell gone, the junk sells").toEqual([1]);
 });
+
+it("H79-c-1 a bag stack split in a fight after a merchant's quantity window shows no Stack, Max or cost line, in it or after it", () => {
+  const addon = loggedIn(BUY_ENV);
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  expect(split(addon)[0], "a merchant's item out of a fight: Stack shows").toBe(true);
+  addon.eval("StackSplitFrame:Hide()");
+  setCombat(addon, true);
+  // A shift-click on a bag stack opens the window in a fight (ContainerFrameItemButtonMixin:OnModifiedClick, no combat check).
+  addon.eval("__owner('ContainerFrame1Item1', 1) StackSplitFrame:Show()");
+  expect(split(addon)[0], "in the fight: the drawer went with the window").toBe(false);
+  setCombat(addon, false);
+  expect(split(addon)[0], "after it").toBe(false);
+});
+
+it("H79-c-1 the quantity window opened again on a bag item in a fight is read again when the fight ends", () => {
+  const addon = loggedIn(BUY_ENV);
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  setCombat(addon, true);
+  addon.eval("StackSplitFrame:OpenStackSplitFrame(40, __button('ContainerFrame1Item1', 1))");
+  setCombat(addon, false);
+  expect(split(addon)[0], "the bag item's window: no drawer").toBe(false);
+  addon.eval("StackSplitFrame:Hide()");
+  setCombat(addon, true);
+  addon.eval("StackSplitFrame:Show() StackSplitFrame:Hide()");
+  setCombat(addon, false);
+  expect(split(addon)[0], "shown and hidden in a fight: nothing to read").toBe(false);
+});
