@@ -118,18 +118,19 @@ it("the Test mode tab: its switch turns it on, and the play panel lists what was
   expect(addon.eval("return { VanguardDB.testMode.on, Vanguard_Options:IsShown() }"), "on, and the window stays on the tab").toEqual([true, true]);
   addon.eval('ns.Witness("7.2") ns.Witness("8.3") ns.Witness("9.2", false, "TEST-ONLY gray items stayed")');
   const shown = rows(addon);
-  expect(shown.map((r) => r[0])).toEqual(["header", "text", "text", "check", "check", "header", "text", "text", "text", "text", "button", "button", "button", "text"]);
+  expect(shown.map((r) => r[0])).toEqual(["header", "text", "text", "check", "check", "header", "text", "text", "text", "text", "text", "button", "button", "button", "button", "text"]);
   const all = addon.eval("return #ns.TestMode.STEPS");
   expect(shown[6][1], "this version's totals, then by area").toMatch(new RegExp(`^This version: 4 of ${all} steps seen, 0 checked, 1 with a problem\\.\\nFights 1 of \\d+ {2}· {2}Groups 0 of \\d+ {2}· {2}Quests 1 of \\d+`));
   expect(shown[7][1]).toMatch(/^Covered this session: Fights 1 of \d+ {2}· {2}Groups 0 of \d+ {2}· {2}Quests 1 of \d+/);
   expect(shown[8][1]).toBe("Problems found on this version:\n9.2 (1×): TEST-ONLY gray items stayed");
   expect(shown[9][1]).toBe("Self-test: not run on this version yet.");
-  expect(shown[13][1]).toMatch(new RegExp(`^Still to see on this version \\(${all - 4}\\):\\nFights:\\n {2}fight with enemy nameplates on\\n`));
-  expect(shown[13][1]).not.toContain("cast a spell that takes time to cast");
+  expect(shown[10][1], "the reference check, not made yet").toMatch(/^Reference check: not made on this version yet\./);
+  expect(shown[15][1]).toMatch(new RegExp(`^Still to see on this version \\(${all - 4}\\):\\nFights:\\n {2}fight with enemy nameplates on\\n`));
+  expect(shown[15][1]).not.toContain("cast a spell that takes time to cast");
   addon.eval("ns.TestMode.Build().selftest = { at = '2026-12-14 20:01:00', views = 9, problems = 2, stopped = 'fight' }");
   expect(rows(addon)[9][1], "the last self-test, and why it stopped").toBe("Last self-test 2026-12-14 20:01:00: 9 pages and tabs, 2 problem(s). Stopped: a fight started.");
   addon.eval("for _, s in ipairs(ns.TestMode.STEPS) do ns.Witness(s[1]) end");
-  expect(rows(addon)[13][1], "every step seen").toBe("Still to see on this version: nothing, every watched step was seen.");
+  expect(rows(addon)[15][1], "every step seen").toBe("Still to see on this version: nothing, every watched step was seen.");
   addon.eval("VanguardDB.testMode.builds[ns.AddonVersion()].steps['9.2'].problems = 0");
   expect(rows(addon)[8][1], "a problem cleared away").toBe("Problems found on this version: none.");
 });
@@ -146,7 +147,7 @@ it("Copy my results: the build and a line per step seen, with no character, real
     "6.6  seen=1  checked=1  hidden=1  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "8.3  seen=1  checked=1  hidden=0  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "9.2  seen=1  checked=0  hidden=0  fights=0  problems=1  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00  why=TEST-ONLY gray items stayed",
-    expect.stringMatching(/^notseen {2}7\.2 {2}7\.3 {2}.* {2}33\.1226$/),
+    expect.stringMatching(/^notseen {2}7\.2 {2}7\.3 {2}.* {2}33\.1296$/),
     "session  steps=3  caught=0",
   ]);
   expect(text.split("\n")[6], "the steps seen are not in the not-seen line").not.toMatch(/ (6\.6|8\.3|9\.2)( |$)/);

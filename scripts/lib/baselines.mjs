@@ -1,5 +1,6 @@
 // The "only goes down" baselines (scripts/code-quality-baseline.json, scripts/tests/textfit-baseline.json,
-// scripts/tests/options-budget-baseline.json, scripts/tests/alignment-baseline.json, scripts/tests/blackout-baseline.json)
+// scripts/tests/options-budget-baseline.json, scripts/tests/alignment-baseline.json, scripts/tests/blackout-baseline.json,
+// scripts/tests/reference-baseline.json)
 // checked against the base branch's copy, so a count cannot be raised in the commit that needs the room (H44-25-7).
 // scripts/check-baselines.mjs runs it:
 // the pre-push hook against the merge base with origin/main (a number main lowered after the fork is not this branch's
@@ -9,7 +10,9 @@
 // numbers may not add up to more than the dropped ones' did, nor any of them, largest first, be above the dropped one
 // in its place, nor their lists hold a line the dropped lists lacked. In a file whose keys are all items of one audit
 // (ONE_AUDIT_FILES: the options budget, one key per tab over it) a new key is a new overflow, so it fails there unless
-// it stands in for a dropped one. The coverage floor (FLOOR_FILES: scripts/lua-coverage-floor.json) is the same kind of
+// it stands in for a dropped one. In a file that keeps one record at a time under the record's own name (RECORD_FILES:
+// the game reference's differences, named for the game record they were found against) a new key is a new record, read
+// from the game, and never stands in for the one it replaces: its lines are judged from then on. The coverage floor (FLOOR_FILES: scripts/lua-coverage-floor.json) is the same kind of
 // ratchet the other way round: every number the base holds must still be there, a number, and no lower (floorFalls), so
 // a commit that adds untested Lua cannot lower the floor to fit.
 
@@ -17,9 +20,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json", "scripts/tests/alignment-baseline.json", "scripts/tests/blackout-baseline.json"];
+export const BASELINE_FILES = ["scripts/code-quality-baseline.json", "scripts/tests/textfit-baseline.json", "scripts/tests/options-budget-baseline.json", "scripts/tests/alignment-baseline.json", "scripts/tests/blackout-baseline.json", "scripts/tests/reference-baseline.json"];
 // The baseline files whose keys are all items of one audit, where a new key is a rise, not a new audit's record.
 export const ONE_AUDIT_FILES = new Set(["scripts/tests/options-budget-baseline.json"]);
+// The baseline files that keep one record at a time under the record's own name, where a new key beside a dropped one
+// is a new record, not a rename (scripts/lib/game-reference.mjs).
+export const RECORD_FILES = new Set(["scripts/tests/reference-baseline.json"]);
 // The floors that only go up, judged by floorFalls instead of baselineRises.
 export const FLOOR_FILES = ["scripts/lua-coverage-floor.json"];
 // Every file checkBaselines reads by default: the baselines and the floors.
@@ -54,11 +60,12 @@ function renamedNumberRises(file, names, dropped, added) {
 }
 
 // What the keys a commit added carry past the keys it dropped (a rename that raised a count): renamedNumberRises,
-// and each list line no dropped list held. Nothing when no key was dropped or added.
+// and each list line no dropped list held. Nothing when no key was dropped or added, or the file keeps records by
+// name (RECORD_FILES).
 function renameRises(file, base, head) {
   const dropped = keysOnlyIn(base, head);
   const added = keysOnlyIn(head, base);
-  if (dropped.length === 0 || added.length === 0) return [];
+  if (dropped.length === 0 || added.length === 0 || RECORD_FILES.has(file)) return [];
   const names = `${added.map(([key]) => key).join(", ")} in place of ${dropped.map(([key]) => key).join(", ")}`;
   const numbers = renamedNumberRises(file, names, dropped, added);
   const oldLines = listsOf(dropped).flatMap(([, list]) => list);
