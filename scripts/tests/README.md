@@ -44,6 +44,7 @@ chunks with a newline (5.1 reads `99ns` as a malformed number); and 5.1 words so
 | `scripts/lib/wow-taint.lua` | Taint and combat rules: who owns each frame, field writes on the game's frames, protected calls blocked in combat, binding and placement calls refused in combat, secret arguments to aura calls, secret geometry. |
 | `scripts/lib/wow-aspects.lua` | Secret aspects: a widget given a secret keeps that aspect and its getters answer the addon with secrets; widget setters that take no secret from addon code raise the client's error (see "Secret aspects" below). |
 | `scripts/lib/wow-blackout.lua` | The blackout: the calls and events Blizzard's API docs say the client can hide answer the addon's code with secrets, one mark of the docs at a time or all at once, and the storm that drives every listener (see "The blackout run" below). |
+| `scripts/lib/wow-args.lua` | The argument rules: a documented game call raises the client's usage error for addon code that leaves a required argument out or hands one of the wrong kind (see "Argument rules and the game's reference" below). |
 | `scripts/lib/lua-secret-ops.mjs` | The VM's refusals Lua has no metamethod for: a truth test or `not` on a secret boolean and `==` / `~=` on any secret raise in the addon's code. On fengari only: the 5.1 engine's are in `tools/lua51/vg_hooks.h` and `shim.c`; change them together. |
 | `scripts/lib/wow-inspect.lua` | A widget as a plain snapshot: what it draws, where, and its children. |
 | `scripts/lua-engine.test.mjs` | The client's own tests (5.1 printing, layout, events, timers, input, inspectors). |
@@ -434,6 +435,44 @@ calls and events the storm never handed the addon hidden (add what reaches them 
 fix and refuses a new line. A finding the game could never produce is fixed by guarding the read anyway
 (`ns.IsSecret`, `ns.PlainNumber`): the guard costs nothing where the value is plain. What the run cannot see: a
 value the client hides that the docs do not mark, and anything on Retail (the digest is Forever's).
+
+### Argument rules and the game's reference
+
+The stand-ins in `wow-world.lua` were written by hand, and most answer nil where the game raises an error. Two things
+hold them to the game.
+
+**The argument rules** need no game. `scripts/lib/arg-rules.mjs` reads what each call takes from the docs' digest
+(`scripts/fixtures/forever-api-docs.json`), for every documented call the addon's own Lua names, and
+`scripts/lib/wow-args.lua` checks it before the stand-in runs: addon code that leaves a required argument out, or hands
+one of the wrong kind, gets the client's own error at its line
+(`Modules/X.lua:12: bad argument #2 to '?' (Usage: local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeSpellID, isRecraft [, recipeLevel]))`).
+An argument the docs mark nilable or give a default may be left out; a number, text, an id-or-name, a table and a
+callback are held to their kind (a numeric text passes for a number and a number for text, as in the client); a type
+the rules do not know (a boolean, an enum) is only checked for being there; a hidden value is left to the secret rules.
+The rules are WoW Forever's (a Retail world takes none), only the addon's own code is checked, and a `pcall` hides the
+error as it does in the game. A stand-in a test's env puts in a ruled call's place is checked from login on. One trap:
+a stand-in that ends in `return original(id)` is a tail call, so the original's check sees the addon's line as its
+caller; hand every argument on (`return original(id, ...)`). `createAddon({ argRules: false })` leaves the rules out.
+
+**The game's reference** is the game's own answers. With Test mode on, Vanguard makes a reference run about eight
+seconds after a login, once for a version on a game build, and on its tab's **Run the reference check** button
+(`Core/TestModeReference.lua`, `Core/TestModeMeasures.lua`; out of a fight and outside an instance only). It keeps, in
+`VanguardDB.testMode.reference`: which of the calls, events, widget methods and scripts the code names exist (looked
+up, never called; the names are the generated `Core/ReferenceNames.lua`, `node scripts/reference-names.mjs --write`),
+how a list of read-only calls answer an awkward question (`R.EDGES`, `R.LOCATIONS`, and each read whose first argument
+the docs call required, asked with nothing; the kind of each answer, never a value), and what the game measures for a
+few texts and a rig of plain frames. To strike a call from the asked list, add it to `STRUCK` in
+`scripts/lib/reference-names.mjs` with the reason and write the names again.
+
+`node scripts/game-reference.mjs <Vanguard.lua>` reads the record from the saved file
+(`WTF/Account/<account>/SavedVariables/Vanguard.lua`), makes the same run in the test client and lists where the two
+differ; `--write` keeps the record as `scripts/fixtures/game-reference.json` and the differences as
+`scripts/tests/reference-baseline.json` under the record's name. `scripts/tests/reference.test.mjs` runs the comparison
+in the suite: a new difference fails (the test client moved away from the game), and so does a fixed one still listed
+(`node scripts/game-reference.mjs --shrink` takes it off). The list only shrinks (the baselines check holds it to the
+base branch) until a newer record starts a new one. The record also corrects the argument rules: a call the game
+answered when asked with nothing takes its first argument as optional, whatever the docs say (`corrections` in the
+fixture). Until the first record is read in there is no fixture and the list is empty.
 
 ### Game windows
 
