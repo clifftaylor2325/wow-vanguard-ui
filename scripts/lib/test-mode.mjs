@@ -234,17 +234,20 @@ export function mergeLedger(ledger, entries) {
 // Why a self-test stopped early, by the word the game keeps (Core/TestModeSelfTest.lua, TM.STOPPED).
 const STOPPED = { fight: "a fight started", closed: "the window was closed" };
 
+// A saved list as an array: the game writes an empty list as "{}", which the reader cannot tell from an empty map.
+const listOf = (value) => (Array.isArray(value) ? value : Object.values(value ?? {}));
+
 // The readings and the self-test of a build as plain lines for a person to read (they don't go in the ledger).
 export function summaryLines(build, record) {
   const lines = [`Build ${build} (${record.client ?? "?"})`];
   for (const [kind, list] of Object.entries(record.readings ?? {})) {
-    for (const r of list) lines.push(`  ${kind}: ${Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    for (const r of listOf(list)) lines.push(`  ${kind}: ${Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", ")}`);
   }
   const t = record.selftest;
   const stopped = t?.stopped ? `, stopped: ${STOPPED[t.stopped] ?? t.stopped}` : "";
-  if (t) lines.push(`  self-test ${t.at ?? "?"}: ${t.views ?? "?"} views, ${t.problems ?? 0} problem(s)${stopped}`, ...(t.lines ?? []).map((l) => `    ${l}`));
+  if (t) lines.push(`  self-test ${t.at ?? "?"}: ${t.views ?? "?"} views, ${t.problems ?? 0} problem(s)${stopped}`, ...listOf(t.lines).map((l) => `    ${l}`));
   if (record.session) lines.push(`  copied in a session that saw ${record.session.steps ?? "?"} step(s) and caught ${record.session.caught ?? "?"} error(s)`);
-  if (record.notSeen?.length) lines.push(`  not seen yet: ${record.notSeen.join(" ")}`);
+  if (listOf(record.notSeen).length) lines.push(`  not seen yet: ${listOf(record.notSeen).join(" ")}`);
   return lines;
 }
 
