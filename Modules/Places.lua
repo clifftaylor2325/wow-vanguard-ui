@@ -12,7 +12,8 @@ local L = ns.L
 
 local T = ns.Theme
 
-local PL = ns.Module("Places", { defaults = { tooltip = true }, live = true })
+-- It sleeps in a fight (Core/ModuleScope.lua, "Asleep in a fight"): PL.Woke catches up when the fight ends.
+local PL = ns.Module("Places", { defaults = { tooltip = true }, live = true, fight = "asleep" })
 ns.Places = PL
 
 -- Spots kept, and the share of them a prune keeps (400 -> 360).
@@ -219,6 +220,17 @@ function PL.UnitLines(tt, unit)
   tt:AddLine(string.format("%s · %s", PL.KINDS[spot.k], lastHere(spot.t)), T.RGB("text2"))
   local stock = spot.k == "vendor" and PL.StockHere(name) or {}
   if #stock > 0 then tt:AddLine(ns.Format(L["You buy here: {items}"], { items = table.concat(stock, ", ") }), T.RGB("text2")) end
+end
+
+-- After a fight the module slept through: each service window opened in it is noted now, where you stand, only while
+-- its npc is still there to read (so you are still at it). A mailbox has no npc to show you stayed, so one opened in
+-- a fight is not kept: you may have run far from it by the fight's end.
+---@param _ table  settings
+---@param missed table  what the fight held, by name
+function PL.Woke(_, missed)
+  for event, kind in pairs(PL.EVENTS) do
+    if missed[event] and kind[2] then PL.Record(kind[1], true) end
+  end
 end
 
 -- Module entry point (Core/Modules.lua): each service window's opening through the scope, and the tooltip lines

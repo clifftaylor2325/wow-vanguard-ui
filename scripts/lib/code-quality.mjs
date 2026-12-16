@@ -115,7 +115,7 @@ function lineStarts(src) {
 }
 
 // Maps a character offset to a 1-based line number (binary search).
-function lineIndex(src) {
+export function lineIndex(src) {
   const starts = lineStarts(src);
   return (offset) => {
     let lo = 0;
@@ -524,7 +524,7 @@ const TIMER_CALLS = new Set(["After", "NewTimer", "NewTicker"]);
 const SOON_HOME = "Core/Combat.lua";
 
 // Code tokens of Lua source (comments dropped), each carrying its source text.
-function codeTokens(src) {
+export function codeTokens(src) {
   return tokenizeLua(src)
     .filter((t) => t.kind !== "comment")
     .map((t) => ({ ...t, text: t.text ?? src.slice(t.start, t.end) }));
@@ -711,7 +711,7 @@ const BARE_SCOPE = /^Modules\/.+\.lua$/;
 const BARE_MESSAGE = "in a live module's file: register it through the module's scope (scope:On, scope:OnUnit, scope:Every, scope:Gate)";
 
 // The text of the call whose "(" is at `open`, to its matching ")" (or the end of the source).
-function callText(src, open) {
+export function callText(src, open) {
   let depth = 0;
   for (let i = open; i < src.length; i++) {
     depth += src[i] === "(" ? 1 : src[i] === ")" ? -1 : 0;
@@ -806,7 +806,7 @@ export const REPORT_RULES = ["unbounded-onupdate", "unguarded-script-handler", "
 export const SECURE_RULE = "secure-outside-combat-guard";
 
 // Calls the client refuses on protected frames, or for bindings, while in combat.
-const SECURE_CALLS = new Set([
+export const SECURE_CALLS = new Set([
   "SetAttribute", "RegisterStateDriver", "UnregisterStateDriver", "RegisterAttributeDriver", "UnregisterAttributeDriver",
   "SecureHandlerExecute", "SecureHandlerWrapScript", "SecureHandlerUnwrapScript", "SecureHandlerSetFrameRef",
   "RegisterUnitWatch", "UnregisterUnitWatch", "ClearOverrideBindings",
@@ -818,7 +818,7 @@ const SECURE_CALLS = new Set([
 // window. Add a file only after reading every call in it; empty means none is excused.
 export const SECURE_ALLOW = new Set([]);
 // Calls that are secure only as a method on a frame (fs:WrapScript(...)): their bare names are common words.
-const SECURE_METHODS = new Set(["WrapScript", "UnwrapScript", "Execute", "SetFrameRef"]);
+export const SECURE_METHODS = new Set(["WrapScript", "UnwrapScript", "Execute", "SetFrameRef"]);
 
 // The last part of a dotted or method name ("ns.Bars:Apply" gives "Apply").
 const lastPart = (name) => name.split(/[.:]/).pop();
@@ -835,7 +835,7 @@ function fullName(tokens, i) {
 }
 
 // Every function in code tokens as { open, close, name, full }: token indexes of `function` and its `end`.
-function functionSpans(tokens) {
+export function functionSpans(tokens) {
   const stack = [];
   const spans = [];
   tokens.forEach((t, i) => {
@@ -1055,6 +1055,14 @@ function unguardedSecureCalls(file, src) {
   const hits = tokens.flatMap((t, i) => (isSecureCall(tokens, i) && !isCombatSafeAt(ctx, i) ? [t] : []));
   const message = `outside a combat guard: run it through ns.OutOfCombat, or return first when InCombatLockdown() / ns.InCombat()`;
   return hits.map((t) => ({ rule: SECURE_RULE, line: line(t.start), message: `${t.text}() ${message}` }));
+}
+
+// A test, for code tokens, of whether the token at an index is combat-safe as the secure rule judges it
+// (isCombatSafeAt): load time, a function run out of combat, or behind a combat guard of its own function.
+export function combatSafety(tokens) {
+  const spans = functionSpans(tokens);
+  const ctx = { tokens, spans, safe: deferredSpans(tokens, spans, deferRanges(tokens)) };
+  return (i) => isCombatSafeAt(ctx, i);
 }
 
 // The OnUpdate scripts set in code tokens, as { at, handler } (handler: the argument's tokens).

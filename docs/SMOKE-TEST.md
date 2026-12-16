@@ -9705,6 +9705,24 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: Done ticks the step and the card moves on; at the end the card says "Every step is done." with **Clear**, which throws the plan away and hides the card ("Plan cleared."). Quests → Plan → **Clear the plan** asks first.
 - If it fails, paste: a screenshot, the step id and `/vg errors`.
 
+### 33.1306 Fight core: a merchant opened in a fight (WoW Forever and Retail)
+
+- Do: with a gray item in your bags and some gear damaged, pull a weak mob next to a merchant and open the merchant while the fight is on. Finish the fight with the merchant window still open.
+- Expect: nothing is repaired or sold while the fight is on; as it ends, chat says "Repaired for …" and "Selling 1 junk item(s).", and the item is gone. Doing the same but closing the window before the fight ends repairs and sells nothing. No error in `/vg errors`.
+- If it fails, paste: the chat lines, the step id and `/vg errors`.
+
+### 33.1307 Fight core: modules asleep in a fight catch up after it (WoW Forever)
+
+- Do: gain a level in a fight (kill the mob that levels you while a second one still hits you). In another fight, change any setting in `/vg` (a slider on the General page), and hover an item a merchant you visited sells.
+- Expect: the Level-up card shows when the fight ends, not in it ("Level …"); the item tooltip has no "Sold by" line while the fight is on and has it again after; the changed setting shows on Profiles → Recent changes once the fight is over. Nothing Vanguard shows for the fight itself (frames, bars, raid frames, click casting) changes.
+- If it fails, paste: a screenshot of the card or tooltip, the step id and `/vg errors`.
+
+### 33.1308 Safe start: asked for, then the three ways on (WoW Forever and Retail)
+
+- Do: in `/vg` → Feedback, press **Start safe at the next reload** and reload. Read the card, then press **Start** and reload. Then hold Ctrl and Shift while the game loads (from the character screen, Enter World) and press **Go back** on the card.
+- Expect: after the first reload none of Vanguard's frames are built: the game's own unit frames, bars, chat and bags show; chat says "Vanguard started safe: its parts are off. …"; the card "Vanguard started safe" sits in the notice spot with Go back (this character has a backup) and Start, and no Turn off line. `/vg` still opens. Start offers a reload, after which everything is back. Holding the keys starts safe again; Go back offers the reload that restores the backup. No error in `/vg errors`.
+- If it fails, paste: a screenshot of the card and the screen, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

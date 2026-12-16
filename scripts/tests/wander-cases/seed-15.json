@@ -10,6 +10,5 @@
   ],
   "errors": [
     "click options page: Modules/RaidHealing.lua:629: attempt to compare a secret value"
-  ],
-  "open": "UnitClass(\"player\") answers hidden; the Healing page's buff list (classOrder in Modules/RaidHealing.lua) compares it with each class. Likely never hidden in game for your own class: guard the read anyway (blackout rule)"
+  ]
 }

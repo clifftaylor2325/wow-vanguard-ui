@@ -970,8 +970,8 @@ function TP.ReadImport(text)
   local scope, data = ns.Serialize.Decode(text)
   if not scope then return false, data end
   if scope ~= "talents" or type(data) ~= "table" or type(data.ranks) ~= "table" then return false, L["that is not a talent plan"] end
-  local _, class = UnitClass("player")
-  if type(data.class) == "string" and type(class) == "string" and data.class ~= class then return false, ns.Format(L["that plan is for a {class}"], { class = ns.ClassName(data.class) }) end
+  local class = ns.PlainText(select(2, UnitClass("player")))
+  if type(data.class) == "string" and class and data.class ~= class then return false, ns.Format(L["that plan is for a {class}"], { class = ns.ClassName(data.class) }) end
   local ranks = cleanRanks(data.ranks)
   if not next(ranks) then return false, L["that plan has no talents in it"] end
   return ranks, type(data.hash) == "string" and data.hash or nil

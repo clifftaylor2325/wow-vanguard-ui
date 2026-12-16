@@ -37,9 +37,10 @@ end
 -- Calls a client function by name; nil when this client doesn't have it.
 local ask = ns.Client.Call
 
--- Runs fn after a short wait (at once on a client without timers).
+-- Runs fn after a short wait (at once on a client without timers), through the module's scope: never once it
+-- stopped, and after the fight when it comes due in one (Merchant sleeps in fights).
 local function later(seconds, fn)
-  if type(C_Timer) == "table" and type(C_Timer.After) == "function" then return C_Timer.After(seconds, ns.Guard("timer merchant bulk", fn)) end
+  if ns.HasTimer() then return MC.scope:After("merchant bulk", seconds, fn) end
   fn()
 end
 

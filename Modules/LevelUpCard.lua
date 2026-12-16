@@ -20,7 +20,8 @@ local L = ns.L
 
 local T = ns.Theme
 
-local LU = ns.Module("LevelUpCard", { clients = { forever = true }, defaults = {}, live = true })
+-- It sleeps in a fight (Core/ModuleScope.lua, "Asleep in a fight"): LU.Woke catches up when the fight ends.
+local LU = ns.Module("LevelUpCard", { clients = { forever = true }, defaults = {}, live = true, fight = "asleep" })
 
 -- WoW Forever only: on another client the module isn't registered and the rest of this file doesn't load.
 if not ns.ClientAllows(LU) then return end
@@ -268,7 +269,19 @@ local function onLevelUp(_, level)
   LU.from = LU.from or to - 1
   local from = LU.from
   if not ns.HasTimer() then return LU.Post(from, to) end
-  C_Timer.After(LU.WAIT, ns.Guard("timer level-up card", function() LU.Post(from, to) end))
+  LU.scope:After("level-up card", LU.WAIT, function() LU.Post(from, to) end)
+end
+
+-- After a fight the module slept through: the levels gained in it get one card now (the fight's end is the moment
+-- the card waited for), from the level before the first one gained in the fight to the level you are now.
+---@param _ table  settings
+---@param missed table  what the fight held, by name
+function LU.Woke(_, missed)
+  local first = missed.PLAYER_LEVEL_UP
+  local level, now = first and ns.PlainNumber(first[1]), ns.PlainNumber(UnitLevel("player"))
+  if not (level and now) then return end
+  LU.from = LU.from or level - 1
+  LU.Post(LU.from, now)
 end
 
 -- Module entry point (Core/Modules.lua): the card (made once; the notice lane places it) and the listener go through

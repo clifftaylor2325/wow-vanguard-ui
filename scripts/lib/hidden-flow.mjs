@@ -1,0 +1,371 @@
+// Proved, not tested (round six): two rules read from the source rather than run in the test client. Everything here
+// is pure but the last part, which reads the addon; scripts/check-code-quality.mjs and the edit-time check
+// (scripts/agent-check.mjs) run it, and scripts/hidden-flow-baseline.json lists the findings that were there when it
+// began. That list only shrinks: a new finding fails, and so does one it lists that is gone (take it off the list).
+//
+// hidden-flow: a value Blizzard's API docs say the client can hide (a call's return, an event's payload, a field of a
+//   structure such a call returns; the blackout plan, scripts/lib/blackout.mjs) followed, inside one function, to a
+//   place where a hidden value errors in the game: a comparison, arithmetic, a join with "..", a length, a truth test
+//   (if, not, and, or) or a table index. A guard (ns.IsSecret, ns.PlainNumber and the other plain helpers, the game's
+//   issecretvalue) on that name earlier in the function clears it; so does passing it through one. A value that leaves
+//   the function (passed to another function, returned, stored on a table) is not followed: it is counted as unknown,
+//   never as safe. Widget methods (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither.
+// fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
+//   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
+//   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
+
+import fs from "node:fs";
+import path from "node:path";
+import { DIGEST, blackoutPlan, judgeBaseline } from "./blackout.mjs";
+import { codeTokens, combatSafety, functionSpans, lineIndex, sourceFiles } from "./code-quality.mjs";
+import { FIGHT_EVENTS } from "./fight-core.mjs";
+
+export const FLOW_RULE = "hidden-flow";
+export const PROTECTED_RULE = "fight-protected";
+export const FLOW_BASELINE = "scripts/hidden-flow-baseline.json";
+
+// The guards: a call whose arguments hold the name makes it safe from there on (ns.X or a bare global).
+export const GUARDS = new Set(["IsSecret", "IsTrue", "PlainNumber", "PlainText", "PlainTable", "PlainCall", "PlainPoint",
+  "issecretvalue", "canaccessvalue", "issecrettable", "canaccesstable"]);
+// Words and operators that use the value next to them in a way a hidden value errors on.
+const SINK_BEFORE = new Set(["if", "elseif", "while", "not", "<", ">", "+", "-", "*", "/", "%", "^", "#", "["]);
+const SINK_AFTER = new Set(["then", "do", "and", "or", "<", ">", "+", "-", "*", "/", "%", "^", "]"]);
+// Methods the game refuses on a protected frame in combat.
+export const PROTECTED_METHODS = new Set(["Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize",
+  "SetWidth", "SetHeight", "SetScale", "SetParent", "SetFrameStrata", "SetFrameLevel", "EnableMouse"]);
+
+// Tokens ----------------------------------------------------------------------------------------------------------
+
+// Whether tokens[k] is read as a field or method of what stands before it (t.x, t:x), not joined to it (a .. x).
+function fieldAt(tokens, k) {
+  return tokens[k - 1]?.text === ":" || (tokens[k - 1]?.text === "." && tokens[k - 2]?.text !== ".");
+}
+
+// The dotted name that ends at tokens[i] ("C_UnitAuras.GetAuraDataByIndex"), walking back over "." and words.
+function dottedEndingAt(tokens, i) {
+  let k = i;
+  while (tokens[k - 1]?.text === "." && tokens[k - 2]?.kind === "word" && tokens[k - 3]?.text !== ".") k -= 2;
+  if (fieldAt(tokens, k)) return null;
+  return tokens.slice(k, i + 1).filter((t) => t.kind === "word").map((t) => t.text).join(".");
+}
+
+// The index of the bracket that closes the one at tokens[open].
+function closeOf(tokens, open) {
+  const pairs = { "(": ")", "[": "]", "{": "}" };
+  let depth = 0;
+  for (let k = open; k < tokens.length; k++) {
+    if (pairs[tokens[k].text]) depth++;
+    else if (Object.values(pairs).includes(tokens[k].text)) depth--;
+    if (depth === 0) return k;
+  }
+  return tokens.length - 1;
+}
+
+// The operator text a value at tokens[j] meets on one side: "==", "~=", "<=", ">=", "..", or one token's text.
+function opBefore(tokens, j) {
+  const [a, b] = [tokens[j - 2]?.text, tokens[j - 1]?.text];
+  if (b === "=" && ["=", "~", "<", ">"].includes(a)) return a + b;
+  if (b === "." && a === ".") return "..";
+  return b;
+}
+
+// The same, after a value that ends at tokens[j].
+function opAfter(tokens, j) {
+  const [a, b] = [tokens[j + 1]?.text, tokens[j + 2]?.text];
+  if (b === "=" && ["=", "~", "<", ">"].includes(a)) return a + b;
+  if (a === "." && b === ".") return "..";
+  return a;
+}
+
+// How a value from tokens[first] to tokens[last] is used: a sink's name, "passed", "returned", "stored", or null.
+function useOf(tokens, first, last) {
+  const [before, after] = [opBefore(tokens, first), opAfter(tokens, last)];
+  for (const op of [before, after]) if (["==", "~=", "<=", ">=", ".."].includes(op)) return op === ".." ? "join" : "compare";
+  if (SINK_BEFORE.has(before) || SINK_AFTER.has(after)) return sinkName(before, after);
+  if (before === "return") return "returned";
+  if ((before === "(" || before === ",") && !insideMethodCall(tokens, first)) return "passed";
+  if (before === "=" && tokens[first - 2]?.text !== "local" && [".", "]"].includes(tokens[first - 3]?.text)) return "stored";
+  return null;
+}
+
+// A sink's name from the operators around a value.
+function sinkName(before, after) {
+  if (before === "#") return "length";
+  if (before === "[" && after === "]") return "index";
+  if (["<", ">"].includes(before) || ["<", ">"].includes(after)) return "compare";
+  if ([before, after].some((op) => ["+", "-", "*", "/", "%", "^"].includes(op))) return "arithmetic";
+  return "truth";
+}
+
+// The call whose arguments hold tokens[i] directly: the index of its "(" (-1 at none).
+function enclosingCall(tokens, i) {
+  let depth = 0;
+  for (let k = i - 1; k >= 0; k--) {
+    if (tokens[k].text === ")") depth++;
+    else if (tokens[k].text === "(" && depth > 0) depth--;
+    else if (tokens[k].text === "(") return k;
+  }
+  return -1;
+}
+
+// Whether the value at tokens[i] is an argument of a method call (obj:Method(..., v)), which takes hidden values.
+function insideMethodCall(tokens, i) {
+  const open = enclosingCall(tokens, i);
+  return open > 1 && tokens[open - 2].text === ":";
+}
+
+// Whether tokens[i] is inside the arguments of a guard call (ns.IsSecret(v), issecretvalue(v), or a file's local alias
+// of one), at any depth.
+function insideGuard(tokens, i, guards = GUARDS) {
+  for (let open = enclosingCall(tokens, i); open > 0; open = enclosingCall(tokens, open)) {
+    if (guards.has(tokens[open - 1]?.text)) return true;
+  }
+  return false;
+}
+
+// The guards with a file's own aliases added (`local isSecret = ns.IsSecret`).
+function guardsIn(tokens) {
+  const guards = new Set(GUARDS);
+  tokens.forEach((t, k) => {
+    const alias = t.text === "local" && tokens[k + 2]?.text === "=" && tokens[k + 3]?.text === "ns" && tokens[k + 4]?.text === ".";
+    if (alias && GUARDS.has(tokens[k + 5]?.text) && tokens[k + 6]?.text !== "(") guards.add(tokens[k + 1].text);
+  });
+  return guards;
+}
+
+// Functions ---------------------------------------------------------------------------------------------------------
+
+// The token indexes of a function's own body: inside it, not inside a function nested in it.
+function ownTokens(spans, s) {
+  const nested = spans.filter((n) => n.open > s.open && n.close < s.close);
+  const out = [];
+  for (let k = s.open + 1; k < s.close; k++) if (!nested.some((n) => n.open <= k && k <= n.close)) out.push(k);
+  return out;
+}
+
+// The event a function literal at tokens[open] handles (On("EVENT", function ...), OnUnit, RegisterEvent), or null.
+function handledEvent(tokens, open) {
+  const [comma, str, paren, verb] = [tokens[open - 1], tokens[open - 2], tokens[open - 3], tokens[open - 4]];
+  if (comma?.text !== "," || str?.kind !== "string" || paren?.text !== "(") return null;
+  return /^(On|OnUnit|RegisterEvent)$/.test(verb?.text ?? "") ? str.text.slice(1, -1) : null;
+}
+
+// A function's parameters: [{ name, at }] (its first token after "(").
+function paramsOf(tokens, s) {
+  let k = s.open + 1;
+  while (tokens[k] && tokens[k].text !== "(") k++;
+  const out = [];
+  for (k++; tokens[k] && tokens[k].text !== ")"; k++) if (tokens[k].kind === "word") out.push({ name: tokens[k].text, at: k });
+  return out;
+}
+
+// What a function was given that can be hidden: an event handler's payload (its first parameter is the event).
+function hiddenParams(tokens, s, plan) {
+  const event = handledEvent(tokens, s.open);
+  const payload = event && plan.events[event]?.payload;
+  if (!payload) return [];
+  return paramsOf(tokens, s).slice(1).flatMap((p, n) => (payload[n]?.hide ? [{ ...p, source: event, item: payload[n] }] : []));
+}
+
+// The hidden calls in a function's own tokens: { first, at, close, name, returns }.
+function hiddenCalls(tokens, own, plan) {
+  return own.flatMap((k) => {
+    if (tokens[k].kind !== "word" || tokens[k + 1]?.text !== "(" || [":", "function"].includes(tokens[k - 1]?.text)) return [];
+    const name = dottedEndingAt(tokens, k);
+    const entry = name && plan.functions[name];
+    if (!entry) return [];
+    return [widened(tokens, { first: k - 2 * (name.split(".").length - 1), at: k, close: closeOf(tokens, k + 1), name, returns: entry.returns ?? [] })];
+  });
+}
+
+// Lua's words that can stand before a bracket without calling it.
+const KEYWORDS = new Set(["and", "or", "not", "return", "if", "elseif", "then", "do", "in", "local", "until", "while", "else"]);
+
+// Whether tokens[k] ends something a bracket after it calls (a name, a string, a closing bracket).
+function callsAt(tokens, k) {
+  const t = tokens[k];
+  return Boolean(t) && ((t.kind === "word" && !KEYWORDS.has(t.text)) || t.kind === "string" || [")", "]"].includes(t.text));
+}
+
+// A hidden call read through `select(n, call(...))` (its nth return on) or a bracket that keeps only its first return
+// (`(call(...))`): the whole expression stands for the call, with the returns it gives.
+function widened(tokens, call) {
+  const [first, close] = [call.first, call.close];
+  const n = Number(tokens[first - 2]?.text);
+  const selected = tokens[first - 4]?.text === "select" && tokens[first - 3]?.text === "(" && tokens[first - 1]?.text === "," && n >= 1;
+  if (selected && tokens[close + 1]?.text === ")") return widened(tokens, { ...call, first: first - 4, close: close + 1, returns: call.returns.slice(n - 1) });
+  const bracket = tokens[first - 1]?.text === "(" && tokens[close + 1]?.text === ")" && !callsAt(tokens, first - 2);
+  return bracket ? widened(tokens, { ...call, first: first - 1, close: close + 1, returns: call.returns.slice(0, 1) }) : call;
+}
+
+// Words that end a walk back to an assignment's "=".
+const STATEMENT_EDGES = new Set(["then", "do", "end", "else", "return", "if", "elseif", "while", ","]);
+
+// Where the right side a value ends starts, when the value is the last of an `and` chain (`x = ok and v`): walked
+// back over the chain, brackets and comparisons, to its "=". Else the value's own first token.
+function rightSide(tokens, first) {
+  if (tokens[first - 1]?.text !== "and") return first;
+  let depth = 0;
+  for (let k = first - 2; k > 0; k--) {
+    depth += { ")": 1, "(": -1 }[tokens[k].text] ?? 0;
+    if (depth < 0 || (depth === 0 && STATEMENT_EDGES.has(tokens[k].text))) return first;
+    const plain = !["=", "~", "<", ">"].includes(tokens[k - 1]?.text) && tokens[k + 1]?.text !== "=";
+    if (depth === 0 && tokens[k].text === "=" && plain) return k + 1;
+  }
+  return first;
+}
+
+// The plain names a statement `[local] a, b = <value>` assigns, when the value (tokens[first..last]) is its whole right
+// side, or the last of an `and` chain that is; [] otherwise (a field or an index on the left is a store, not a name).
+function assignedNames(tokens, start, last) {
+  const first = rightSide(tokens, start);
+  if (tokens[first - 1]?.text !== "=" || ["=", "~", "<", ">"].includes(tokens[first - 2]?.text)) return [];
+  if ([".", ":", "[", "(", "..", "and", "or"].includes(opAfter(tokens, last)) || SINK_AFTER.has(opAfter(tokens, last))) return [];
+  const names = [];
+  let k = first - 2;
+  for (; tokens[k]?.kind === "word"; k -= 2) {
+    names.unshift(tokens[k].text);
+    if (tokens[k - 1]?.text !== ",") break;
+  }
+  return [".", ":", "]"].includes(tokens[k - 1]?.text) ? [] : names;
+}
+
+// The flow -------------------------------------------------------------------------------------------------------
+
+// Notes how a hidden value (tokens[first..last], v = { source, name }) is used: a sink is a finding, a value that
+// leaves the function is unknown, an alias (`local c = v`) is followed as v.
+function useValue(state, first, last, v) {
+  const { tokens } = state;
+  const aliases = assignedNames(tokens, first, last);
+  if (aliases.length) return aliases.slice(0, 1).forEach((name) => state.held.set(name, { source: v.source, item: v.item }));
+  const use = useOf(tokens, first, last);
+  if (!use) return;
+  const finding = { file: state.file, line: state.line(tokens[first].start), fn: state.fn, source: v.source, name: v.name, use };
+  (["passed", "returned", "stored"].includes(use) ? state.unknown : state.found).push({ rule: FLOW_RULE, ...finding });
+}
+
+// A hidden call reached: its returns go to the names it assigns, or, used in place, its first return is judged.
+function onCall(state, call) {
+  const names = assignedNames(state.tokens, call.first, call.close);
+  names.forEach((name, n) => call.returns[n]?.hide && state.held.set(name, { source: call.name, item: call.returns[n] }));
+  const first = call.returns[0];
+  const struct = first && state.plan.structures[first.type];
+  if (names.length || !first?.hide || struct || insideGuard(state.tokens, call.first, state.guards)) return;
+  useValue(state, call.first, call.close, { source: call.name, item: first, name: `${call.name}()` });
+}
+
+// Whether tokens[k] is a held name being given a new value, or declared again, or guarded: it is let go.
+function letGo(tokens, k, guards) {
+  const assigned = tokens[k + 1]?.text === "=" && tokens[k + 2]?.text !== "=";
+  return tokens[k - 1]?.text === "local" || assigned || insideGuard(tokens, k, guards);
+}
+
+// A held name read at tokens[k]: a hidden field of a held structure (aura.applications), or the value itself.
+function onName(state, k, name) {
+  const { tokens } = state;
+  const held = state.held.get(name);
+  const struct = state.plan.structures[held.item.type];
+  if (!struct) return useValue(state, k, k, { ...held, name });
+  const field = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word" ? struct[tokens[k + 2].text] : null;
+  if (field?.hide) useValue(state, k, k + 2, { source: held.source, item: field, name: `${name}.${tokens[k + 2].text}` });
+}
+
+// One token of a function's own body, in order.
+function step(state, k, call) {
+  const t = state.tokens[k];
+  if (call) return onCall(state, call);
+  if (t.kind !== "word" || !state.held.has(t.text) || fieldAt(state.tokens, k)) return;
+  if (letGo(state.tokens, k, state.guards)) return state.held.delete(t.text);
+  onName(state, k, t.text);
+}
+
+// One function's flows: { found, unknown }.
+function flowOf(ctx, s) {
+  const own = ownTokens(ctx.spans, s);
+  const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), found: [], unknown: [] };
+  hiddenParams(ctx.tokens, s, ctx.plan).forEach((p) => state.held.set(p.name, { source: p.source, item: p.item }));
+  const calls = new Map(hiddenCalls(ctx.tokens, own, ctx.plan).map((c) => [c.at, c]));
+  own.forEach((k) => step(state, k, calls.get(k)));
+  return state;
+}
+
+// A file's hidden-value flows, function by function: { found, unknown }, each [{ rule, file, line, fn, source, name,
+// use }]. plan: the blackout plan for the whole addon (blackoutPlan in scripts/lib/blackout.mjs).
+export function hiddenFlows(file, src, plan) {
+  const tokens = codeTokens(src);
+  const ctx = { file, tokens, plan, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens) };
+  const flows = ctx.spans.map((s) => flowOf(ctx, s));
+  return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };
+}
+
+// A finding's key in the baseline: where (file, function) and what (source, name, use); lines drift, so none.
+export const flowKey = (f) => [f.file, f.fn, f.source, f.name, f.use].join("|");
+
+// Protected calls in fight handlers ------------------------------------------------------------------------------
+
+// The names a file gives the frames it makes from a Secure template (`local b = CreateFrame(..., "Secure...")`, the
+// last part of `f.button = ...`).
+function secureNames(tokens) {
+  const names = new Set();
+  tokens.forEach((t, k) => {
+    if (t.text !== "CreateFrame" || tokens[k + 1]?.text !== "(" || tokens[k - 1]?.text !== "=") return;
+    const args = tokens.slice(k + 2, closeOf(tokens, k + 1));
+    if (args.some((a) => a.kind === "string" && /Secure\w*Template/.test(a.text))) names.add(tokens[k - 2]?.text);
+  });
+  return names;
+}
+
+// The functions that handle a fight-time event: a literal given to On/OnUnit/RegisterEvent, or one the file defines
+// under the name given there (On("UNIT_AURA", onAura)).
+function fightHandlers(tokens, spans) {
+  const named = new Set();
+  tokens.forEach((t, k) => {
+    const given = tokens[k + 2];
+    if (t.kind === "string" && FIGHT_EVENTS.test(t.text.slice(1, -1)) && tokens[k + 1]?.text === "," && given?.kind === "word") named.add(given.text);
+  });
+  return spans.filter((s) => FIGHT_EVENTS.test(handledEvent(tokens, s.open) ?? "") || named.has(s.name) || named.has(s.full));
+}
+
+// A file's protected methods called on its secure frames inside fight handlers, outside a combat guard.
+export function protectedInFights(file, src) {
+  const tokens = codeTokens(src);
+  const [spans, secure, safe, line] = [functionSpans(tokens), secureNames(tokens), combatSafety(tokens), lineIndex(src)];
+  if (secure.size === 0) return [];
+  return fightHandlers(tokens, spans).flatMap((s) => ownTokens(spans, s).flatMap((k) => {
+    const hit = PROTECTED_METHODS.has(tokens[k].text) && tokens[k - 1]?.text === ":" && secure.has(tokens[k - 2]?.text);
+    if (!hit || tokens[k + 1]?.text !== "(" || safe(k)) return [];
+    return [{ rule: PROTECTED_RULE, file, line: line(tokens[k].start), fn: s.full ?? s.name ?? "(function)", source: "fight", name: `${tokens[k - 2].text}:${tokens[k].text}`, use: "protected" }];
+  }));
+}
+
+// Both rules over the addon's Lua (sources: [{ file, src }]): { found (keys, sorted), unknown (a count by file),
+// findings (every finding, for the report) }.
+export function proofFindings(sources, plan) {
+  const findings = [];
+  const unknown = {};
+  for (const { file, src } of sources) {
+    const flows = hiddenFlows(file, src, plan);
+    findings.push(...flows.found, ...protectedInFights(file, src));
+    if (flows.unknown.length) unknown[file] = flows.unknown.length;
+  }
+  return { found: [...new Set(findings.map(flowKey))].sort(), unknown, findings };
+}
+
+// Reading the addon -----------------------------------------------------------------------------------------------
+
+// The addon's own Lua under Core/ and Modules/, read from the repo at root: [{ file, src }].
+export function addonLua(root) {
+  const files = sourceFiles(root).filter((f) => /^(Core|Modules)\/.+\.lua$/.test(f));
+  return files.map((file) => ({ file, src: fs.readFileSync(path.join(root, file), "utf8") }));
+}
+
+// Both rules over the addon at root, against its baseline: { fresh, fixed, unknown, findings } (fresh and fixed are
+// keys; a missing baseline file lists nothing).
+export function proofAt(root) {
+  const lua = addonLua(root);
+  const plan = blackoutPlan(JSON.parse(fs.readFileSync(path.join(root, DIGEST), "utf8")), lua.map((s) => s.src).join("\n"));
+  const result = proofFindings(lua, plan);
+  const file = path.join(root, FLOW_BASELINE);
+  const known = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+  return { ...judgeBaseline(known, result.found), found: result.found, unknown: result.unknown, findings: result.findings };
+}

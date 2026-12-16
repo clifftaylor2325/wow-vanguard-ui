@@ -341,8 +341,8 @@ end
 
 -- A readable class name for the layout button ("Priest"), from the client or the token.
 function CS.ClassName()
-  local name = type(UnitClass) == "function" and (UnitClass("player"))
-  if type(name) == "string" then return name end
+  local name = type(UnitClass) == "function" and ns.PlainText((UnitClass("player")))
+  if name then return name end
   return ns.ClassName(CS.PlayerClass() or "Class")
 end
 

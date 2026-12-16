@@ -194,8 +194,8 @@ end
 -- the rest. The style is kept per class, so the row reads and sets your class's.
 local function styleRows()
   local UP, W = ns.GetModule("Upgrades"), ns.UpgradeWeights
-  local class = select(2, UnitClass("player"))
-  local styles = W.STYLES[class]
+  local class = ns.PlainText(select(2, UnitClass("player")))
+  local styles = W.STYLES[class or ""]
   if not styles then return {} end
   local choices = {}
   for _, s in ipairs(styles) do choices[#choices + 1] = { s, UP.Word(s) } end

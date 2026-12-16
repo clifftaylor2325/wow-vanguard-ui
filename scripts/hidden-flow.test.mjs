@@ -1,0 +1,84 @@
+// Proved, not tested (scripts/lib/hidden-flow.mjs): hidden values followed inside a function to where they error, the
+// guards that clear them, the flows left unfollowed, protected calls in fight handlers, and the repo against its list.
+
+import { expect, it } from "vitest";
+import { flowKey, hiddenFlows, proofAt, protectedInFights } from "./lib/hidden-flow.mjs";
+
+// A TEST-ONLY plan: what the docs let the client hide for a few calls, an event and a structure.
+const PLAN = {
+  functions: {
+    UnitHealth: { returns: [{ hide: true, type: "number" }] },
+    UnitClass: { returns: [{ hide: true, type: "string" }, { hide: true, type: "string" }] },
+    UnitLevel: { returns: [{ hide: false, type: "number" }] },
+    "C_UnitAuras.GetAuraDataByIndex": { returns: [{ hide: true, type: "AuraData" }] },
+  },
+  events: { UNIT_SPELLCAST_START: { payload: [{ hide: false }, { hide: true }, { hide: true }] } },
+  structures: { AuraData: { applications: { hide: true, type: "number" }, name: { hide: false, type: "string" } } },
+};
+
+// The uses found in a TEST-ONLY function with `body`: "name use" for each finding.
+const found = (body) => hiddenFlows("Modules/TEST-ONLY.lua", `-- t\nlocal function f(unit)\n${body}\nend\n`, PLAN).found.map((f) => `${f.name} ${f.use}`);
+
+// The same for the flows left unfollowed.
+const unknown = (body) => hiddenFlows("Modules/TEST-ONLY.lua", `-- t\nlocal function f(unit)\n${body}\nend\n`, PLAN).unknown.map((f) => `${f.name} ${f.use}`);
+
+it("hidden flow: a hidden return reaching a comparison, arithmetic, a join, a length, a truth test or an index", () => {
+  expect(found("local hp = UnitHealth(unit)\nif hp > 0 then end")).toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nlocal x = hp * 2")).toEqual(["hp arithmetic"]);
+  expect(found('local hp = UnitHealth(unit)\nprint("hp " .. hp)')).toEqual(["hp join"]);
+  expect(found("local _, class = UnitClass(unit)\nreturn #class, T[class]")).toEqual(["class length", "class index"]);
+  expect(found("local hp = UnitHealth(unit)\nif hp then end\nlocal y = hp or 0")).toEqual(["hp truth", "hp truth"]);
+  expect(found("if UnitHealth(unit) == 0 then end")).toEqual(["UnitHealth() compare"]);
+});
+
+it("hidden flow: a guard earlier in the function, a plain helper around the call or a file's alias clears it", () => {
+  expect(found("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) then return end\nif hp > 0 then end")).toEqual([]);
+  expect(found("local hp = ns.PlainNumber(UnitHealth(unit))\nif hp and hp > 0 then end")).toEqual([]);
+  const aliased = "local isSecret = ns.IsSecret\n-- t\nlocal function f(unit)\nlocal hp = UnitHealth(unit)\nif isSecret(hp) then return end\nreturn hp > 1\nend\n";
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", aliased, PLAN).found).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nhp = 3\nif hp > 0 then end"), "a new value lets it go").toEqual([]);
+  expect(found("local lvl = UnitLevel(unit)\nif lvl > 0 then end"), "a return the docs never hide").toEqual([]);
+});
+
+it("hidden flow: a widget method takes it; passed on, returned or stored it is unknown, never safe", () => {
+  expect(found("local hp = UnitHealth(unit)\nbar:SetValue(hp)")).toEqual([]);
+  expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);
+});
+
+it("hidden flow: followed through an alias, the end of an and-chain, select(n, ...) and a bracket", () => {
+  expect(found("local hp = UnitHealth(unit)\nlocal copy = hp\nif copy < 1 then end")).toEqual(["copy compare"]);
+  expect(found('local hp = type(UnitHealth) == "function" and UnitHealth(unit)\nif hp > 1 then end')).toEqual(["hp compare"]);
+  expect(found('local class = select(2, UnitClass("player"))\nreturn STYLES[class]')).toEqual(["class index"]);
+  expect(found('local name = ok and (UnitClass("player"))\nif name == "x" then end')).toEqual(["name compare"]);
+  expect(found('local class = ns.PlainText(select(2, UnitClass("player")))\nreturn STYLES[class]')).toEqual([]);
+});
+
+it("hidden flow: a hidden field of a structure a call returns, and a hidden event payload", () => {
+  expect(found("local aura = C_UnitAuras.GetAuraDataByIndex(unit, 1)\nif aura and aura.applications > 1 and aura.name == 'x' then end")).toEqual(["aura.applications compare"]);
+  const handler = '-- t\nscope:On("UNIT_SPELLCAST_START", function(event, unit, guid, spell)\n  if spell == 5 then end\n  if unit == "player" then end\nend)\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", handler, PLAN).found.map((f) => `${f.name} ${f.source} ${f.use}`)).toEqual(["spell UNIT_SPELLCAST_START compare"]);
+});
+
+it("hidden flow: a finding's key names the file, function, source, value and use, not the line", () => {
+  const [f] = hiddenFlows("Modules/TEST-ONLY.lua", "-- t\nfunction M.Go(unit)\nreturn UnitHealth(unit) + 1\nend\n", PLAN).found;
+  expect([flowKey(f), f.line]).toEqual(["Modules/TEST-ONLY.lua|M.Go|UnitHealth|UnitHealth()|arithmetic", 3]);
+});
+
+// A TEST-ONLY file with a secure button and a handler for `event` whose body is `body`.
+const secureFile = (event, body) => `local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")\n-- t\nscope:On("${event}", function()\n${body}\nend)\n`;
+
+it("fight-protected: a protected method on the file's secure frame in a fight-time handler, outside a combat guard", () => {
+  // The protected calls found for a handler of `event` with `body`.
+  const names = (event, body) => protectedInFights("Modules/TEST-ONLY.lua", secureFile(event, body)).map((f) => f.name);
+  expect(names("UNIT_AURA", "b:Show()")).toEqual(["b:Show"]);
+  expect(names("UNIT_AURA", "if InCombatLockdown() then return end\nb:Show()"), "behind a guard").toEqual([]);
+  expect(names("BAG_UPDATE", "b:Show()"), "not a fight-time event").toEqual([]);
+  expect(names("UNIT_AURA", "other:Show()"), "not a secure frame").toEqual([]);
+  const named = 'local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")\n-- t\nlocal function onAura()\nb:SetPoint("CENTER")\nend\nns.On("UNIT_AURA", onAura)\n';
+  expect(protectedInFights("Modules/TEST-ONLY.lua", named).map((f) => f.fn)).toEqual(["onAura"]);
+});
+
+it("the repo: nothing new and nothing gone against scripts/hidden-flow-baseline.json", () => {
+  const run = proofAt(".");
+  expect([run.fresh, run.fixed]).toEqual([[], []]);
+});

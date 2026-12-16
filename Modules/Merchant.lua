@@ -9,7 +9,10 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local MC = ns.Module("Merchant", { defaults = { repair = true, junk = true, listSell = false, bulkBuy = true }, live = true })
+-- It sleeps in a fight (Core/ModuleScope.lua, "Asleep in a fight"): MC.Woke catches up when the fight ends.
+local MC = ns.Module("Merchant", {
+  defaults = { repair = true, junk = true, listSell = false, bulkBuy = true }, live = true, fight = "asleep",
+})
 
 MC.RETRIES, MC.RETRY_AFTER = 3, 0.3
 -- The last bag scanned for sales: the reagent bag (Enum.BagIndex.ReagentBag), after the four ordinary bags.
@@ -76,11 +79,12 @@ function MC.SellJunk(tries)
   if #junk == 0 then return witnessSold(tries) end
   for _, spot in ipairs(junk) do C_Container.UseContainerItem(spot[1], spot[2]) end
   if tries == MC.RETRIES then ns.Chat(ns.Format(L["Selling {count} junk item(s)."], { count = #junk })) end
-  if tries > 1 and C_Timer and C_Timer.After then C_Timer.After(MC.RETRY_AFTER, ns.Guard("timer sell junk", function() MC.SellJunk(tries - 1) end)) end
+  if tries > 1 and ns.HasTimer() then MC.scope:After("sell junk", MC.RETRY_AFTER, function() MC.SellJunk(tries - 1) end) end
 end
 
 -- Sells your junk: the client's own one-step sale where it has one and has it turned on, else item by item;
--- either way only out of combat with the merchant open (a merchant opened in a fight sells no junk that visit).
+-- either way only out of combat with the merchant open (a merchant opened in a fight sells it when the fight ends,
+-- if it is still open: MC.Woke).
 function MC.Sell()
   if not MC.Trading() then return end
   local all = C_MerchantFrame and C_MerchantFrame.SellAllJunkItems
@@ -108,6 +112,20 @@ end
 local function merchantShown()
   local frame = _G.MerchantFrame
   return type(frame) == "table" and frame:IsShown() == true
+end
+
+-- After a fight the module slept through (Core/Modules.lua), before any timer it held runs: a buy that was running
+-- ends, as a fight always ends one (its held chunk then finds it stopped and says what it bought; another merchant
+-- opened in the fight must not finish it); a merchant opened or closed in the fight is read again from its window,
+-- one opened and still open gets its repair and junk sale now, and a cost line that missed a change is painted again.
+---@param _ table  settings
+---@param missed table  what the fight held, by name
+function MC.Woke(_, missed)
+  local run = MC.buying
+  if run then run.stopped, MC.buying = true, nil end
+  if missed.MERCHANT_SHOW or missed.MERCHANT_CLOSED then MC.SetOpen(merchantShown()) end
+  if MC.open and missed.MERCHANT_SHOW then return onMerchant() end
+  MC.RepaintCost()
 end
 
 -- Module entry point (Core/Modules.lua): the merchant events through the scope, and the quantity window's hooks

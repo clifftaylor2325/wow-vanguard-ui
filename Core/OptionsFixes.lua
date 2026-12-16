@@ -58,6 +58,8 @@ F.GROUPS = {
       L["A checklist of what you're short of at a dungeon or raid's door and on a ready check: supplies, reagents, worn gear, and in a raid the raid list."] },
     { L["Something broke or shows an error"], "feedback", "Report a bug", L["Report a bug"],
       L["A short form that makes one block to paste on vanguardui.com/feedback."] },
+    { L["Vanguard broke when I logged in"], "feedback", "Start safe at the next reload", L["Safe start"],
+      L["Vanguard's parts off, the game's own UI, then a card: last good settings, turn off what failed, or as normal."] },
   } },
 }
 

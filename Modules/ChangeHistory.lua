@@ -12,7 +12,8 @@ local ADDON, ns = ...
 local L = ns.L
 local T, W, O = ns.Theme, ns.Widgets, ns.Options
 
-local CH = ns.Module("ChangeHistory", { defaults = {}, live = true })
+-- It sleeps in a fight (Core/ModuleScope.lua, "Asleep in a fight"): CH.Woke catches up when the fight ends.
+local CH = ns.Module("ChangeHistory", { defaults = {}, live = true, fight = "asleep" })
 
 O.MODULE_INFO.ChangeHistory = { L["Change history"], L["Every setting you change, with Undo, on the Profiles page."] }
 
@@ -262,6 +263,11 @@ function O.ChangeRows()
 end
 
 O.AddRowKind("change", changeRow, ROW)
+
+-- After a fight the module slept through: a setting changed in the fight is noted now.
+function CH.Woke()
+  CH.Check()
+end
 
 -- Module entry point (Core/Modules.lua): what the profile holds now is the starting point; from then on each look
 -- notes what changed.

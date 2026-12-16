@@ -768,8 +768,8 @@ end
 
 -- The player's name, or "you" where the client can't say.
 local function playerName()
-  local name = type(UnitName) == "function" and UnitName("player")
-  return type(name) == "string" and name or L["you"]
+  local name = type(UnitName) == "function" and ns.PlainText(UnitName("player"))
+  return name or L["you"]
 end
 
 -- What a frame's own plain Left and Right click do where the list binds neither: Vanguard's tiles set *type1 target and
