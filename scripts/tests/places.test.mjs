@@ -90,14 +90,36 @@ it("a window opened in a fight is kept when the fight ends, where you stand, whi
   expect(spots(addon), "the merchant once it ended; the mailbox has no npc to show you stayed").toEqual([["vendor", "Thomas Miller", ...at]]);
 });
 
-it("H79-c-2 a merchant and then a trainer in one fight: neither is kept under the npc there when it ends", () => {
+it("H79-c-2 a merchant and then a trainer in one fight: no merchant is kept under the npc there when it ends", () => {
   const addon = loggedIn(ENV);
   setCombat(addon, true);
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
   visit(addon, null, "MERCHANT_CLOSED");
   visit(addon, "Archmage Test", "TRAINER_SHOW");
   setCombat(addon, false);
-  expect(spots(addon), "the npc read now is the trainer: no merchant's spot under its name").toEqual([]);
+  const at = ["Elwynn Forest", 37, 0.4567, 0.123];
+  expect(spots(addon), "the merchant closed in the fight; the trainer still open is kept").toEqual([["trainer", "Archmage Test", ...at]]);
+});
+
+it("H79-c-2 two service windows still open at a fight's end: neither is kept under the npc there", () => {
+  const addon = loggedIn(ENV);
+  setCombat(addon, true);
+  visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  visit(addon, "Archmage Test", "TRAINER_SHOW");
+  setCombat(addon, false);
+  expect(spots(addon), "the npc read now is only the last one's").toEqual([]);
+});
+
+it("H84-R1-1 a merchant opened and closed in a fight, then a quest giver talked to: no merchant spot under the quest giver's name", () => {
+  const addon = loggedIn(ENV);
+  setCombat(addon, true);
+  visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  visit(addon, null, "MERCHANT_CLOSED");
+  visit(addon, "TEST-ONLY Quest Giver", "GOSSIP_SHOW");
+  setCombat(addon, false);
+  expect(spots(addon), "the merchant's window closed in the fight: the npc read now may be anyone").toEqual([]);
+  visit(addon, null, "MERCHANT_CLOSED");
+  expect(spots(addon), "a close out of a fight notes nothing").toEqual([]);
 });
 
 it("Show puts the game's arrow on a spot and says where; a spot gone or a map without waypoints says why", () => {
