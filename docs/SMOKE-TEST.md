@@ -9644,6 +9644,18 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: debuff lines show nothing during the fight; the proc line still follows the game's light; the cooldown line follows the cooldown or keeps what it showed if the game hides it. `/vg errors` stays empty during and after the fight.
 - If it fails, paste: the step id and `/vg errors`.
 
+### 33.1296 Test mode's reference check after a login (WoW Forever and Retail)
+
+- Do: with Test mode on (Feedback → Test mode), log in out in the open world or in a town, not in a fight, and wait about ten seconds. Open Feedback → Test mode, then log out or `/reload`.
+- Expect: nothing shows on screen and nothing stutters while it runs, no chat line, no window opens, no sound, and the chat box never takes the keyboard. The tab's line reads "Reference check <date and time>: N names looked up, M questions asked." with both numbers in the hundreds. `/vg errors` stays empty. After the logout the saved file (`WTF/Account/<account>/SavedVariables/Vanguard.lua`) holds `reference` under `testMode`. A second login on the same version and game build makes no new one (the line keeps its time).
+- If it fails, paste: the step id, the tab's line and `/vg errors`.
+
+### 33.1297 The reference check button and its refusals (WoW Forever and Retail)
+
+- Do: with Test mode on, press **Run the reference check** on Feedback → Test mode in a town. Press it again during a fight, and once more inside a dungeon.
+- Expect: in town chat says "Reference check kept. The game writes it to the saved file when you log out or /reload." and the tab's line shows the new time. In a fight chat says "Not in a fight: try again after it." and inside the dungeon "Not inside an instance: try again outside."; the line keeps its time both times. `/vg errors` stays empty.
+- If it fails, paste: the step id, the chat line and `/vg errors`.
+
 ### 33.1298 Settings you can say: Copy settings as text (WoW Forever and Retail)
 
 - Do: `/vg` → Profiles → Share → **Copy settings as text**. Press Ctrl+C and paste into a text file.

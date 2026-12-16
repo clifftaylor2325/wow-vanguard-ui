@@ -24,6 +24,7 @@ import { ENGINE, hasWasmChunk, newWasmState } from "./lua-wasm.mjs";
 import { profileSampler } from "./lua-profile.mjs";
 import { advanceEms } from "./truetype.mjs";
 import { clientPaths, readToc, tocPaths } from "./toc.mjs";
+import { argRules, argRulesLua } from "./arg-rules.mjs";
 
 const { lua, lauxlib, lualib, to_luastring, to_jsstring } = fengari;
 
@@ -381,7 +382,7 @@ function loadStub(S, aspects) {
   runLib(S, "wow-stub.lua");
   loadText(S);
   runLib(S, "wow-layout.lua");
-  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua", "wow-managed.lua", "wow-blackout.lua"]) runLib(S, file);
+  for (const file of ["wow-world.lua", "wow-keybinds.lua", "wow-taint.lua", "wow-managed.lua", "wow-args.lua", "wow-blackout.lua"]) runLib(S, file);
   if (aspects) runLib(S, "wow-aspects.lua");
   S.run("__wfgNs = {}; __wfgStub.firstAddonFrame = #__wfgStub.frames", "=ns");
 }
@@ -396,17 +397,45 @@ function worldClient(S) {
   return S.value("return __wfgWorld.client", "=client");
 }
 
+// A JSON file under the repo, or null when it is not there.
+function readJson(file) {
+  const full = path.join(root, file);
+  return fs.existsSync(full) ? JSON.parse(fs.readFileSync(full, "utf8")) : null;
+}
+
+// The argument rules' Lua for the game record the repo keeps, kept once it is made.
+let argRulesText = null;
+
+// The argument rules as Lua (scripts/lib/arg-rules.mjs) under a game reference ({ corrections }, or null): from the
+// docs' digest and the addon's own Lua as the TOC loads it on WoW Forever. No rules where the digest is out of reach:
+// the live page's copy of the harness leaves that megabyte out (scripts/lib/try-live.mjs).
+function argRulesUnder(reference) {
+  const digest = readJson("scripts/fixtures/forever-api-docs.json");
+  if (!digest) return "{}";
+  const source = tocFiles("forever").filter((file) => /^(Core|Modules)\//.test(file)).map((file) => fs.readFileSync(path.join(root, file), "utf8")).join("\n");
+  return argRulesLua(argRules(digest, source, reference));
+}
+
+// The argument rules as Lua: under the game record the repo keeps (scripts/fixtures/game-reference.json; made once a
+// process), or under another reference handed in ({ corrections }, as scripts/game-reference.mjs tries a new record).
+export function argRulesSource(reference) {
+  if (reference !== undefined) return argRulesUnder(reference);
+  argRulesText ??= argRulesUnder(readJson("scripts/fixtures/game-reference.json"));
+  return argRulesText;
+}
+
 // Runs the client Lua before the addon's files load, with the font metrics on for the text-fit
-// audit, then a Retail world's own stubs, then gives the addon the client's type() for secrets and the refusal of a
-// secret argument (wow-taint.lua world.refuseSecretArgs);
+// audit, then a Retail world's own stubs, then gives the addon the client's type() for secrets, the refusal of a
+// secret argument (wow-taint.lua world.refuseSecretArgs) and, with `rules`, the docs' argument rules (wow-args.lua);
 // returns the client the world is.
-function startClient(S, client, textFit, blackout) {
+function startClient(S, client, textFit, blackout, rules) {
   if (textFit) S.run('__wfgStub.textMetrics = "font"', "=textFit");
   if (client) S.run(client, "=client");
   const name = worldClient(S);
   if (name === "retail") for (const file of retailStubs()) runLib(S, file);
   S.run("__wfgWorld.secretTypes()", "=secretTypes");
   S.run("__wfgWorld.refuseSecretArgs()", "=secretArgs");
+  if (rules) S.run(`__wfgWorld.argRules(${argRulesSource(rules === true ? undefined : rules)})`, "=argRules");
   // Last, so the blackout's wrappers are the ones the addon's code calls (wow-blackout.lua reads its caller).
   if (blackout) S.run(`__wfgWorld.blackoutPlan(${blackout})`, "=blackout");
   return name;
@@ -455,7 +484,8 @@ function lifecycle(addon) {
     login: () => {
       addon.eval("__wfgWorld.watchMoves()");
       // The client's refusals again, over the stand-ins a test's env put in place of the calls they cover (wow-taint.lua).
-      addon.eval("__wfgWorld.refuseSecretArgs() __wfgWorld.blockDriversInFight()");
+      // The argument rules too (wow-args.lua): with none handed in at the start there is nothing to wrap.
+      addon.eval("__wfgWorld.refuseSecretArgs() __wfgWorld.blockDriversInFight() __wfgWorld.argRules()");
       addon.fire("ADDON_LOADED", ADDON);
       addon.fire("PLAYER_LOGIN");
       addon.fire("PLAYER_ENTERING_WORLD", true, false);
@@ -606,11 +636,13 @@ function track(addon) {
 // English as written (the alignment audit's client, wow-align.lua). secretAspects: false leaves the secret
 // aspects out (wow-aspects.lua), so the raid bench's harness instructions are what they were before them. blackout:
 // the calls and events the docs let the client hide, as a Lua table (blackoutPlanLua in scripts/lib/blackout.mjs),
-// wrapped before the addon loads and switched on with world.blackout (wow-blackout.lua).
-export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, fontMetrics = false, secretAspects = true, blackout = "" } = {}) {
+// wrapped before the addon loads and switched on with world.blackout (wow-blackout.lua). argRules: false leaves the
+// docs' argument rules out (wow-args.lua; the raid bench again), and a game reference ({ corrections }) runs them
+// under that record instead of the one the repo keeps.
+export function createAddon({ savedVariables = "", client = "", instructionBudget = DEFAULT_BUDGET, textFit = false, fontMetrics = false, secretAspects = true, blackout = "", argRules: rules = true } = {}) {
   const S = harnessState(instructionBudget);
   loadStub(S, secretAspects);
-  const name = startClient(S, client, textFit || fontMetrics, blackout);
+  const name = startClient(S, client, textFit || fontMetrics, blackout, rules);
   loadAddon(S, name, savedVariables, textFit);
   // Runs Lua with `ADDON, ns` in scope and returns the first result as JS.
   const addon = { L: S.L, state: S, eval: (source) => evalIn(S, source) };

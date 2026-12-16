@@ -112,7 +112,7 @@ it("the marks of a documented thing are every key that is not its name, kind or 
 it("the digest lists a system's functions by whole name, its events by the name the client fires, its structures, and no widget methods", () => {
   const digest = docDigest([DOC, WIDGET_DOC, "-- TEST-ONLY: no table"]);
   expect(digest.functions).toEqual({
-    "C_TestOnly.GetThing": { args: "unit:UnitToken, count:number?", returns: "things:table<TestOnlyThing>[NeverSecret], note:cstring?[ConditionalSecret]", marks: ["SecretArguments=AllowedWhenUntainted", "SecretWhenUnitIdentityRestricted"] },
+    "C_TestOnly.GetThing": { args: "unit:UnitToken, count:number?[Default]", returns: "things:table<TestOnlyThing>[NeverSecret], note:cstring?[ConditionalSecret]", marks: ["SecretArguments=AllowedWhenUntainted", "SecretWhenUnitIdentityRestricted"] },
     "C_TestOnly.Reset": { args: "", returns: "", marks: [] },
   });
   expect(digest.events).toEqual({ TEST_ONLY_CHANGED: { payload: "thing:TestOnlyThing", marks: ["SecretPayloads"] } });

@@ -502,7 +502,7 @@ it("/vg probe party reads each member's mana, secrecy, range, away and buffs and
   expect(text.split("\n")[0], "the copy box holds the party report").toBe("Vanguard party probe");
   expect(lineOf(text, "party1 buffs"), "the drink, not the curse, then none past the last").toMatch(/party1 buffs: TEST-ONLY Drink, none, none/);
   expect(lineOf(text, "UnitPower(party1"), "the mana is read").toMatch(/present, number/);
-  expect(lineOf(text, "C_QuestLog.IsUnitOnQuest(77,party1)"), "on the shared quest").toMatch(/true/);
+  expect(lineOf(text, "C_QuestLog.IsUnitOnQuest(party1,77)"), "on the shared quest").toMatch(/true/);
   expect(chatHas(addon, /Party probe done: \d+ present, \d+ missing, \d+ errors\. Saved in Vanguard\.lua \(SavedVariables\) as probe\.party\./), "the tally").toBe(true);
   expect(addon.eval("return VanguardDB.probe.party[1]"), "kept").toBe("Vanguard party probe");
   addon.slash("probe");

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { CHECKED_FILES, baselineRises, budgetWritten, checkBaselines, floorFalls } from "./lib/baselines.mjs";
+import { BASELINE_FILES, CHECKED_FILES, RECORD_FILES, baselineRises, budgetWritten, checkBaselines, floorFalls } from "./lib/baselines.mjs";
 import { root } from "./check-zip.mjs";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "vg-baselines-"));
@@ -100,6 +100,16 @@ it("H45-2-55 a new key in the options budget file is a new overflow and fails; i
 it("H45-2-55 the options budget write keeps only the tabs already listed, and refuses a new one by name", () => {
   expect(budgetWritten({ "chat / Chat": 9, "chat / Old": 12 }, { "chat / Chat": 8 })).toEqual({ "chat / Chat": 8 });
   expect(() => budgetWritten({ "chat / Chat": 9 }, { "chat / Chat": 9, "bags / New tab": 14 })).toThrow(/refuses 1 new tab.*bags \/ New tab \(14\)/s);
+});
+
+it("a file that keeps one record under the record's own name takes a new record's lines; under the same name a new line still fails", () => {
+  const file = "scripts/tests/reference-baseline.json";
+  expect([RECORD_FILES.has(file), BASELINE_FILES.includes(file)]).toEqual([true, true]);
+  expect(baselineRises(file, { "1.0 on build 1": ["x"] }, { "1.1 on build 2": ["x", "y", "z"] }), "a new record read from the game").toEqual([]);
+  expect(baselineRises("f.json", { "1.0 on build 1": ["x"] }, { "1.1 on build 2": ["x", "y"] }), "any other file reads that as a rename").toHaveLength(1);
+  expect(baselineRises(file, { "1.0 on build 1": ["x"] }, { "1.0 on build 1": ["x", "y"] })).toEqual([`${file}: 1.0 on build 1: new line: y`]);
+  expect(baselineRises(file, {}, { "1.0 on build 1": ["x"] }), "the first record").toEqual([]);
+  expect(baselineRises(file, { "1.0 on build 1": ["x", "y"] }, { "1.0 on build 1": ["y"] }), "a shrink").toEqual([]);
 });
 
 it("H45-2-56 a renamed count that rose fails though another dropped key keeps the total down; a split passes on its total", () => {
