@@ -115,22 +115,53 @@ local function shoppingList()
   return store.lists[WA.LIST]
 end
 
--- Adds the item's entry to the Wanted shopping list: an alert at its price when one is known. Says what was made.
-local function addAlert(id)
-  local list = shoppingList()
-  if not list or #list >= ns.GetModule("AuctionHelper").MAX_ENTRIES then return nil end
-  local price = alertPrice(id)
-  list[#list + 1] = { term = id, alert = price ~= nil, maxPrice = price, wanted = true }
+-- This character's key on a shared alert (the shopping lists are the account's, the wanted list is the character's).
+local function me()
+  return ns.SettingsGuard.CharKey() or "?"
+end
+
+-- The entry the wanted list made for an item on the Wanted shopping list, or nil.
+local function entryOf(list, id)
+  for _, e in ipairs(list) do
+    if type(e) == "table" and e.wanted and e.term == id then return e end
+  end
+end
+
+-- What chat says of an item's alert: at its price, or waiting for one.
+local function alertWords(price)
   if not price then return L["It is on the Wanted shopping list; set its alert price in Filters."] end
   return ns.Format(L["Price alert at {money} or less (Wanted shopping list)."], { money = ns.AuctionPrices.Money(price) })
 end
 
--- Takes the entries the list made for an item off the Wanted shopping list, and the list once it is empty.
+-- Adds the item's entry to the Wanted shopping list: an alert at its price when one is known. An entry another of your
+-- characters made is shared, this character added to those who want it, not copied. Says what was made.
+local function addAlert(id)
+  local list = shoppingList()
+  local entry = list and entryOf(list, id)
+  if entry and type(entry.wantedBy) == "table" then entry.wantedBy[me()] = true end
+  if entry then return alertWords(entry.alert and tonumber(entry.maxPrice)) end
+  if not list or #list >= ns.GetModule("AuctionHelper").MAX_ENTRIES then return nil end
+  local price = alertPrice(id)
+  list[#list + 1] = { term = id, alert = price ~= nil, maxPrice = price, wanted = true, wantedBy = { [me()] = true } }
+  return alertWords(price)
+end
+
+-- Takes this character off an entry's wanters; true when no character wants it any more (an entry from before
+-- wantedBy counts as anyone's, and goes).
+local function released(entry)
+  if type(entry.wantedBy) ~= "table" then return true end
+  entry.wantedBy[me()] = nil
+  return next(entry.wantedBy) == nil
+end
+
+-- Takes the entries the list made for an item off the Wanted shopping list once no character wants it, and the list
+-- once it is empty.
 local function dropAlert(id)
   local store = ns.AuctionPrices.Store()
   local list = store.lists[WA.LIST] or {}
   for i = #list, 1, -1 do
-    if type(list[i]) == "table" and list[i].wanted and list[i].term == id then table.remove(list, i) end
+    local e = list[i]
+    if type(e) == "table" and e.wanted and e.term == id and released(e) then table.remove(list, i) end
   end
   if #list == 0 then store.lists[WA.LIST] = nil end
 end
