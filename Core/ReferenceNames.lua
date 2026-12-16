@@ -101,11 +101,11 @@ UnitFactionGroup UnitFullName UnitGUID UnitGetDetailedHealPrediction UnitGetInco
 UnitHasIncomingResurrection UnitHealth UnitHealthMax UnitHealthMissing UnitHealthPercent UnitHonor UnitHonorLevel UnitHonorMax UnitInRange UnitIsAFK
 UnitIsConnected UnitIsDeadOrGhost UnitIsFeignDeath UnitIsGhost UnitIsGroupAssistant UnitIsGroupLeader UnitIsPVP UnitIsPlayer UnitIsTapDenied
 UnitIsUnit UnitIsVisible UnitLevel UnitName UnitNameplateShowsWidgetsOnly UnitOnTaxi UnitPlayerControlled UnitPosition UnitPower UnitPowerMax
-UnitPowerMissing UnitPowerPercent UnitPowerType UnitReaction UnitResistance UnitSex UnitThreatSituation UnitXP UnitXPMax UnregisterStateDriver
-UpdateAddOnCPUUsage UpdateAddOnMemoryUsage collectgarbage debugprofilestop debugstack error hooksecurefunc ipairs issecretvalue load math.abs
-math.atan2 math.ceil math.cos math.floor math.max math.min math.rad math.random math.sin math.sqrt module next pairs pcall print rawset select
-setmetatable strcmputf8i string.char string.find string.format string.gmatch string.lower string.rep string.sub string.upper table.concat table.insert
-table.maxn table.remove table.sort tonumber tostring type unpack xpcall
+UnitPowerMissing UnitPowerPercent UnitPowerType UnitRace UnitReaction UnitResistance UnitSex UnitThreatSituation UnitXP UnitXPMax
+UnregisterStateDriver UpdateAddOnCPUUsage UpdateAddOnMemoryUsage collectgarbage debugprofilestop debugstack error hooksecurefunc ipairs issecretvalue
+load math.abs math.atan2 math.ceil math.cos math.floor math.max math.min math.rad math.random math.sin math.sqrt module next pairs pcall print rawset
+select setmetatable strcmputf8i string.char string.find string.format string.gmatch string.lower string.rep string.sub string.upper table.concat
+table.insert table.maxn table.remove table.sort tonumber tostring type unpack xpcall
 ]],
   -- The events it names: valid on this client or not.
   events = [[
@@ -244,6 +244,6 @@ UnitChannelInfo UnitClass UnitClassification UnitDamage UnitDefenseSkill UnitDet
 UnitGetDetailedHealPrediction UnitGetIncomingHeals UnitGetTotalAbsorbs UnitHealth UnitHealthMax UnitHealthMissing UnitHealthPercent UnitHonor
 UnitHonorLevel UnitHonorMax UnitInRange UnitIsAFK UnitIsConnected UnitIsDeadOrGhost UnitIsFeignDeath UnitIsGhost UnitIsGroupAssistant
 UnitIsGroupLeader UnitIsPVP UnitIsTapDenied UnitIsUnit UnitLevel UnitName UnitNameplateShowsWidgetsOnly UnitOnTaxi UnitPosition UnitPower UnitPowerMax
-UnitPowerMissing UnitPowerPercent UnitPowerType UnitReaction UnitResistance UnitSex UnitThreatSituation UnitXP UnitXPMax
+UnitPowerMissing UnitPowerPercent UnitPowerType UnitRace UnitReaction UnitResistance UnitSex UnitThreatSituation UnitXP UnitXPMax
 ]],
 }
