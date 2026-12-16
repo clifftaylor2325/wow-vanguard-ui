@@ -169,6 +169,23 @@ it("H79-e-1 plan: with no plan the quest log is never read, and the steps asked 
   expect(addon.eval("return __logs") > 0, "a plan: the log is read").toBe(true);
 });
 
+it("H79-e-2 plan: steps read at a login where the game names no map yet get their spots once it names one", () => {
+  const saved = 'VanguardCharDB.plan = { lines = { "go to 10 10", "go to TEST-ONLY Elwynn 20 20", "train" }, ticked = {}, ids = {}, maps = { 37, 37 } }';
+  const addon = loggedIn(`${CLICK_LUA} ${WORLD} __noMap = true
+    local real = C_Map.GetBestMapForUnit
+    C_Map.GetBestMapForUnit = function(u) if __noMap then return nil end return real(u) end`, { savedVariables: saved });
+  addon.advance(0.1);
+  // Each step's kind, in order.
+  const kinds = () => addon.eval("local out = {} for i, s in ipairs(ns.Plan.Steps()) do out[i] = s.kind end return out");
+  expect(kinds(), "no map: nothing to read a spot against").toEqual(["tick", "tick", "tick"]);
+  addon.eval("__noMap = false");
+  addon.advance(1.5);
+  expect(kinds(), "read again once the game names the map").toEqual(["go", "go", "tick"]);
+  expect(spots(addon), "the arrow on the step you are on, on the map it was pasted on").toEqual(["37 10.0 10.0"]);
+  walk(addon, 0.1, 0.1);
+  expect(card(addon).title, "it ticks at its spot").toBe("Plan · 1 of 3 done");
+});
+
 it("plan: the step you are on ticks by its spot only out of a fight", () => {
   const addon = ready();
   paste(addon, "go to TEST-ONLY Elwynn 50 50\ntrain");
