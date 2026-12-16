@@ -62,6 +62,23 @@ it("hidden flow: a widget method takes it; passed on, returned or stored it is u
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);
 });
 
+it("H79-j-5 hidden flow: leaving through an upvalue, a table constructor or an addon method's arguments is unknown, never silent", () => {
+  expect(unknown("local hp = UnitHealth(unit)\nlocal function g() return hp > 0 end\nreturn g")).toEqual(["hp upvalue"]);
+  expect(unknown("local t = { UnitHealth(unit) }\nreturn t[1] > 0")).toEqual(["UnitHealth() stored"]);
+  expect(unknown("local hp = UnitHealth(unit)\nlocal t = { now = hp }")).toEqual(["hp stored"]);
+  expect(unknown("local hp = UnitHealth(unit)\nself:Paint(hp)\nbar:SetValue(hp)"), "a widget method still takes it").toEqual(["hp passed"]);
+});
+
+it("H79-j-5 hidden flow: followed through pcall, a local alias of the call, a handler's varargs and a handler given by name", () => {
+  expect(found("local ok, hp = pcall(UnitHealth, unit)\nif ok and hp > 0 then end")).toEqual(["hp compare"]);
+  expect(found("local ok = pcall(UnitLevel, unit)\nif ok then end"), "a return the docs never hide").toEqual([]);
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", "local get = UnitHealth\n-- t\nlocal function f(unit)\nlocal hp = get(unit)\nif hp > 0 then end\nend\n", PLAN).found.map((f) => `${f.name} ${f.source} ${f.use}`)).toEqual(["hp UnitHealth compare"]);
+  const varargs = '-- t\nscope:On("UNIT_SPELLCAST_START", function(event, ...)\n local u, g, spell = ...\n if spell == 5 then end\nend)\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", varargs, PLAN).found.map((f) => `${f.name} ${f.use}`)).toEqual(["spell compare"]);
+  const named = '-- t\nfunction M.OnCast(event, unit, guid, spell)\n if spell == 5 then end\nend\nscope:On("UNIT_SPELLCAST_START", M.OnCast)\n';
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", named, PLAN).found.map((f) => `${f.fn} ${f.name} ${f.use}`)).toEqual(["M.OnCast spell compare"]);
+});
+
 it("hidden flow: followed through an alias, the end of an and-chain, select(n, ...) and a bracket", () => {
   expect(found("local hp = UnitHealth(unit)\nlocal copy = hp\nif copy < 1 then end")).toEqual(["copy compare"]);
   expect(found('local hp = type(UnitHealth) == "function" and UnitHealth(unit)\nif hp > 1 then end')).toEqual(["hp compare"]);

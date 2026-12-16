@@ -10,8 +10,10 @@
 //   and canaccessvalue) about that name earlier in the function clears it, unless its answer is only stored or it
 //   returns on the wrong answer; a plain helper (ns.PlainNumber and the like) clears only the name given its result
 //   (hp = ns.PlainNumber(hp)), and a sink inside a guard's arguments is still a sink. A value that leaves
-//   the function (passed to another function, returned, stored on a table) is not followed: it is counted as unknown,
-//   never as safe. Widget methods (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither.
+//   the function (passed to another function or an addon's own method, returned, stored on a table or in a table
+//   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
+//   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither. Calls are followed through pcall(F, ...)
+//   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5).
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
 //   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
 //   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
@@ -32,6 +34,8 @@ export const GUARDS = new Set(["IsSecret", "IsTrue", "PlainNumber", "PlainText",
 // Words and operators that use the value next to them in a way a hidden value errors on.
 const SINK_BEFORE = new Set(["if", "elseif", "while", "not", "<", ">", "+", "-", "*", "/", "%", "^", "#", "["]);
 const SINK_AFTER = new Set(["then", "do", "and", "or", "<", ">", "+", "-", "*", "/", "%", "^", "]"]);
+// The widget methods the test client allows (scripts/lib/wow-widget-api.lua): the method calls that take a hidden value.
+const WIDGET_METHODS = new Set([...fs.readFileSync(new URL("./wow-widget-api.lua", import.meta.url), "utf8").matchAll(/"([A-Z]\w*)"/g)].map((m) => m[1]));
 // Methods the game refuses on a protected frame in combat.
 export const PROTECTED_METHODS = new Set(["Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize",
   "SetWidth", "SetHeight", "SetScale", "SetParent", "SetFrameStrata", "SetFrameLevel", "EnableMouse"]);
@@ -86,8 +90,8 @@ function useOf(tokens, first, last) {
   if (SINK_BEFORE.has(before) || SINK_AFTER.has(after)) return sinkName(before, after);
   if (before === "return") return "returned";
   if ((before === "(" || before === ",") && !insideMethodCall(tokens, first)) return "passed";
-  if (before === "=" && tokens[first - 2]?.text !== "local" && [".", "]"].includes(tokens[first - 3]?.text)) return "stored";
-  return null;
+  if (before === "=" && tokens[first - 2]?.text !== "local" && [".", "]", "{"].includes(tokens[first - 3]?.text)) return "stored";
+  return before === "{" ? "stored" : null;
 }
 
 // A sink's name from the operators around a value.
@@ -110,10 +114,11 @@ function enclosingCall(tokens, i) {
   return -1;
 }
 
-// Whether the value at tokens[i] is an argument of a method call (obj:Method(..., v)), which takes hidden values.
+// Whether the value at tokens[i] is an argument of a widget method (fs:SetText(v)), which takes hidden values; an
+// addon's own method (self:Paint(v)) is a function it is passed to.
 function insideMethodCall(tokens, i) {
   const open = enclosingCall(tokens, i);
-  return open > 1 && tokens[open - 2].text === ":";
+  return open > 1 && tokens[open - 2].text === ":" && WIDGET_METHODS.has(tokens[open - 1].text);
 }
 
 // The guard (its own name, through a file's alias too) whose arguments hold tokens[first..last] as one whole argument,
@@ -176,22 +181,69 @@ function paramsOf(tokens, s) {
   return out;
 }
 
-// What a function was given that can be hidden: an event handler's payload (its first parameter is the event).
-function hiddenParams(tokens, s, plan) {
-  const event = handledEvent(tokens, s.open);
+// The functions a file hands to On/OnUnit/RegisterEvent by name (On("UNIT_AURA", onAura), On("X", MF.OnCast)): a Map
+// of the (dotted) name to the event.
+function namedHandlers(tokens) {
+  const named = new Map();
+  tokens.forEach((t, k) => {
+    let end = k + 2;
+    while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
+    const given = tokens[k + 1]?.text === "," && tokens[k + 2]?.kind === "word" && [",", ")"].includes(tokens[end + 1]?.text);
+    if (t.kind === "string" && /^(On|OnUnit|RegisterEvent)$/.test(tokens[k - 2]?.text ?? "") && given) named.set(dottedEndingAt(tokens, end), t.text.slice(1, -1));
+  });
+  return named;
+}
+
+// What a function was given that can be hidden: an event handler's payload (its first parameter is the event), by
+// name or through `local a, b = ...` when its parameters end in "...".
+function hiddenParams(ctx, s) {
+  const { tokens, plan } = ctx;
+  const event = handledEvent(tokens, s.open) ?? ctx.named.get(s.full) ?? ctx.named.get(s.name);
   const payload = event && plan.events[event]?.payload;
   if (!payload) return [];
-  return paramsOf(tokens, s).slice(1).flatMap((p, n) => (payload[n]?.hide ? [{ ...p, source: event, item: payload[n] }] : []));
+  const params = paramsOf(tokens, s).slice(1).concat(varargNames(tokens, s));
+  return params.flatMap((p, n) => (payload[n]?.hide ? [{ ...p, source: event, item: payload[n] }] : []));
+}
+
+// The names a function with "..." last in its parameters gives the varargs (`local a, b = ...`), as [{ name }].
+function varargNames(tokens, s) {
+  const close = closeOf(tokens, tokens.findIndex((t, k) => k > s.open && t.text === "("));
+  if (tokens[close - 1]?.text !== ".") return [];
+  const at = tokens.findIndex((t, k) => k > close && k < s.close && t.text === "=" && tokens[k + 1]?.text === "." && tokens[k + 3]?.text === ".");
+  return at < 0 ? [] : assignedNames(tokens, at + 1, at + 3).map((name) => ({ name }));
+}
+
+// A file's local names for a hidden call (`local get = UnitHealth`): a Map of the name to the call's.
+function callAliases(tokens, plan) {
+  const aliases = new Map();
+  tokens.forEach((t, k) => {
+    let end = k + 3;
+    while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
+    const name = t.text === "local" && tokens[k + 2]?.text === "=" && tokens[end + 1]?.text !== "(" && dottedEndingAt(tokens, end);
+    if (name && plan.functions[name]) aliases.set(tokens[k + 1].text, name);
+  });
+  return aliases;
+}
+
+// The hidden call named at tokens[k] (a name, a file's alias of one, or pcall(name, ...): its returns one on) or null.
+function hiddenCallAt(ctx, k) {
+  const { tokens, plan } = ctx;
+  const name = dottedEndingAt(tokens, k);
+  const own = name && (plan.functions[name] ? name : ctx.aliases.get(name));
+  if (own) return { first: k - 2 * (name.split(".").length - 1), name: own, returns: plan.functions[own].returns ?? [] };
+  let end = k + 2;
+  while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
+  const inner = name === "pcall" && [",", ")"].includes(tokens[end + 1]?.text) && hiddenCallAt(ctx, end);
+  return inner ? { first: k, name: inner.name, returns: [{ hide: false }, ...inner.returns] } : null;
 }
 
 // The hidden calls in a function's own tokens: { first, at, close, name, returns }.
-function hiddenCalls(tokens, own, plan) {
+function hiddenCalls(ctx, own) {
+  const { tokens } = ctx;
   return own.flatMap((k) => {
     if (tokens[k].kind !== "word" || tokens[k + 1]?.text !== "(" || [":", "function"].includes(tokens[k - 1]?.text)) return [];
-    const name = dottedEndingAt(tokens, k);
-    const entry = name && plan.functions[name];
-    if (!entry) return [];
-    return [widened(tokens, { first: k - 2 * (name.split(".").length - 1), at: k, close: closeOf(tokens, k + 1), name, returns: entry.returns ?? [] })];
+    const call = hiddenCallAt(ctx, k);
+    return call ? [widened(tokens, { ...call, at: k, close: closeOf(tokens, k + 1) })] : [];
   });
 }
 
@@ -244,7 +296,7 @@ function assignedNames(tokens, start, last) {
     names.unshift(tokens[k].text);
     if (tokens[k - 1]?.text !== ",") break;
   }
-  return [".", ":", "]"].includes(tokens[k - 1]?.text) ? [] : names;
+  return tokens[k]?.kind !== "word" || [".", ":", "]", "{"].includes(tokens[k - 1]?.text) ? [] : names;
 }
 
 // The flow -------------------------------------------------------------------------------------------------------
@@ -273,11 +325,12 @@ function onCall(state, call) {
 
 // What a held name at tokens[k] is: "after" (given a new value or declared again: let go once its statement, which may
 // read the old value, is read), "now" (asked about by a guard that clears it), "kept" (a whole argument of a guard that
-// leaves it held), or null (a read to judge).
+// leaves it held, or a handler's varargs named: local a, b = ...), or null (a read to judge).
 function letGo(tokens, k, guards) {
   let j = k + 1;
   while (tokens[j]?.text === "," && tokens[j + 1]?.kind === "word") j += 2;
   const assigned = tokens[j]?.text === "=" && tokens[j + 1]?.text !== "=";
+  if (assigned && tokens[j + 1]?.text === "." && tokens[j + 3]?.text === ".") return "kept";
   if (tokens[k - 1]?.text === "local" || assigned) return "after";
   const last = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word" ? k + 2 : k;
   const guard = guardedArgument(tokens, k, last, guards);
@@ -321,13 +374,26 @@ function step(state, k, call) {
   if (!gone) onName(state, k, t.text);
 }
 
+// The held names a function nested in this one reads (an upvalue), each noted unknown once: the nested function runs
+// later, where this walk can't follow it. Reads the nested functions that start before tokens[k], once each.
+function upvalues(state, nested, k) {
+  const { tokens } = state;
+  for (const n of nested.splice(0, nested.filter((n) => n.open < k).length)) {
+    const read = new Set(tokens.slice(n.open, n.close).filter((t, j) => state.held.has(t.text) && !fieldAt(tokens, n.open + j)).map((t) => t.text));
+    read.forEach((name) => state.unknown.push({ rule: FLOW_RULE, file: state.file, line: state.line(tokens[n.open].start), fn: state.fn, source: state.held.get(name).source, name, use: "upvalue" }));
+  }
+}
+
 // One function's flows: { found, unknown }.
 function flowOf(ctx, s) {
   const own = ownTokens(ctx.spans, s);
   const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), ending: [], found: [], unknown: [] };
-  hiddenParams(ctx.tokens, s, ctx.plan).forEach((p) => state.held.set(p.name, { source: p.source, item: p.item }));
-  const calls = new Map(hiddenCalls(ctx.tokens, own, ctx.plan).map((c) => [c.at, c]));
-  own.forEach((k) => step(state, k, calls.get(k)));
+  hiddenParams(ctx, s).forEach((p) => state.held.set(p.name, { source: p.source, item: p.item }));
+  const calls = new Map(hiddenCalls(ctx, own).map((c) => [c.at, c]));
+  const inner = ctx.spans.filter((n) => n.open > s.open && n.close < s.close);
+  const nested = inner.filter((n) => !inner.some((m) => m.open < n.open && n.close < m.close));
+  own.forEach((k) => (upvalues(state, nested, k), step(state, k, calls.get(k))));
+  upvalues(state, nested, Infinity);
   return state;
 }
 
@@ -335,7 +401,7 @@ function flowOf(ctx, s) {
 // use }]. plan: the blackout plan for the whole addon (blackoutPlan in scripts/lib/blackout.mjs).
 export function hiddenFlows(file, src, plan) {
   const tokens = codeTokens(src);
-  const ctx = { file, tokens, plan, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens) };
+  const ctx = { file, tokens, plan, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens), aliases: callAliases(tokens, plan) };
   const flows = ctx.spans.map((s) => flowOf(ctx, s));
   return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };
 }
