@@ -67,6 +67,15 @@ it("H84-R3-3 hidden flow: a guard whose plain branch returns the value, or a sto
   expect(found("local hp = UnitHealth(unit)\nlocal ok = canaccessvalue(hp)\nif not ok then return end\nreturn hp > 0"), "a readable ask stored").toEqual([]);
 });
 
+it("H84-R3-4 hidden flow: a guard whose answer decides nothing, or decides only the hidden branch or an inner block, leaves the value held", () => {
+  expect(found("local hp = UnitHealth(unit)\nprint(ns.IsSecret(hp))\nreturn hp > 0"), "the answer ignored").toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) then print(1) end\nreturn hp > 0"), "an if that does not return").toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) then local y = hp + 1 end"), "the hidden branch").toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nif x then if ns.IsSecret(hp) then return end end\nreturn hp > 0"), "inside another branch").toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nif x then if ns.IsSecret(hp) then return end\nlocal y = hp + 1 end"), "the rest of that branch").toEqual([]);
+  expect(unknown("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) == false then return end\nreturn hp > 0"), "a shape it can't judge").toContain("hp compare");
+});
+
 it("hidden flow: a widget method takes it; passed on, returned or stored it is unknown, never safe", () => {
   expect(found("local hp = UnitHealth(unit)\nbar:SetValue(hp)")).toEqual([]);
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);

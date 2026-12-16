@@ -9,7 +9,9 @@
 //   (if, not, and, or) or a table index. A guard that asks (ns.IsSecret, ns.IsTrue, the game's issecretvalue
 //   and canaccessvalue) about that name earlier in the function clears it, unless its answer is only stored (then a
 //   later `if s then return end` on that local clears it) or it returns on the plain answer (then only that branch
-//   reads it plain; H84-R3-3); a plain helper (ns.PlainNumber and the like) clears only the name given its result
+//   reads it plain; H84-R3-3). An answer that decides nothing (given to a call, an if that does not return on it)
+//   leaves it held, a guard inside a block clears it to that block's end, and a shape it can't judge makes later
+//   reads unknown (H84-R3-4). A plain helper (ns.PlainNumber and the like) clears only the name given its result
 //   (hp = ns.PlainNumber(hp)), and a sink inside a guard's arguments is still a sink. A value that leaves
 //   the function (passed to another function or an addon's own method, returned, stored on a table or in a table
 //   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
@@ -150,26 +152,36 @@ const ASKS = new Set(["IsSecret", "issecretvalue", "issecrettable", "canaccessva
 const ASKS_READABLE = new Set(["canaccessvalue", "canaccesstable", "IsTrue"]);
 
 // How far an ask's answer, read at tokens[first..last] (its call, or a local that stored it; readable: it answers true
-// for a value that can be read), clears the name it asks about: Infinity (from here on), a token index (up to there:
-// the plain branch of `if not ns.IsSecret(hp) then return hp * 2 end`, H84-R3-3), or -1 (only stored). It returning on
-// the hidden answer clears the name from there on; returning on the plain answer clears it only in that branch.
+// for a value that can be read), clears the name it asks about: a token index up to which it reads plain (Infinity:
+// from here on), -1 (left held) or UNSURE (later reads are unknown). As an if's whole condition: returning on the
+// hidden answer clears it to the end of the block holding the if; the plain answer's branch reads it plain (H84-R3-3).
+// An and/or chain clears it from here on; an answer only stored, given to a call, or deciding only the hidden branch
+// leaves it held; any other shape is unsure (H84-R3-4).
 function clears(tokens, first, last, readable) {
   const negated = tokens[first - 1]?.text === "not";
-  if (tokens[first - 1]?.text === "=") return -1;
-  const returns = tokens[last + 1]?.text === "then" && tokens[last + 2]?.text === "return";
-  return returns && readable !== negated ? branchEnd(tokens, last + 1) : Infinity;
+  const [at, post] = [negated ? first - 2 : first - 1, tokens[last + 1]?.text];
+  if (tokens[first - 1]?.text === "=" || [")", ","].includes(post)) return -1;
+  if (["and", "or"].includes(post) || ["and", "or"].includes(tokens[at]?.text)) return Infinity;
+  if (!["if", "elseif"].includes(tokens[at]?.text) || post !== "then") return UNSURE;
+  if (readable !== negated) return blockEnd(tokens, last + 1, true);
+  return tokens[at].text === "if" && ["return", "break"].includes(tokens[last + 2]?.text) ? blockEnd(tokens, at, false) : -1;
 }
+
+// clears' answer for a shape it can't judge.
+const UNSURE = -2;
 
 // Lua's words that open a block (closed by end, or until for repeat).
 const BLOCK_OPEN = new Set(["function", "if", "do", "repeat"]);
 
-// The index of the elseif, else or end that ends the branch the `then` at tokens[open] opens.
-function branchEnd(tokens, open) {
+// The index of the end (or until) of the block that holds tokens[from]; with branch, the elseif, else or end that ends
+// the branch a `then` at tokens[from] opens.
+function blockEnd(tokens, from, branch) {
   let depth = 0;
-  for (let k = open + 1; k < tokens.length; k++) {
+  for (let k = from + (branch ? 1 : 0); k < tokens.length; k++) {
     const t = tokens[k].kind === "word" ? tokens[k].text : "";
-    if (depth === 0 && ["elseif", "else", "end"].includes(t)) return k;
+    if (branch && depth === 0 && ["elseif", "else", "end"].includes(t)) return k;
     depth += BLOCK_OPEN.has(t) ? 1 : ["end", "until"].includes(t) ? -1 : 0;
+    if (depth < 0) return k;
   }
   return tokens.length;
 }
@@ -495,11 +507,13 @@ function onAnswer(state, k) {
   if (condition && state.held.get(answer.name) === answer.entry) plainUntil(state, answer.name, clears(tokens, k, k, answer.readable));
 }
 
-// A held name cleared up to tokens[to] (Infinity: from here on; below 0: not at all). Reads of the value it holds now
-// are not judged up to there; a new value given to it is.
+// A held name cleared up to tokens[to] (Infinity: from here on; -1: not at all; UNSURE: its reads are unknown from
+// here on). Reads of the value it holds now are not judged up to there; a new value given to it is.
 function plainUntil(state, name, to) {
+  const entry = state.held.get(name);
+  if (to === UNSURE) return state.held.set(name, { ...entry, item: { ...entry.item, unsure: true } });
   if (to === Infinity) return state.held.delete(name);
-  if (to >= 0) state.plain.push({ name, entry: state.held.get(name), to });
+  if (to >= 0) state.plain.push({ name, entry, to });
 }
 
 // Whether the held name read at tokens[k] is cleared there (plainUntil).
