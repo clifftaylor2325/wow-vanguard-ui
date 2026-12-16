@@ -85,6 +85,7 @@ export function preflightProblems(s) {
   const out = [];
   if (s.dirty) out.push("the working tree has uncommitted changes");
   if (s.branch !== "main") out.push(`on ${s.branch || "a detached HEAD"}, not main`);
+  if (!s.fetched) out.push("git fetch origin main failed: origin/main may be stale, so HEAD can't be checked against it");
   if (s.head !== s.originMain) out.push("HEAD is not origin/main (run git fetch origin main and update main)");
   if (!s.tagCommit) out.push(`tag ${tag} does not exist here: create it with git tag ${tag} on the release commit`);
   else if (s.tagCommit !== s.head) out.push(`tag ${tag} points at ${s.tagCommit.slice(0, 7)}, not at HEAD`);
@@ -106,6 +107,7 @@ export function releaseContentProblems(s) {
 function contentProblems(s, tag) {
   const out = [];
   if (s.remoteTag) out.push(`tag ${tag} is already on origin; a published version is never replaced, bump ## Version`);
+  if (s.remoteTag === null) out.push(`cannot ask origin whether ${tag} exists (git ls-remote failed); a published version is never replaced`);
   if (s.listings && !(s.tokens.cf && s.tokens.wago)) out.push("CF_API_KEY and WAGO_API_TOKEN must both be set in the environment");
   if (s.listings && isPreRelease(s.tocVersion)) out.push(`${s.tocVersion} is a pre-release: the stores never get one, run with --no-listings`);
   return [...releaseContentProblems(s), ...out];
@@ -181,6 +183,12 @@ export async function fetchPackager(fetchFn = fetch, dir = path.join(root, "dist
 // A repo file's text.
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
+// Whether the tag is on origin: true or false, null when git ls-remote fails (no answer is never "not there", H79-j-8).
+function remoteTagState(tag) {
+  const remote = sh("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`]);
+  return remote.status === 0 ? remote.out !== "" : null;
+}
+
 // The git half of the preflight state: branch, HEAD, origin/main, dirty tree, the tag here and on origin.
 function gitState(tag) {
   const tagCommit = sh("git", ["rev-list", "-n1", `refs/tags/${tag}`]);
@@ -191,7 +199,7 @@ function gitState(tag) {
     originMain: sh("git", ["rev-parse", "origin/main"]).out,
     tagCommit: tagCommit.status === 0 ? tagCommit.out : null,
     headTags: sh("git", ["tag", "--points-at", "HEAD"]).out.split("\n").filter(Boolean),
-    remoteTag: sh("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`]).out !== "",
+    remoteTag: remoteTagState(tag),
   };
 }
 
@@ -249,8 +257,8 @@ export async function main(argv) {
   const opts = parseArgs(argv);
   if (opts.help || opts.unknown.length) return usage(opts.unknown);
   if (opts.checkContent || opts.notesOnly) return onlyMode(opts);
-  if (sh("git", ["fetch", "origin", "main"]).status !== 0) console.log("git fetch origin main failed; origin/main may be stale");
-  const state = collectState(opts);
+  const fetched = sh("git", ["fetch", "origin", "main"]).status === 0;
+  const state = { ...collectState(opts), fetched };
   if (opts.publish && opts.publish !== `v${state.tocVersion}`) return fail(`--publish=${opts.publish} does not match v${state.tocVersion} (## Version in Vanguard.toc)`);
   const ok = report(preflightProblems(state), Boolean(opts.publish));
   if (opts.publish && !ok) return 1;

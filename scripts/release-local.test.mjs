@@ -13,7 +13,7 @@ import { PACKAGER, buildSteps, changelogHeading, changelogSection, fetchPackager
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "vg-release-local-"));
 afterAll(() => fs.rmSync(scratch, { recursive: true, force: true }));
 
-const READY = { tocVersion: "0.7.0", listings: true, dirty: false, branch: "main", head: "a".repeat(40), originMain: "a".repeat(40), tagCommit: "a".repeat(40), remoteTag: false, changelog: { version: "0.7.0", rest: "" }, whatsNew: true, tokens: { cf: true, wago: true } };
+const READY = { tocVersion: "0.7.0", listings: true, fetched: true, dirty: false, branch: "main", head: "a".repeat(40), originMain: "a".repeat(40), tagCommit: "a".repeat(40), remoteTag: false, changelog: { version: "0.7.0", rest: "" }, whatsNew: true, tokens: { cf: true, wago: true } };
 
 it("the repo's TOC version and newest changelog heading name the same version", () => {
   const toc = fs.readFileSync(path.join(root, "Vanguard.toc"), "utf8");
@@ -54,6 +54,11 @@ it("every way a release can be unready is named", () => {
   const bad = { ...READY, dirty: true, branch: "work/x", head: "b".repeat(40), tagCommit: null, remoteTag: true, changelog: { version: "0.6.0", rest: "" }, whatsNew: false, tokens: { cf: true, wago: false } };
   const text = preflightProblems(bad).join("\n");
   for (const part of ["uncommitted", "not main", "not origin/main", "does not exist here", "already on origin", "CHANGELOG", "WhatsNewNotes", "WAGO_API_TOKEN"]) expect(text).toContain(part);
+});
+
+it("H79-j-8 a failed git ls-remote or git fetch origin main stops a publish: no answer from origin is never 'not there'", () => {
+  expect(preflightProblems({ ...READY, remoteTag: null }).join()).toContain("cannot ask origin whether v0.7.0 exists (git ls-remote failed)");
+  expect(preflightProblems({ ...READY, fetched: false }).join()).toContain("git fetch origin main failed");
 });
 
 it("another tag on the release commit stops the publish: the packager would upload it in the release's place", () => {
