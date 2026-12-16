@@ -1,10 +1,14 @@
-// Try the change (scripts/try-change.mjs, scripts/lib/try-change.mjs, scripts/lib/try-live.mjs): the picture
+// Try the change (scripts/try-change.mjs, scripts/lib/try-change.mjs, scripts/lib/try-live.mjs) and the website's copy (scripts/live-copy.mjs): the picture
 // comparison, the stated area, the report page and the live page's stand-ins for Node, with pictures and file lists
 // made here. The live page's worker itself runs in scripts/tests/try-live.test.mjs, which loads the addon.
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { expect, it } from "vitest";
 import { areaWords, compare, crop, decodePng, encodePng, inArea, marked, MIN_CROP, padBox, reportPage } from "./lib/try-change.mjs";
-import { livePage, standIn } from "./lib/try-live.mjs";
+import { LIVE_SCRIPTS, livePage, standIn } from "./lib/try-live.mjs";
+import { liveInfo } from "./live-copy.mjs";
 import pathShim from "./lib/try-live/path.mjs";
 
 // A w x h picture of one colour, as decodePng gives it.
@@ -115,7 +119,7 @@ it("the live page's bundle swaps Node's modules and fengari for the stand-ins, a
 
 it("the live page lists the changed scenes for its picker and loads its scripts after the stage", () => {
   const html = livePage(["vanguard-bags"]);
-  expect(html).toContain('window.VG_TRY = {"changed":["vanguard-bags"]}');
+  expect(html).toContain('window.VG_TRY = {"changed":["vanguard-bags"],"worker":"live/worker.js"}');
   expect(html.indexOf('id="stage"')).toBeLessThan(html.indexOf('<script type="module" src="live/page.js">'));
   expect(html).toContain('<meta name="viewport"');
 });
@@ -127,4 +131,21 @@ it("the worker's path stand-in answers as Node's POSIX path does", () => {
   expect(pathShim.basename("/vg/Media/Fonts/A.ttf", ".ttf")).toBe("A");
   expect(pathShim.extname("a/b.lua")).toBe(".lua");
   expect(pathShim.relative("/vg/scripts", "/vg/Modules/A.lua")).toBe("../Modules/A.lua");
+});
+
+it("the website's copy keeps its scripts beside the page and tells the page where the worker is", () => {
+  const html = livePage([], "");
+  expect(html).toContain('<script src="media.js"></script>');
+  expect(html).toContain('<script type="module" src="page.js"></script>');
+  expect(html).toContain('"worker":"worker.js"');
+  expect(livePage(["vanguard-bags"])).toContain('"worker":"live/worker.js"');
+});
+
+it("the website's copy lists the addon's version, every scene and each file's size for the site", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "live-copy-"));
+  for (const f of ["index.html", ...LIVE_SCRIPTS]) fs.writeFileSync(path.join(dir, f), "1234");
+  const info = liveInfo(dir, "9.9.9");
+  expect(info.version).toBe("9.9.9");
+  expect(info.scenes.find((s) => s.name === "vanguard-options").caption).toContain("Options window");
+  expect(info.files).toEqual(Object.fromEntries(["index.html", ...LIVE_SCRIPTS].map((f) => [f, 4])));
 });
