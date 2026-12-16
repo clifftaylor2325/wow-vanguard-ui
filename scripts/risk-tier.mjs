@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { fightMap, moduleCalls, riskTier, sleepingModulesIn } from "./lib/fight-core.mjs";
+import { SMOKE_TEST, fightMap, moduleCalls, riskTier, sleepingModulesIn, smokeGateTouched } from "./lib/fight-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -68,6 +68,14 @@ function localeChanges(from, files) {
   return changed;
 }
 
+// SMOKE-TEST.md's change as riskTier reads it, when the change touches it: [[file, { gate }]] (H84-R3-1).
+function smokeChange(from, files) {
+  if (!files.includes(SMOKE_TEST)) return [];
+  const diff = git(["diff", "-U0", "--no-renames", from, "--", SMOKE_TEST]);
+  const now = fs.existsSync(path.join(root, SMOKE_TEST)) ? fs.readFileSync(path.join(root, SMOKE_TEST), "utf8") : "";
+  return [[SMOKE_TEST, { gate: smokeGateTouched(diff, git(["show", `${from}:${SMOKE_TEST}`]), now) }]];
+}
+
 // What the tier says, as the lines for the PR's Risk section.
 function lines(result) {
   const head = { high: "High: it touches a path that is always high risk.", low: "Low by construction: nothing it changes can run in a fight.", judgement: "Judgement: it changes code that can run in a fight, or code the scanner doesn't read." };
@@ -91,7 +99,7 @@ function main() {
   const map = fightMap(sources);
   const from = git(["merge-base", base, "HEAD"]) || base;
   const files = changedFiles(from);
-  const result = riskTier(files, map, sleptAt(base, sources, map), localeChanges(from, files));
+  const result = riskTier(files, map, sleptAt(base, sources, map), new Map([...localeChanges(from, files), ...smokeChange(from, files)]));
   console.log(process.argv.includes("--json") ? JSON.stringify(result, null, 2) : lines(result).join("\n"));
 }
 

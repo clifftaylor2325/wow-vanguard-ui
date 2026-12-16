@@ -161,7 +161,7 @@ export function fightCoreProblems(sources) {
 // The risk tier of a change (CLAUDE.md, Risk and approval) ---------------------------------------------------------
 // The scanner names three tiers. "high": the change touches a path CLAUDE.md always counts as high (the fight core
 // itself, combat and secret handling, the harness's taint and secret rules, release and CI workflows, the release gate's
-// inputs, CLAUDE.md). "low": every file it touches is words (docs, Markdown), tests, translations (string entries only),
+// inputs, CLAUDE.md; SMOKE-TEST.md only where the gate reads it: its Core path, or a step heading removed). "low": every file it touches is words (docs, Markdown), tests, translations (string entries only),
 // or a file of a module asleep in fights both before
 // and after the change, so nothing it changes can run in a fight. "judgement": anything else, read as before.
 
@@ -171,7 +171,7 @@ export const HIGH_PATHS = [
   [/^scripts\/(release[-\w]*|lib\/release-lanes)\.mjs$/, "the release scripts"],
   [/^Core\/(Combat|ModuleScope|Modules|Events)\.lua$/, "the fight core: what runs in a fight and what waits"],
   [/^scripts\/lib\/(wow-taint|wow-blackout|wow-aspects)\.lua$|^scripts\/lib\/lua-secret-ops\.mjs$|^tools\/lua51\//, "the harness's taint and secret rules"],
-  [/^docs\/(smoke-results\.json|SMOKE-TEST\.md)$|^scripts\/tests\/frozen-surface\.json$|^\.claude\/skills\/release\//, "the release gate's inputs: what lets a version out"],
+  [/^docs\/(smoke-results\.json|SMOKE-TEST\.md)$|^scripts\/tests\/frozen-surface\.json$|^\.claude\/skills\/release\//, "the release gate's inputs: what lets a version out (SMOKE-TEST.md: its Core path or a step heading removed)"],
   [/^CLAUDE\.md$/, "the rules for risk, approval and attribution"],
 ];
 
@@ -189,12 +189,34 @@ const STRING_ENTRY = /^\s*L\["(?:[^"\\]|\\.)*"\]\s*=\s*"(?:[^"\\]|\\.)*"\s*$/;
 // entries or blank: the file is Lua the TOC loads, so any other line can be any code (H79-j-2).
 const onlyStrings = (changed) => Array.isArray(changed) && changed.every((l) => l.trim() === "" || STRING_ENTRY.test(l));
 
+// The smoke test the release gate reads: its "## Core path" section (the gate's steps) and its "### <id>" step ids.
+export const SMOKE_TEST = "docs/SMOKE-TEST.md";
+
+// The lines (1-based, [first, last]) of a SMOKE-TEST.md's "## Core path" section, or null when it has none.
+function coreRange(md) {
+  const lines = md.split("\n");
+  const first = lines.findIndex((l) => /^## Core path/.test(l));
+  const next = lines.findIndex((l, n) => n > first && /^## /.test(l));
+  return first < 0 ? null : [first + 1, next < 0 ? lines.length : next];
+}
+
+// Whether a change to SMOKE-TEST.md touches what the release gate reads (H84-R3-1): a changed line inside "## Core
+// path", before or after, or a removed "### <id>" step heading. diff: the file's `git diff -U0`; old, now: its text.
+export function smokeGateTouched(diff, old, now) {
+  const [before, after] = [coreRange(old), coreRange(now)];
+  // Whether `count` lines from line `at` meet a range.
+  const meets = (range, at, count) => Boolean(range) && count > 0 && at <= range[1] && at + count - 1 >= range[0];
+  const hunks = [...diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map((m) => m.slice(1).map((v) => Number(v ?? 1)));
+  return hunks.some(([a, b, c, d]) => meets(before, a, b) || meets(after, c, d)) || /^-### \d/m.test(diff);
+}
+
 // What one changed file is for the tier: { file, kind: "high"|"words"|"sleeping"|"judgement", why }.
 // map: fightMap of the change's head; sleptBefore: Set of the modules asleep before the change; changed: Map of a
-// Locales/ file to its changed lines (a translation file is words only when they are all string entries).
+// Locales/ file to its changed lines (a translation file is words only when they are all string entries), and of
+// SMOKE-TEST.md to { gate } (smokeGateTouched: words when false, high when true or not known).
 export function classifyFile(file, map, sleptBefore, changed = new Map()) {
   const high = HIGH_PATHS.find(([re]) => re.test(file));
-  if (high) return { file, kind: "high", why: high[1] };
+  if (high && !(file === SMOKE_TEST && changed.get(file)?.gate === false)) return { file, kind: "high", why: high[1] };
   const words = WORDS_PATHS.find(([re]) => re.test(file));
   if (words?.[1] === "translations" && !onlyStrings(changed.get(file))) return { file, kind: "judgement", why: "a translation file whose change is not only L[\"...\"] = \"...\" lines: Lua that runs at load" };
   if (words) return { file, kind: "words", why: words[1] };

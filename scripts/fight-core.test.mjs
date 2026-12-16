@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { sourceFiles } from "./lib/code-quality.mjs";
-import { classifyFile, fightCoreProblems, fightMap, ownersIn, riskTier, sleeperProblems, sleepingModulesIn } from "./lib/fight-core.mjs";
+import { classifyFile, fightCoreProblems, fightMap, ownersIn, riskTier, sleeperProblems, sleepingModulesIn, smokeGateTouched } from "./lib/fight-core.mjs";
 
 // Every Lua source of the repo, as the quality scan reads it.
 const repoSources = () => sourceFiles(".").filter((f) => f.endsWith(".lua")).map((file) => ({ file, src: fs.readFileSync(file, "utf8") }));
@@ -167,4 +167,19 @@ function tierOfChange(change) {
 
 it("H84-R3-2 risk-tier names a move's old path too: moving an always-high file to a words path is high", () => {
   expect(tierOfChange((dir, git) => git("mv", ".github/workflows/verify.yml", "docs/verify-old.md"))).toMatch(/High.*\n.*\.github\/workflows\/verify\.yml: high/s);
+});
+
+it("H84-R3-1 SMOKE-TEST.md is high only when its Core path changes or a step heading goes: an added step is words", () => {
+  const old = "# Smoke\n\n## Core path (the 1.0 gate)\n\n- `1.1` Link\n\n## 1. Install\n\n### 1.1 Link the addon\n\nDo: link.\n";
+  const added = "@@ -11,0 +12,3 @@\n+\n+### 1.2 Probe\n+Do: open the bag.\n";
+  expect(smokeGateTouched(added, old, `${old}\n### 1.2 Probe\nDo: open the bag.\n`), "a new step").toBe(false);
+  expect(smokeGateTouched("@@ -11 +11 @@\n-Do: link.\n+Do: link it.\n", old, old), "a step's words").toBe(false);
+  expect(smokeGateTouched("@@ -5,0 +6 @@\n+- `1.2` Probe\n", old, old), "a line added to the Core path").toBe(true);
+  expect(smokeGateTouched("@@ -5 +4,0 @@\n-- `1.1` Link\n", old, old), "a line taken from the Core path").toBe(true);
+  expect(smokeGateTouched("@@ -9 +9 @@\n-### 1.1 Link the addon\n+Link the addon\n", old, old), "a step heading removed").toBe(true);
+  // The tier of a change to SMOKE-TEST.md whose gate answer is `gate` (undefined: not known).
+  const tier = (gate) => riskTier(["docs/SMOKE-TEST.md"], map, before, new Map([["docs/SMOKE-TEST.md", { gate }]])).tier;
+  expect([tier(false), tier(true), tier(undefined)]).toEqual(["low", "high", "high"]);
+  const appended = tierOfChange((dir) => fs.appendFileSync(path.join(dir, "docs/SMOKE-TEST.md"), "\n### 99.1a Probe step\n\nDo: open the bag. Expect: the border is brass.\n"));
+  expect(appended).toMatch(/Low by construction/);
 });
