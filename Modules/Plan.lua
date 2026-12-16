@@ -23,6 +23,8 @@ ns.Options.MODULE_INFO.Plan = { L["Plan"],
 PLAN.SHOWN, PLAN.EVERY = 5, 1
 -- The longest plan kept, in lines.
 PLAN.MAX = 200
+-- The steps with no plan: one empty list, never written to (asked for each second and on every quest or bag event).
+PLAN.NONE = {}
 
 -- The plan ---------------------------------------------------------------------------------------------------
 
@@ -43,7 +45,7 @@ end
 -- The steps of the saved plan, read once per plan: each line a step, with what the plan kept for it.
 function PLAN.Steps()
   local plan = PLAN.Saved()
-  if not plan then PLAN.steps = nil return {} end
+  if not plan then PLAN.steps = nil return PLAN.NONE end
   if PLAN.steps and PLAN.steps.plan == plan then return PLAN.steps end
   PLAN.steps = { plan = plan }
   for i, line in ipairs(plan.lines) do PLAN.steps[i] = restored(PST.Read(line), plan, i) end
@@ -101,10 +103,11 @@ local function shownDone(steps, i, current, log)
 end
 
 -- Asks the game about every step not ticked yet (the quest log read once) and ticks those it shows done; the card
--- follows when one did.
+-- follows when one did. With no plan nothing is read.
 function PLAN.Check()
-  local plan, steps, current, log = PLAN.Saved(), PLAN.Steps(), PLAN.Current(), PST.Log()
+  local plan = PLAN.Saved()
   if not plan then return end
+  local steps, current, log = PLAN.Steps(), PLAN.Current(), PST.Log()
   local moved = false
   for i = 1, #steps do
     if not plan.ticked[i] and shownDone(steps, i, current, log) then moved = tick(plan, steps, i) or moved end

@@ -156,6 +156,19 @@ it("plan: a spot written without a map keeps the map it was pasted on, after a r
   expect(spots(later), "still on map 37, wherever you log in").toEqual(["37 10.0 10.0"]);
 });
 
+it("H79-e-1 plan: with no plan the quest log is never read, and the steps asked for each second make no new table", () => {
+  const addon = ready();
+  addon.eval("__logs = 0 local log = ns.PlanSteps.Log ns.PlanSteps.Log = function(...) __logs = __logs + 1 return log(...) end");
+  setCombat(addon, true);
+  for (let i = 0; i < 10; i++) { addon.fire("QUEST_LOG_UPDATE"); addon.advance(0.2); }
+  for (let i = 0; i < 10; i++) { addon.fire("BAG_UPDATE_DELAYED"); addon.advance(0.2); }
+  setCombat(addon, false);
+  expect(addon.eval("return __logs"), "no plan: no quest log walk").toBe(0);
+  expect(addon.eval("return ns.Plan.Steps() == ns.Plan.Steps() and #ns.Plan.Steps() == 0"), "one shared empty list").toBe(true);
+  paste(addon, "take [33]\ntrain");
+  expect(addon.eval("return __logs") > 0, "a plan: the log is read").toBe(true);
+});
+
 it("plan: the step you are on ticks by its spot only out of a fight", () => {
   const addon = ready();
   paste(addon, "go to TEST-ONLY Elwynn 50 50\ntrain");
