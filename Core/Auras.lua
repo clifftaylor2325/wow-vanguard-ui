@@ -321,11 +321,13 @@ end
 -- edge placed then is some 50 units thick once the plate grows, a dark square around the icon. The
 -- holder's scale is read once for all its icons (each icon is placed at its holder's scale, as before). A holder
 -- the client keeps from addons (A.ShutFrom) is not asked: one held for a fight is refit at the next call after it.
+-- A holder with no icon dressed yet (a row of 0 icons) costs nothing, not even a table: plates poll twice a second.
 ---@param holder table
 ---@param holds function
 function A.Refit(holder, holds)
-  if A.ShutFrom(holder) then return end
-  local scale, icons = holder:GetEffectiveScale(), dressed[holder] or {}
+  local icons = dressed[holder]
+  if not icons or A.ShutFrom(holder) then return end
+  local scale = holder:GetEffectiveScale()
   for f, parts in pairs(icons) do
     if not holds(scale, parts.scale) then refitIcon(icons, f, parts, scale) end
   end

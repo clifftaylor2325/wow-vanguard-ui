@@ -459,3 +459,21 @@ it("/vg plates prints its count line in the client's language, settings words in
   addon.slash("plates");
   expect(addon.chat().join("\n")).toMatch(/Namensplaketten: 2 gezeichnet, davon 1 Einheiten, die du angreifen kannst\. .*Gegnerische Namensplaketten aus, Freundliche Spieler an, .*Alle anzeigen unbekannt\./);
 });
+
+// KB of Lua garbage 2000 plate scale polls leave with the collector stopped, for a profile with `debuffs` debuff icons.
+const scalePollGarbage = (debuffs) => {
+  const addon = loggedIn(UNITS_ENV + PLATE_ENV, { savedVariables: `VanguardDB.profiles.Default = { Nameplates = { debuffs = ${debuffs}, buffs = 0 } }\n` });
+  for (let i = 0; i < 30; i++) addon.update(0.016);
+  addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate1");
+  return addon.eval(`local NP = ns.GetModule('Nameplates')
+    local n = 0 for _ in pairs(NP.plates) do n = n + 1 end
+    collectgarbage('collect') collectgarbage('stop')
+    local before = collectgarbage('count')
+    for _ = 1, 2000 do NP.CheckScales() end
+    local kb = collectgarbage('count') - before collectgarbage('restart')
+    return { n, NP.layout.debuffs, math.floor(kb) }`);
+};
+
+it("H79-p-2: the plate scale poll makes no garbage, with no debuff icons shown as with four", () => {
+  expect([scalePollGarbage(0), scalePollGarbage(4)], "[plates, debuffs, KB of garbage per 2000 polls]").toEqual([[2, 0, 0], [2, 4, 0]]);
+});
