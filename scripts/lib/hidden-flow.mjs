@@ -14,7 +14,8 @@
 //   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
 //   (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither. Calls are followed through pcall(F, ...)
 //   and a file's local name for one, and handlers given by name and through their varargs (H79-j-5), and a call made
-//   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1).
+//   by name through a helper (ns.CallIf(_G, "UnitHealth", u), a file's own call("Name", ...); H81-S3-1), aliases written
+//   `= _G.X` or `= C_X and C_X.Y` and each call of a list (`local a, b = X(), Y()`; H81-S4-1).
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
 //   game protects in combat (Show, Hide, SetPoint, ...) called on a frame the same file made from a Secure template,
 //   outside a combat guard. Calls such as SetAttribute are the blocking secure rule's already, on every path.
@@ -214,23 +215,38 @@ function varargNames(tokens, s) {
   return at < 0 ? [] : assignedNames(tokens, at + 1, at + 3).map((name) => ({ name }));
 }
 
-// A file's local names for a hidden call (`local get = UnitHealth`): a Map of the name to the call's.
+// The index of the last word of a dotted name that starts at tokens[k] (C_UnitAuras.GetAuraDataByIndex).
+function dottedEnd(tokens, k) {
+  let end = k;
+  while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
+  return end;
+}
+
+// The plan's name for a dotted name the source writes: itself, or without a leading `_G.` (H81-S4-1).
+const planName = (plan, name) => [name, name?.replace(/^_G\./, "")].find((n) => n && plan.functions[n]);
+
+// A file's local names for a hidden call (`local get = UnitHealth`, `= _G.UnitHealth`, `= C_X and C_X.Get`): a Map of
+// each name a `local name = ...` declares to its declarations in order, [{ at, call }] (call null: not a hidden call).
 function callAliases(tokens, plan) {
   const aliases = new Map();
   tokens.forEach((t, k) => {
-    let end = k + 3;
-    while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
-    const name = t.text === "local" && tokens[k + 2]?.text === "=" && tokens[end + 1]?.text !== "(" && dottedEndingAt(tokens, end);
-    if (name && plan.functions[name]) aliases.set(tokens[k + 1].text, name);
+    if (t.text !== "local" || tokens[k + 2]?.text !== "=") return;
+    let end = dottedEnd(tokens, k + 3);
+    if (tokens[end + 1]?.text === "and" && tokens[end + 2]?.kind === "word") end = dottedEnd(tokens, end + 2);
+    const call = tokens[end + 1]?.text !== "(" && planName(plan, dottedEndingAt(tokens, end));
+    aliases.set(tokens[k + 1].text, [...(aliases.get(tokens[k + 1].text) ?? []), { at: k, call: call || null }]);
   });
   return aliases;
 }
+
+// The hidden call a local name stands for at tokens[k]: its last declaration before there says (H81-S4-1).
+const aliasAt = (ctx, name, k) => (ctx.aliases.get(name) ?? []).filter((d) => d.at < k).at(-1)?.call ?? null;
 
 // The hidden call named at tokens[k] (a name, a file's alias of one, or pcall(name, ...): its returns one on) or null.
 function hiddenCallAt(ctx, k) {
   const { tokens, plan } = ctx;
   const name = dottedEndingAt(tokens, k);
-  const own = name && (plan.functions[name] ? name : ctx.aliases.get(name));
+  const own = name && (planName(plan, name) ?? aliasAt(ctx, name, k));
   if (own) return { first: k - 2 * (name.split(".").length - 1), name: own, returns: plan.functions[own].returns ?? [] };
   let end = k + 2;
   while (tokens[end + 1]?.text === "." && tokens[end + 2]?.kind === "word") end += 2;
@@ -309,14 +325,35 @@ function rightSide(tokens, first) {
   return first;
 }
 
+// Where a value at tokens[first] stands in a list on an assignment's right side (`local a, b = X(), <value>`): the
+// "=" before the list and the value's place in it, or null (H81-S4-1).
+function listPlace(tokens, first) {
+  let [depth, place] = [0, 0];
+  for (let k = first - 1; k > 0; k--) {
+    depth += { ")": 1, "]": 1, "}": 1, "(": -1, "[": -1, "{": -1 }[tokens[k].text] ?? 0;
+    if (depth < 0 || (depth === 0 && STATEMENT_EDGES.has(tokens[k].text) && tokens[k].text !== ",")) return null;
+    if (depth === 0 && tokens[k].text === ",") place++;
+    const plain = !["=", "~", "<", ">"].includes(tokens[k - 1]?.text) && tokens[k + 1]?.text !== "=";
+    if (depth === 0 && tokens[k].text === "=" && plain) return { eq: k, place };
+  }
+  return null;
+}
+
 // The plain names a statement `[local] a, b = <value>` assigns, when the value (tokens[first..last]) is its whole right
-// side, or the last of an `and` chain that is; [] otherwise (a field or an index on the left is a store, not a name).
+// side, the last of an `and` chain that is, or one of a list there (its place's name; all the rest when it is last);
+// [] otherwise (a field or an index on the left is a store, not a name).
 function assignedNames(tokens, start, last) {
-  const first = rightSide(tokens, start);
+  const list = tokens[start - 1]?.text === "," ? listPlace(tokens, start) : null;
+  const first = list ? list.eq + 1 : rightSide(tokens, start);
   if (tokens[first - 1]?.text !== "=" || ["=", "~", "<", ">"].includes(tokens[first - 2]?.text)) return [];
-  if ([".", ":", "[", "(", "..", "and", "or"].includes(opAfter(tokens, last)) || SINK_AFTER.has(opAfter(tokens, last))) return [];
+  const [after, place] = [opAfter(tokens, last), list?.place ?? 0];
+  if ([".", ":", "[", "(", "..", "and", "or"].includes(after) || SINK_AFTER.has(after)) return [];
+  return namesBefore(tokens, first - 2).slice(place, after === "," ? place + 1 : undefined);
+}
+
+// The plain names left of an assignment's "=", the last at tokens[k]; [] when one is a field or an index (a store).
+function namesBefore(tokens, k) {
   const names = [];
-  let k = first - 2;
   for (; tokens[k]?.kind === "word"; k -= 2) {
     names.unshift(tokens[k].text);
     if (tokens[k - 1]?.text !== ",") break;

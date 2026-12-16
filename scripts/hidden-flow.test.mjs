@@ -88,6 +88,18 @@ it("H81-S3-1 hidden flow: followed through a call by name (ns.CallIf, ns.Client.
   expect(hiddenFlows("Modules/TEST-ONLY.lua", said, PLAN).found, "a helper that hands back a plain copy").toEqual([]);
 });
 
+it("H81-S4-1 hidden flow: followed through `local get = _G.X`, `local get = C_X and C_X.Y` and each call of a multi-assign", () => {
+  // The findings of a TEST-ONLY file whose function f first takes `alias` as a file-level local.
+  const aliased = (alias, body) => hiddenFlows("Modules/TEST-ONLY.lua", `${alias}\n-- t\nlocal function f(unit)\n${body}\nend\n`, PLAN).found.map((f) => `${f.name} ${f.use}`);
+  expect(aliased("local get = _G.UnitHealth", "local hp = get(unit)\nif hp > 0 then end")).toEqual(["hp compare"]);
+  expect(aliased("local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex", "local aura = get(unit, 1)\nif aura.applications > 1 then end")).toEqual(["aura.applications compare"]);
+  const later = "local get = _G.UnitHealth\n-- t\nlocal function f(unit)\nlocal get = C_Spell and C_Spell.Other\nlocal ok, x = pcall(get, unit)\nif ok and x then end\nend\n";
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", later, PLAN).found, "a later local of the same name is not the call").toEqual([]);
+  expect(found("local lvl, hp = UnitLevel(unit), UnitHealth(unit)\nif hp > 0 then end")).toEqual(["hp compare"]);
+  expect(found("local hp, cls = UnitHealth(unit), 1\nif cls == 'x' then end"), "a call before the last gives one value").toEqual([]);
+  expect(found("local _, c, d = UnitClass(unit), UnitClass(unit)\nif d == 'x' then end"), "the last gives all its values").toEqual(["d compare"]);
+});
+
 it("hidden flow: followed through an alias, the end of an and-chain, select(n, ...) and a bracket", () => {
   expect(found("local hp = UnitHealth(unit)\nlocal copy = hp\nif copy < 1 then end")).toEqual(["copy compare"]);
   expect(found('local hp = type(UnitHealth) == "function" and UnitHealth(unit)\nif hp > 1 then end')).toEqual(["hp compare"]);
