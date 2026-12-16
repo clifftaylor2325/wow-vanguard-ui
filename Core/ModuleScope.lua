@@ -4,19 +4,114 @@
 -- (a hook, a theme listener, an item-line provider) gets a gate instead, installed once a session, that does nothing
 -- while the module is off. One scope per module per session, kept across stops, so its gates and its spare unit
 -- event frames (the client never frees a frame) are there again at the next start.
+-- A module that declares fight = "asleep" gets a scope that holds its work while a fight is on (see "Asleep in a
+-- fight" below).
 
 local ADDON, ns = ...
 
 local Scope = {}
 Scope.__index = Scope
 
--- A new scope for the module `name`, closed until the registry opens it (scope.on).
+-- A new scope for the module `name`, closed until the registry opens it (scope.on); `asleep` for a module that
+-- declares fight = "asleep".
 ---@param name string
+---@param asleep boolean|nil
 ---@return table scope
-function ns.NewScope(name)
+function ns.NewScope(name, asleep)
   local scope = { name = name, on = false, handlers = {}, subs = {}, spare = {}, tickers = {}, frames = {}, movers = {} }
   scope.gates, scope.latest, scope.gateCount, scope.adopted = {}, {}, 0, {}
+  scope.asleep, scope.missed, scope.later, scope.ticks, scope.soon = asleep == true, {}, {}, {}, {}
   return setmetatable(scope, Scope)
+end
+
+-- Asleep in a fight (docs/design/MODULE-LIFECYCLE.md, 2.11) -----------------------------------------------------
+-- A module that declares fight = "asleep" does nothing while a fight is on (ns.Fighting: from PLAYER_REGEN_DISABLED
+-- until the work queued for the fight's end runs): its events and unit events are not delivered, its ticker jobs do
+-- not run and its gates do nothing. Each is noted in scope.missed with the arguments it first came with (an event by
+-- its name, a ticker job as "tick <key>", a gate as "gate <key>"), and the registry hands that list to the module's
+-- Woke once the fight ends. A timer it starts through the scope (Scope:After, Scope:Soon) that comes due in a fight
+-- runs when the fight ends. PLAYER_LOGOUT and ADDON_LOADED are never held: a reload in a fight still saves, and a hook
+-- still goes in when its window loads. A module awake in fights (the default) pays nothing for any of this.
+local NEVER_HELD = { PLAYER_LOGOUT = true, ADDON_LOADED = true }
+
+-- Whether the work named `what` waits now: the module sleeps in fights and one is on. The first time in a fight it
+-- is noted in scope.missed with the arguments it came with.
+---@param what string
+---@return boolean held
+function Scope:Held(what, ...)
+  if not (self.asleep and ns.Fighting()) or NEVER_HELD[what] then return false end
+  if self.missed[what] == nil then self.missed[what] = { n = select("#", ...), ... } end
+  return true
+end
+
+-- fn as a unit event subscription calls it: itself for a module awake in fights, else a wrapper that holds it in one
+-- (Scope:Held, by the event it is called with).
+local function sleepy(self, fn)
+  if not self.asleep then return fn end
+  -- fn, unless a fight holds it.
+  return function(event, ...) if not self:Held(event, ...) then return fn(event, ...) end end
+end
+
+-- A ticker job's fn as the ticker calls it: itself for a module awake in fights, else a wrapper that holds it in one
+-- (noted as "tick <key>"), made once per job and fn so the error budget keeps its count.
+local function sleepyTick(self, key, fn)
+  if not (self.asleep and fn) then return fn end
+  local kept = self.ticks[key]
+  if kept and kept.fn == fn then return kept.wrapped end
+  local name = "tick " .. key
+  -- fn, unless a fight holds it.
+  local wrapped = function(...) if not self:Held(name) then return fn(...) end end
+  self.ticks[key] = { fn = fn, wrapped = wrapped }
+  return wrapped
+end
+
+-- A timer of the scope came due: fn runs now; for a module asleep in fights, in one it runs when the fight ends
+-- instead (the latest fn under key); once the module stopped, not at all.
+---@param key string
+---@param fn function
+function Scope:Due(key, fn)
+  if not self.on then return end
+  if self.asleep and ns.Fighting() then
+    self.later[key] = fn
+    return
+  end
+  fn()
+end
+
+-- Runs fn once, `seconds` from now (C_Timer.After), through Scope:Due: never once the module stopped, and for a module
+-- asleep in fights not in one. Without the client's timer it runs now. A failure is reported under "timer <key>".
+---@param key string
+---@param seconds number
+---@param fn function
+function Scope:After(key, seconds, fn)
+  if not ns.HasTimer() then return self:Due(key, fn) end
+  C_Timer.After(seconds, ns.Guard("timer " .. key, function() self:Due(key, fn) end))
+end
+
+-- As ns.Soon (the next frame, once however often it is asked for before then), through Scope:Due. The callback is
+-- made once per key, so a burst of events makes no new closure.
+---@param key string
+---@param fn function
+function Scope:Soon(key, fn)
+  local entry = self.soon[key]
+  if not entry then
+    entry = {}
+    -- The latest fn asked for under key, through Scope:Due.
+    entry.run = function() self:Due(key, entry.fn) end
+    self.soon[key] = entry
+  end
+  entry.fn = fn
+  ns.Soon(key, entry.run)
+end
+
+-- The fight ended: runs the timers that came due in it (each under ns.Try), then gives what the module missed in it,
+-- nil when nothing. Both lists start over.
+---@return table|nil missed  what -> the arguments it first came with ({ n = count, ... })
+function Scope:Wake()
+  local later, missed = self.later, self.missed
+  self.later, self.missed = {}, {}
+  for key, fn in pairs(later) do ns.Try("after fight " .. key, fn) end
+  if next(missed) ~= nil then return missed end
 end
 
 -- Whether the module runs now (its gates call through).
@@ -37,6 +132,10 @@ function Scope:On(event, fn)
   -- module still runs: the event that stopped it (a switch made in a fight settles at PLAYER_REGEN_ENABLED) still
   -- walks the handler list it started with.
   local wrapped = function(...) if self.on then return fn(...) end end
+  if self.asleep then
+    -- The same, held while a fight is on (Scope:Held).
+    wrapped = function(...) if self.on and not self:Held(...) then return fn(...) end end
+  end
   self.handlers[key] = { event, wrapped }
   ns.On(event, wrapped)
 end
@@ -60,7 +159,7 @@ end
 ---@param unit3 string|nil
 ---@return Frame sub  for ns.SetUnits
 function Scope:OnUnit(events, fn, unit1, unit2, unit3)
-  local sub = ns.OnUnit(events, fn, unit1, unit2, unit3, table.remove(self.spare))
+  local sub = ns.OnUnit(events, sleepy(self, fn), unit1, unit2, unit3, table.remove(self.spare))
   self.subs[#self.subs + 1] = sub
   return sub
 end
@@ -74,8 +173,20 @@ end
 ---@param frame Frame|nil
 ---@param now boolean|nil
 function Scope:Every(key, seconds, fn, frame, now)
+  fn = sleepyTick(self, key, fn)
   self.tickers[key] = fn or self.tickers[key]
   ns.Every(key, seconds, fn, frame, now)
+end
+
+-- The gate for key of a module asleep in fights: as Scope:Gate's, and inert while a fight is on (noted as
+-- "gate <key>").
+local function sleepyGate(self, key)
+  local name = "gate " .. key
+  -- Calls through while the module runs, the key points somewhere and no fight holds it.
+  return function(...)
+    local target = self.on and self.latest[key]
+    if target and not self:Held(name) then return target(...) end
+  end
 end
 
 -- The gate for key: one function a session, which calls the latest fn while the module runs and does nothing while it
@@ -95,6 +206,7 @@ function Scope:Gate(key, fn, install)
     local target = self.on and self.latest[key]
     if target then return target(...) end
   end
+  if self.asleep then gate = sleepyGate(self, key) end
   if install(gate) == false then return gate end
   self.gates[key], self.gateCount = gate, self.gateCount + 1
   return gate
@@ -211,7 +323,7 @@ end
 -- with their drivers released, and its movers out of unlock mode. The registry calls it out of combat only
 -- (hiding a secure frame and unregistering a state driver are protected).
 function Scope:Close()
-  self.on = false
+  self.on, self.missed, self.later = false, {}, {}
   closeHandlers(self)
   closeSubs(self)
   closeTickers(self)

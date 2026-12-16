@@ -37,7 +37,7 @@ Before you say a change is done: `npm run quality` and `npm run coverage` must b
 
 Cliff, 2026-12-09. Approval follows how bad it would be if the change were wrong, so Cliff's time goes where the harness can't see.
 
-- **Low risk** (look, layout, text, docs, tests): the agent merges once the local run above and one `/code-review` of the finished diff are clean.
+- **Low risk** (look, layout, text, docs, tests): the agent merges once the local run above and one `/code-review` of the finished diff are clean. A change that touches only modules asleep in fights (`fight = "asleep"`, docs/design/MODULE-LIFECYCLE.md 2.11) is low by construction: `node scripts/risk-tier.mjs` says so, and says "high" for the paths below that are always high.
 - **High risk** (code that can run in combat, protected or secure paths, taint, secret values, saved-variable migrations, release and CI workflows, attribution): Cliff approves with a card before it merges. These fail in the game, where nobody here can see them, or can't be undone. When the tier is unclear, say the risk in one line and ask.
 - **Ask again only when the intent or scope grows.** Follow-up commits that stay within an approved review's comments land without another ask.
 - **A change that is hard to classify is a design signal.** Shrink and isolate the risky path (login and startup, combat code) so most changes don't touch it, rather than adding review.

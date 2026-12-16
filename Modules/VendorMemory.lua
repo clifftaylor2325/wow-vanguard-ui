@@ -11,7 +11,8 @@ local L = ns.L
 
 local T = ns.Theme
 
-local VM = ns.Module("VendorMemory", { defaults = { tooltip = true, remember = true }, live = true })
+-- It sleeps in a fight (Core/ModuleScope.lua, "Asleep in a fight"): VM.Woke catches up when the fight ends.
+local VM = ns.Module("VendorMemory", { defaults = { tooltip = true, remember = true }, live = true, fight = "asleep" })
 
 -- Merchants kept per item; items kept, and the share of them a prune keeps (2000 -> 1800).
 VM.PER_ITEM, VM.MAX_ITEMS, VM.KEEP = 3, 2000, 0.9
@@ -178,7 +179,15 @@ end
 
 -- A merchant opened or its list changed: remember it once the burst of events is over.
 local function onMerchant()
-  ns.Soon("vendormemory", VM.Record)
+  VM.scope:Soon("vendormemory", VM.Record)
+end
+
+-- After a fight the module slept through: a merchant opened, or whose list changed, in the fight is remembered now
+-- (VM.Record reads nothing once the window has closed).
+---@param _ table  settings
+---@param missed table  what the fight held, by name
+function VM.Woke(_, missed)
+  if missed.MERCHANT_SHOW or missed.MERCHANT_UPDATE then onMerchant() end
 end
 
 -- Module entry point (Core/Modules.lua). The merchant events go through the scope; the tooltip lines through a

@@ -333,6 +333,24 @@ end
 
 Whether re-registering events on those windows from addon code leaves them untainted is not known. It goes on the in-game list (4.4).
 
+### 2.11 Asleep in a fight (Fight core, round six)
+
+Most modules have no work in a fight: a merchant, a mailbox, a level-up card or a list of changed settings. Before this, they ran all the time anyway, and staying safe in a fight was each file's own care (guards written by hand). Now a live module can say so:
+
+```lua
+local MC = ns.Module("Merchant", { defaults = { ... }, live = true, fight = "asleep" })
+-- After the fight: what it missed, by name, with the arguments each first came with.
+function MC.Woke(settings, missed) ... end
+```
+
+- **What the scope holds.** While a fight is on (`ns.Fighting`, from `PLAYER_REGEN_DISABLED` until the work queued for the fight's end has run), the scope of a sleeping module delivers none of its events or unit events, runs none of its ticker jobs, and its gates do nothing. Each one is noted in `missed` under its event name, `tick <key>` or `gate <key>`, with the arguments it first came with (`{ n = count, ... }`). `PLAYER_LOGOUT` and `ADDON_LOADED` are never held: a reload in a fight still saves, and a hook still goes in when its window loads.
+- **Timers.** `scope:After(key, seconds, fn)` and `scope:Soon(key, fn)` replace `C_Timer.After` and `ns.Soon` in a sleeping module. One that comes due in a fight runs once when it ends (the latest fn under its key), and a stopped module's never runs.
+- **Waking.** At `PLAYER_REGEN_ENABLED`, after `Combat.lua`'s queue (so a switch made in the fight settles first), each running sleeping module runs its due timers, then `Woke(settings, missed)` under `ns.Try` when it missed anything. `Woke` reads the game's state now, not the order of the events: a window opened and closed in the fight is gone, and that is the right answer.
+- **The rule.** `scripts/lib/fight-core.mjs` fails a file of a sleeping module (the file that defines it, or one that writes functions on it through `ns.GetModule`) that holds fight-time work: an event of the fight (`PLAYER_REGEN_DISABLED`, `UNIT_AURA`, `COMBAT_LOG_EVENT*`, ...), `ns.AfterCombat`, a call the game refuses in combat, a secure template, or a timer, hook or subscription that doesn't go through the scope. `npm run quality` and the edit-time check run it. A module awake in fights (no `fight`, the default) pays nothing.
+- **The risk tier.** `node scripts/risk-tier.mjs` works out a branch's tier from what it touches: high when it touches the fight core, combat, the harness's taint or secret rules, release scripts or a workflow; low when every file is words, tests, translations or a file of a module asleep in fights both before and after the change; judgement otherwise. Putting a module to sleep is itself judgement (high in practice): it changes what runs in a fight.
+- **What still runs in a fight.** A click on a sleeping module's own window, and its options rows. The rule keeps anything protected out of its files, so a click can't do anything the game refuses.
+- **The first sleepers.** Merchant (a merchant opened in a fight repairs and sells junk when it ends, if still open), Vendor memory, Places, Change history and the Level-up card. The rest are converted in later steps, one reading of each module at a time: a module that reads loot rolls, quest turn-ins or anything else that must be counted as it happens stays awake.
+
 ## 3. Classification of the 74 modules
 
 "Live" means: after the switch goes off, the screen and the event load are what a login with it off would give. The one exception is a line the module states with `afterOff`.

@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { checkSource } from "./lib/code-quality.mjs";
+import { fightMap, fileSleeps, sleeperProblems } from "./lib/fight-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -48,10 +49,19 @@ function luacheckLines(rel) {
   return run.stdout.split("\n").filter((l) => l.trim());
 }
 
-// Every finding for one covered file: the code-quality rules, then luacheck.
+// The fight core's rule for one file under Modules/ (scripts/lib/fight-core.mjs): it reads every module file to know
+// whether this one belongs to a module asleep in fights. [{ line, message }], none for any other file.
+function fightCoreFindings(rel, src) {
+  if (!/^Modules\/.+\.lua$/.test(rel)) return [];
+  const dir = path.join(root, "Modules");
+  const sources = fs.readdirSync(dir).filter((f) => f.endsWith(".lua")).map((f) => ({ file: `Modules/${f}`, src: fs.readFileSync(path.join(dir, f), "utf8") }));
+  return fileSleeps(fightMap(sources), rel) ? sleeperProblems(src) : [];
+}
+
+// Every finding for one covered file: the code-quality rules and the fight core's, then luacheck.
 export function findings(rel) {
   const src = fs.readFileSync(path.join(root, rel), "utf8");
-  const quality = checkSource(rel, src).map((p) => `${rel}:${p.line}: ${p.message}`);
+  const quality = [...checkSource(rel, src), ...fightCoreFindings(rel, src)].map((p) => `${rel}:${p.line}: ${p.message}`);
   return [...quality, ...luacheckLines(rel)];
 }
 

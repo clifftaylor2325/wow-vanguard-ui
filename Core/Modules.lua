@@ -58,20 +58,32 @@ local function checkRequires(def)
   end
 end
 
+-- A module that declares fight = "asleep" must be live (only a scope can hold its work in a fight): one that isn't is
+-- reported and stays awake. Any other value of fight is reported too.
+local function checkFight(def)
+  if def.fight == nil or (def.fight == "asleep" and def.live) then return end
+  ns.Report("module " .. def.name, "fight = " .. tostring(def.fight) .. " needs live = true and the value \"asleep\"; it stays awake")
+  def.fight = nil
+end
+
 -- Registers a module. def.defaults = its settings; def.Enable(settings, scope) builds it (scope: Core/ModuleScope.lua,
 -- for a module that declares live or reload; nil otherwise); def.clients limits it to some clients
 -- (ns.ClientAllows). def.requires names the modules whose frames it needs (each registered before it); def.live =
 -- true says it goes on and off at once, def.reload = L["why"] says why it waits for a reload (neither: it waits, as
--- every module did before); def.afterOff = L["what stays"] is the line a live module prints when it stops. Returns
+-- every module did before); def.afterOff = L["what stays"] is the line a live module prints when it stops. A live
+-- module that declares def.fight = "asleep" does nothing in a fight, and def.Woke(settings, missed) runs once after
+-- one when it missed something (Core/ModuleScope.lua, "Asleep in a fight"). Returns
 -- def so the module file can add functions to it. On a client it isn't for, nothing is registered: ns.GetModule
 -- gives nil, ns.ModuleNames leaves it out, it is never built, and its options rows and /vg words don't show.
 ---@param name string
----@param def {defaults: table?, clients: table?, requires: table?, live: boolean?, reload: string?, afterOff: string?, Enable: function?, Disable: function?}
+---@alias ModuleDef {defaults: table?, clients: table?, requires: table?, live: boolean?, reload: string?, afterOff: string?}
+---@param def ModuleDef|{fight: string?, Enable: function?, Disable: function?, Woke: function?}
 ---@return table def  the same table, with name set
 function ns.Module(name, def)
   def.name = name
   if not ns.ClientAllows(def) then return def end
   checkRequires(def)
+  checkFight(def)
   modules[name] = def
   order[#order + 1] = name
   return def
@@ -187,7 +199,7 @@ end
 -- for the session, so its gates and spare frames survive a stop). A module that declares neither gets none.
 local function openScope(def)
   if not (def.live or def.reload) then return end
-  def.scope = def.scope or ns.NewScope(def.name)
+  def.scope = def.scope or ns.NewScope(def.name, def.fight == "asleep")
   def.scope:Open()
 end
 
@@ -317,6 +329,28 @@ function ns.RestartModule(name)
   life.restarts[name] = true
   ns.SettleModules()
 end
+
+-- The modules that sleep in a fight (fight = "asleep"), in load order.
+---@return string[]
+function ns.SleepingModules()
+  local out = {}
+  for _, name in ipairs(order) do
+    if modules[name].fight == "asleep" then out[#out + 1] = name end
+  end
+  return out
+end
+
+-- A fight ended: each running module asleep in fights runs the timers that came due in it, then, when it missed
+-- something, its Woke(settings, missed) under ns.Try. Combat.lua's queue (a settle that waited for the fight among
+-- it) has run first: its PLAYER_REGEN_ENABLED handler was registered before this one.
+local function wake()
+  for _, name in ipairs(order) do
+    local def = modules[name]
+    local missed = def.fight == "asleep" and running(def) and def.scope:Wake()
+    if missed and def.Woke then ns.Try("woke " .. name, def.Woke, ns.Settings(name, def.defaults), missed) end
+  end
+end
+ns.On("PLAYER_REGEN_ENABLED", wake)
 
 -- Whether a live module's switch, or its rebuild, waits for the fight to end (the options row says so).
 ---@param name string

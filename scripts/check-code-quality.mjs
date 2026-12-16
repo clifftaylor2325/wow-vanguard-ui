@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { REPORT_RULES, checkSource, compareToBaseline, ratchetFailures, reportSource, sourceFiles as listSources } from "./lib/code-quality.mjs";
 import { readToc, tocPaths } from "./lib/toc.mjs";
+import { fightCoreProblems } from "./lib/fight-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = "scripts/code-quality-baseline.json";
@@ -49,6 +50,15 @@ function report(summary) {
     if (!summary) for (const p of problems) console.log(`${file}:${p.line}: ${p.message}`);
   }
   return total;
+}
+
+// The fight core's rule (scripts/lib/fight-core.mjs): the files of a module asleep in fights hold no fight-time work. It
+// reads across files (a module's other files belong to it), so it runs here over every source, not in checkSource.
+// Prints what it found and returns how many.
+function fightCore() {
+  const problems = fightCoreProblems(sources);
+  for (const p of problems) console.log(`${p.file}:${p.line}: ${p.message}`);
+  return problems.length;
 }
 
 // Each report-only rule's count (listing every finding with --report).
@@ -92,7 +102,7 @@ function luacProblems() {
   return bad.length;
 }
 
-const total = report(process.argv.includes("--summary"));
+const total = report(process.argv.includes("--summary")) + fightCore();
 console.log(total ? `\n${total} code-quality problem(s).` : "OK  every function is documented and at most 10 lines; colors and text sizes come from the theme; hooks, clicks and timers run under ns.Guard");
 const risen = ratchet(reportOnlyCounts(process.argv.includes("--report")), JSON.parse(fs.readFileSync(path.join(root, BASELINE), "utf8")));
 const luac = luacProblems();

@@ -58,7 +58,7 @@ it("each town service you use is remembered where you stood: merchant, trainer, 
   expect([spots(addon).length, spots(addon)[5][4]], "a second visit moves the spot, it doesn't add one").toEqual([6, 0.5]);
 });
 
-it("no spot is kept inside a dungeon, for a hidden name or zone, in a fight, or with the module off", () => {
+it("no spot is kept inside a dungeon, for a hidden name or zone, for a window opened and closed in a fight, or with the module off", () => {
   const addon = loggedIn(ENV);
   addon.eval("local real = C_Map.GetPlayerMapPosition C_Map.GetPlayerMapPosition = function() return nil end __real = real");
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
@@ -71,10 +71,23 @@ it("no spot is kept inside a dungeon, for a hidden name or zone, in a fight, or 
   addon.eval("GetZoneText = __realZone");
   setCombat(addon, true);
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  addon.eval("__wfgWorld.units.npc = nil");
   setCombat(addon, false);
   addon.eval("ns.SetModuleEnabled('Places', false)");
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
   expect(spots(addon), "nothing kept").toEqual([]);
+});
+
+it("a window opened in a fight is kept when the fight ends, where you stand, while its npc is still there", () => {
+  const addon = loggedIn(ENV);
+  setCombat(addon, true);
+  visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  visit(addon, null, "MAIL_SHOW");
+  expect(spots(addon), "nothing in the fight: Places sleeps in fights").toEqual([]);
+  addon.eval("__wfgWorld.units.npc = { name = 'Thomas Miller' }");
+  setCombat(addon, false);
+  const at = ["Elwynn Forest", 37, 0.4567, 0.123];
+  expect(spots(addon), "both once it ended").toEqual([["mailbox", false, ...at], ["vendor", "Thomas Miller", ...at]]);
 });
 
 it("Show puts the game's arrow on a spot and says where; a spot gone or a map without waypoints says why", () => {
