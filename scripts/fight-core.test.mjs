@@ -56,6 +56,15 @@ it("the rule fails a timer, hook or subscription the scope can't hold", () => {
   expect(says('hooksecurefunc("X", f)')[0]).toMatch(/hooksecurefunc\(\)/);
 });
 
+it("H79-j-6 the rule fails a frame's own event or OnUpdate handler, which runs in a fight outside the scope's hold", () => {
+  expect(says('local w = CreateFrame("Frame")\nw:RegisterEvent("BAG_UPDATE")')[0]).toMatch(/:RegisterEvent\(\) on a frame .*scope:On/);
+  expect(says('w:RegisterUnitEvent("UNIT_MAXHEALTH", "player")')[0]).toMatch(/:RegisterUnitEvent\(\)/);
+  expect(says("w:RegisterAllEvents()")[0]).toMatch(/:RegisterAllEvents\(\)/);
+  expect(says('w:SetScript("OnEvent", f)')[0]).toMatch(/:SetScript\("OnEvent"\)/);
+  expect(says('w:SetScript("OnUpdate", f)')[0]).toMatch(/:SetScript\("OnUpdate"\)/);
+  expect(says('w:SetScript("OnUpdate", nil)\nw:SetScript("OnClick", f)\nw:UnregisterEvent("BAG_UPDATE")'), "clearing, a click, unregistering").toEqual([]);
+});
+
 it("the rule names the line, in order", () => {
   expect(sleeperProblems(sleeper('ns.AfterCombat(f)\nscope:On("ENCOUNTER_START", f)')).map((p) => p.line)).toEqual([3, 4]);
 });

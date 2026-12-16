@@ -95,7 +95,22 @@ const SAYS = {
   template: "a secure template in a module asleep in fights: a secure frame belongs to a module awake in fights",
   timer: "{t} in a module asleep in fights: use scope:After or scope:Soon, which wait for the fight's end",
   bare: "{t}() in a module asleep in fights: register it through the module's scope (scope:On, scope:OnUnit, scope:Every, scope:Gate)",
+  raw: "{t} on a frame of a module asleep in fights runs in a fight, outside the scope's hold: use scope:On, scope:OnUnit or scope:Every",
 };
+
+// The frame methods that make a frame run code on the client's events or every frame, which the scope can't hold.
+const RAW_EVENTS = new Set(["RegisterEvent", "RegisterUnitEvent", "RegisterAllEvents"]);
+const RAW_SCRIPTS = new Set(['"OnEvent"', '"OnUpdate"']);
+
+// The finding a :Method( token is when it makes a frame run code the scope can't hold (H79-j-6): :RegisterEvent,
+// :RegisterUnitEvent, :RegisterAllEvents, :SetScript("OnEvent" | "OnUpdate", ...) with a handler; else null.
+function rawFrameWork(tokens, i) {
+  const name = tokens[i].text;
+  if (at(tokens, i - 1) !== ":" || at(tokens, i + 1) !== "(") return null;
+  if (RAW_EVENTS.has(name)) return { kind: "raw", text: `:${name}()` };
+  const script = name === "SetScript" && RAW_SCRIPTS.has(at(tokens, i + 2)) && at(tokens, i + 4) !== "nil";
+  return script ? { kind: "raw", text: `:SetScript(${at(tokens, i + 2)})` } : null;
+}
 
 // A finding's message.
 const says = (kind, text) => SAYS[kind].replace("{t}", text);
@@ -104,7 +119,8 @@ const says = (kind, text) => SAYS[kind].replace("{t}", text);
 const at = (tokens, k) => tokens[k]?.text;
 
 // The finding a token starts, as { kind, text }, or null: a fight event's name, ns.AfterCombat, a secure call, a secure
-// template's name, or a timer that does not go through the scope (C_Timer.After/NewTimer/NewTicker, ns.Soon, ns.Spread).
+// template's name, a timer that does not go through the scope (C_Timer.After/NewTimer/NewTicker, ns.Soon, ns.Spread),
+// or a frame's own event or OnUpdate handler (rawFrameWork).
 function fightWorkAt(tokens, i) {
   const t = tokens[i];
   if (t.kind === "string" && FIGHT_EVENTS.test(t.text.slice(1, -1))) return { kind: "event", text: t.text.slice(1, -1) };
@@ -113,7 +129,7 @@ function fightWorkAt(tokens, i) {
   if (t.text === "C_Timer" && at(tokens, i + 1) === ".") return { kind: "timer", text: `C_Timer.${at(tokens, i + 2)}` };
   const secure = at(tokens, i + 1) === "(" && at(tokens, i - 1) !== "function";
   if (secure && (SECURE_CALLS.has(t.text) || (SECURE_METHODS.has(t.text) && at(tokens, i - 1) === ":"))) return { kind: "secure", text: t.text };
-  return null;
+  return rawFrameWork(tokens, i);
 }
 
 // The finding an ns.<name>( call is: ns.AfterCombat, or ns.Soon / ns.Spread (timers the scope can't hold); else null.
