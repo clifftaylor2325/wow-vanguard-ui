@@ -14,7 +14,7 @@ ns.WHATS_NEW = {
     { module = "Other", label = "Town and errands", items = {
       { text = "Places remembers where you met each NPC; Show sets the waypoint back to them." },
       { text = "Where to get it lists everywhere you can get what you're short of, nearest first." },
-      { text = "In town the bag sorts into Keep, Sell, Bank, Mail and Post cards, each with a button for its errand.", page = "bars", row = "Cards by destination in town" },
+      { text = "In town the bag sorts into Keep, Sell, Bank, Mail and Post, each with an errand button.", page = "bars", row = "Cards by destination in town" },
       { text = "Item rules shows one item's rules, and What Vanguard remembers lists what it keeps for you.", },
     } },
     { module = "Other", label = "Questing and the map", items = {
