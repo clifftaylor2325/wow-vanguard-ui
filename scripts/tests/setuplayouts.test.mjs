@@ -135,12 +135,15 @@ function raidRect(addon, n, sw, sh) {
 // (the notice lane, "chatwatch", shows one notice at a time: the Chat watch toast for 8 s when a watched phrase is
 // said, the Instance prep card at an instance's door or a ready check for 20 s, the Town run card; the boss timer spots
 // hold a boss mod's bars only during boss fights, and are empty otherwise; the flight timer shows only on a taxi,
-// when nothing else on the HUD is in use).
-const FLOATING = new Set(["questlog", "lossofcontrol", "talkinghead", "chatwatch", "bossbars", "bossbarssoon", "flighttimer"]);
+// when nothing else on the HUD is in use). The plan card (Modules/Plan.lua) shows only while a plan you pasted runs, and
+// a full HUD has no spot that clears every layout, screen and group size: its default (under the quest arrow, right of
+// centre) is clear in the five layouts from 1365 to 3440 wide, solo to 40-man, but for the roll tracker at its most
+// lines, and you place it with /vg unlock.
+const FLOATING = new Set(["questlog", "lossofcontrol", "talkinghead", "chatwatch", "bossbars", "bossbarssoon", "flighttimer", "plan"]);
 // The quest dialog (at its greatest height) must clear the cluster around your character
 // in the centered layouts; it may cover the group frames above it, the quest arrow on a small screen, the Watch list's
-// icons and the Smart buttons' row (neither is needed mid-talk, and both are out of a fight then), while you talk to an NPC.
-// Like the game's has no cluster there (your frames are at the top left), so it isn't checked there.
+// icons, the Smart buttons' row and the plan card (none is needed mid-talk, and all are out of a fight then), while you
+// talk to an NPC. Like the game's has no cluster there (your frames are at the top left), so it isn't checked there.
 const DIALOG_MAY_COVER = new Set(["raid", "maintanks", "partyextras", "questarrow", "watchlist", "smartbuttons"]);
 // Whether a pair is the quest dialog over a group frame.
 const dialogMayCover = (a, c) => (a === "questdialog" && DIALOG_MAY_COVER.has(c)) || (c === "questdialog" && DIALOG_MAY_COVER.has(a));
@@ -404,7 +407,7 @@ const NARROW_FRAMES = ["uf_targettarget", "playerauras", "partyextras", "chat"];
 // buffs' shortest row (five) meets the main tanks' spot, shown only in a raid; under 1229 wide even the narrowest
 // default chat (296) meets the left end of action bars 1 to 3 and the XP or reputation bar (under 1020 the player's cast bar and swing timer too), and setup's Fit my screen is the answer there.
 const narrowExcused = (p, sw, sh) => / raid\b|raid off screen/.test(p) || (sh < 700 && /questtracker|questdialog/.test(p))
-  || (sw < 1020 && /playerauras \/ maintanks/.test(p)) || (sw < 1229 && /chat \/ (bar[123]|repbar|xpbar)|(bar[123]|repbar|xpbar) \/ chat/.test(p))
+  || (sw < 1020 && /playerauras \/ maintanks|maintanks \/ playerauras/.test(p)) || (sw < 1229 && /chat \/ (bar[123]|repbar|xpbar)|(bar[123]|repbar|xpbar) \/ chat/.test(p))
   || (sw < 1020 && /(cast_player|swing) \/ chat|chat \/ (cast_player|swing)/.test(p));
 it("setup layouts: on canvases narrower than 1365 the adapted default spots stay on screen and clear, solo to 40-man", () => {
   for (const [sw, sh] of [[1280, 800], [1229, 768], [1024, 768], [835, 668]]) {

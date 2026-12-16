@@ -108,4 +108,9 @@ local function questAutoRows()
   }
 end
 
-O.AddPage({ key = "quests", title = L["Quests"], icon = "NavQuests", order = 70, rows = function() return append(append(append(append(questRows(), trackerRows()), wayRows()), questHistoryRows()), questAutoRows()) end })
+-- The Plan card (Modules/Plan.lua, which loads after this file, so its rows are read when the page is built).
+local function planRows()
+  return O.ModuleRows("Plan", ns.GetModule("Plan").Rows)
+end
+
+O.AddPage({ key = "quests", title = L["Quests"], icon = "NavQuests", order = 70, rows = function() return append(append(append(append(append(questRows(), trackerRows()), wayRows()), planRows()), questHistoryRows()), questAutoRows()) end })

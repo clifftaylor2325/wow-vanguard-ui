@@ -884,7 +884,7 @@ O.MODULE_GROUPS = {
   { L["Action bars"], { "ActionBars", "SpecialBars" } },
   { L["Map and info"], { "Minimap", "Waypoints", "MapLayers", "BrokerStrip", "InfoStrip", "MenuStrip", "MinimapButtons", "DataBars", "HudText" } },
   { L["Chat"], { "Chat", "ChatExtras", "ChatWatch", "ChatFilter", "ChatBubbles", "ChatHistory", "ChatWindows" } },
-  { L["Quests"], { "QuestDialog", "QuestTracker", "QuestLog", "QuestAuto", "QuestArrow", "QuestGuide", "QuestMinimap", "Path", "QuestHistory" } },
+  { L["Quests"], { "QuestDialog", "QuestTracker", "QuestLog", "QuestAuto", "QuestArrow", "QuestGuide", "QuestMinimap", "Path", "Plan", "QuestHistory" } },
   { L["Game windows"], { "Windows", "Tooltips", "GameAlerts", "GameTools", "AfkScreen", "Coexist", "Quiet", "CharacterExtras" } },
   { L["Town and gear"], { "Bags", "Merchant", "AutoAccept", "Errands", "Inventory", "Upgrades", "VendorMemory", "Places", "TownRun", "LevelUpCard", "AfterTrainer", "BestUse", "Wanted", "FairTrade", "AuctionHelper", "CraftQueue", "MailTools", "SpellRanks", "TalentPlanner", "InstancePrep" } },
   { L["Combat tools"], { "Nameplates", "Rolls", "GroupBoard", "CooldownGaps", "CooldownGlow", "CooldownKeys", "FightHistory", "Meter" } },
@@ -1082,20 +1082,26 @@ local function startOver()
   end)
 end
 
+-- The Share card: export and import, and the settings and your character as plain text (Core/PlainExport.lua).
+local function shareRows()
+  return {
+    { "header", L["Share"] },
+    { "button", L["Export profile"], function() ns.ShowText(L["Vanguard export  Ctrl+C to copy"], ns.ExportProfile()) end },
+    { "button", L["Choose what to export"], function() ns.ExportDialog() end }, { "button", L["Import"], function() ns.ImportDialog() end },
+    { "button", L["Copy settings as text"], function() ns.PlainExport.CopySettings() end },
+    { "button", L["Copy character as text"], function() ns.PlainExport.CopyCharacter() end },
+  }
+end
+
 -- Profiles, part one: which profile, then actions grouped by what they cost (style guide G7): Share (export and import,
 -- which keep everything) and Start again (each throws the profile's settings away, so each sits alone at the card's
 -- left with the danger label, and asks first).
 local function currentProfileRows()
-  return {
-    { "header", L["Profile"] },
-    { "text", currentProfileText },
-    { "header", L["Share"] },
-    { "button", L["Export profile"], function() ns.ShowText(L["Vanguard export  Ctrl+C to copy"], ns.ExportProfile()) end },
-    { "button", L["Choose what to export"], function() ns.ExportDialog() end }, { "button", L["Import"], function() ns.ImportDialog() end },
+  return append(append({ { "header", L["Profile"] }, { "text", currentProfileText } }, shareRows()), {
     { "header", L["Start again"] },
     { "button", L["Reset profile"], resetProfile, danger = true },
     { "button", L["Start over: reset and run setup"], startOver, danger = true },
-  }
+  })
 end
 
 -- The "Use this profile for this spec" button: the selected profile becomes the spec's, and the reload is offered

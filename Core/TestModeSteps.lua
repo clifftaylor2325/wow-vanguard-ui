@@ -50,6 +50,9 @@ ns.TestMode.Watch({
   { "33.1278", QUESTS, L["click a flight point or place pin on the world map"] },
   { "33.1279", QUESTS, L["gather a herb, mine a vein or open a chest"] },
   { "8.5", QUESTS, L["let your food fall under Instance prep's count (/vg prep want food 20)"] },
+  { "33.1303", QUESTS, L["paste a plan into the import box (/vg import)"] },
+  { "33.1304", QUESTS, L["reach a plan step that has a spot, with Point the arrow at each step on"] },
+  { "33.1305", QUESTS, L["press Done on the plan card"] },
   { "9.1", TOWN, L["search your bags with Vanguard's search words (ilvl>20, boe)"] },
   { "9.2", TOWN, L["visit a merchant with gray items or worn gear"] },
   { "9.2a", TOWN, L["buy more than one of an item with Stack or Max at a merchant"] },
@@ -124,4 +127,8 @@ ns.TestMode.Watch({
   { "18.1", TOOLS, L["log in with another bag or UI addon beside Vanguard"] },
   { "33.1218", TOOLS, L["go away (/afk) and have someone whisper you"] },
   { "33.1226", TOOLS, L["open Your keys (Action bars) with a click cast on a hover key"] },
+  { "33.1298", TOOLS, L["press Copy settings as text (Profiles → Share)"] },
+  { "33.1299", TOOLS, L["paste setting lines into the import box (/vg import)"] },
+  { "33.1300", TOOLS, L["press Import all for pasted setting lines"] },
+  { "33.1302", TOOLS, L["press Copy character as text (Profiles → Share)"] },
 })

@@ -1342,7 +1342,7 @@ it("a large string that fails part way says why, and a failing step ends the imp
   importText(addon, text.slice(0, -40));
   runFrames(addon, 50);
   expect(chatHas(addon, /Import failed: the string is incomplete \(was it cut off when pasting\?\)\./), "a cut-off string is found out after its checksum").toBe(true);
-  expect(addon.eval("return { Vanguard_TextDialog.title:GetText(), Vanguard_TextDialog.primary:IsShown() }"), "and the box is back, to paste again").toEqual(["Paste a Vanguard string, then Import", true]);
+  expect(addon.eval("return { Vanguard_TextDialog.title:GetText(), Vanguard_TextDialog.primary:IsShown() }"), "and the box is back, to paste again").toEqual(["Paste a Vanguard string, setting lines or a plan, then Import", true]);
   expectErrors("profile import: eval:2: TEST-ONLY import failure");
   addon.eval('ns.ApplyImport = function() error("TEST-ONLY import failure") end ns.SafeTry.Read = ns.ApplyImport');
   importText(addon, "VG1:x:0000:AAAA");

@@ -2,7 +2,9 @@
 -- feature it belongs to. Every Vanguard string names what it is in its header (VG1:<scope>:..., Core/Serialize.lua),
 -- so a click-casting list, a talent plan or a weights string opens that feature's own import (its own questions
 -- included), a guide site's weights string goes to gear upgrades, and anything else is a profile or module string,
--- which opens Safe try (Core/SafeTryPanel.lua). Shopping list text has no header and stays with the auction house's own
+-- which opens Safe try (Core/SafeTryPanel.lua). Plain text with no header is read too: lines of "name = value" are
+-- settings said in words (Core/PlainSettings.lua), and lines that start with a plan's words ("go to", "take",
+-- "reach level") are a plan (Modules/Plan.lua). Shopping list text has no header and stays with the auction house's own
 -- box, so plain words are never taken for items.
 
 local ADDON, ns = ...
@@ -35,9 +37,20 @@ local function sayClosed(name)
   ns.Chat(ns.Format(L["That is a {part} string: switch {part} on (/vg > Modules) to import it."], { part = info[1] }))
 end
 
+-- Sends plain text to what reads it: setting lines ("name = value") to Safe try (Core/PlainSettings.lua), a plan's
+-- steps to Plan (Modules/Plan.lua); true when it went (or the plan was refused in chat), false when it is neither.
+local function routePlain(text)
+  if PA.Feature(text) then return false end
+  if ns.PlainSettings.Looks(text) then ns.PlainSettings.Open(text) return true end
+  if not ns.Plan.Looks(text) then return false end
+  if ns.ModuleLive("Plan") then ns.Plan.Paste(text) else sayClosed("Plan") end
+  return true
+end
+
 -- Sends a pasted string to its feature's import: true when it went (or was refused in chat, the box still open), false
 -- when it is not a feature's string (the caller reads it as a profile string).
 function PA.Route(text)
+  if scopeOf(text) == nil and routePlain(text) then return true end
   local name = PA.Feature(text)
   if not name then return false end
   if ns.ModuleLive(name) and ns.GetModule(name) then ns.GetModule(name).ImportText(text) else sayClosed(name) end

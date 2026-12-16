@@ -66,7 +66,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 
 | Command | What it does |
 | --- | --- |
-| `/vg quests`, `/vg way`, `/vg questdata`, `/vg path` | Quest log, waypoints, what the client says about a quest, where next |
+| `/vg quests`, `/vg way`, `/vg questdata`, `/vg path`, `/vg plan` | Quest log, waypoints, what the client says about a quest, where next, the plan you pasted |
 | `/vg quests history [n]` | The latest quests any of your characters turned in, and who did each |
 | `/vg guide probe` | What this client returns for the reads a levelling guide would use (chat only) |
 | `/vg probe [chat\|fight\|last\|legacy\|party\|trade\|inspect\|journal\|zones\|groups]` | One out-of-combat run that asks the client the open questions and opens the answers in a copy box, among them which client this is (saved in SavedVariables); typed in a fight it takes only the party, mark and boss reads; `fight` takes the secrecy reads in the next fight; `last` reopens the saved report; `party` asks what your party's mana, drinks, range and quests read as (run it in a dungeon group between pulls); `trade` asks what a trade window's items, money and partner read as (run it with a trade open); `inspect` asks whether your party members' equipped items can be read (out of combat, in a party); `journal` asks what the game's dungeon journal holds (run it inside a dungeon); `zones` asks for the level range of each zone on your continent; `groups` asks what the game's own group list gives (search once in its window first) |
@@ -143,6 +143,7 @@ Every `/vg` command (`/vanguard` works too), grouped by what it does. `/vg help`
 /vg copy                        the recent chat of the shown tab as plain text, ready to copy
 /vg quests [history [n]]        open or close Vanguard's quest log; history lists the latest quests any of your characters turned in
 /vg lfg [probe]                 open or close the group board: looking-for-more and looking-for-group posts from chat; `probe` says what chat it has heard and which channels you are in
+/vg plan [clear]                show the plan you pasted into /vg import (a card that ticks each step the game shows done); clear throws it away
 /vg path                        where next: the zones that fit your level, your quests there, the quests to pick up, the flight point and the dungeons in range (WoW Forever)
 /vg questdata [questID]         what the client says about a quest (or the quests an open NPC offers and those you track), and whether it flags quests new in WoW Forever
 /vg guide probe                 what this client returns for the quest, map, taxi and unit reads a levelling guide would use, and for the unit tooltip data of your target (its line count only) (chat only; nothing changes)
