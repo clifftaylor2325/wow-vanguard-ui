@@ -625,3 +625,10 @@ export function buildScene(scene, { textFit = false, fontMetrics = false } = {})
   addon.update(0.25);
   return addon;
 }
+
+// Lua that builds a scene's options page again from the measured text (an options page sizes its note rows from
+// it), or "" for a scene that opens no options page. The preview and the live page run it after their first pass.
+export function relayoutLua(scene) {
+  const page = (scene.lua || "").match(/ns\.Options\.Show\("(\w+)"\)/);
+  return page ? `ns.Options.RebuildPage("${page[1]}")` : "";
+}

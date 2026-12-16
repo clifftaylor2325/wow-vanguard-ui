@@ -17,6 +17,12 @@
 
 - …
 
+## Try the change
+
+<!-- For a change to what is on screen: the private page `npm run try` made (pictures and a live page), and what changed outside the stated area. Otherwise "Nothing on screen changed" or "Draws nothing". -->
+
+- …
+
 ## Skipped
 
 <!-- Anything left out, and why. Write "None" rather than deleting the section. -->

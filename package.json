@@ -22,6 +22,7 @@
     "package": "node scripts/package.mjs",
     "release:local": "node scripts/release-local.mjs",
     "preview": "node scripts/preview-ui.mjs",
+    "try": "node scripts/try-change.mjs",
     "store-art": "node scripts/store-art.mjs",
     "link:wow": "node scripts/link-wow.mjs",
     "prepare": "node scripts/install-hooks.mjs"
@@ -30,6 +31,7 @@
     "@resvg/resvg-js": "2.6.2",
     "acorn": "^8.19.0",
     "fengari": "0.1.5",
+    "rolldown": "1.3.4",
     "vitest": "5.1.2"
   }
 }
