@@ -40,6 +40,23 @@ it("hidden flow: a guard earlier in the function, a plain helper around the call
   expect(found("local lvl = UnitLevel(unit)\nif lvl > 0 then end"), "a return the docs never hide").toEqual([]);
 });
 
+it("H79-j-4 hidden flow: a guard on the wrong branch, an ignored answer, a sink inside a guard's arguments, or hp = hp + 1 still reach the sink", () => {
+  expect(found("local hp = UnitHealth(unit)\nhp = hp + 1"), "the old value read on the right side").toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) then return end\nif hp > 0 then end"), "returns when plain").toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nlocal s = ns.IsSecret(hp)\nreturn hp * 2"), "answer only stored").toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nreturn ns.PlainNumber(hp * 100)"), "arithmetic before the guard").toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nlocal n = ns.PlainNumber(hp)\nif hp > 0 then end"), "a plain copy leaves the value hidden").toEqual(["hp compare"]);
+  expect(found("return ns.PlainNumber(UnitHealth(unit) * 100)"), "a hidden call in an expression there").toEqual(["UnitHealth() arithmetic"]);
+});
+
+it("H79-j-4 hidden flow: what still clears it: a guard that returns on the hidden answer, an and-chain, a plain copy given back, a new hidden value", () => {
+  expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) and hp > 0 then end")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nif not canaccessvalue(hp) then return end\nif hp > 0 then end")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nif ns.IsTrue(hp) and hp then end")).toEqual([]);
+  expect(found("local hp, m = UnitHealth(unit), 1\nhp, m = ns.PlainNumber(hp), 2\nif hp and hp > 0 then end")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nhp = UnitHealth(unit)\nif hp > 0 then end"), "held again by its own statement").toEqual(["hp compare"]);
+});
+
 it("hidden flow: a widget method takes it; passed on, returned or stored it is unknown, never safe", () => {
   expect(found("local hp = UnitHealth(unit)\nbar:SetValue(hp)")).toEqual([]);
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);

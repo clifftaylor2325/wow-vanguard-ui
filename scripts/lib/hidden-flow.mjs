@@ -6,8 +6,10 @@
 // hidden-flow: a value Blizzard's API docs say the client can hide (a call's return, an event's payload, a field of a
 //   structure such a call returns; the blackout plan, scripts/lib/blackout.mjs) followed, inside one function, to a
 //   place where a hidden value errors in the game: a comparison, arithmetic, a join with "..", a length, a truth test
-//   (if, not, and, or) or a table index. A guard (ns.IsSecret, ns.PlainNumber and the other plain helpers, the game's
-//   issecretvalue) on that name earlier in the function clears it; so does passing it through one. A value that leaves
+//   (if, not, and, or) or a table index. A guard that asks (ns.IsSecret, ns.IsTrue, the game's issecretvalue
+//   and canaccessvalue) about that name earlier in the function clears it, unless its answer is only stored or it
+//   returns on the wrong answer; a plain helper (ns.PlainNumber and the like) clears only the name given its result
+//   (hp = ns.PlainNumber(hp)), and a sink inside a guard's arguments is still a sink. A value that leaves
 //   the function (passed to another function, returned, stored on a table) is not followed: it is counted as unknown,
 //   never as safe. Widget methods (fs:SetText(v), bar:SetValue(v)) take hidden values, so they are neither.
 // fight-protected: inside a handler of a fight-time event (scripts/lib/fight-core.mjs's FIGHT_EVENTS), a method the
@@ -114,23 +116,38 @@ function insideMethodCall(tokens, i) {
   return open > 1 && tokens[open - 2].text === ":";
 }
 
-// Whether tokens[i] is inside the arguments of a guard call (ns.IsSecret(v), issecretvalue(v), or a file's local alias
-// of one), at any depth.
-function insideGuard(tokens, i, guards = GUARDS) {
-  for (let open = enclosingCall(tokens, i); open > 0; open = enclosingCall(tokens, open)) {
-    if (guards.has(tokens[open - 1]?.text)) return true;
-  }
-  return false;
+// The guard (its own name, through a file's alias too) whose arguments hold tokens[first..last] as one whole argument,
+// or null: a value inside an expression there (ns.PlainNumber(hp * 100)) meets the expression first (H79-j-4).
+function guardedArgument(tokens, first, last, guards) {
+  const open = enclosingCall(tokens, first);
+  const whole = ["(", ","].includes(tokens[first - 1]?.text) && [")", ","].includes(opAfter(tokens, last));
+  return whole && open > 0 ? (guards.get(tokens[open - 1].text) ?? null) : null;
 }
 
-// The guards with a file's own aliases added (`local isSecret = ns.IsSecret`).
+// The guards with a file's own aliases added (`local isSecret = ns.IsSecret`): a Map of each name to the guard it is.
 function guardsIn(tokens) {
-  const guards = new Set(GUARDS);
+  const guards = new Map([...GUARDS].map((g) => [g, g]));
   tokens.forEach((t, k) => {
     const alias = t.text === "local" && tokens[k + 2]?.text === "=" && tokens[k + 3]?.text === "ns" && tokens[k + 4]?.text === ".";
-    if (alias && GUARDS.has(tokens[k + 5]?.text) && tokens[k + 6]?.text !== "(") guards.add(tokens[k + 1].text);
+    if (alias && GUARDS.has(tokens[k + 5]?.text) && tokens[k + 6]?.text !== "(") guards.set(tokens[k + 1].text, tokens[k + 5].text);
   });
   return guards;
+}
+
+// The guards that answer whether a value can be read; the plain helpers hand back a plain copy and leave the value
+// hidden. Those of them that answer true for a value that can be read (the rest answer true for a hidden one).
+const ASKS = new Set(["IsSecret", "issecretvalue", "issecrettable", "canaccessvalue", "canaccesstable", "IsTrue"]);
+const ASKS_READABLE = new Set(["canaccessvalue", "canaccesstable", "IsTrue"]);
+
+// Whether the guard named at tokens[g] (one that asks) clears the name it is given from there on: not when its answer
+// is only stored (local s = ns.IsSecret(hp)), nor when it returns on the wrong answer (if not ns.IsSecret(hp) then
+// return end leaves hp hidden).
+function clears(tokens, g, guard) {
+  const start = tokens[g - 1]?.text === "." && tokens[g - 2]?.text === "ns" ? g - 2 : g;
+  const negated = tokens[start - 1]?.text === "not";
+  const close = closeOf(tokens, g + 1);
+  const returns = tokens[close + 1]?.text === "then" && tokens[close + 2]?.text === "return";
+  return tokens[start - 1]?.text !== "=" && !(returns && negated !== ASKS_READABLE.has(guard));
 }
 
 // Functions ---------------------------------------------------------------------------------------------------------
@@ -250,14 +267,34 @@ function onCall(state, call) {
   names.forEach((name, n) => call.returns[n]?.hide && state.held.set(name, { source: call.name, item: call.returns[n] }));
   const first = call.returns[0];
   const struct = first && state.plan.structures[first.type];
-  if (names.length || !first?.hide || struct || insideGuard(state.tokens, call.first, state.guards)) return;
+  if (names.length || !first?.hide || struct || guardedArgument(state.tokens, call.first, call.close, state.guards)) return;
   useValue(state, call.first, call.close, { source: call.name, item: first, name: `${call.name}()` });
 }
 
-// Whether tokens[k] is a held name being given a new value, or declared again, or guarded: it is let go.
+// What a held name at tokens[k] is: "after" (given a new value or declared again: let go once its statement, which may
+// read the old value, is read), "now" (asked about by a guard that clears it), "kept" (a whole argument of a guard that
+// leaves it held), or null (a read to judge).
 function letGo(tokens, k, guards) {
-  const assigned = tokens[k + 1]?.text === "=" && tokens[k + 2]?.text !== "=";
-  return tokens[k - 1]?.text === "local" || assigned || insideGuard(tokens, k, guards);
+  let j = k + 1;
+  while (tokens[j]?.text === "," && tokens[j + 1]?.kind === "word") j += 2;
+  const assigned = tokens[j]?.text === "=" && tokens[j + 1]?.text !== "=";
+  if (tokens[k - 1]?.text === "local" || assigned) return "after";
+  const last = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word" ? k + 2 : k;
+  const guard = guardedArgument(tokens, k, last, guards);
+  if (!guard) return null;
+  return ASKS.has(guard) && clears(tokens, enclosingCall(tokens, k) - 1, guard) ? "now" : "kept";
+}
+
+// The token after which a statement that assigns at tokens[k] has been read: its first token at bracket depth 0 on a
+// later line (Lua has no terminator; a statement that runs on is held to the end of its first line's brackets).
+function statementEnd(state, k) {
+  const line = state.line(state.tokens[k].start);
+  let depth = 0;
+  for (let j = k; j < state.tokens.length; j++) {
+    depth += { "(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1 }[state.tokens[j].text] ?? 0;
+    if (depth <= 0 && state.line(state.tokens[j + 1]?.start ?? Infinity) > line) return j;
+  }
+  return state.tokens.length;
 }
 
 // A held name read at tokens[k]: a hidden field of a held structure (aura.applications), or the value itself.
@@ -270,19 +307,24 @@ function onName(state, k, name) {
   if (field?.hide) useValue(state, k, k + 2, { source: held.source, item: field, name: `${name}.${tokens[k + 2].text}` });
 }
 
-// One token of a function's own body, in order.
+// One token of a function's own body, in order. A name given a new value stays held until its statement has been read
+// (hp = hp + 1 reads the hidden hp), unless the statement held it again (hp = UnitHealth(u)).
 function step(state, k, call) {
   const t = state.tokens[k];
+  for (const e of state.ending.filter((e) => e.at < k && state.held.get(e.name) === e.entry)) state.held.delete(e.name);
+  state.ending = state.ending.filter((e) => e.at >= k);
   if (call) return onCall(state, call);
   if (t.kind !== "word" || !state.held.has(t.text) || fieldAt(state.tokens, k)) return;
-  if (letGo(state.tokens, k, state.guards)) return state.held.delete(t.text);
-  onName(state, k, t.text);
+  const gone = letGo(state.tokens, k, state.guards);
+  if (gone === "after") return state.ending.push({ name: t.text, entry: state.held.get(t.text), at: statementEnd(state, k) });
+  if (gone === "now") return state.held.delete(t.text);
+  if (!gone) onName(state, k, t.text);
 }
 
 // One function's flows: { found, unknown }.
 function flowOf(ctx, s) {
   const own = ownTokens(ctx.spans, s);
-  const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), found: [], unknown: [] };
+  const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), ending: [], found: [], unknown: [] };
   hiddenParams(ctx.tokens, s, ctx.plan).forEach((p) => state.held.set(p.name, { source: p.source, item: p.item }));
   const calls = new Map(hiddenCalls(ctx.tokens, own, ctx.plan).map((c) => [c.at, c]));
   own.forEach((k) => step(state, k, calls.get(k)));
