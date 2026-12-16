@@ -235,10 +235,16 @@ function styleMedia(el, f, art) {
 // The preview art ({ url, rgb }) for one of Vanguard's textures, if the path is one.
 const mediaUrl = (texture) => MEDIA[(/Vanguard\\Media\\(.+)$/.exec(texture || "") || [])[1]];
 
+// A color texture's color times its vertex color, as the game tints it (a vertex alpha of 0 hides it).
+function tinted(color, v) {
+  if (!v) return color;
+  return [color[0] * v[0], color[1] * v[1], color[2] * v[2], (color[3] ?? 1) * (v[3] ?? 1)];
+}
+
 // A texture node: flat color (a color texture, or tinted WHITE8X8), the arrow shape, or a dashed placeholder for game art.
 function textureNode(f) {
   const el = document.createElement("div");
-  const flat = f.color || (/WHITE8X8/.test(f.texture || "") && (f.vertexColor || [1, 1, 1, 1]));
+  const flat = (f.color && tinted(f.color, f.vertexColor)) || (/WHITE8X8/.test(f.texture || "") && (f.vertexColor || [1, 1, 1, 1]));
   if (flat) {
     el.style.background = rgba(flat);
   } else if (/MinimapArrow/.test(f.texture || "")) {

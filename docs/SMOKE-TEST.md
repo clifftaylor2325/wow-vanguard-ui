@@ -9825,6 +9825,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the kill is counted (the number went up by one), and on your next visit the card's "Last time here" line includes it.
 - If it fails, paste: the dump before and after, and `/vg errors`.
 
+### 33.1326 Minimap: one card with the info strip, mail as a slot, other addons' own buttons in the drawer (WoW Forever and Retail)
+
+- Do: with the minimap and info strip at their usual spots (`/vg unlock`, right-click each handle, Reset, if you moved them), look at the map and the strip. Send yourself a letter (or log in with one waiting) and watch the map's top right corner as it comes. With an addon that puts its own button on the map (not in the drawer before), `/reload`, then open the drawer with the "..." button. Then `/vg unlock`, drag the strip away from the map and back, and change the UI scale in the game's settings.
+- Expect: the strip sits flush under the map, the same width, square where they meet, with the two bottom diamonds on the strip's foot; mail waiting is an 18-unit slot with an envelope in your accent on the top band's right end (no white envelope and no flourish over it as the letter comes; its tooltip still names who wrote); the addon's button is in the drawer and no longer on the map's tracking button; dragged away, each has its own four corners and diamonds again, and it joins again at its reset spot; after the scale change the strip still sits on the map's foot; nothing new in `/vg errors`.
+- If it fails, paste: a screenshot of the map and strip, `/vg errors` and `/run print(Vanguard_InfoStrip:GetTop(), Vanguard_Minimap:GetBottom())`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

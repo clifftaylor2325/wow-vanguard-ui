@@ -376,6 +376,8 @@ const ICON_SHAPES = {
   // Reset (an options row's changed-setting mark: click to put the default back): a round arrow turning back
   // (anticlockwise), from the top right round to the right, its filled head pointing up.
   Reset: [path(arc(8, 8.5, 5, 5, 45, 345, 20), STROKE), poly([[13, 4], [10.5, 8.5], [15, 8.5]])],
+  // Mail (the minimap's mail slot while letters wait): an envelope, its flap a V to the middle at 45 degrees.
+  Mail: [rect(2, 4, 14, 12), path([[2.5, 4.5], [8, 10], [13.5, 4.5]], STROKE)],
   // Copy (the chat bar's Copy tile): two sheets, the front one whole over the back one's corner, all on whole units.
   Copy: [rect(2, 5, 11, 14), crisp([[5, 5], [5, 2], [14, 2], [14, 11], [11, 11]])],
   // Raid marks, filled so they read at 10 px: a tank's shield, a healer's cross,

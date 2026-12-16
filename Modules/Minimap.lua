@@ -18,6 +18,7 @@ local vgGlyph = ns.FrameState("vgGlyph")
 local vgHover = ns.FrameState("vgHover")
 local vgSlot = ns.FrameState("vgSlot")
 local vgHybrid = ns.FrameState("vgHybrid")
+local vgLit = ns.FrameState("vgLit")
 
 local T = ns.Theme
 
@@ -28,14 +29,15 @@ local MM = ns.Module("Minimap", {
 -- The game's minimap buttons this map takes onto its corners: where to find
 -- each (a path of keys from the global table) and which corner it sits in. The two you
 -- click for a menu (tracking, the addon compartment) become slot buttons on
--- the bottom band with the theme's icon (slot); the others are indicators.
+-- the bottom band with the theme's icon (slot); the mail indicator a slot of its own on the top band
+-- (alert: its icon lit in the accent, the game's envelope and its flourish kept out of sight); the others are indicators.
 -- On a round map `angle` (degrees, anticlockwise from three o'clock) puts it on the rim instead.
 MM.LEFTOVERS = {
   { paths = { { "MinimapCluster", "Tracking" } }, point = "BOTTOMLEFT", x = 3, y = 3, slot = "MinimapTracking", angle = 225 },
-  { paths = { { "MinimapCluster", "IndicatorFrame", "MailFrame" } }, point = "TOPRIGHT", x = -2, y = -2, angle = 45 },
-  -- The crafting-order icon (shown while personal orders wait), under the mail.
+  { paths = { { "MinimapCluster", "IndicatorFrame", "MailFrame" } }, point = "TOPRIGHT", x = -3, y = -1, alert = "Mail", angle = 45 },
+  -- The crafting-order icon (shown while personal orders wait), under the mail, below the top band.
   -- Retail only: WoW Forever's indicator frame has no such child, so first() skips it.
-  { paths = { { "MinimapCluster", "IndicatorFrame", "CraftingOrderFrame" } }, point = "TOPRIGHT", x = -2, y = -18, angle = 30 },
+  { paths = { { "MinimapCluster", "IndicatorFrame", "CraftingOrderFrame" } }, point = "TOPRIGHT", x = -2, y = -22, angle = 30 },
   { paths = { { "MinimapCluster", "InstanceDifficulty" } }, point = "TOPLEFT", x = 2, y = -2, angle = 135 },
   -- WoW Forever's event link (shown only while the game has one), smaller, under the dungeon difficulty. It lives
   -- inside the faded MinimapBackdrop, where it would stay clickable but unseen.
@@ -50,8 +52,9 @@ MM.BUTTON, MM.GLYPH = 18, 12
 -- page, so its button is put away; Retail keeps it (Modules/RetailLanding.lua puts it on the map's corner).
 MM.HIDE = ns.ClientData({ forever = { "ExpansionLandingPageMinimapButton" }, retail = {} })
 MM.ICON_SCALE = 0.85
--- The accent diamonds on the map's corners (UI units across).
-MM.CORNER = 8
+-- The accent diamonds on the map's corners (UI units across), and how near (UI units) the info strip's top must
+-- come to the map's foot, and its right edge to the map's, to count as joined on under it.
+MM.CORNER, MM.DOCK_SLACK = 8, 3
 -- The bands along the map's top and bottom edges (UI units high), and how
 -- solid they are over the map.
 MM.BAND = { top = 20, bottom = 24 }
@@ -163,9 +166,9 @@ local function clickable(obj)
   return type(b) == "table" and b.HookScript and b or obj
 end
 
--- Paints a slot button's icon: the accent while the mouse is over it, else the text color.
+-- Paints a slot button's icon: the accent while the mouse is over it or it is an alert, else the text color.
 local function paintGlyph(obj)
-  T.Tint(vgGlyph[obj], vgHover[obj] and "accent" or "text")
+  T.Tint(vgGlyph[obj], (vgHover[obj] or vgLit[obj]) and "accent" or "text")
 end
 
 -- The slot's accent edge and the icon follow the mouse, as on the menu bar's buttons.
@@ -217,9 +220,27 @@ function MM.SlotButton(obj, icon, side, glyph)
   keepFaded(b)
 end
 
--- The scale a leftover button is drawn at: slot buttons at 1, else its own scale, else MM.ICON_SCALE.
+-- Keeps every picture of the game's on an indicator out of sight for good: tinted clear (a vertex alpha of 0), which the game's
+-- own alpha animations (the mail's flourish when a letter comes) don't set, where a faded region's alpha they would.
+local function hush(obj)
+  for _, region in ipairs({ obj:GetRegions() }) do
+    if region.GetObjectType and region:GetObjectType() == "Texture" then T.Tint(region, "clear") end
+  end
+end
+
+-- One of the game's indicators (the mail) as a slot like the slot buttons, with the theme's icon lit in the accent:
+-- it says something waits. It takes no clicks, so it has no hover or pressed look; the game's tooltip stays.
+function MM.AlertSlot(obj, icon)
+  obj:SetSize(MM.BUTTON, MM.BUTTON)
+  hush(obj)
+  if vgSlot[obj] then return end
+  vgLit[obj] = true
+  addSlot(obj, icon)
+end
+
+-- The scale a leftover button is drawn at: slot buttons and alerts at 1, else its own scale, else MM.ICON_SCALE.
 function MM.LeftoverScale(spec)
-  return spec.slot and 1 or spec.scale or MM.ICON_SCALE
+  return (spec.slot or spec.alert) and 1 or spec.scale or MM.ICON_SCALE
 end
 
 -- SetPoint arguments for a leftover button: its corner of the map, or on a round map the rim at its angle.
@@ -242,6 +263,7 @@ local function placeLeftover(spec)
     f:ClearAllPoints()
     ns.SetPointRaw(f, MM.Spot(spec))
     if spec.slot then MM.SlotButton(f, spec.slot) end
+    if spec.alert then MM.AlertSlot(f, spec.alert) end
   end)
 end
 
@@ -408,13 +430,22 @@ function MM.FitPixels()
   for _, square in ipairs(MM.squares) do square[1]:SetHeight(squareSide(square[2], square[3])) end
 end
 
+-- The map's default spot (its holder's top right), and where a square map's foot sits under it: the y offset of the
+-- holder's bottom edge from the screen's top (the map and a screen pixel each side), where the info strip joins on.
+MM.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -12 }
+---@param settings table the module's settings (its size)
+---@return number
+function MM.FootY(settings)
+  return MM.HOME[4] - settings.size - 2 * T.Pixel(UIParent)
+end
+
 -- The themed holder the minimap moves into; a round map's is a band taller, for the zone name above it.
 local function createHolder(size)
   local holder = CreateFrame("Frame", "Vanguard_Minimap", UIParent)
   MM.holder = holder
   MM.SizeHolder(holder, size)
   if MM.round then roundBacking(holder, size) else T.HudPanel(holder) end
-  ns.Mover(holder, "minimap", L["Minimap"], { "TOPRIGHT", "TOPRIGHT", -12, -12 })
+  ns.Mover(holder, "minimap", L["Minimap"], MM.HOME)
   return holder
 end
 
@@ -646,23 +677,78 @@ local function paintCorners()
   for _, d in ipairs(MM.corners) do T.Tint(d, "accent") end
 end
 
--- One accent diamond centered on a corner of the map's overlay, under the
--- game buttons that sit in that corner.
-local function cornerMark(overlay, point)
-  local d = T.Snap(overlay:CreateTexture(nil, "ARTWORK"))
+-- One accent diamond centered on a corner of a frame (the map's overlay, under the game buttons that sit in that
+-- corner, or the info strip's foot).
+local function cornerMark(frame, point)
+  local d = T.Snap(frame:CreateTexture(nil, "OVERLAY"))
   d:SetTexture(T.Texture("Diamond"))
   d:SetSize(MM.CORNER, MM.CORNER)
-  d:SetPoint("CENTER", overlay, point)
+  d:SetPoint("CENTER", frame, point)
   return d
 end
 
--- The four corner diamonds (none on a round map); they follow the accent live.
+-- The four corner diamonds (none on a round map); they follow the accent live. The bottom two are MM.foot.
 local function addCorners(overlay)
   MM.corners = {}
   if MM.round then return end
   for _, point in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do MM.corners[#MM.corners + 1] = cornerMark(overlay, point) end
+  MM.foot = { MM.corners[3], MM.corners[4] }
   paintCorners()
   T.OnChanged(paintCorners)
+end
+
+-- A frame's top, bottom and right edges in screen pixels (frames at different scales compare), or nil before it has any.
+local function edges(frame)
+  local scale = frame:GetEffectiveScale()
+  local top, bottom, right = ns.PlainNumber(frame:GetTop()), ns.PlainNumber(frame:GetBottom()), ns.PlainNumber(frame:GetRight())
+  if not (top and bottom and right) then return nil end
+  return top * scale, bottom * scale, right * scale
+end
+
+-- Whether the info strip sits joined on under the square map (its spot by default): its top on the map's foot and
+-- the two right edges level, within MM.DOCK_SLACK. False on a round map, with the strip off, or while either is hidden.
+function MM.StripDocked()
+  local strip = ns.MoverFrame("infostrip")
+  if MM.round or not (MM.holder and strip and strip:IsShown() and MM.holder:IsShown()) then return false end
+  local top, _, right = edges(strip)
+  local _, foot, mapRight = edges(MM.holder)
+  if not (top and foot) then return false end
+  local slack = MM.DOCK_SLACK * MM.holder:GetEffectiveScale()
+  return math.abs(top - foot) <= slack and math.abs(right - mapRight) <= slack
+end
+
+-- The two diamonds of the joined card's foot, on the info strip's bottom corners (made the first time it joins on).
+local function stripFoot(strip)
+  if not MM.stripFoot then
+    MM.stripFoot = { cornerMark(strip, "BOTTOMLEFT"), cornerMark(strip, "BOTTOMRIGHT") }
+    for _, d in ipairs(MM.stripFoot) do MM.corners[#MM.corners + 1] = d end
+    paintCorners()
+  end
+  return MM.stripFoot
+end
+
+-- The map's bottom corners, square where the strip joins on under it.
+MM.SEAM = { BOTTOMLEFT = true, BOTTOMRIGHT = true }
+
+-- Joins the map and the strip at the seam (squared corners, the strip held to the map's width) or parts them.
+local function joinStrip(docked)
+  T.SetSquare(MM.holder, docked and MM.SEAM or nil)
+  local info, strip = ns.GetModule("InfoStrip"), ns.MoverFrame("infostrip")
+  if not (info and strip) then return end
+  info.JoinUnder(docked and MM.holder:GetWidth() * MM.holder:GetEffectiveScale() / strip:GetEffectiveScale() or nil)
+end
+
+-- Puts the bottom diamonds on the foot of what the map makes up: with the info strip joined on under it, the strip's
+-- bottom corners (the map and strip read as one card, square where they meet), else the map's own. Again after a
+-- drag, a reset or a show.
+function MM.PlaceFoot()
+  if not MM.foot then return end
+  local docked = MM.StripDocked()
+  joinStrip(docked)
+  for _, d in ipairs(MM.foot) do d:SetShown(not docked) end
+  if MM.stripFoot or docked then
+    for _, d in ipairs(stripFoot(ns.MoverFrame("infostrip"))) do d:SetShown(docked) end
+  end
 end
 
 -- Dresses the overlay: the bands, the texts on them, the zone button and the corner marks.
@@ -706,10 +792,35 @@ local function build(settings)
   MM.UpdateZone()
 end
 
+-- The mover keys whose placing can join the strip on under the map or part them.
+MM.FOOT_MOVERS = { minimap = true, infostrip = true }
+
+-- Places the foot again whenever a frame shows or hides.
+local function footFollows(frame)
+  frame:HookScript("OnShow", ns.Guard("minimap foot on show", MM.PlaceFoot))
+  frame:HookScript("OnHide", ns.Guard("minimap foot on hide", MM.PlaceFoot))
+end
+
+-- The info strip's part, a frame on: the strip builds after the map at login (it loads later), and not at all when off.
+local function watchStripFoot()
+  local strip = ns.MoverFrame("infostrip")
+  if strip then footFollows(strip) end
+  MM.PlaceFoot()
+end
+
+-- Keeps the bottom diamonds on the card's foot: from the next frame on, after the map or the strip is placed again,
+-- after a scale change, and when either shows or hides (the strip's visibility, the game's minimap switch).
+function MM.WatchFoot()
+  ns.OnMoverPlaced(function(key) if MM.FOOT_MOVERS[key] then MM.PlaceFoot() end end)
+  T.OnScale(MM.PlaceFoot)
+  footFollows(MM.holder)
+  ns.Soon("minimap foot", watchStripFoot)
+end
+
 -- Module entry point (Core/Modules.lua).
 function MM.Enable(settings)
   MM.settings = settings
-  ns.OutOfCombat(function() build(settings) MM.WatchHybrid() ns.Visibility.Calm(MM.holder, "minimap") end)
+  ns.OutOfCombat(function() build(settings) MM.WatchHybrid() MM.WatchFoot() ns.Visibility.Calm(MM.holder, "minimap") end)
   for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
     ns.On(event, function() if MM.zone then MM.UpdateZone() end end)
   end

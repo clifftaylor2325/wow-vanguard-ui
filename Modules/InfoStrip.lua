@@ -29,7 +29,8 @@ local IS = ns.Module("InfoStrip", {
 
 -- The strip's width and row height with text at 100 %; a larger Text size widens and heightens them in step.
 IS.WIDTH, IS.ROW = 182, 18
--- Where the strip sits (just under a square minimap; IS.Home drops it under a round one's band), the most
+-- Where the strip sits (just under the minimap's spot; IS.Home joins it on under a square map, its top on the map's
+-- foot, and drops it under a round one's band), the most
 -- rows it shows, the room it keeps under its rows, and the gap from its last row down to the quest tracker's spot.
 IS.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -200 }
 IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
@@ -494,8 +495,10 @@ function IS.Row()
   return math.floor(IS.ROW * textGrowth() + 0.5)
 end
 
--- The strip's width at the current Text size.
+-- The strip's width at the current Text size: from IS.WIDTH, or joined on under the map (IS.JoinUnder) from the map's
+-- width, unrounded, so at 100 % its sides run on from the map's.
 function IS.Width()
+  if IS.under then return IS.under * textGrowth() end
   return math.floor(IS.WIDTH * textGrowth() + 0.5)
 end
 
@@ -987,10 +990,18 @@ function IS.RoundExtra()
   return map and ns.ModuleLive("Minimap") and map.settings and map.IsRound(map.settings) and map.BAND.top or 0
 end
 
--- Where the strip sits by default: IS.HOME, lower by IS.RoundExtra (the map's shape is a reload setting, so this
--- needs no re-apply).
+-- The foot of Vanguard's square map at its default spot (Minimap.lua MM.FootY), or nil with a round map or none.
+local function squareFoot()
+  local map = ns.GetModule("Minimap")
+  if not (map and ns.ModuleLive("Minimap") and map.settings) or map.IsRound(map.settings) then return nil end
+  return map.FootY(map.settings)
+end
+
+-- Where the strip sits by default: joined on under a square map (its top on the map's foot, so the two read as one
+-- card), else IS.HOME, lower by IS.RoundExtra (the map's shape is a reload setting, so this needs no re-apply; the
+-- foot moves a fraction with the UI scale, IS.Rehome).
 function IS.Home()
-  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], IS.HOME[4] - IS.RoundExtra() }
+  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], squareFoot() or IS.HOME[4] - IS.RoundExtra() }
 end
 
 -- The quest tracker's default spot: under the strip's last row at the current Text size, so a larger Text
@@ -1006,12 +1017,32 @@ function IS.MoveTracker()
   ns.SetMoverDefault("questtracker", IS.TrackerPoint())
 end
 
+-- Puts the strip's default spot on the map's foot again after a UI scale change (the map's edge is a screen pixel wide,
+-- so its foot moves a fraction), and the quest tracker's under it; a spot the player saved wins.
+function IS.Rehome()
+  ns.SetMoverDefault("infostrip", IS.Home())
+  ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
+end
+
 -- Lays the strip out again for the current Text size: its width, every block on its row and the
 -- calendar button beside the date (plain frames, so this is fine in a fight), then the rows that show.
 function IS.Layout()
   IS.frame:SetWidth(IS.Width())
   fitRows()
   ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
+end
+
+-- The strip's top corners, square where it meets the map's foot.
+IS.SEAM = { TOPLEFT = true, TOPRIGHT = true }
+
+-- Joins the strip on under the map (width: the map's, in the strip's units), squaring its top corners and holding it
+-- at least as wide, or parts them (nil). Minimap.lua tells it whenever the two meet or part.
+---@param width number|nil
+function IS.JoinUnder(width)
+  if width == IS.under then return end
+  IS.under = width
+  T.SetSquare(IS.frame, width and IS.SEAM or nil)
+  fitRows()
 end
 
 -- The movable strip, just under the minimap.
@@ -1110,6 +1141,7 @@ function IS.Enable(settings)
   IS.StartSession()
   build()
   T.OnChanged(IS.Layout)
+  T.OnScale(IS.Rehome)
   watch()
   watchInvites()
 end

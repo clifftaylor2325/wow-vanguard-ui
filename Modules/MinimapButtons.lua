@@ -1,5 +1,5 @@
--- Other addons' minimap buttons (the LibDBIcon kind that ring the minimap)
--- gathered into one drawer beside the map, so the square map stays clean.
+-- Other addons' minimap buttons (the LibDBIcon kind that ring the minimap, and the ones an addon makes
+-- itself and names as a minimap button) gathered into one drawer beside the map, so the square map stays clean.
 -- A small "..." button on the map's left edge opens and closes the drawer
 -- (its tooltip counts the buttons; Escape closes it too); it only shows once
 -- there's a button to gather. The buttons sit in name order, and the drawer
@@ -21,8 +21,10 @@ local MB = ns.Module("MinimapButtons", { defaults = { drawer = true } })
 -- A cell is 31 wide, the size LibDBIcon builds its buttons at, so each icon and its tracking ring keep the
 -- places the library gave them.
 MB.SIZE, MB.GAP, MB.PER_ROW, MB.PAD = 31, 2, 4, T.SPACE.tight
--- Addon minimap buttons are named after the library that makes them.
+-- Addon minimap buttons: the library's kind, named after it, and the ones an addon makes itself, which by custom
+-- end their name in "MinimapButton", "MinimapIcon" or "MapIcon" (the game names none of the map's own children so).
 MB.NAME = "^LibDBIcon10_"
+MB.NAMES = { MB.NAME, "MinimapButton$", "MiniMapButton$", "MinimapIcon$", "MapIcon$" }
 -- A second look shortly after login, for addons that make their buttons late.
 MB.RESCAN_AFTER = 3
 
@@ -93,11 +95,19 @@ local function gather(b)
   return true
 end
 
--- Whether the drawer may take a minimap child: LibDBIcon's kind, and not protected (Vanguard can't
+-- Whether a frame's name is an addon minimap button's (one of MB.NAMES).
+function MB.ButtonName(name)
+  if type(name) ~= "string" then return false end
+  for _, pattern in ipairs(MB.NAMES) do
+    if name:find(pattern) then return true end
+  end
+  return false
+end
+
+-- Whether the drawer may take a minimap child: an addon button by its name, and not protected (Vanguard can't
 -- reparent another addon's secure button in a fight, and doing it at all would taint it).
 local function gatherable(child)
-  local name = child.GetName and child:GetName()
-  if type(name) ~= "string" or not name:find(MB.NAME) then return false end
+  if not MB.ButtonName(child.GetName and child:GetName()) then return false end
   return not (child.IsProtected and child:IsProtected())
 end
 
