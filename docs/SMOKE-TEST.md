@@ -9723,6 +9723,54 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: after the first reload none of Vanguard's frames are built: the game's own unit frames, bars, chat and bags show; chat says "Vanguard started safe: its parts are off. …"; the card "Vanguard started safe" sits in the notice spot with Go back (this character has a backup) and Start, and no Turn off line. `/vg` still opens. Start offers a reload, after which everything is back. Holding the keys starts safe again; Go back offers the reload that restores the backup. No error in `/vg errors`.
 - If it fails, paste: a screenshot of the card and the screen, the step id and `/vg errors`.
 
+### 33.1309 Merchant: a stack split in a fight after a merchant's quantity window (WoW Forever and Retail)
+
+- Do: at a merchant shift-click an item to open its quantity window (Stack and Max show), close it, pull a mob, and in the fight shift-click a stack in your bags.
+- Expect: the bag item's quantity window has no Stack, Max or cost line, in the fight and after it.
+- If it fails, paste: a screenshot of the quantity window and the step id.
+
+### 33.1310 Level-up card: a level gained in a fight (WoW Forever)
+
+- Do: with the Talent planner's auto-spend on, gain a level with the killing blow of a fight against one mob.
+- Expect: the Level-up card shows about 2 s after the fight ends, titled with the new level, and its talent line matches the talents window.
+- If it fails, paste: a screenshot of the card and the talents window.
+
+### 33.1311 Paste a plan: a reload where the game names no map (WoW Forever and Retail)
+
+- Do: paste `go to 50 50` and `train` as a plan, `/reload` on a boat between continents, then walk to 50,50 on the map you pasted on.
+- Expect: within a second of landing the card's first step says the game ticks it and the arrow can point there; the arrow points there, and the step ticks at the spot.
+- If it fails, paste: a screenshot of the plan card and `/vg errors`.
+
+### 33.1312 Smart buttons: Go fast after mounting comes back (WoW Forever and Retail)
+
+- Do: `/reload` with a mount learned and nothing looted, then leave a place where mounting was refused.
+- Expect: Go fast shows your mount at once both times (`/dump Vanguard_SmartFast:GetAttribute('spell')` names it).
+- If it fails, paste: the `/dump` line and a screenshot of the button.
+
+### 33.1313 Safe start: each character on its own (WoW Forever and Retail)
+
+- Do: on character A, press **Start safe at the next reload** in `/vg` → Feedback and reload, press **Start**, then log out and log in character B, which uses another profile.
+- Expect: B starts as normal: no safe start card and all of Vanguard's frames are built.
+- If it fails, paste: a screenshot of B's screen and `/vg errors`.
+
+### 33.1314 Where next: the world map in a fight after /vg path (WoW Forever and Retail)
+
+- Do: `/reload`, type `/vg path` with the world map not yet opened, pull a mob and press M in the fight, then change the map's zone once.
+- Expect: no "Interface action failed" message, and `/vg errors` lists no blocked action.
+- If it fails, paste: `/vg errors` and the zone.
+
+### 33.1315 Bag's Bank card: the open bank tab (Retail)
+
+- Do: at the bank on the Warband tab, with one item on the bank list, press Bank on the bag's Bank card; then again on the character tab.
+- Expect: the item lands in the tab that is open each time, and chat counts only what moved.
+- If it fails, paste: a screenshot of both bank tabs and the chat line.
+
+### 33.1316 Nameplates: the end of a fight after a /reload mid-pull (WoW Forever and Retail)
+
+- Do: in a dungeon, pull a pack of 10 or more, `/reload` in the fight, then finish it.
+- Expect: no freeze when combat ends, and within a second every plate's debuffs show on the game's rows (timers and sweeps).
+- If it fails, paste: a screenshot of the plates and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
