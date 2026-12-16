@@ -82,6 +82,13 @@ it("H84-R3-4 hidden flow: a guard whose answer decides nothing, or decides only 
   expect(unknown("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) == false then return end\nreturn hp > 0"), "a shape it can't judge").toContain("hp compare");
 });
 
+it("H79 review hidden flow: only an if that opens with the ask, joins it by or and returns clears the value after it", () => {
+  expect(found("local hp = UnitHealth(unit)\nif ns.IsSecret(hp) or x then return end\nreturn hp > 0"), "or, then return").toEqual([]);
+  expect(unknown("local v = UnitHealth(unit)\nif ns.IsSecret(v) and x then return end\nif v > 5 then end"), "and").toContain("v compare");
+  expect(unknown("local v = UnitHealth(unit)\nlocal ok = not ns.IsSecret(v) and v > 0\nreturn v + 1"), "a stored and chain").toContain("v arithmetic");
+  expect(unknown("local v = UnitHealth(unit)\nif ns.IsSecret(v) or x then print(1) end\nreturn v > 0"), "or without a return").toContain("v compare");
+});
+
 it("hidden flow: a widget method takes it; passed on, returned or stored it is unknown, never safe", () => {
   expect(found("local hp = UnitHealth(unit)\nbar:SetValue(hp)")).toEqual([]);
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);

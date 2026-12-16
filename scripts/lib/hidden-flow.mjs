@@ -167,13 +167,13 @@ const ASKS_READABLE = new Set(["canaccessvalue", "canaccesstable", "IsTrue"]);
 // for a value that can be read), clears the name it asks about: a token index up to which it reads plain (Infinity:
 // from here on), -1 (left held) or UNSURE (later reads are unknown). As an if's whole condition: returning on the
 // hidden answer clears it to the end of the block holding the if; the plain answer's branch reads it plain (H84-R3-3).
-// An and/or chain clears it from here on; an answer only stored, given to a call, or deciding only the hidden branch
-// leaves it held; any other shape is unsure (H84-R3-4).
+// An and/or chain: see chainClears. An answer only stored, given to a call, or deciding only the hidden branch leaves
+// it held; any other shape is unsure (H84-R3-4).
 function clears(tokens, first, last, readable) {
   const negated = tokens[first - 1]?.text === "not";
   const [at, post] = [negated ? first - 2 : first - 1, tokens[last + 1]?.text];
   if (tokens[first - 1]?.text === "=" || [")", ","].includes(post)) return -1;
-  if (["and", "or"].includes(post) || ["and", "or"].includes(tokens[at]?.text)) return Infinity;
+  if (["and", "or"].includes(post) || ["and", "or"].includes(tokens[at]?.text)) return chainClears(tokens, at, last, readable !== negated);
   if (!["if", "elseif"].includes(tokens[at]?.text) || post !== "then") return UNSURE;
   if (readable !== negated) return blockEnd(tokens, last + 1, true);
   return tokens[at].text === "if" && ["return", "break"].includes(tokens[last + 2]?.text) ? blockEnd(tokens, at, false) : -1;
@@ -181,6 +181,27 @@ function clears(tokens, first, last, readable) {
 
 // clears' answer for a shape it can't judge.
 const UNSURE = -2;
+
+// How far an ask in an and/or chain clears its name: only an if whose condition opens with the ask, joined by `or`,
+// and whose branch returns or breaks, reads it plain after that if (a hidden value always takes the return). Any
+// other chain (an `and`, a chain that doesn't return, an ask later in the chain) leaves later reads unsure.
+function chainClears(tokens, at, last, plainWhenTrue) {
+  if (tokens[at]?.text !== "if" || tokens[last + 1]?.text !== "or" || plainWhenTrue) return UNSURE;
+  const then = thenAfter(tokens, last + 1);
+  return then > 0 && ["return", "break"].includes(tokens[then + 1]?.text) ? blockEnd(tokens, at, false) : UNSURE;
+}
+
+// The index of the `then` that closes the condition running on from tokens[from], or -1.
+function thenAfter(tokens, from) {
+  let depth = 0;
+  for (let k = from; k < tokens.length; k++) {
+    const t = tokens[k].text;
+    depth += ["(", "{", "["].includes(t) ? 1 : [")", "}", "]"].includes(t) ? -1 : 0;
+    if (depth === 0 && t === "then") return k;
+    if (depth < 0 || (tokens[k].kind === "word" && ["end", "do", "function"].includes(t))) return -1;
+  }
+  return -1;
+}
 
 // Lua's words that open a block (closed by end, or until for repeat).
 const BLOCK_OPEN = new Set(["function", "if", "do", "repeat"]);
