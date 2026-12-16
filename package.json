@@ -23,6 +23,7 @@
     "release:local": "node scripts/release-local.mjs",
     "preview": "node scripts/preview-ui.mjs",
     "try": "node scripts/try-change.mjs",
+    "wander": "node scripts/wander.mjs",
     "store-art": "node scripts/store-art.mjs",
     "link:wow": "node scripts/link-wow.mjs",
     "prepare": "node scripts/install-hooks.mjs"
