@@ -272,16 +272,24 @@ local function onLevelUp(_, level)
   LU.scope:After("level-up card", LU.WAIT, function() LU.Post(from, to) end)
 end
 
--- After a fight the module slept through: the levels gained in it get one card now (the fight's end is the moment
--- the card waited for), from the level before the first one gained in the fight to the level you are now.
+-- The level a card goes to: the level you are now, or the level the game named when it is higher (PLAYER_LEVEL_UP
+-- fires before the new level is applied).
+local function levelNow(named)
+  return math.max(named, ns.PlainNumber(UnitLevel("player")) or named)
+end
+
+-- After a fight the module slept through: the levels gained in it get one card, LU.WAIT after the fight's end (so the
+-- talent point, and the talent planner's spend, land first), from the level before the first one gained in the fight
+-- to the level you are by then.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function LU.Woke(_, missed)
   local first = missed.PLAYER_LEVEL_UP
-  local level, now = first and ns.PlainNumber(first[1]), ns.PlainNumber(UnitLevel("player"))
-  if not (level and now) then return end
+  local level = first and ns.PlainNumber(first[1])
+  if not level then return end
   LU.from = LU.from or level - 1
-  LU.Post(LU.from, now)
+  local from = LU.from
+  LU.scope:After("level-up card", LU.WAIT, function() LU.Post(from, levelNow(level)) end)
 end
 
 -- Module entry point (Core/Modules.lua): the card (made once; the notice lane places it) and the listener go through
