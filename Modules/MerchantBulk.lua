@@ -603,12 +603,15 @@ local function hideDrawers()
   end
 end
 
--- The quantity window opened, changed item or hid in a fight the module slept through (its gates held): read again now.
+-- The quantity window opened, changed item or hid in a fight the module slept through (its gates held): read again
+-- now if it is open, else hide the drawers (a window closed in the fight kept them, for the next fight's bag split).
 ---@param missed table  what the fight held, by name
 function MC.SplitWoke(missed)
   local frame = _G.StackSplitFrame
   local held = missed["gate split shown"] or missed["gate split opened"] or missed["gate split hidden"]
-  if held and vgSplit[frame] and frame:IsShown() then MC.OnSplitShow(frame) end
+  if not (held and vgSplit[frame]) then return end
+  if frame:IsShown() then return MC.OnSplitShow(frame) end
+  hideDrawers()
 end
 
 -- Hooks the quantity window, when the game has made it: through gates, so the hooks are installed once a session

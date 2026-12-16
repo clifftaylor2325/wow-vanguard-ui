@@ -766,3 +766,17 @@ it("H79-c-1 the quantity window opened again on a bag item in a fight is read ag
   setCombat(addon, false);
   expect(split(addon)[0], "shown and hidden in a fight: nothing to read").toBe(false);
 });
+
+it("H80-S1-2 the quantity window closed in a fight and still closed when it ends keeps no drawer for the next fight's bag split", () => {
+  const addon = loggedIn(BUY_ENV);
+  addon.fire("MERCHANT_SHOW");
+  addon.eval("StackSplitFrame:Show()");
+  expect(split(addon)[0], "a merchant's item out of a fight: Stack shows").toBe(true);
+  setCombat(addon, true);
+  addon.eval("StackSplitFrame:Hide()");
+  addon.fire("MERCHANT_CLOSED");
+  setCombat(addon, false);
+  setCombat(addon, true);
+  addon.eval("__owner('ContainerFrame1Item1', 1) StackSplitFrame:Show()");
+  expect(split(addon).slice(0, 3), "a bag stack's window in the next fight: no Stack, Max or cost line").toEqual([false, false, false]);
+});
