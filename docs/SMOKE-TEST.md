@@ -9644,6 +9644,55 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: debuff lines show nothing during the fight; the proc line still follows the game's light; the cooldown line follows the cooldown or keeps what it showed if the game hides it. `/vg errors` stays empty during and after the fight.
 - If it fails, paste: the step id and `/vg errors`.
 
+### 33.1298 Settings you can say: Copy settings as text (WoW Forever and Retail)
+
+- Do: `/vg` → Profiles → Share → **Copy settings as text**. Press Ctrl+C and paste into a text file.
+- Expect: a copy box "Your settings as text" whose first lines start with "#" and name your profile and version, then one line per setting such as "Raid frames > Width = 100  # 72 to 120, in steps of 2", "General > Look > Text size = 100%  # 70% to 130%, in steps of 5%" and "Modules > Path = on  # on or off". No line is cut off and nothing is missing at the end of the copied text.
+- If it fails, paste: the copied text (or its last lines), the step id and `/vg errors`.
+
+### 33.1299 Settings you can say: paste lines into the import box (WoW Forever and Retail)
+
+- Do: `/vg import` and paste these four lines, then press Import:
+  `Raid frames > Width = 110`, `raid frames: height = 999`, `Raid frames > Glow = purple`, `General > Look > Text size = 110%`
+- Expect: Safe try opens as "Safe try: lines you pasted", its note "4 lines read: 2 understood, 2 refused. 2 would change profile …". Two switched-on lines show the old and new values; under them, in the warning colour, "\"raid frames: height = 999\" takes 36 to 56, in steps of 2. Nothing was guessed." and "\"Raid frames > Glow = purple\" is not a setting. Nothing was guessed." Nothing has changed yet.
+- If it fails, paste: a screenshot of the panel, the step id and `/vg errors`.
+
+### 33.1300 Settings you can say: Import all (WoW Forever and Retail)
+
+- Do: after 33.1299, press **Import all**. Reload when asked.
+- Expect: "Put 2 settings into profile … Some show only after a reload." with the reload offered; after it the raid frames are 110 wide and text is a size larger. The Profiles page's Recent changes card lists both changes with Undo, and Undo puts one back. A backup profile was made.
+- If it fails, paste: a screenshot of Recent changes, the step id and `/vg errors`.
+
+### 33.1301 Settings you can say: Try and Put back (WoW Forever and Retail)
+
+- Do: paste `Modules > Path = off` and `Raid frames > Width = 100` into `/vg import`, press **Try for 10 min**, reload, then press **Put back** on the bar at the top.
+- Expect: the bar says "Trying 2 settings from lines you pasted · … left", and after the reload it is still there; Put back turns Path on again and the width back, and offers the reload. Typing in a fight never changes a setting.
+- If it fails, paste: a screenshot of the bar, the step id and `/vg errors`.
+
+### 33.1302 Settings you can say: Copy character as text (WoW Forever and Retail)
+
+- Do: with a few quests in your log, `/vg` → Profiles → Share → **Copy character as text** (the Quests page's Plan card has the same button).
+- Expect: a copy box "Your character as text" with your level, race, class and side, your zone (and subzone) with map coordinates, your money, free bag slots, each quest with its [id] ("ready to hand in" on finished ones), the flight points you know on this continent, then the lines that say how a plan is written. Nothing the game hides shows as a code or "nil".
+- If it fails, paste: the copied text, the step id and `/vg errors`.
+
+### 33.1303 Paste a plan: the card (WoW Forever and Retail)
+
+- Do: `/vg import` and paste a plan of your own, such as `go to <your zone> <x> <y>`, `take <a quest you can pick up>`, `train`, `reach level <your level + 1>`, then Import.
+- Expect: chat says "Plan of 4 steps: the card shows the step you are on." and a card "Plan · 0 of 4 done" shows "Now: go to …" with **Done**, the next steps under it ("The game ticks this one." or "You tick this one: the game can't show it."), and "Vanguard didn't write this plan: it ticks what the game shows and leaves the rest to you." The card moves with `/vg unlock`, and comes back after a reload.
+- If it fails, paste: a screenshot of the card, the plan you pasted, the step id and `/vg errors`.
+
+### 33.1304 Paste a plan: the arrow and steps that tick themselves (WoW Forever and Retail)
+
+- Do: after 33.1303, walk to the spot of the go step, then pick up the quest.
+- Expect: the game's waypoint arrow pointed at the spot as soon as the plan was pasted ("Waypoint: … (Plan step 1)."); standing within about 25 yards ticks the step, and the quest showing in your log ticks the take step, both without a press. With Quests → Plan → **Point the arrow at each step** off, the arrow only moves when you press **Show** on a later step.
+- If it fails, paste: a screenshot of the card and the map, the step id and `/vg errors`.
+
+### 33.1305 Paste a plan: Done, the end, and Clear (WoW Forever and Retail)
+
+- Do: on the train step press **Done**. Finish the plan, then press **Clear**. Paste it again and type `/vg plan clear`.
+- Expect: Done ticks the step and the card moves on; at the end the card says "Every step is done." with **Clear**, which throws the plan away and hides the card ("Plan cleared."). Quests → Plan → **Clear the plan** asks first.
+- If it fails, paste: a screenshot, the step id and `/vg errors`.
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

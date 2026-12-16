@@ -198,17 +198,30 @@ local function setAt(t, path, v)
   t[path[#path]] = v
 end
 
--- The ticked lines as a partial payload, for ns.MergeParts: each line's new value at its path.
+-- The ticked lines as a partial payload, for ns.MergeParts: each line's new value at its path. A line that names a
+-- setting in words (Core/PlainSettings.lua) has no path: it goes in through the setting's own setter instead.
 local function payloadOf(lines)
   local payload = {}
-  for _, line in ipairs(lines) do setAt(payload, line.path, ns.Copy({ v = line.new }).v) end
+  for _, line in ipairs(lines) do
+    if line.path then setAt(payload, line.path, ns.Copy({ v = line.new }).v) end
+  end
   return payload
 end
 
--- What the try keeps of each line: its path, and what the profile held there (nil when it held nothing).
+-- What the try keeps of a line: its path and what the profile held there (nil when it held nothing), or for a setting
+-- named in words, its name and what its row reads now (read again here, not when the panel opened).
+local function keptLine(line, index)
+  if line.setting then
+    local setting = index.byName[line.setting]
+    return { setting = line.setting, old = setting and ns.PlainSettings.Get(setting) }
+  end
+  return { path = line.path, old = ns.Copy({ v = valueAt(ns.Profile(), line.path) }).v }
+end
+
+-- What the try keeps of each line (the settings' index is built only when a line names a setting).
 local function keptLines(lines)
-  local out = {}
-  for i, line in ipairs(lines) do out[i] = { path = line.path, old = ns.Copy({ v = valueAt(ns.Profile(), line.path) }).v } end
+  local out, index = {}, ns.PlainSettings.Has(lines) and ns.PlainSettings.Index()
+  for i, line in ipairs(lines) do out[i] = keptLine(line, index) end
   return out
 end
 
@@ -237,6 +250,7 @@ function ST.Try(lines, source)
   ns.BackupProfile(name)
   VanguardDB.safeTry = { profile = name, source = source, ends = ST.Now() + ST.MINUTES * 60, lines = kept(lines) }
   ns.MergeParts(ns.Profile(), payloadOf(lines))
+  ns.PlainSettings.Apply(lines, "new")
   ST.Refresh()
   ns.OfferReload(ns.Format(L["Trying {count} settings for {minutes} min. Some show only after a reload."], { count = #lines, minutes = ST.MINUTES }))
   return true
@@ -266,16 +280,26 @@ local function writeBack(try)
   if type(profile) ~= "table" then return end
   local inUse = try.profile == ns.ProfileName()
   if inUse then ns.ProfileChanged() end
-  for _, line in ipairs(try.lines) do setAt(profile, line.path, line.old) end
-  if inUse then ns.ProfileChanged() end
+  for _, line in ipairs(try.lines) do
+    if line.path then setAt(profile, line.path, line.old) end
+  end
+  if inUse then ns.PlainSettings.Apply(try.lines, "old") ns.ProfileChanged() end
   ns.Witness("33.1170")
+end
+
+-- Whether a try waits to be put back: one with settings named in words goes back through their setters, which write
+-- the profile in use, so it waits while another profile is in use (chat says so).
+local function heldBack(try)
+  if try.profile == ns.ProfileName() or not ns.PlainSettings.Has(try.lines) then return false end
+  ns.Chat(ns.Format(L["Use profile {profile} again to put back what you tried."], { profile = ns.Literal(try.profile) }))
+  return true
 end
 
 -- Puts back what the try changed (after the fight when one is on) and ends it; `ended` says the time ran out.
 function ST.PutBack(ended)
   ns.OutOfCombat(function()
     local try = ST.Current()
-    if not try then return end
+    if not try or heldBack(try) then return end
     VanguardDB.safeTry = nil
     writeBack(try)
     ST.Refresh()

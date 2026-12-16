@@ -146,7 +146,7 @@ it("Copy my results: the build and a line per step seen, with no character, real
     "6.6  seen=1  checked=1  hidden=1  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "8.3  seen=1  checked=1  hidden=0  fights=0  problems=0  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00",
     "9.2  seen=1  checked=0  hidden=0  fights=0  problems=1  sessions=0  clean=0  whole=no  first=2026-12-14T20:01:00  last=2026-12-14T20:01:00  why=TEST-ONLY gray items stayed",
-    expect.stringMatching(/^notseen {2}7\.2 {2}7\.3 {2}.* {2}33\.1226$/),
+    expect.stringMatching(/^notseen {2}7\.2 {2}7\.3 {2}.* {2}33\.1302$/),
     "session  steps=3  caught=0",
   ]);
   expect(text.split("\n")[6], "the steps seen are not in the not-seen line").not.toMatch(/ (6\.6|8\.3|9\.2)( |$)/);

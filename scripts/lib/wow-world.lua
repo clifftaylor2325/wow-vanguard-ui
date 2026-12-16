@@ -1024,6 +1024,8 @@ function UnitIsPlayer(unit) return uf(unit, "isPlayer") == true end
 -- Players and what they control (a pet, a demon: the unit's `controlled` field), as UnitDocumentation.lua has it.
 function UnitPlayerControlled(unit) return uf(unit, "isPlayer") == true or uf(unit, "controlled") == true end
 function UnitClass(unit) local u = resolveUnit(unit) return u and (u.className or u.class), u and u.class, 0 end
+-- A unit's race: its name, file name and id, as UnitDocumentation.lua has it (the unit's race and raceID fields).
+function UnitRace(unit) local u = resolveUnit(unit) return u and u.race, u and u.race, u and u.raceID end
 function UnitLevel(unit) return uf(unit, "level") or 0 end
 -- A unit's resistance to a damage class (Enum.Damageclass: 2 fire to 6 arcane) from its resist<class> field (resist2 =
 -- 54), as UnitDocumentation.lua (forever branch) returns it: base, real, effective and bonus.

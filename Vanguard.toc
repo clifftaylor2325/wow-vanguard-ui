@@ -108,6 +108,8 @@ Core/Integration.lua
 Core/ProfileExport.lua
 Core/SafeTry.lua
 Core/SafeTryPanel.lua
+Core/PlainSettings.lua
+Core/PlainExport.lua
 Core/PasteAnything.lua
 Core/SettingsGuard.lua
 Core/Banner.lua
@@ -237,6 +239,8 @@ Modules/QuestGuideMap.lua
 Modules/QuestArrow.lua
 Modules/QuestMinimap.lua
 Modules/Path.lua [AllowLoadGameType camelot] [ExcludeLoadGameType standard]
+Modules/PlanSteps.lua
+Modules/Plan.lua
 Modules/Windows.lua
 Modules/WindowsSocial.lua
 Modules/WindowsTown.lua
