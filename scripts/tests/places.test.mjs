@@ -90,6 +90,16 @@ it("a window opened in a fight is kept when the fight ends, where you stand, whi
   expect(spots(addon), "the merchant once it ended; the mailbox has no npc to show you stayed").toEqual([["vendor", "Thomas Miller", ...at]]);
 });
 
+it("H79-c-2 a merchant and then a trainer in one fight: neither is kept under the npc there when it ends", () => {
+  const addon = loggedIn(ENV);
+  setCombat(addon, true);
+  visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
+  visit(addon, null, "MERCHANT_CLOSED");
+  visit(addon, "Archmage Test", "TRAINER_SHOW");
+  setCombat(addon, false);
+  expect(spots(addon), "the npc read now is the trainer: no merchant's spot under its name").toEqual([]);
+});
+
 it("Show puts the game's arrow on a spot and says where; a spot gone or a map without waypoints says why", () => {
   const addon = loggedIn(ENV);
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
