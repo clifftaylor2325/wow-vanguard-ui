@@ -206,5 +206,38 @@ it("two characters wanting one item share its price alert, and it goes only when
   addon.slash("want 9201");
   expect(alerts(addon), "an alert from before is anyone's: not copied").toEqual([{ term: 9201, alert: true, maxPrice: 900 }]);
   addon.slash("want 9201");
-  expect(alerts(addon), "and it goes as before").toBe(false);
+  expect(alerts(addon), "and it stays until taken off by hand (H84-R2-1)").toEqual([{ term: 9201, alert: true, maxPrice: 900 }]);
+});
+
+it("an alert from before the update stays when a character who shared it takes the item off, so its first wanter keeps it (H84-R2-1)", () => {
+  const addon = player();
+  // Plays as another character: its name (a Lua expression) and its own wanted list; the account file stays shared.
+  const as = (name, list) => addon.eval(`local name = ${name} UnitName = function(unit) if unit == "player" then return name, nil end end VanguardCharDB.wanted = ${list}`);
+  addon.eval(`VanguardCharDB.wanted = { [9201] = { t = 1 } } ns.AuctionPrices.Store().lists["Wanted"] = { { term = 9201, alert = true, maxPrice = 1050, wanted = true } }`);
+  addon.eval("__ava, __avaName = VanguardCharDB.wanted, UnitName('player')");
+  as('"TEST-ONLY Bo"', "nil");
+  addon.slash("want 9201");
+  addon.slash("want 9201");
+  as("__avaName", "__ava");
+  expect([addon.eval("return ns.Wanted.Has(9201)"), alerts(addon)], "Ava still wants it, with its alert").toEqual([true, [{ term: 9201, alert: true, maxPrice: 1050 }]]);
+});
+
+it("two copies of an alert from before the update: one character taking the item off leaves both (H84-R2-1)", () => {
+  const addon = player();
+  addon.eval(`VanguardCharDB.wanted = { [9201] = { t = 1 } } ns.AuctionPrices.Store().lists["Wanted"] = {
+    { term = 9201, alert = true, maxPrice = 1050, wanted = true }, { term = 9201, alert = true, maxPrice = 1050, wanted = true } }`);
+  addon.slash("want 9201");
+  const copy = { term: 9201, alert: true, maxPrice: 1050 };
+  expect(alerts(addon), "the other character's copy stays").toEqual([copy, copy]);
+});
+
+it("saving Filters on a Wanted alert keeps who wants it, so it is still shared and still goes when nobody does (H84-R2-1)", () => {
+  const addon = player();
+  addon.slash("want 9201");
+  const AH = 'ns.GetModule("AuctionHelper")';
+  addon.eval(`${AH}.EditFilters("Wanted", 1) ${AH}.filterDialog.price:SetText("12s") ${AH}.SaveFilters()`);
+  expect(alerts(addon), "the new price").toEqual([{ term: 9201, alert: true, maxPrice: 1200 }]);
+  expect(addon.eval('local e = ns.AuctionPrices.Store().lists["Wanted"][1] return { e.wanted == true, next(e.wantedBy) ~= nil }'), "still the list's, with its wanter").toEqual([true, true]);
+  addon.slash("want 9201");
+  expect(alerts(addon), "nobody wants it: the alert and its list go").toBe(false);
 });

@@ -146,10 +146,11 @@ local function addAlert(id)
   return alertWords(price)
 end
 
--- Takes this character off an entry's wanters; true when no character wants it any more (an entry from before
--- wantedBy counts as anyone's, and goes).
+-- Takes this character off an entry's wanters; true when no character wants it any more. An entry from before
+-- wantedBy counts as anyone's and never goes by itself (another character may still want it): it stays until taken
+-- off the list by hand.
 local function released(entry)
-  if type(entry.wantedBy) ~= "table" then return true end
+  if type(entry.wantedBy) ~= "table" then return false end
   entry.wantedBy[me()] = nil
   return next(entry.wantedBy) == nil
 end
