@@ -7,8 +7,9 @@
 //   structure such a call returns; the blackout plan, scripts/lib/blackout.mjs) followed, inside one function, to a
 //   place where a hidden value errors in the game: a comparison, arithmetic, a join with "..", a length, a truth test
 //   (if, not, and, or) or a table index. A guard that asks (ns.IsSecret, ns.IsTrue, the game's issecretvalue
-//   and canaccessvalue) about that name earlier in the function clears it, unless its answer is only stored or it
-//   returns on the wrong answer; a plain helper (ns.PlainNumber and the like) clears only the name given its result
+//   and canaccessvalue) about that name earlier in the function clears it, unless its answer is only stored (then a
+//   later `if s then return end` on that local clears it) or it returns on the plain answer (then only that branch
+//   reads it plain; H84-R3-3); a plain helper (ns.PlainNumber and the like) clears only the name given its result
 //   (hp = ns.PlainNumber(hp)), and a sink inside a guard's arguments is still a sink. A value that leaves
 //   the function (passed to another function or an addon's own method, returned, stored on a table or in a table
 //   constructor, read by a nested function) is not followed: it is counted as unknown, never as safe. Widget methods
@@ -148,15 +149,29 @@ function guardsIn(tokens) {
 const ASKS = new Set(["IsSecret", "issecretvalue", "issecrettable", "canaccessvalue", "canaccesstable", "IsTrue"]);
 const ASKS_READABLE = new Set(["canaccessvalue", "canaccesstable", "IsTrue"]);
 
-// Whether the guard named at tokens[g] (one that asks) clears the name it is given from there on: not when its answer
-// is only stored (local s = ns.IsSecret(hp)), nor when it returns on the wrong answer (if not ns.IsSecret(hp) then
-// return end leaves hp hidden).
-function clears(tokens, g, guard) {
-  const start = tokens[g - 1]?.text === "." && tokens[g - 2]?.text === "ns" ? g - 2 : g;
-  const negated = tokens[start - 1]?.text === "not";
-  const close = closeOf(tokens, g + 1);
-  const returns = tokens[close + 1]?.text === "then" && tokens[close + 2]?.text === "return";
-  return tokens[start - 1]?.text !== "=" && !(returns && negated !== ASKS_READABLE.has(guard));
+// How far an ask's answer, read at tokens[first..last] (its call, or a local that stored it; readable: it answers true
+// for a value that can be read), clears the name it asks about: Infinity (from here on), a token index (up to there:
+// the plain branch of `if not ns.IsSecret(hp) then return hp * 2 end`, H84-R3-3), or -1 (only stored). It returning on
+// the hidden answer clears the name from there on; returning on the plain answer clears it only in that branch.
+function clears(tokens, first, last, readable) {
+  const negated = tokens[first - 1]?.text === "not";
+  if (tokens[first - 1]?.text === "=") return -1;
+  const returns = tokens[last + 1]?.text === "then" && tokens[last + 2]?.text === "return";
+  return returns && readable !== negated ? branchEnd(tokens, last + 1) : Infinity;
+}
+
+// Lua's words that open a block (closed by end, or until for repeat).
+const BLOCK_OPEN = new Set(["function", "if", "do", "repeat"]);
+
+// The index of the elseif, else or end that ends the branch the `then` at tokens[open] opens.
+function branchEnd(tokens, open) {
+  let depth = 0;
+  for (let k = open + 1; k < tokens.length; k++) {
+    const t = tokens[k].kind === "word" ? tokens[k].text : "";
+    if (depth === 0 && ["elseif", "else", "end"].includes(t)) return k;
+    depth += BLOCK_OPEN.has(t) ? 1 : ["end", "until"].includes(t) ? -1 : 0;
+  }
+  return tokens.length;
 }
 
 // Functions ---------------------------------------------------------------------------------------------------------
@@ -405,19 +420,51 @@ function onCall(state, call) {
 }
 
 // What a held name at tokens[k] is: "after" (given a new value or declared again: let go once its statement, which may
-// read the old value, is read), "now" (asked about by a guard that clears it), "kept" (a whole argument of a guard that
-// leaves it held, or a handler's varargs named: local a, b = ...), or null (a read to judge).
-function letGo(tokens, k, guards) {
+// read the old value, is read), a number (asked about by a guard: how far that clears it, clears), "kept" (a whole
+// argument of a guard that leaves it held, or a handler's varargs named: local a, b = ...), or null (a read to judge).
+function letGo(state, k) {
+  const { tokens } = state;
   let j = k + 1;
   while (tokens[j]?.text === "," && tokens[j + 1]?.kind === "word") j += 2;
   const assigned = tokens[j]?.text === "=" && tokens[j + 1]?.text !== "=";
   if (assigned && tokens[j + 1]?.text === "." && tokens[j + 3]?.text === ".") return "kept";
   if (tokens[k - 1]?.text === "local" || assigned) return "after";
   const last = tokens[k + 1]?.text === "." && tokens[k + 2]?.kind === "word" ? k + 2 : k;
-  const guard = guardedArgument(tokens, k, last, guards);
-  if (!guard) return null;
-  return ASKS.has(guard) && clears(tokens, enclosingCall(tokens, k) - 1, guard) ? "now" : "kept";
+  const guard = guardedArgument(tokens, k, last, state.guards);
+  return guard && ASKS.has(guard) ? askAt(state, enclosingCall(tokens, k) - 1, guard, tokens[k].text) : guard && "kept";
 }
+
+// An ask (named at tokens[g]) about a held name: how far it clears the name (clears). A whole right side of `local s =`
+// is noted, so a later `if s then return end` clears the name as the ask would there (H84-R3-3).
+function askAt(state, g, guard, name) {
+  const { tokens } = state;
+  const [first, last] = [tokens[g - 1]?.text === "." && tokens[g - 2]?.text === "ns" ? g - 2 : g, closeOf(tokens, g + 1)];
+  const stored = tokens[first - 1]?.text === "=" && tokens[first - 2]?.kind === "word" && !fieldAt(tokens, first - 2);
+  const whole = !["and", "or", ".", ":", "[", "(", "=", "~", "<", ">", "+", "-", "*", "/", "%", "^"].includes(tokens[last + 1]?.text);
+  if (stored && whole) state.answers.set(tokens[first - 2].text, { name, entry: state.held.get(name), readable: ASKS_READABLE.has(guard) });
+  return clears(tokens, first, last, ASKS_READABLE.has(guard));
+}
+
+// A local that stored an ask's answer, read at tokens[k] as an if's whole condition: it clears the name asked about as
+// the ask would there, while that name holds the value asked about; given a new value, it is forgotten (H84-R3-3).
+function onAnswer(state, k) {
+  const { tokens } = state;
+  const answer = !fieldAt(tokens, k) && state.answers.get(tokens[k].text);
+  if (!answer) return;
+  if (tokens[k + 1]?.text === "=" && tokens[k + 2]?.text !== "=") return state.answers.delete(tokens[k].text);
+  const condition = ["if", "not"].includes(tokens[k - 1]?.text) && tokens[k + 1]?.text === "then";
+  if (condition && state.held.get(answer.name) === answer.entry) plainUntil(state, answer.name, clears(tokens, k, k, answer.readable));
+}
+
+// A held name cleared up to tokens[to] (Infinity: from here on; below 0: not at all). Reads of the value it holds now
+// are not judged up to there; a new value given to it is.
+function plainUntil(state, name, to) {
+  if (to === Infinity) return state.held.delete(name);
+  if (to >= 0) state.plain.push({ name, entry: state.held.get(name), to });
+}
+
+// Whether the held name read at tokens[k] is cleared there (plainUntil).
+const plainAt = (state, name, k) => state.plain.some((p) => p.name === name && p.entry === state.held.get(name) && k <= p.to);
 
 // The token after which a statement that assigns at tokens[k] has been read: its first token at bracket depth 0 on a
 // later line (Lua has no terminator; a statement that runs on is held to the end of its first line's brackets).
@@ -451,11 +498,11 @@ function step(state, k, call) {
   for (const e of state.ending.filter((e) => e.at < k && state.held.get(e.name) === e.entry)) state.held.delete(e.name);
   state.ending = state.ending.filter((e) => e.at >= k);
   if (call) return onCall(state, call);
-  if (t.kind !== "word" || !state.held.has(t.text) || fieldAt(state.tokens, k)) return;
-  const gone = letGo(state.tokens, k, state.guards);
+  if (t.kind !== "word" || !state.held.has(t.text) || fieldAt(state.tokens, k)) return t.kind === "word" && onAnswer(state, k);
+  const gone = letGo(state, k);
   if (gone === "after") return state.ending.push({ name: t.text, entry: state.held.get(t.text), at: statementEnd(state, k) });
-  if (gone === "now") return state.held.delete(t.text);
-  if (!gone) onName(state, k, t.text);
+  if (typeof gone === "number") return plainUntil(state, t.text, gone);
+  if (!gone && !plainAt(state, t.text, k)) onName(state, k, t.text);
 }
 
 // The held names a function nested in this one reads (an upvalue), each noted unknown once: the nested function runs
@@ -471,7 +518,7 @@ function upvalues(state, nested, k) {
 // One function's flows: { found, unknown }.
 function flowOf(ctx, s) {
   const own = ownTokens(ctx.spans, s);
-  const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), ending: [], found: [], unknown: [] };
+  const state = { ...ctx, fn: s.full ?? s.name ?? "(function)", held: new Map(), ending: [], plain: [], answers: new Map(), found: [], unknown: [] };
   hiddenParams(ctx, s).forEach((p) => state.held.set(p.name, { source: p.source, item: p.item }));
   const calls = new Map(hiddenCalls(ctx, own).map((c) => [c.at, c]));
   const inner = ctx.spans.filter((n) => n.open > s.open && n.close < s.close);

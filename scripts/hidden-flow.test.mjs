@@ -58,6 +58,15 @@ it("H79-j-4 hidden flow: what still clears it: a guard that returns on the hidde
   expect(found("local hp = UnitHealth(unit)\nhp = UnitHealth(unit)\nif hp > 0 then end"), "held again by its own statement").toEqual(["hp compare"]);
 });
 
+it("H84-R3-3 hidden flow: a guard whose plain branch returns the value, or a stored answer the function returns on, clears it", () => {
+  expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) then return hp * 2 end\nreturn 0")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) then return hp .. '%' end\nreturn '?'")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nlocal hidden = ns.IsSecret(hp)\nif hidden then return end\nreturn hp > 0")).toEqual([]);
+  expect(found("local hp = UnitHealth(unit)\nif not ns.IsSecret(hp) then return hp * 2 end\nreturn hp + 1"), "held again after the plain branch").toEqual(["hp arithmetic"]);
+  expect(found("local hp = UnitHealth(unit)\nlocal hidden = ns.IsSecret(hp)\nif not hidden then return end\nreturn hp > 0"), "returns on the plain answer").toEqual(["hp compare"]);
+  expect(found("local hp = UnitHealth(unit)\nlocal ok = canaccessvalue(hp)\nif not ok then return end\nreturn hp > 0"), "a readable ask stored").toEqual([]);
+});
+
 it("hidden flow: a widget method takes it; passed on, returned or stored it is unknown, never safe", () => {
   expect(found("local hp = UnitHealth(unit)\nbar:SetValue(hp)")).toEqual([]);
   expect(unknown("local hp = UnitHealth(unit)\nshow(hp)\nself.hp = hp\nreturn hp")).toEqual(["hp passed", "hp stored", "hp returned"]);
