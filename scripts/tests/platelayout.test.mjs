@@ -96,6 +96,7 @@ it("rows changed in a fight are made after it, and a fallback row put away for o
   addon.eval("__units.nameplate2 = __units.party1");
   addon.fire("NAME_PLATE_UNIT_ADDED", "nameplate2");
   setCombat(addon, false);
+  addon.update(0.016);
   expect(addon.eval("local NP = ns.GetModule('Nameplates') return { #NP.spare.debuffs, #NP.spare.buffs }"), "the friend's plate, drawn in the fight, left its two fallback rows for the next fight").toEqual([1, 1]);
   setCombat(addon, true);
   const before = addon.eval("return __containers()");

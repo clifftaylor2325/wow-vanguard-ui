@@ -134,6 +134,7 @@ it("a player's plate first drawn in combat gets its buff row on the client's con
     return { engine = f.buffsOnEngine, kind = f.buffs.frame.__kind, unit = f.buffs.unit or f.buffs.frame.__unit, shown = f.buffs.frame:IsShown() }`);
   expect(row(), "in combat: the fallback icons, on the player").toMatchObject({ engine: false, kind: "Frame", unit: "nameplate2", shown: true });
   setCombat(addon, false);
+  addon.update(0.016);
   expect(row(), "after the fight: the client's container, on the same player").toMatchObject({ engine: true, kind: "AuraContainer", unit: "nameplate2", shown: true });
   expect(addon.eval("return #ns.GetModule('Nameplates').spare.buffs"), "the fallback row kept for the next fight").toBe(1);
 });

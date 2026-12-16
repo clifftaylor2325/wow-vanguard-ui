@@ -465,18 +465,37 @@ local function replaceRow(f, key)
   return true
 end
 
+-- Whether one of a plate's rows is still Vanguard's fallback row (the plate was first drawn in a fight).
+local function onFallback(f, key)
+  return f[key] ~= nil and not f[key .. "OnEngine"]
+end
+
 -- One plate's fallback rows swapped for the client's own containers.
 local function upgradePlate(f)
   for _, key in ipairs(NP.ROWS) do
-    if f[key] and not f[key .. "OnEngine"] then replaceRow(f, key) end
+    if onFallback(f, key) then replaceRow(f, key) end
   end
 end
 
+-- One frame's share of the upgrade after a fight: up to NP.POOL_STEP plates with a fallback row get the
+-- client's containers (each plate on its own: one the client refuses stops no other). True while plates are left.
+local function upgradeSome()
+  local done = 0
+  while done < NP.POOL_STEP and NP.upgradeAt <= #NP.built do
+    local f = NP.built[NP.upgradeAt]
+    if onFallback(f, "debuffs") or onFallback(f, "buffs") then ns.Try("nameplate rows", upgradePlate, f) done = done + 1 end
+    NP.upgradeAt = NP.upgradeAt + 1
+  end
+  return NP.upgradeAt <= #NP.built
+end
+
 -- After a fight: plates first drawn in it got the fallback icons, so give them the client's own aura
--- containers now that they can be made, each plate on its own (one the client refuses stops no other).
+-- containers now that they can be made, a few a frame as NP.CatchUp does (each plate's rows take the client
+-- some 20 ms); ns.Spread waits out a new fight, and the fallback rows keep working meanwhile.
 local function upgradeRows()
   if not ns.AuraEngine.Available() then return end
-  for _, f in ipairs(NP.built) do ns.Try("nameplate rows", upgradePlate, f) end
+  NP.upgradeAt = 1
+  ns.Spread("nameplate rows", upgradeSome)
 end
 
 -- Whether a plate's row is not the one the layout asks for now, by its signature (counts, icon size,
