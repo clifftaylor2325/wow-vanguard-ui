@@ -260,21 +260,23 @@ function dottedEnd(tokens, k) {
 const planName = (plan, name) => [name, name?.replace(/^_G\./, "")].find((n) => n && plan.functions[n]);
 
 // A file's local names for a hidden call (`local get = UnitHealth`, `= _G.UnitHealth`, `= C_X and C_X.Get`): a Map of
-// each name a `local name = ...` declares to its declarations in order, [{ at, call }] (call null: not a hidden call).
-function callAliases(tokens, plan) {
+// each name a `local name = ...` declares to its declarations in order, [{ at, call, scope }] (call null: not a hidden
+// call; scope: the innermost function holding the declaration, or the whole file for a top-level one; H84-R3-7).
+function callAliases(tokens, plan, spans) {
   const aliases = new Map();
   tokens.forEach((t, k) => {
     if (t.text !== "local" || tokens[k + 2]?.text !== "=") return;
     let end = dottedEnd(tokens, k + 3);
     if (tokens[end + 1]?.text === "and" && tokens[end + 2]?.kind === "word") end = dottedEnd(tokens, end + 2);
     const call = tokens[end + 1]?.text !== "(" && planName(plan, dottedEndingAt(tokens, end));
-    aliases.set(tokens[k + 1].text, [...(aliases.get(tokens[k + 1].text) ?? []), { at: k, call: call || null }]);
+    const scope = spans.filter((s) => s.open < k && k < s.close).reduce((a, s) => (s.open > a.open ? s : a), { open: -1, close: Infinity });
+    aliases.set(tokens[k + 1].text, [...(aliases.get(tokens[k + 1].text) ?? []), { at: k, call: call || null, scope }]);
   });
   return aliases;
 }
 
-// The hidden call a local name stands for at tokens[k]: its last declaration before there says (H81-S4-1).
-const aliasAt = (ctx, name, k) => (ctx.aliases.get(name) ?? []).filter((d) => d.at < k).at(-1)?.call ?? null;
+// The hidden call a local name stands for at tokens[k]: its last declaration before there whose scope holds it says.
+const aliasAt = (ctx, name, k) => (ctx.aliases.get(name) ?? []).filter((d) => d.at < k && k < d.scope.close).at(-1)?.call ?? null;
 
 // The hidden call named at tokens[k] (a name, a file's alias of one, or pcall(name, ...): its returns one on) or null.
 function hiddenCallAt(ctx, k) {
@@ -533,8 +535,8 @@ function flowOf(ctx, s) {
 export function hiddenFlows(file, src, plan) {
   const tokens = codeTokens(src);
   const fileEvents = [...new Set(tokens.map((t) => (t.kind === "string" ? t.text.slice(1, -1) : t.text)))].filter((e) => plan.events[e]?.payload?.some((item) => item.hide));
-  const ctx = { file, tokens, plan, fileEvents, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens, fileEvents), aliases: callAliases(tokens, plan) };
-  ctx.plain = plainHelpers(ctx);
+  const ctx = { file, tokens, plan, fileEvents, spans: functionSpans(tokens), line: lineIndex(src), guards: guardsIn(tokens), named: namedHandlers(tokens, fileEvents) };
+  [ctx.aliases, ctx.plain] = [callAliases(tokens, plan, ctx.spans), plainHelpers(ctx)];
   const flows = ctx.spans.map((s) => flowOf(ctx, s));
   return { found: flows.flatMap((f) => f.found), unknown: flows.flatMap((f) => f.unknown) };
 }

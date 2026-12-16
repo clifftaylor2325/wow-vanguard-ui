@@ -110,6 +110,13 @@ it("H81-S4-1 hidden flow: followed through `local get = _G.X`, `local get = C_X 
   expect(found("local _, c, d = UnitClass(unit), UnitClass(unit)\nif d == 'x' then end"), "the last gives all its values").toEqual(["d compare"]);
 });
 
+it("H84-R3-7 hidden flow: a local alias stands for the call only inside the function that declares it", () => {
+  const shadowed = "local get = GetTime\n-- a\nlocal function a(u)\n  local get = UnitHealth\n  return ns.PlainNumber(get(u))\nend\n-- f\nlocal function f()\n  return get() > 5\nend\n";
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", shadowed, PLAN).found, "another function's alias").toEqual([]);
+  const hidden = "local get = UnitHealth\n-- a\nlocal function a()\n  local get = GetTime\n  return get()\nend\n-- f\nlocal function f(u)\n  return get(u) > 5\nend\n";
+  expect(hiddenFlows("Modules/TEST-ONLY.lua", hidden, PLAN).found.map((f) => `${f.fn}:${f.name} ${f.use}`), "the file's alias").toEqual(["f:UnitHealth() compare"]);
+});
+
 it("hidden flow: followed through an alias, the end of an and-chain, select(n, ...) and a bracket", () => {
   expect(found("local hp = UnitHealth(unit)\nlocal copy = hp\nif copy < 1 then end")).toEqual(["copy compare"]);
   expect(found('local hp = type(UnitHealth) == "function" and UnitHealth(unit)\nif hp > 1 then end')).toEqual(["hp compare"]);
