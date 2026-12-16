@@ -40,9 +40,15 @@ function PST.Verb(line)
   end
 end
 
+-- The text after a leading "the quest" or "quest", in any case.
+local function afterQuestWord(text)
+  local low = text:lower()
+  return text:sub(low:match("^the%s+quest%s+()") or low:match("^quest%s+()") or 1)
+end
+
 -- A quest named in a step: { id, name } from "33", "[33]", "#33", "Wolves Across the Border (33)" or a name.
 function PST.Quest(text)
-  local s = text:gsub("^[Tt]he%s+[Qq]uest%s+", ""):gsub("^[Qq]uest%s+", "")
+  local s = afterQuestWord(text)
   local name, id = s:match("^(.-)%s*[%[%(]#?(%d+)[%]%)]%s*$")
   if id then return { id = tonumber(id), name = name ~= "" and name or nil } end
   id = s:match("^#?(%d+)$")

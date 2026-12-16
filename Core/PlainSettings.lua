@@ -379,7 +379,7 @@ function PS.Open(text)
   local read = PS.Read(text)
   local lines = PS.Changes(read.understood)
   ns.HideText()
-  local shown = { kind = "plain", lines = lines, said = read.said, understood = #read.understood, refused = read.refused }
-  ns.SafeTry.Show(shown, L["lines you pasted"], function() PS.PutAll(lines) end)
+  local found = { kind = "plain", lines = lines, said = read.said, understood = #read.understood, refused = read.refused }
+  ns.SafeTry.Show(found, L["lines you pasted"], function() PS.PutAll(lines) end)
   ns.Witness("33.1299")
 end
