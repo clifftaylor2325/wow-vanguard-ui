@@ -93,7 +93,8 @@ function A.Get(unit, i, filter)
   if type(get) ~= "function" then return nil end
   local ok, aura = pcall(get, unit, i, A.Filter(filter))
   if not ok then return nil, true end
-  return type(aura) == "table" and aura or nil
+  if type(aura) ~= "table" then return nil end
+  return aura
 end
 
 -- Whether a UNIT_AURA's update info says every aura changed, or hides whether it did: in a fight in an instance the

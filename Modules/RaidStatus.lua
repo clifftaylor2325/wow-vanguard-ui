@@ -84,16 +84,20 @@ end
 
 -- Range ------------------------------------------------------------------------------------
 
+-- Whether the unit's GUID is yours; with either GUID hidden the unit counts as not you.
+local function sameGuid(unit)
+  local guid, mine = ns.CallIf(_G, "UnitGUID", unit), ns.CallIf(_G, "UnitGUID", "player")
+  return not ns.IsSecret(guid) and not ns.IsSecret(mine) and guid ~= nil and guid == mine
+end
+
 -- You are always in your own range; UnitInRange doesn't check it. An encounter can hide UnitIsUnit's
 -- answer (a comparison): then the unit's GUID, while the client still gives it plainly, is compared with
--- yours. With both hidden the unit counts as not you; nothing is kept per tile, since a roster change
--- can give the tile's token to someone else.
+-- yours. Nothing is kept per tile, since a roster change can give the tile's token to someone else.
 local function isPlayer(unit)
   if unit == "player" then return true end
   local same = ns.CallIf(_G, "UnitIsUnit", unit, "player")
-  if not ns.IsSecret(same) then return same == true end
-  local guid, mine = ns.CallIf(_G, "UnitGUID", unit), ns.CallIf(_G, "UnitGUID", "player")
-  return not ns.IsSecret(guid) and not ns.IsSecret(mine) and guid ~= nil and guid == mine
+  if ns.IsSecret(same) then return sameGuid(unit) end
+  return same == true
 end
 
 -- Sets a button's alpha, only when it changes (b.rangeAlpha remembers it).
