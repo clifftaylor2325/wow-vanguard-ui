@@ -154,12 +154,19 @@ function fillRect(ctx, f) {
   return { left: r.left, top: r.top, width: r.width * shareOf(bar), height: r.height };
 }
 
+// A scroll child's rect moved up by its scroll frame's vertical scroll, as the client draws it.
+function scrolled(ctx, f, r) {
+  ctx.scrollOwners ??= new Map(ctx.frames.filter((o) => o.scroll).map((o) => [o.scrollChild, o]));
+  const owner = ctx.scrollOwners.get(f.id);
+  return owner?.scroll ? { ...r, top: r.top - owner.scroll * (owner.escale || 1) } : r;
+}
+
 // A frame's screen rect, cached. nil and UIParent are the whole screen.
 function rectOf(ctx, f) {
   if (!f || f.name === "UIParent") return { left: 0, top: 0, width: ctx.screen.width, height: ctx.screen.height };
   if (ctx.rects.has(f.id)) return ctx.rects.get(f.id);
   ctx.rects.set(f.id, { left: 0, top: 0, width: 0, height: 0 }); // breaks anchor cycles
-  const r = f.barFill ? fillRect(ctx, f) : anchoredRect(ctx, f);
+  const r = scrolled(ctx, f, f.barFill ? fillRect(ctx, f) : anchoredRect(ctx, f));
   ctx.rects.set(f.id, r);
   return r;
 }
@@ -358,6 +365,8 @@ function applyMasks(ctx, el, f, r) {
 function draw(ctx, f) {
   const r = rectOf(ctx, f);
   const el = nodeFor(f, r);
+  // The widget it draws, so the live page (scripts/lib/try-live/page.js) can send a tap to the addon.
+  el.dataset.id = f.id;
   applyMasks(ctx, el, f, r);
   Object.assign(el.style, { position: "absolute", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   el.style.opacity = alphaOf(ctx, f);
