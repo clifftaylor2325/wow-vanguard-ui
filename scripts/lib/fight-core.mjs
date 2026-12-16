@@ -142,8 +142,9 @@ export function fightCoreProblems(sources) {
 
 // The risk tier of a change (CLAUDE.md, Risk and approval) ---------------------------------------------------------
 // The scanner names three tiers. "high": the change touches a path CLAUDE.md always counts as high (the fight core
-// itself, combat and secret handling, the harness's taint and secret rules, release and CI workflows). "low": every
-// file it touches is words (docs, Markdown), tests, translations, or a file of a module asleep in fights both before
+// itself, combat and secret handling, the harness's taint and secret rules, release and CI workflows, the release gate's
+// inputs, CLAUDE.md). "low": every file it touches is words (docs, Markdown), tests, translations (string entries only),
+// or a file of a module asleep in fights both before
 // and after the change, so nothing it changes can run in a fight. "judgement": anything else, read as before.
 
 // Paths that are high risk whatever the change, each with the reason the tier gives.
@@ -152,6 +153,8 @@ export const HIGH_PATHS = [
   [/^scripts\/(release[-\w]*|lib\/release-lanes)\.mjs$/, "the release scripts"],
   [/^Core\/(Combat|ModuleScope|Modules|Events)\.lua$/, "the fight core: what runs in a fight and what waits"],
   [/^scripts\/lib\/(wow-taint|wow-blackout|wow-aspects)\.lua$|^scripts\/lib\/lua-secret-ops\.mjs$|^tools\/lua51\//, "the harness's taint and secret rules"],
+  [/^docs\/(smoke-results\.json|SMOKE-TEST\.md)$|^scripts\/tests\/frozen-surface\.json$|^\.claude\/skills\/release\//, "the release gate's inputs: what lets a version out"],
+  [/^CLAUDE\.md$/, "the rules for risk, approval and attribution"],
 ];
 
 // Paths that hold no game code, each with what they are.
@@ -161,12 +164,21 @@ export const WORDS_PATHS = [
   [/^Locales\//, "translations"],
 ];
 
+// A Locales/ line that is one string table entry and nothing else: L["English"] = "translation".
+const STRING_ENTRY = /^\s*L\["(?:[^"\\]|\\.)*"\]\s*=\s*"(?:[^"\\]|\\.)*"\s*$/;
+
+// Whether a Locales/ file's changed lines (added and removed, or undefined when not known) are all string table
+// entries or blank: the file is Lua the TOC loads, so any other line can be any code (H79-j-2).
+const onlyStrings = (changed) => Array.isArray(changed) && changed.every((l) => l.trim() === "" || STRING_ENTRY.test(l));
+
 // What one changed file is for the tier: { file, kind: "high"|"words"|"sleeping"|"judgement", why }.
-// map: fightMap of the change's head; sleptBefore: Set of the modules asleep before the change.
-export function classifyFile(file, map, sleptBefore) {
+// map: fightMap of the change's head; sleptBefore: Set of the modules asleep before the change; changed: Map of a
+// Locales/ file to its changed lines (a translation file is words only when they are all string entries).
+export function classifyFile(file, map, sleptBefore, changed = new Map()) {
   const high = HIGH_PATHS.find(([re]) => re.test(file));
   if (high) return { file, kind: "high", why: high[1] };
   const words = WORDS_PATHS.find(([re]) => re.test(file));
+  if (words?.[1] === "translations" && !onlyStrings(changed.get(file))) return { file, kind: "judgement", why: "a translation file whose change is not only L[\"...\"] = \"...\" lines: Lua that runs at load" };
   if (words) return { file, kind: "words", why: words[1] };
   if (!fileSleeps(map, file)) return { file, kind: "judgement", why: judgementWhy(file) };
   return sleepingRow(file, map, sleptBefore);
@@ -191,8 +203,9 @@ function judgementWhy(file) {
 }
 
 // The tier of a change from its changed files: { tier: "high"|"low"|"judgement", files: classifyFile rows }.
-export function riskTier(files, map, sleptBefore) {
-  const rows = files.map((file) => classifyFile(file, map, sleptBefore));
+// changed: Map of each changed Locales/ file to its changed lines (classifyFile).
+export function riskTier(files, map, sleptBefore, changed = new Map()) {
+  const rows = files.map((file) => classifyFile(file, map, sleptBefore, changed));
   if (rows.some((r) => r.kind === "high")) return { tier: "high", files: rows };
   const low = rows.length > 0 && rows.every((r) => r.kind === "words" || r.kind === "sleeping");
   return { tier: low ? "low" : "judgement", files: rows };

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The risk tier of the change on this branch, worked out by the scanner (scripts/lib/fight-core.mjs, riskTier):
 // "high" when it touches a path CLAUDE.md always counts as high, "low" when every file it touches is words, tests,
-// translations or a file of a module asleep in fights (before and after the change: making a module sleep is itself
-// a change to what runs in a fight), else "judgement". The ready-pr skill puts its lines in the PR's Risk section.
+// translations (string entries only) or a file of a module asleep in fights (before and after the change: making a
+// module sleep is itself a change to what runs in a fight), else "judgement". The ready-pr skill puts its lines in the PR's Risk section.
 //
 //   node scripts/risk-tier.mjs [--base <ref>] [--json]
 //
@@ -49,12 +49,22 @@ function sleptAt(base, sources, map) {
   return before;
 }
 
-// The files the change touches, from the merge base with `base` to the working tree, untracked files included.
-function changedFiles(base) {
-  const from = git(["merge-base", base, "HEAD"]) || base;
+// The files the change touches, from `from` (the merge base) to the working tree, untracked files included.
+function changedFiles(from) {
   const tracked = git(["diff", "--name-only", from]).split("\n");
   const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n");
   return [...new Set([...tracked, ...untracked])].filter(Boolean).sort();
+}
+
+// Each changed Locales/ file's changed lines, added and removed (a new file's every line), as a Map for riskTier.
+function localeChanges(from, files) {
+  const changed = new Map();
+  for (const file of files.filter((f) => f.startsWith("Locales/"))) {
+    const hunks = git(["diff", "-U0", from, "--", file]).split("\n@@").slice(1).join("\n").split("\n");
+    const lines = hunks.length > 1 ? hunks.filter((l) => /^[+-]/.test(l)).map((l) => l.slice(1)) : fs.readFileSync(path.join(root, file), "utf8").split("\n");
+    changed.set(file, lines);
+  }
+  return changed;
 }
 
 // What the tier says, as the lines for the PR's Risk section.
@@ -69,7 +79,9 @@ function main() {
   const base = option("--base", "origin/main");
   const sources = moduleSources();
   const map = fightMap(sources);
-  const result = riskTier(changedFiles(base), map, sleptAt(base, sources, map));
+  const from = git(["merge-base", base, "HEAD"]) || base;
+  const files = changedFiles(from);
+  const result = riskTier(files, map, sleptAt(base, sources, map), localeChanges(from, files));
   console.log(process.argv.includes("--json") ? JSON.stringify(result, null, 2) : lines(result).join("\n"));
 }
 

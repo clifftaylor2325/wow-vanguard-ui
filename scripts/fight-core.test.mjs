@@ -67,7 +67,8 @@ const map = {
 const before = new Set(["Sleepy"]);
 
 it("risk tier low: words, tests, translations and files of modules asleep before and after", () => {
-  const result = riskTier(["docs/features/town.md", "scripts/tests/places.test.mjs", "Locales/deDE.lua", "Modules/Sleepy.lua", "Modules/SleepyMore.lua"], map, before);
+  const strings = new Map([["Locales/deDE.lua", ['L["Hello"] = "Hallo"', 'L["Say \\"hi\\""] = "Sag \\"hallo\\""', ""]]]);
+  const result = riskTier(["docs/features/town.md", "scripts/tests/places.test.mjs", "Locales/deDE.lua", "Modules/Sleepy.lua", "Modules/SleepyMore.lua"], map, before, strings);
   expect(result.tier).toBe("low");
   expect(result.files.map((r) => r.why)).toEqual(["words", "tests", "translations", "asleep in fights: Sleepy", "asleep in fights: Sleepy"]);
 });
@@ -98,7 +99,18 @@ it("the callers: by ns.GetModule or a table the module hands out, not its own fi
 });
 
 it("risk tier high: the fight core, combat, the harness's taint and secret rules, release scripts and workflows", () => {
-  for (const file of ["Core/Combat.lua", "Core/ModuleScope.lua", "Core/Modules.lua", "Core/Events.lua", "scripts/lib/wow-taint.lua", "scripts/lib/lua-secret-ops.mjs", "tools/lua51/shim.c", "scripts/release-local.mjs", "scripts/lib/release-lanes.mjs", ".github/workflows/verify.yml"]) {
+  for (const file of ["docs/smoke-results.json", "docs/SMOKE-TEST.md", "CLAUDE.md", ".claude/skills/release/SKILL.md", "scripts/tests/frozen-surface.json", "Core/Combat.lua", "Core/ModuleScope.lua", "Core/Modules.lua", "Core/Events.lua", "scripts/lib/wow-taint.lua", "scripts/lib/lua-secret-ops.mjs", "tools/lua51/shim.c", "scripts/release-local.mjs", "scripts/lib/release-lanes.mjs", ".github/workflows/verify.yml"]) {
     expect(riskTier(["Modules/Sleepy.lua", file], map, before).tier, file).toBe("high");
   }
+});
+
+it("H79-j-2 a translation file is low only when every changed line is a string entry: other Lua there runs at load", () => {
+  // The tier of a change to deDE.lua whose changed lines are `lines`.
+  const tier = (lines) => riskTier(["Locales/deDE.lua"], map, before, new Map([["Locales/deDE.lua", lines]])).tier;
+  expect(tier(['L["Hello"] = "Hallo"'])).toBe("low");
+  expect(tier(['L["Hello"] = "Hallo" .. os.date()']), "a string joined to a call").toBe("judgement");
+  expect(tier(['L["Hello"] = "Hallo"', "ns.PlainNumber = tonumber"]), "code beside the strings").toBe("judgement");
+  expect(tier(["if not L then return end"]), "a removed or changed guard").toBe("judgement");
+  expect(riskTier(["Locales/deDE.lua"], map, before).tier, "lines not known").toBe("judgement");
+  expect(classifyFile("Locales/deDE.lua", map, before).why).toMatch(/not only L\["\.\.\."\] = "\.\.\." lines/);
 });
