@@ -100,16 +100,18 @@ const SAYS = {
 
 // The frame methods that make a frame run code on the client's events or every frame, which the scope can't hold.
 const RAW_EVENTS = new Set(["RegisterEvent", "RegisterUnitEvent", "RegisterAllEvents"]);
-const RAW_SCRIPTS = new Set(['"OnEvent"', '"OnUpdate"']);
+const RAW_SCRIPTS = new Set(["OnEvent", "OnUpdate"]);
 
 // The finding a :Method( token is when it makes a frame run code the scope can't hold (H79-j-6): :RegisterEvent,
-// :RegisterUnitEvent, :RegisterAllEvents, :SetScript("OnEvent" | "OnUpdate", ...) with a handler; else null.
+// :RegisterUnitEvent, :RegisterAllEvents, :SetScript("OnEvent" | "OnUpdate", ...) with a handler, the script's name
+// read without its quotes (either kind; H84-R3-11); else null.
 function rawFrameWork(tokens, i) {
   const name = tokens[i].text;
   if (at(tokens, i - 1) !== ":" || at(tokens, i + 1) !== "(") return null;
   if (RAW_EVENTS.has(name)) return { kind: "raw", text: `:${name}()` };
-  const script = name === "SetScript" && RAW_SCRIPTS.has(at(tokens, i + 2)) && at(tokens, i + 4) !== "nil";
-  return script ? { kind: "raw", text: `:SetScript(${at(tokens, i + 2)})` } : null;
+  const handler = tokens[i + 2]?.kind === "string" ? tokens[i + 2].text.slice(1, -1) : null;
+  const script = name === "SetScript" && RAW_SCRIPTS.has(handler) && at(tokens, i + 4) !== "nil";
+  return script ? { kind: "raw", text: `:SetScript("${handler}")` } : null;
 }
 
 // A finding's message.

@@ -65,6 +65,12 @@ it("H79-j-6 the rule fails a frame's own event or OnUpdate handler, which runs i
   expect(says('w:SetScript("OnUpdate", nil)\nw:SetScript("OnClick", f)\nw:UnregisterEvent("BAG_UPDATE")'), "clearing, a click, unregistering").toEqual([]);
 });
 
+it("H84-R3-11 the rule fails a frame's OnUpdate or OnEvent handler set with a single-quoted script name", () => {
+  expect(says("w:SetScript('OnUpdate', tick)")[0]).toMatch(/:SetScript\("OnUpdate"\)/);
+  expect(says("w:SetScript('OnEvent', f)")[0]).toMatch(/:SetScript\("OnEvent"\)/);
+  expect(says("w:SetScript('OnUpdate', nil)"), "clearing").toEqual([]);
+});
+
 it("the rule names the line, in order", () => {
   expect(sleeperProblems(sleeper('ns.AfterCombat(f)\nscope:On("ENCOUNTER_START", f)')).map((p) => p.line)).toEqual([3, 4]);
 });
