@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node scripts/check-baselines.mjs [--base <ref>]: fails when a baseline number rose, a baseline list gained a line
-// under an existing key, or a coverage floor number (scripts/lua-coverage-floor.json) fell, against the base (default
+// under an existing key, the hidden-flow list (scripts/hidden-flow-baseline.json) gained a line, or a coverage floor
+// number (scripts/lua-coverage-floor.json) fell, against the base (default
 // origin/main; the pre-push hook passes the merge base with origin/main, verify.yml passes HEAD^1, the pull request's base).
 // A baseline only goes down and the floor only goes up (CLAUDE.md); lib/baselines.mjs has the rules. It fails when the
 // base cannot be read.

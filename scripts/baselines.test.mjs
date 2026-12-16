@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { BASELINE_FILES, CHECKED_FILES, RECORD_FILES, baselineRises, budgetWritten, checkBaselines, floorFalls } from "./lib/baselines.mjs";
+import { BASELINE_FILES, CHECKED_FILES, LIST_FILES, RECORD_FILES, baselineRises, budgetWritten, checkBaselines, floorFalls, listRises } from "./lib/baselines.mjs";
 import { root } from "./check-zip.mjs";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "vg-baselines-"));
@@ -139,7 +139,7 @@ it("H46-36-R1 the default check reads the coverage floor, so a commit that lower
   // Writes one checked file there as JSON.
   const put = (file, data) => (fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }), fs.writeFileSync(path.join(dir, file), JSON.stringify(data)));
   try {
-    for (const file of CHECKED_FILES) put(file, {});
+    for (const file of CHECKED_FILES) put(file, LIST_FILES.includes(file) ? [] : {});
     run("init", "-q");
     run("add", "-A");
     run("commit", "-q", "-m", "base without a floor");
@@ -148,6 +148,29 @@ it("H46-36-R1 the default check reads the coverage floor, so a commit that lower
     run("commit", "-qam", "the floor");
     put(FLOOR, { lines: 90, withoutRetail: 80 });
     expect(checkBaselines(dir, "HEAD")).toEqual([`${FLOOR}: lines: 100 -> 90; the floor only goes up`, `${FLOOR}: withoutRetail: 99.86 -> 80; the floor only goes up`]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const FLOW = "scripts/hidden-flow-baseline.json";
+
+it("H79-j-1 a hidden-flow finding written into its list fails against the base; one taken out passes", () => {
+  expect(CHECKED_FILES).toContain(FLOW);
+  expect(listRises(FLOW, ["a"], ["a", "b"])).toEqual([`${FLOW}: new line: b; the list only shrinks`]);
+  expect(listRises(FLOW, ["a", "b"], ["b"]), "a line gone").toEqual([]);
+  expect(listRises(FLOW, [], {})).toEqual([`${FLOW}: was a list, now a object; the list only shrinks`]);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vg-list-"));
+  // Runs git in this test's own scratch repo.
+  const run = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, stdio: "pipe" });
+  try {
+    fs.mkdirSync(path.join(dir, "scripts"));
+    fs.writeFileSync(path.join(dir, FLOW), "[]");
+    run("init", "-q");
+    run("add", "-A");
+    run("commit", "-q", "-m", "base");
+    fs.writeFileSync(path.join(dir, FLOW), JSON.stringify(["Modules/Rolls.lua|f|UnitHealth|UnitHealth()|compare"]));
+    expect(checkBaselines(dir, "HEAD", [FLOW])).toEqual([`${FLOW}: new line: Modules/Rolls.lua|f|UnitHealth|UnitHealth()|compare; the list only shrinks`]);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

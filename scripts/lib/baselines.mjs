@@ -14,7 +14,8 @@
 // the game reference's differences, named for the game record they were found against) a new key is a new record, read
 // from the game, and never stands in for the one it replaces: its lines are judged from then on. The coverage floor (FLOOR_FILES: scripts/lua-coverage-floor.json) is the same kind of
 // ratchet the other way round: every number the base holds must still be there, a number, and no lower (floorFalls), so
-// a commit that adds untested Lua cannot lower the floor to fit.
+// a commit that adds untested Lua cannot lower the floor to fit. A list file (LIST_FILES: scripts/hidden-flow-baseline.json,
+// a JSON array of finding keys) fails on any line the base's list lacks (listRises), so a finding is never written in.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -28,8 +29,10 @@ export const ONE_AUDIT_FILES = new Set(["scripts/tests/options-budget-baseline.j
 export const RECORD_FILES = new Set(["scripts/tests/reference-baseline.json"]);
 // The floors that only go up, judged by floorFalls instead of baselineRises.
 export const FLOOR_FILES = ["scripts/lua-coverage-floor.json"];
-// Every file checkBaselines reads by default: the baselines and the floors.
-export const CHECKED_FILES = [...BASELINE_FILES, ...FLOOR_FILES];
+// The baselines that are one JSON array of lines, judged by listRises (H79-j-1).
+export const LIST_FILES = ["scripts/hidden-flow-baseline.json"];
+// Every file checkBaselines reads by default: the baselines, the floors and the lists.
+export const CHECKED_FILES = [...BASELINE_FILES, ...FLOOR_FILES, ...LIST_FILES];
 
 // A baseline value's kind as a word: "list" or "number" (anything else by its typeof).
 const kindOf = (value) => (Array.isArray(value) ? "list" : typeof value);
@@ -98,6 +101,14 @@ export function floorFalls(file, base, head) {
   });
 }
 
+// What rose in one list file against its base copy (both parsed arrays): one line for each line the base lacks, and
+// one when the head is no longer a list. A line that is gone passes.
+export function listRises(file, base, head) {
+  if (!Array.isArray(head)) return [`${file}: was a list, now a ${kindOf(head)}; the list only shrinks`];
+  const was = Array.isArray(base) ? base : [];
+  return head.filter((line) => !was.includes(line)).map((line) => `${file}: new line: ${line}; the list only shrinks`);
+}
+
 // The options budget baseline a VG_BUDGET_WRITE run writes (scripts/tests/options-budget.test.mjs): what each tab
 // already listed shows now, a tab that is back within the budget taken out. Throws naming any tab over the budget
 // that is not listed yet: a new overflow never goes in that way (rename a renamed tab's key by hand).
@@ -140,13 +151,13 @@ function atRef(root, ref, file) {
   return succeeds(root, "cat-file", "-e", `${ref}:${file}`) ? git(root, "show", `${ref}:${file}`) : null;
 }
 
-// Every rise in the baseline files and every fall in the floor files (FLOOR_FILES) under root against the ref: strings,
+// Every rise in the baseline and list files and every fall in the floor files (FLOOR_FILES) under root against the ref: strings,
 // empty when none moved the wrong way. Throws when the base cannot be read.
 export function checkBaselines(root, ref, files = CHECKED_FILES) {
   return files.flatMap((file) => {
     const base = atRef(root, ref, file);
     const head = JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
-    const judged = FLOOR_FILES.includes(file) ? floorFalls : baselineRises;
+    const judged = FLOOR_FILES.includes(file) ? floorFalls : LIST_FILES.includes(file) ? listRises : baselineRises;
     return base === null ? [] : judged(file, JSON.parse(base), head);
   });
 }
