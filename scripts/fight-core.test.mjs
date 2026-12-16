@@ -80,6 +80,23 @@ it("risk tier judgement: a module awake in fights, a file shared with one, tooli
   expect(riskTier([], map, before).tier, "nothing changed is not low by construction").toBe("judgement");
 });
 
+it("risk tier judgement: a sleeping module that code awake in fights calls into, the callers named", () => {
+  const called = { ...map, callers: new Map([["Sleepy", ["Modules/Busy.lua", "Core/Slash.lua"]]]) };
+  expect(riskTier(["Modules/Sleepy.lua"], called, before).tier).toBe("judgement");
+  expect(classifyFile("Modules/SleepyMore.lua", called, before).why).toBe("asleep in fights, but code awake in them calls into Sleepy (Modules/Busy.lua, Core/Slash.lua)");
+});
+
+it("the callers: by ns.GetModule or a table the module hands out, not its own files nor another sleeper's", () => {
+  const sources = [
+    { file: "Modules/Nap.lua", src: 'local N = ns.Module("Nap", { live = true, fight = "asleep" })\nns.Nap = N\n' },
+    { file: "Modules/Doze.lua", src: 'local D = ns.Module("Doze", { live = true, fight = "asleep" })\nlocal x = ns.Nap.Go\n' },
+    { file: "Modules/Busy.lua", src: 'local B = ns.Module("Busy", { live = true })\nlocal n = ns.Nap\n' },
+    { file: "Core/Slash.lua", src: 'ns.GetModule("Doze").Go()\n' },
+    { file: "Core/Other.lua", src: "-- ns.Napkin is another table\nlocal y = ns.Napkin\n" },
+  ];
+  expect(Object.fromEntries(fightMap(sources).callers)).toEqual({ Nap: ["Modules/Busy.lua"], Doze: ["Core/Slash.lua"] });
+});
+
 it("risk tier high: the fight core, combat, the harness's taint and secret rules, release scripts and workflows", () => {
   for (const file of ["Core/Combat.lua", "Core/ModuleScope.lua", "Core/Modules.lua", "Core/Events.lua", "scripts/lib/wow-taint.lua", "scripts/lib/lua-secret-ops.mjs", "tools/lua51/shim.c", "scripts/release-local.mjs", "scripts/lib/release-lanes.mjs", ".github/workflows/verify.yml"]) {
     expect(riskTier(["Modules/Sleepy.lua", file], map, before).tier, file).toBe("high");

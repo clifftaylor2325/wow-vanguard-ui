@@ -78,7 +78,7 @@ it("no spot is kept inside a dungeon, for a hidden name or zone, for a window op
   expect(spots(addon), "nothing kept").toEqual([]);
 });
 
-it("a window opened in a fight is kept when the fight ends, where you stand, while its npc is still there", () => {
+it("a window opened in a fight is kept when the fight ends, where you stand, while its npc is still there; a mailbox is not", () => {
   const addon = loggedIn(ENV);
   setCombat(addon, true);
   visit(addon, "Thomas Miller", "MERCHANT_SHOW", BREAD);
@@ -87,7 +87,7 @@ it("a window opened in a fight is kept when the fight ends, where you stand, whi
   addon.eval("__wfgWorld.units.npc = { name = 'Thomas Miller' }");
   setCombat(addon, false);
   const at = ["Elwynn Forest", 37, 0.4567, 0.123];
-  expect(spots(addon), "both once it ended").toEqual([["mailbox", false, ...at], ["vendor", "Thomas Miller", ...at]]);
+  expect(spots(addon), "the merchant once it ended; the mailbox has no npc to show you stayed").toEqual([["vendor", "Thomas Miller", ...at]]);
 });
 
 it("Show puts the game's arrow on a spot and says where; a spot gone or a map without waypoints says why", () => {

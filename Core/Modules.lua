@@ -233,7 +233,8 @@ local function start(def)
   def.entered, building = nil, def.name
   def.enabled = (ns.Try("module " .. def.name, build, def))
   building = nil
-  if not def.enabled and def.scope then releaseFailed(def) end
+  def.failed = not def.enabled or nil
+  if def.failed and def.scope then releaseFailed(def) end
 end
 
 -- Takes a running live module down: its own Disable first (what the scope can't see), then its scope. Either may
@@ -341,14 +342,19 @@ function ns.SleepingModules()
   return out
 end
 
--- A fight ended: each running module asleep in fights runs the timers that came due in it, then, when it missed
--- something, its Woke(settings, missed) under ns.Try. Combat.lua's queue (a settle that waited for the fight among
--- it) has run first: its PLAYER_REGEN_ENABLED handler was registered before this one.
+-- A module's Woke(settings, missed) under ns.Try, as its scope's Wake calls it; nil for a module without one.
+local function wokeOf(def)
+  if not def.Woke then return nil end
+  return function(missed) ns.Try("woke " .. def.name, def.Woke, ns.Settings(def.name, def.defaults), missed) end
+end
+
+-- A fight ended: each running module asleep in fights catches up, first its Woke when it missed something, then the
+-- timers that came due in it (Scope:Wake). Combat.lua's queue (a settle that waited for the fight among it) has run
+-- first: its PLAYER_REGEN_ENABLED handler was registered before this one.
 local function wake()
   for _, name in ipairs(order) do
     local def = modules[name]
-    local missed = def.fight == "asleep" and running(def) and def.scope:Wake()
-    if missed and def.Woke then ns.Try("woke " .. name, def.Woke, ns.Settings(name, def.defaults), missed) end
+    if def.fight == "asleep" and running(def) then def.scope:Wake(wokeOf(def)) end
   end
 end
 ns.On("PLAYER_REGEN_ENABLED", wake)

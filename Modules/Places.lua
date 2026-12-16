@@ -222,13 +222,14 @@ function PL.UnitLines(tt, unit)
   if #stock > 0 then tt:AddLine(ns.Format(L["You buy here: {items}"], { items = table.concat(stock, ", ") }), T.RGB("text2")) end
 end
 
--- After a fight the module slept through: each service window opened in it is noted now, where you stand (a named
--- one only while the npc is still there to read).
+-- After a fight the module slept through: each service window opened in it is noted now, where you stand, only while
+-- its npc is still there to read (so you are still at it). A mailbox has no npc to show you stayed, so one opened in
+-- a fight is not kept: you may have run far from it by the fight's end.
 ---@param _ table  settings
 ---@param missed table  what the fight held, by name
 function PL.Woke(_, missed)
   for event, kind in pairs(PL.EVENTS) do
-    if missed[event] then PL.Record(kind[1], kind[2]) end
+    if missed[event] and kind[2] then PL.Record(kind[1], true) end
   end
 end
 

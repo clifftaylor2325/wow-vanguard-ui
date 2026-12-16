@@ -120,10 +120,15 @@ function SS.Lines()
   return lines
 end
 
+-- The card, made once a session: the lane places this frame, and the lane's turn paints and shows the same one.
+local function card()
+  SS.card = SS.card or ns.LineCard.Build("Vanguard_SafeStart")
+  return SS.card
+end
+
 -- The lane's turn for the card: painted and shown; it stays until closed or answered.
 local function showCard()
-  SS.card = SS.card or ns.LineCard.Build("Vanguard_SafeStart")
-  ns.LineCard.Paint(SS.card, L["Vanguard started safe"], SS.Lines())
+  ns.LineCard.Paint(card(), L["Vanguard started safe"], SS.Lines())
   ns.Theme.FadeIn(SS.card)
   return true
 end
@@ -132,7 +137,7 @@ end
 -- safe session.
 function SS.Show()
   if not SS.Active() then return end
-  ns.Notices.Post({ key = "safestart", frame = SS.card or ns.LineCard.Build("Vanguard_SafeStart"), asked = true,
+  ns.Notices.Post({ key = "safestart", frame = card(), asked = true,
     title = L["Vanguard started safe"], text = SS.WHY[SS.reason], link = "safestart:", show = showCard, args = {} })
 end
 

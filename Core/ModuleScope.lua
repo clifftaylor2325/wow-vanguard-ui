@@ -104,14 +104,15 @@ function Scope:Soon(key, fn)
   ns.Soon(key, entry.run)
 end
 
--- The fight ended: runs the timers that came due in it (each under ns.Try), then gives what the module missed in it,
--- nil when nothing. Both lists start over.
----@return table|nil missed  what -> the arguments it first came with ({ n = count, ... })
-function Scope:Wake()
+-- The fight ended: first woke(missed) with what the module missed in it (when it missed anything), so the module
+-- reads the world again before anything held runs (a window closed in the fight ends the work it started); then the
+-- timers that came due in it, each under ns.Try. Both lists start over.
+---@param woke fun(missed: table)|nil  missed: what -> the arguments it first came with ({ n = count, ... })
+function Scope:Wake(woke)
   local later, missed = self.later, self.missed
   self.later, self.missed = {}, {}
+  if woke and next(missed) ~= nil then woke(missed) end
   for key, fn in pairs(later) do ns.Try("after fight " .. key, fn) end
-  if next(missed) ~= nil then return missed end
 end
 
 -- Whether the module runs now (its gates call through).

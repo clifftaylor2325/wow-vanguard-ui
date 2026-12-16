@@ -209,6 +209,29 @@ it("fight core: Merchant: a merchant closed before the fight ends gets nothing",
   expect(addon.eval('return { __repaired, #__used, ns.GetModule("Merchant").open }')).toEqual([0, 0, false]);
 });
 
+it("fight core: Merchant: a buy running when the fight began, whose merchant closed in it, never resumes after it", () => {
+  const addon = fightAddon(MODULES);
+  addon.eval(MERCHANT);
+  addon.eval('local MC = ns.GetModule("Merchant") MC.buying = { left = 5 } __run = MC.buying MC.open = true');
+  setCombat(addon, true);
+  addon.eval('ns.GetModule("Merchant").scope:After("merchant bulk", 0.2, function() __resumed = ns.GetModule("Merchant").buying ~= nil end)');
+  addon.advance(1);
+  addon.fire("MERCHANT_CLOSED");
+  addon.fire("MERCHANT_SHOW");
+  setCombat(addon, false);
+  expect(addon.eval("return { __run.stopped == true, __resumed }"), "the close ended the buy before the held chunk ran").toEqual([true, false]);
+});
+
+it("fight core: when the fight ends Woke runs before the timers the fight held", () => {
+  const addon = fightAddon(`${MODULES}\nlocal A = ns.GetModule("TestAsleep") function A.Woke() __fc.order = { "woke" } end`);
+  addon.eval('ns.GetModule("TestAsleep").scope:After("late", 0.1, function() table.insert(__fc.order or {}, "timer") end)');
+  setCombat(addon, true);
+  addon.fire("BAG_UPDATE_DELAYED", 1);
+  addon.advance(1);
+  setCombat(addon, false);
+  expect(addon.eval("return __fc.order")).toEqual(["woke", "timer"]);
+});
+
 it("fight core: Vendor memory reads a merchant opened in a fight when it ends; Change history looks once", () => {
   const addon = fightAddon(MODULES);
   addon.eval(`__reads, __looks = 0, 0

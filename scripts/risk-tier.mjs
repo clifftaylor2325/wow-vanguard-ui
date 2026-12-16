@@ -32,10 +32,11 @@ function option(flag, fallback) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
-// The module files of the working tree: [{ file, src }].
+// The addon's Lua files of the working tree, Core/ and Modules/: [{ file, src }] (modules, and the code that calls them).
 function moduleSources() {
-  const dir = path.join(root, "Modules");
-  return fs.readdirSync(dir).filter((f) => f.endsWith(".lua")).map((f) => ({ file: `Modules/${f}`, src: fs.readFileSync(path.join(dir, f), "utf8") }));
+  // One folder's Lua files.
+  const read = (dir) => fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith(".lua")).map((f) => ({ file: `${dir}/${f}`, src: fs.readFileSync(path.join(root, dir, f), "utf8") }));
+  return [...read("Modules"), ...read("Core")];
 }
 
 // The modules asleep in fights at the base: each module asleep now, read from its defining file as the base has it.

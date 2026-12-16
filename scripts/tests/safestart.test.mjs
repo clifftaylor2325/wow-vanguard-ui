@@ -80,6 +80,7 @@ it("safe start: a burst at login makes the next login safe: no module, the game'
     "Start as normal", "It starts safe again only if the next login goes as badly.",
   ]);
   expect(safe.eval('return ns.SettleModules() or ns.GetModule("TestBrokenA").enabled'), "a settle starts nothing either").toBe(false);
+  expect(safe.eval("return { ns.Notices.current.frame == ns.SafeStart.card, ns.SafeStart.card:GetNumPoints() > 0 }"), "the lane holds the card it shows, placed").toEqual([true, true]);
 });
 
 it("safe start: a safe session stays safe reload after reload until a way on is picked, and judges nothing", () => {
@@ -125,6 +126,15 @@ it("safe start: two rough starts in a row make the next login safe; one does not
   expect(state(safe).safe).toBe(true);
   expect(card(safe).slice(0, 2)).toEqual(["Vanguard started safe", "The last two logins started with errors, so Vanguard's parts are off and the game's own UI shows."]);
   expect(card(safe)[4], "the part that failed").toBe("Turn off what failed: TestBrokenA");
+});
+
+it("safe start: a module with no live or reload declaration that fails to start counts too", () => {
+  expectErrors(failedStart("TestPlain"));
+  const plain = 'ns.Module("TestPlain", { defaults = {}, Enable = function() error("TEST-ONLY TestPlain fails") end })';
+  const bad = session({ modules: plain });
+  expect(bad.eval('return ns.GetModule("TestPlain").failed')).toBe(true);
+  bad.fire("PLAYER_LOGOUT");
+  expect(bad.savedVariables().account.safeStart).toEqual({ rough: 1, failed: ["TestPlain"] });
 });
 
 it("safe start: a clean start after a rough one ends the run", () => {

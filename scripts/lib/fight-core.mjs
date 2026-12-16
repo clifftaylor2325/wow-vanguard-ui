@@ -35,8 +35,9 @@ export function ownersIn(src) {
   return [...owned];
 }
 
-// What the sources hold: { sleeping: Set of module names asleep in fights, owners: Map file -> [module names] }.
-// sources: [{ file, src }], the addon's Lua under Modules/ (other files are passed over).
+// What the sources hold: { sleeping: Set of module names asleep in fights, owners: Map file -> [module names],
+// callers: Map sleeping module -> [files awake in fights that call into it] }. sources: [{ file, src }], the addon's
+// Lua; only files under Modules/ own modules, and files under Core/ and Modules/ can be callers.
 export function fightMap(sources) {
   const sleeping = new Set();
   const owners = new Map();
@@ -44,7 +45,30 @@ export function fightMap(sources) {
     sleepingModulesIn(src).forEach((name) => sleeping.add(name));
     owners.set(file, ownersIn(src));
   }
-  return { sleeping, owners };
+  const map = { sleeping, owners };
+  return { ...map, callers: callersOf(sources, map) };
+}
+
+// The ns tables a module file hands out (`ns.Places = PL`), through which other files call it.
+const exportsIn = (src) => [...src.matchAll(/^ns\.([A-Za-z_]\w*)\s*=\s*[A-Za-z_]\w*\s*$/gm)].map((m) => m[1]);
+
+// Whether a source reaches a module: by ns.GetModule("X"), or through a table the module's files hand out.
+function reaches(src, name, exported) {
+  if (src.includes(`GetModule("${name}")`)) return true;
+  return exported.some((e) => new RegExp(`\\bns\\.${e}\\b`).test(src));
+}
+
+// For each sleeping module, the files of the addon awake in fights (not its own, not another sleeper's) that call
+// into it: their calls run whenever they do, a fight included, since the scope holds only what the module registered.
+function callersOf(sources, map) {
+  const code = sources.filter((s) => /^(Core|Modules)\/.+\.lua$/.test(s.file) && !fileSleeps(map, s.file));
+  const callers = new Map();
+  for (const name of map.sleeping) {
+    const own = sources.filter((s) => (map.owners.get(s.file) ?? []).includes(name));
+    const exported = own.flatMap((s) => exportsIn(s.src));
+    callers.set(name, code.filter((s) => reaches(s.src, name, exported)).map((s) => s.file).sort());
+  }
+  return callers;
 }
 
 // Whether a file belongs to a sleeping module and to no module awake in fights.
@@ -145,9 +169,19 @@ export function classifyFile(file, map, sleptBefore) {
   const words = WORDS_PATHS.find(([re]) => re.test(file));
   if (words) return { file, kind: "words", why: words[1] };
   if (!fileSleeps(map, file)) return { file, kind: "judgement", why: judgementWhy(file) };
+  return sleepingRow(file, map, sleptBefore);
+}
+
+// classifyFile for a file of a module asleep in fights: "sleeping" only when it slept before the change too and no
+// file awake in fights calls into it (such a call runs in a fight; the scope does not hold it).
+function sleepingRow(file, map, sleptBefore) {
   const owners = map.owners.get(file);
-  if (owners.every((name) => sleptBefore.has(name))) return { file, kind: "sleeping", why: `asleep in fights: ${owners.join(", ")}` };
-  return { file, kind: "judgement", why: `this change puts ${owners.join(", ")} to sleep in fights, which changes what runs in one` };
+  if (!owners.every((name) => sleptBefore.has(name))) {
+    return { file, kind: "judgement", why: `this change puts ${owners.join(", ")} to sleep in fights, which changes what runs in one` };
+  }
+  const callers = [...new Set(owners.flatMap((name) => map.callers?.get(name) ?? []))];
+  if (callers.length === 0) return { file, kind: "sleeping", why: `asleep in fights: ${owners.join(", ")}` };
+  return { file, kind: "judgement", why: `asleep in fights, but code awake in them calls into ${owners.join(", ")} (${callers.join(", ")})` };
 }
 
 // Why a file that is neither high, words nor asleep needs reading: addon code that can run in a fight, or a file
