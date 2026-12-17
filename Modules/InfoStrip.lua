@@ -36,7 +36,7 @@ IS.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -200 }
 IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
 -- The hem the strip wears under the minimap's Standard dress (Modules/MinimapStandard.lua): how deep its two bottom
 -- corners are cut to a point, and the room it adds under the rows so the cut stays clear of the last row's text.
-IS.HEM = { depth = 12, room = 8 }
+IS.HEM = { depth = 12, room = 4 }
 -- Where each block sits: row, and its side of the row (two columns, so no two blocks run together).
 IS.BLOCKS = {
   durability = { 1, "LEFT" }, bags = { 1, "RIGHT" },
@@ -1005,17 +1005,22 @@ local function squareFoot()
   return map.FootY(map.settings)
 end
 
+-- How high the strip's default spot is (IS.Home), read without making a table: IS.Rehome asks on every rescale.
+function IS.HomeY()
+  return squareFoot() or IS.HOME[4] - IS.RoundExtra()
+end
+
 -- Where the strip sits by default: joined on under a square map (its top on the map's foot, so the two read as one
 -- card), else IS.HOME, lower by IS.RoundExtra (the map's shape is a reload setting, so this needs no re-apply; the
 -- foot moves a fraction with the UI scale, IS.Rehome).
 function IS.Home()
-  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], squareFoot() or IS.HOME[4] - IS.RoundExtra() }
+  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], IS.HomeY() }
 end
 
 -- The quest tracker's default spot: under the strip's last row at the current Text size, so a larger Text
 -- size never runs the strip into the tracker.
 function IS.TrackerPoint()
-  local y = IS.Home()[4] - IS.Row() * IS.MOST_ROWS - IS.EDGE - IS.HemRoom() - IS.TRACKER_GAP
+  local y = IS.Home()[4] - IS.Row() * IS.MOST_ROWS - IS.EDGE - IS.TRACKER_GAP
   return { "TOPRIGHT", "TOPRIGHT", IS.HOME[3], y }
 end
 
@@ -1029,10 +1034,10 @@ end
 -- so its foot moves a fraction), and the quest tracker's under it; a spot the player saved wins. Only when the foot
 -- moved: placing a mover rounds pixel sizes again, which tells the scale listeners again.
 function IS.Rehome()
-  local home = IS.Home()
-  if home[4] == IS.homeY then return end
-  IS.homeY = home[4]
-  ns.SetMoverDefault("infostrip", home)
+  local y = IS.HomeY()
+  if y == IS.homeY then return end
+  IS.homeY = y
+  ns.SetMoverDefault("infostrip", IS.Home())
   ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
 end
 
@@ -1047,6 +1052,12 @@ end
 -- The strip's top corners, square where it meets the map's foot.
 IS.SEAM = { TOPLEFT = true, TOPRIGHT = true }
 
+-- Lays the rows out again once the strip has its texts: the map can join it on while the strip is still being made
+-- (its mover is placed before the texts exist).
+local function refit()
+  if IS.fonts then fitRows() end
+end
+
 -- Joins the strip on under the map (width: the map's, in the strip's units), squaring its top corners and holding it
 -- at least as wide, or parts them (nil). Minimap.lua tells it whenever the two meet or part.
 ---@param width number|nil
@@ -1054,7 +1065,7 @@ function IS.JoinUnder(width)
   if width == IS.under then return end
   IS.under = width
   T.SetSquare(IS.frame, width and IS.SEAM or nil)
-  fitRows()
+  refit()
 end
 
 -- The hem's shape (T.SetShape): both bottom corners cut IS.HEM.depth deep with the point art, the top ones square.
@@ -1066,14 +1077,13 @@ function IS.HemShape(frame)
 end
 
 -- Gives the strip its hem under the minimap's Standard dress, or takes it off: the cut corners and the room under
--- the rows, and the quest tracker's default spot follows the strip's foot (out of a fight).
+-- the rows (small enough that the quest tracker's spot, under the strip's tallest rows, stays put).
 ---@param on boolean
 function IS.SetHem(on)
   if on == (IS.hem == true) then return end
   IS.hem = on
   T.SetShape(IS.frame, on and IS.HemShape or nil)
-  fitRows()
-  ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
+  refit()
 end
 
 -- The strip's default spot as it is made, its height kept so IS.Rehome moves it only once the map's foot moves.

@@ -110,7 +110,7 @@ it("the info strip joins on under a square minimap as one card in the Standard d
   addon.advance(0.1);
   expect(addon.eval(CARD_LOOK), "joined: no corner diamonds under the dress, the seam's corners square, one width").toEqual([true, false, false, false, false, "nil", "nil", true]);
   expect(addon.eval("return Vanguard_InfoStrip:GetTop() - Vanguard_Minimap:GetBottom()"), "the strip's top on the map's foot").toBeCloseTo(0, 6);
-  expect(addon.eval(DRESS), "dressed: the zone plate and the trim, no top diamonds, the hem's corners cut to points and 8 more under the rows, the crossbar 6 past the side (in whole pixels)").toEqual([true, true, false, false, "point", 84, 6]);
+  expect(addon.eval(DRESS), "dressed: the zone plate and the trim, no top diamonds, the hem's corners cut to points and 4 more under the rows, the crossbar 6 past the side (in whole pixels)").toEqual([true, true, false, false, "point", 80, 6]);
   expect(isTok(addon, addon.eval("return ns.GetModule('Minimap').Standard.bar.__vertexColor"), "accent"), "the crossbar wears the accent").toBe(true);
   addon.eval('ns.Theme.Settings().variant = "contrast" ns.Theme.Refresh()');
   expect(addon.eval(CARD_LOOK).slice(0, 5), "High contrast drops the dress: the bottom diamonds on the strip's foot").toEqual([true, false, false, true, true]);
@@ -313,7 +313,7 @@ it("the info strip at Text size 130 %: wider and taller rows, every block placed
     return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight(), IS.fonts.gold.__points.LEFT.y, Vanguard_InfoStripCalendar.__points.RIGHT.y }`);
   const mapWidth = addon.eval("return Vanguard_Minimap:GetWidth()");
   expect(layout[0], "13-point text: joined on under the map, 1.3 times the map's width").toBeCloseTo(mapWidth * 1.3, 6);
-  expect(layout.slice(1), "23-tall rows (four shown) and the hem's 8 under them, each row's middle a row lower").toEqual([104, -34.5, -80.5]);
+  expect(layout.slice(1), "23-tall rows (four shown) and the hem's 4 under them, each row's middle a row lower").toEqual([100, -34.5, -80.5]);
   // Text widths as the client draws them at 13 points: the harness's 6 units a letter at 10, grown by 1.3.
   const drawn = (key) => block(addon, key).text.length * 6 * 1.3;
   const width = layout[0];
@@ -321,7 +321,7 @@ it("the info strip at Text size 130 %: wider and taller rows, every block placed
   for (const [left, right] of pairs) expect(drawn(left) + drawn(right) + 12 + 8, `${block(addon, left).text} | ${block(addon, right).text}`).toBeLessThan(width);
   expect([block(addon, "clock").text, drawn("clock") + 8 + drawn("date") + 6 + 18 + 3 + 4 < width], "a 12-hour time, the date and the calendar button share the fourth row").toEqual(["12:59 PM", true]);
   addon.eval("ns.Theme.Settings().textScale = 0.8 ns.Theme.Refresh()");
-  expect(addon.eval("return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight() }"), "smaller text keeps today's strip, the map's width").toEqual([mapWidth, 84]);
+  expect(addon.eval("return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight() }"), "smaller text keeps today's strip, the map's width").toEqual([mapWidth, 80]);
 });
 it("the quest tracker's spot moves down with the info strip's taller rows, after a fight, unless it was moved", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV);
@@ -329,12 +329,12 @@ it("the quest tracker's spot moves down with the info strip's taller rows, after
   const foot = addon.eval('local M = ns.GetModule("Minimap") return M.FootY(M.settings)');
   // How far down the quest tracker's spot sits under the map's foot.
   const trackerY = () => addon.eval("return Vanguard_QuestTracker.__points.TOPRIGHT.y") - foot;
-  expect(trackerY(), "at 100 % it sits 6 under the seventh row and the hem (the map's foot + 7 x 18 + 4 + 8)").toBeCloseTo(-144, 6);
+  expect(trackerY(), "at 100 % it sits 6 under the seventh row (the map's foot + 7 x 18 + 4)").toBeCloseTo(-136, 6);
   setCombat(addon, true);
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
-  expect(trackerY(), "in a fight it waits: the game's tracker is pinned to it").toBeCloseTo(-144, 6);
+  expect(trackerY(), "in a fight it waits: the game's tracker is pinned to it").toBeCloseTo(-136, 6);
   setCombat(addon, false);
-  expect(trackerY(), "after it, 7 rows of 23 lower down").toBeCloseTo(-179, 6);
+  expect(trackerY(), "after it, 7 rows of 23 lower down").toBeCloseTo(-171, 6);
   addon.eval('ns.SetMoverPoint("questtracker", "TOPRIGHT", "TOPRIGHT", -40, -500) ns.Theme.Settings().textScale = 1 ns.Theme.Refresh()');
   expect(trackerY() + foot, "a spot the player picked stays").toBe(-500);
 });
@@ -695,7 +695,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   const rates = () => ["xprate", "leveltime", "goldrate"].map((k) => block(addon, k).shown);
   // The strip's height (four rows with the date, or six with the two leveling rows).
   const height = () => addon.eval("return Vanguard_InfoStrip:GetHeight()");
-  expect([rates(), height()], "nothing to say yet: four rows and the hem under the map").toEqual([[false, false, false], 84]);
+  expect([rates(), height()], "nothing to say yet: four rows and the hem under the map").toEqual([[false, false, false], 80]);
   addon.eval("__xp = 1900");
   addon.fire("PLAYER_XP_UPDATE", "player");
   later(addon, 10);
@@ -703,7 +703,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   expect(rates(), "the first minute's numbers jump about, so they wait").toEqual([false, false, false]);
   later(addon, 1790);
   addon.fire("PLAYER_XP_UPDATE", "player");
-  expect([block(addon, "xprate").text, block(addon, "leveltime").text, height()], "900 XP in half an hour; the strip grows a row").toEqual(["1.8K xp/h", "lvl 1h 44m", 102]);
+  expect([block(addon, "xprate").text, block(addon, "leveltime").text, height()], "900 XP in half an hour; the strip grows a row").toEqual(["1.8K xp/h", "lvl 1h 44m", 98]);
   addon.eval("__xp, __xpmax, __rested = 200, 6000, nil");
   addon.fire("PLAYER_XP_UPDATE", "player");
   expect([block(addon, "xprate").text, block(addon, "leveltime").text], "a level-up counts the old level's rest too").toEqual(["8.4K xp/h", "lvl 42m"]);
@@ -719,7 +719,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   expect(rates(), "no XP numbers at the level cap").toEqual([false, false, true]);
   addon.eval("__money = 123407");
   addon.fire("PLAYER_MONEY");
-  expect([rates(), height()], "no change in gold, no gold rate; back to four rows").toEqual([[false, false, false], 84]);
+  expect([rates(), height()], "no change in gold, no gold rate; back to four rows").toEqual([[false, false, false], 80]);
   addon.eval('__level = 20 __xp = { __secret = true }');
   addon.fire("PLAYER_XP_UPDATE", "player");
   expect(rates(), "hidden XP: the rate so far stays, the time to level hides").toEqual([true, false, false]);
