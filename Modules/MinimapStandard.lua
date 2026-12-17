@@ -16,11 +16,12 @@ MM.Standard = MS
 -- and its point diamonds' size and inset from each point, in units.
 MS.PLATE = { height = 16, pad = 14, rise = 6, tip = 5, tipIn = 4 }
 -- The rod across the seam: its height, how far it runs past each side, its knobs' and finials' sizes and their
--- centres' distance past the side (the finial's far point stays inside the map's 12 units to the screen's edge),
--- and the shade under it on the cloth.
-MS.ROD = { height = 5, overhang = 3, knob = 7, knobAt = 4, finial = 4, finialAt = 9.5, shade = 2 }
--- The tassels: the cord's distance past the side and its length under the rod, and the weight's width and height.
-MS.TASSEL = { at = 4, cord = 18, width = 6, height = 10 }
+-- centres' distance past the side (the finial, a spear point wider than tall, keeps its far point inside the map's
+-- 12 units to the screen's edge), the gleam on each knob and the shade under the rod on the cloth.
+MS.ROD = { height = 5, overhang = 3, knob = 7, knobAt = 4, finialWidth = 6, finialHeight = 4, finialAt = 8.5, gleam = 2, shade = 2 }
+-- The tassels: the cord's distance past the side and its length under the rod, the knot on its end, and the weight's
+-- width and height.
+MS.TASSEL = { at = 4, cord = 16, knot = 3, width = 6, height = 10 }
 -- The hem under the strip: how deep its point hangs, how much shallower its brass line's V is, and the stud's size
 -- and its centre's height over the point.
 MS.HEM = { depth = 16, inner = 3, stud = 7, studUp = 8 }
@@ -110,18 +111,28 @@ local function addPlate()
   MS.plateTips = { LEFT = outlined(plate, T.Texture("Diamond"), "accent"), RIGHT = outlined(plate, T.Texture("Diamond"), "accent") }
 end
 
--- The rod's parts: its edge, the brass bar, the highlight along its top, the shade under it, and a knob and a finial
--- for each end.
+-- A knob for one end of the rod: a brass ball, outlined, with a gleam (a small light dot) over it.
+local function addKnob(trim)
+  local knob = outlined(trim, T.Texture("Dot"), "accent")
+  knob.gleam = T.Tint(trim:CreateTexture(nil, "OVERLAY", nil, 2), "accentText")
+  knob.gleam:SetTexture(T.Texture("Dot"))
+  return knob
+end
+
+-- The rod's parts: its edge, the brass bar, its light top row and dark bottom row, the shade under it, and a knob and
+-- a finial for each end.
 local function addRod(trim)
   MS.barEdge, MS.bar = solid(trim, "BACKGROUND", "edge"), solid(trim, "BORDER", "accent")
-  MS.barLight, MS.shade = solid(trim, "ARTWORK", "accentText"), solid(trim, "BACKGROUND", "accentDim")
-  MS.knobs = { LEFT = outlined(trim, T.Texture("Dot"), "accent"), RIGHT = outlined(trim, T.Texture("Dot"), "accent") }
+  MS.barLight, MS.barDark = solid(trim, "ARTWORK", "accentText"), solid(trim, "ARTWORK", "accentDim")
+  MS.shade = solid(trim, "BACKGROUND", "accentDim")
+  MS.knobs = { LEFT = addKnob(trim), RIGHT = addKnob(trim) }
   MS.finials = { LEFT = outlined(trim, T.Texture("Diamond"), "accent"), RIGHT = outlined(trim, T.Texture("Diamond"), "accent") }
 end
 
--- A tassel: its cord and its weight.
+-- A tassel: its cord, the knot on its end and its weight.
 local function addTassel(trim)
-  return { cord = solid(trim, "BORDER", "accentDim"), weight = outlined(trim, T.Texture("Tassel"), "accent") }
+  local cord, knot = solid(trim, "BORDER", "accentDim"), outlined(trim, T.Texture("Dot"), "accent")
+  return { cord = cord, knot = knot, weight = outlined(trim, T.Texture("Tassel"), "accent") }
 end
 
 -- The hem, on a frame of its own over the trim (the strip shows it while the hem has room, MS.ShowHem): its fill, its
@@ -197,15 +208,24 @@ local function placeRod(strip)
   span(MS.bar, "TOPLEFT", MS.barEdge, "TOPLEFT", "BOTTOMRIGHT", MS.barEdge, "BOTTOMRIGHT", px, -px)
 end
 
--- The rod's light and shade: the highlight on the bar's top row, and the shade on the cloth just under the rod, two
--- pixels inside the strip's sides.
+-- The rod's light and shade: the light on the bar's top row and the dark on its bottom row, so it reads round, and
+-- the shade on the cloth just under the rod, two pixels inside the strip's sides.
 local function lightRod(strip)
   local px, over = T.Pixel(strip), T.PixelRound(strip, MS.ROD.overhang)
   span(MS.barLight, "TOPLEFT", MS.bar, "TOPLEFT", "TOPRIGHT", MS.bar, "TOPRIGHT", 0, 0)
-  MS.barLight:SetHeight(px)
+  span(MS.barDark, "BOTTOMLEFT", MS.bar, "BOTTOMLEFT", "BOTTOMRIGHT", MS.bar, "BOTTOMRIGHT", 0, 0)
+  MS.barLight:SetHeight(px) MS.barDark:SetHeight(px)
   span(MS.shade, "TOPLEFT", MS.barEdge, "BOTTOMLEFT", "TOPRIGHT", MS.barEdge, "BOTTOMRIGHT", over + 2 * px, 0)
   MS.shade:SetHeight(T.PixelRound(strip, MS.ROD.shade))
   MS.shade:SetAlpha(0.6)
+end
+
+-- Sizes a knob's gleam and sets it up and to the left of the knob's middle, where the light falls.
+local function placeGleam(strip, knob)
+  local size, off = T.PixelRound(strip, MS.ROD.gleam), T.Pixel(strip)
+  knob.gleam:SetSize(size, size)
+  knob.gleam:ClearAllPoints()
+  knob.gleam:SetPoint("CENTER", knob, "CENTER", -off, off)
 end
 
 -- Sizes the rod's knob and finial at one end and sets them past that side of the strip, on the rod's middle.
@@ -213,25 +233,31 @@ local function placeEnd(strip, side)
   local rod, sign = MS.ROD, side == "LEFT" and -1 or 1
   local knob, finial = MS.knobs[side], MS.finials[side]
   sizeShape(strip, knob, rod.knob)
-  sizeShape(strip, finial, rod.finial)
+  sizeShape(strip, finial, rod.finialWidth, rod.finialHeight)
   knob:ClearAllPoints()
   knob:SetPoint("CENTER", strip, "TOP" .. side, sign * T.PixelRound(strip, rod.knobAt), 0)
+  placeGleam(strip, knob)
   finial:ClearAllPoints()
   finial:SetPoint("CENTER", strip, "TOP" .. side, sign * T.PixelRound(strip, rod.finialAt), 0)
 end
 
--- Hangs a tassel MS.TASSEL.at past each side: its cord a pixel wide down from the rod's foot, its weight (a bell) on
--- the cord's end.
-local function hangTassels(strip)
+-- Hangs one side's tassel MS.TASSEL.at past that side: its cord a pixel wide down from the rod's foot, a knot on its
+-- end and the weight (a bell) hanging from the knot.
+local function hangTassel(strip, side, t)
   local m, px = MS.TASSEL, T.Pixel(strip)
-  for side, t in pairs(MS.tassels) do
-    local x = (side == "LEFT" and -1 or 1) * T.PixelRound(strip, m.at)
-    t.cord:ClearAllPoints()
-    t.cord:SetPoint("TOP", strip, "TOP" .. side, x, -(T.PixelRound(strip, MS.ROD.height) / 2 + px))
-    t.cord:SetSize(px, T.PixelRound(strip, m.cord))
-    sizeShape(strip, t.weight, m.width, m.height)
-    t.weight:ClearAllPoints() t.weight:SetPoint("TOP", t.cord, "BOTTOM", 0, px)
-  end
+  local x = (side == "LEFT" and -1 or 1) * T.PixelRound(strip, m.at)
+  t.cord:ClearAllPoints()
+  t.cord:SetPoint("TOP", strip, "TOP" .. side, x, -(T.PixelRound(strip, MS.ROD.height) / 2 + px))
+  t.cord:SetSize(px, T.PixelRound(strip, m.cord))
+  sizeShape(strip, t.knot, m.knot)
+  t.knot:ClearAllPoints() t.knot:SetPoint("CENTER", t.cord, "BOTTOM")
+  sizeShape(strip, t.weight, m.width, m.height)
+  t.weight:ClearAllPoints() t.weight:SetPoint("TOP", t.knot, "CENTER")
+end
+
+-- Hangs both tassels.
+local function hangTassels(strip)
+  for side, t in pairs(MS.tassels) do hangTassel(strip, side, t) end
 end
 
 -- Lays one piece of the hem's art from the strip's foot down `depth`, `inset` in from each side.
