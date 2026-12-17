@@ -10,6 +10,12 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.4.1", groups = {
+    { module = "Other", label = "Fixes", items = {
+      { text = "The herb pouch card no longer has a dark box round it." },
+      { text = "The minimap card's hem outline runs on cleanly, and the zone name fits its plate." },
+    } },
+  } },
   { version = "1.4.0", groups = {
     { module = "Other", label = "Minimap", items = {
       { text = "The info strip joins a square minimap as one card, with the zone on a plate and a brass rod." },

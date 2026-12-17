@@ -7460,5 +7460,19 @@
     "date": "2026-12-17",
     "result": "skip",
     "note": "Not run: Cliff cut 1.4.0 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “ok, after herb pouch fix, merge everything and cut minor release”."
+  },
+  {
+    "step": "33.1330",
+    "build": "1.4.1",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.1 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “cut 1.4.1”."
+  },
+  {
+    "step": "33.1331",
+    "build": "1.4.1",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.1 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “cut 1.4.1”."
   }
 ]

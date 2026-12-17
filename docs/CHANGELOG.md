@@ -4,6 +4,17 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.4.1
+
+<!-- SMOKE steps 33.1330 to 33.1331 -->
+
+Two touch-ups to 1.4.0's new looks.
+
+### Fixes (1.4.1)
+
+- The herb pouch card no longer has a dark box round it: only the pouch's slots show on the card.
+- Minimap card: the hem's outline runs on cleanly from the strip's sides to the point, and the zone name shrinks to fit its plate instead of being cut short.
+
 ## 1.4.0
 
 <!-- SMOKE steps 33.1326 to 33.1329 -->
