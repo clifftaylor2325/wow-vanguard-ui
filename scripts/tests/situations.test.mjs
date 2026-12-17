@@ -37,8 +37,9 @@ function raid(addon, on = true) {
   addon.advance(0.5);
 }
 
-// The info strip mover's [point, relPoint, x, y].
-const spot = (addon) => addon.eval("return { ns.MoverPoint('infostrip') }");
+// The info strip mover's [point, relPoint, x, y], its y "home" when it is the strip's default height (on the map's foot).
+const spot = (addon) => addon.eval(`local p, r, x, y = ns.MoverPoint('infostrip')
+  return { p, r, x, y == ns.GetModule('InfoStrip').HomeY() and "home" or y }`);
 // The info strip's saved entry in the active profile's positions (null when it has none).
 const savedSpot = (addon) => addon.eval("return ns.Settings('positions').infostrip");
 // The info strip's own DPS setting, as the module reads it.
@@ -48,7 +49,7 @@ const ONLY_SETTING = `local settings, out = ns.Settings('Situations').overrides.
   for module, values in pairs(settings) do for key, v in pairs(values) do if out then return nil end out = { module, key, v } end end
   return out`;
 // The default spot of the info strip.
-const HOME = ["TOPRIGHT", "TOPRIGHT", -12, -200];
+const HOME = ["TOPRIGHT", "TOPRIGHT", -12, "home"];
 
 it("situations: joining a raid applies its override; leaving puts the base back without saving the override", () => {
   const addon = situated(saved());

@@ -1031,12 +1031,14 @@ function corner.pointed(art, point)
 end
 
 -- Shows the four edges, except a side cut to a shield point (its two cuts meet at mid-height, so the frame has no
--- outer edge) or the bottom of a banner's hem (both corners pointed, meeting under the middle), judged from the
--- geometry, never the frame's size, which a fight may hide.
+-- outer edge), the bottom of a banner's hem (both corners pointed, meeting under the middle) or a bottom the shape
+-- leaves open (geo.openBottom: the info strip's, where the Standard dress's hem carries the outline on), judged from
+-- the geometry, never the frame's size, which a fight may hide.
 function corner.showEdges(e, geo)
   local art, pointed = type(geo) == "table" and geo.art or nil, corner.pointed
+  local open = type(geo) == "table" and geo.openBottom
   e.top:Show()
-  e.bottom:SetShown(not (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT")))
+  e.bottom:SetShown(not (open or (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT"))))
   e.left:SetShown(not pointed(art, "TOPLEFT"))
   e.right:SetShown(not pointed(art, "TOPRIGHT"))
 end
@@ -1601,10 +1603,12 @@ function corner.lookGeometry(frame, entry, look)
   return geo
 end
 
--- A painted frame's corner geometry before any squaring (corner.geometry): the HUD look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
+-- A painted frame's corner geometry before any squaring (corner.geometry): its own shape (T.SetShape) first; the HUD
+-- look's own for a HUD frame with a role (T.HudCorners, Core/HudLook.lua;
 -- false there is square whatever the settings say) unless the deck rounds it; else one size from its corner look, in
 -- pixels (times the variant's ring on an accent-bordered frame); else nil for square corners.
 function corner.shaped(frame, entry)
+  if entry.opts.shape then return corner.finish(entry.opts.shape(frame)) end
   if not entry.opts.round and entry.opts.role and T.HudCorners then
     local geo = T.HudCorners(frame, entry)
     if geo then return corner.finish(geo) end
@@ -2172,6 +2176,18 @@ function T.SetSquare(frame, square)
   local entry = painted[frame]
   if not entry or corner.sameSet(entry.opts.square, square) then return end
   entry.opts.square = square
+  repaint(frame, entry)
+end
+
+-- Gives a painted frame a shape of its own: shape(frame) returns a new geometry ({ r = point -> depth in units,
+-- art = point -> "rounded", "cut" or "point" }) over whatever its look and the corner settings say, or nil gives the
+-- corners back to them; repaints only when it changes. The info strip's hem under the minimap's Standard dress.
+---@param frame table a painted frame
+---@param shape function|nil
+function T.SetShape(frame, shape)
+  local entry = painted[frame]
+  if not entry or entry.opts.shape == shape then return end
+  entry.opts.shape = shape
   repaint(frame, entry)
 end
 

@@ -214,31 +214,41 @@ function styleArt(el, f) {
 // Vanguard's art by game path ("Textures\\Bar"), set for each draw.
 let MEDIA = {};
 
-// CSS mask size and position that show only texcoords [left, right, top, bottom] of an image.
+// CSS mask size and position that show only texcoords [left, right, top, bottom] of an image, and the flip a
+// reversed pair asks for (the corner art is one image flipped per corner, T.CORNER_FLIPS).
 function maskCrop(tc) {
   const [l, r, t, b] = tc || [0, 1, 0, 1];
+  const [x0, x1, y0, y1] = [Math.min(l, r), Math.max(l, r), Math.min(t, b), Math.max(t, b)];
   // One axis: the offset as CSS wants it for a mask larger than the box.
   const pos = (start, span) => (span >= 1 ? 0 : (start / (1 - span)) * 100);
-  return { size: `${100 / (r - l)}% ${100 / (b - t)}%`, position: `${pos(l, r - l)}% ${pos(t, b - t)}%` };
+  const flip = r < l || b < t ? `scale(${r < l ? -1 : 1}, ${b < t ? -1 : 1})` : "";
+  return { size: `${100 / (x1 - x0)}% ${100 / (y1 - y0)}%`, position: `${pos(x0, x1 - x0)}% ${pos(y0, y1 - y0)}%`, flip };
 }
 
-// Our own art: the image's alpha (cropped to its texcoords) as a mask over
+// Our own art: the image's alpha (cropped to its texcoords, flipped where they run backwards) as a mask over
 // its own color times the vertex color, as the game tints it.
 function styleMedia(el, f, art) {
-  const { size, position } = maskCrop(f.texCoord);
+  const { size, position, flip } = maskCrop(f.texCoord);
   const v = f.vertexColor || [1, 1, 1, 1];
   const color = [art.rgb[0] * v[0], art.rgb[1] * v[1], art.rgb[2] * v[2], v[3] ?? 1];
   const mask = { maskImage: `url(${art.url})`, maskSize: size, maskPosition: position, maskRepeat: "no-repeat" };
   Object.assign(el.style, { backgroundColor: rgba(color), ...mask, webkitMaskImage: mask.maskImage, webkitMaskSize: size, webkitMaskPosition: position });
+  if (flip) el.style.transform = flip;
 }
 
 // The preview art ({ url, rgb }) for one of Vanguard's textures, if the path is one.
 const mediaUrl = (texture) => MEDIA[(/Vanguard\\Media\\(.+)$/.exec(texture || "") || [])[1]];
 
+// A color texture's color times its vertex color, as the game tints it (a vertex alpha of 0 hides it).
+function tinted(color, v) {
+  if (!v) return color;
+  return [color[0] * v[0], color[1] * v[1], color[2] * v[2], (color[3] ?? 1) * (v[3] ?? 1)];
+}
+
 // A texture node: flat color (a color texture, or tinted WHITE8X8), the arrow shape, or a dashed placeholder for game art.
 function textureNode(f) {
   const el = document.createElement("div");
-  const flat = f.color || (/WHITE8X8/.test(f.texture || "") && (f.vertexColor || [1, 1, 1, 1]));
+  const flat = (f.color && tinted(f.color, f.vertexColor)) || (/WHITE8X8/.test(f.texture || "") && (f.vertexColor || [1, 1, 1, 1]));
   if (flat) {
     el.style.background = rgba(flat);
   } else if (/MinimapArrow/.test(f.texture || "")) {
