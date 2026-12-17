@@ -7,8 +7,9 @@
 --     bound, or binds when picked up, can't be auctioned, so that choice is left out for it. A verdict on value
 --     alone shows only when there is a choice to make (two of them have a value).
 -- It is a line on the item's tooltip (so in the bags, on a quest's reward cards and over a loot roll's item), and,
--- when a loot roll starts, one short line above the game's own roll window for that roll (no chat line), led by "On your
--- wanted list" for an item on the Wanted list. An item you wear gets none. Nothing is sent, sold or posted for you.
+-- when a loot roll starts, one short line along the top of the game's own roll window for that roll (no chat line), led
+-- by "On your wanted list" for an item on the Wanted list. An item you wear gets none. Nothing is sent, sold or posted
+-- for you.
 
 local ADDON, ns = ...
 local L = ns.L
@@ -23,7 +24,7 @@ BU.CUT, BU.LAST_WORN_SLOT = 0.05, 19
 BU.BOUND_TYPES = { [1] = true, [4] = true }
 -- The game's group loot roll windows, GroupLootFrame1 to 4 (Blizzard_UIPanels_Game GroupLootFrame.xml on the forever
 -- branch: plain frames on GroupLootFrameBaseTemplate, not protected, so Vanguard's line may hang on them in a fight
--- too), and the gap between a window's top edge and the line above it.
+-- too), and the gap between a window's top edge and the line above it when the game's own art shows.
 BU.ROLL_FRAMES, BU.ROLL_GAP = 4, T.SPACE.tight
 
 -- Helpers ------------------------------------------------------------------------------------
@@ -200,19 +201,38 @@ end
 -- Each roll window's line, a frame of Vanguard's own (kept here, never as a field on the game's window).
 local rollLine = ns.FrameState("vgBestUseRoll")
 
--- A roll window's line: Vanguard's own frame over the window (it shows and hides with it) holding a small text that
--- sits just above the window's top edge, across its width. Made once per window, and the scope's (it hides when the
--- module stops).
+-- A roll window's line: Vanguard's own strip across the window's top (it shows and hides with the window) holding a
+-- small text. Made once per window, and the scope's (it hides when the module stops).
 local function lineFor(roll)
   if rollLine[roll] then return rollLine[roll] end
   local f = BU.scope:Adopt(CreateFrame("Frame", nil, roll))
-  f:SetAllPoints(roll)
+  f:SetHeight(T.SPACE.pad)
   f.text = f:CreateFontString(nil, "OVERLAY")
-  f.text:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, BU.ROLL_GAP)
-  f.text:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, BU.ROLL_GAP)
   f.text:SetJustifyH("LEFT")
   rollLine[roll] = f
   return f
+end
+
+-- How far in from a roll window's left edge its item icon starts (the game's IconFrame), so the line can share that
+-- edge; a gap in for a window with no icon. Read when the window shows, when the game has placed it.
+local function iconInset(roll)
+  local icon = roll.IconFrame
+  local left = type(icon) == "table" and ns.PlainNumber(icon:GetLeft())
+  local edge = ns.PlainNumber(roll:GetLeft())
+  return (left and edge) and (left - edge) or T.SPACE.gap
+end
+
+-- Where the line sits: a strip across the window's top, its text on one line (T.FitText: it shrinks rather than wrap
+-- onto the icon or the panel's border), in from both sides as far as the item icon. On Vanguard's panel (Game windows'
+-- skin, which reaches GW.PAD past the window) the strip is centred on the window's top edge, in the band the panel
+-- leaves between its own top and the icon. On the game's own art it sits just above the window.
+local function placeLine(line, roll)
+  local painted = ns.GetModule("Windows").PanelPad(roll) > 0
+  local point, y = painted and "LEFT" or "BOTTOMLEFT", painted and 0 or BU.ROLL_GAP
+  line:ClearAllPoints()
+  line:SetPoint(point, roll, "TOPLEFT", 0, y)
+  line:SetPoint((point:gsub("LEFT", "RIGHT")), roll, "TOPRIGHT", 0, y)
+  T.FitText(line.text, line, iconInset(roll))
 end
 
 -- The roll line's words and colour for an item: "On your wanted list" first for a wanted one (Modules/Wanted.lua), then
@@ -234,6 +254,7 @@ function BU.OnRollShown(roll)
   local line = lineFor(roll)
   line:SetShown(text ~= nil)
   if not text then return end
+  placeLine(line, roll)
   T.Text(line.text, "small", color)
   line.text:SetText(text)
   ns.WitnessFit("33.1207", line)

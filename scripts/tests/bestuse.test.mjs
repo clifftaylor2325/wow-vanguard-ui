@@ -133,23 +133,34 @@ it("a bag-bar button or any owner that isn't a real bag slot gives no error and 
   expect(refused, "the client refuses such a place to C_Item, so it is never asked").toBe(false);
 });
 
-// TEST-ONLY roll windows standing in for the game's GroupLootFrame1 and 2 (GroupLootFrame.xml: 277 x 67, stacked up
-// from the bottom of the screen), and __roll(i, rollID), which shows window i for a roll as the game's
+// TEST-ONLY roll windows standing in for the game's GroupLootFrame1 and 2 (GroupLootFrame.xml: 277 x 67, stacked 100
+// apart up from the bottom of the screen, as GroupLootContainer_Update does; the first with the template's 34 x 34
+// item icon 10 in and 11 down), and __roll(i, rollID), which shows window i for a roll as the game's
 // GroupLootContainer_OpenNewFrame does: its rollID set, then Show.
 const ROLLS = `
   for i = 1, 2 do
     local f = CreateFrame("Frame", "GroupLootFrame" .. i, UIParent)
     f:SetSize(277, 67) f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 100 * i) f:Hide()
   end
+  GroupLootFrame1.IconFrame = CreateFrame("Button", nil, GroupLootFrame1)
+  GroupLootFrame1.IconFrame:SetSize(34, 34) GroupLootFrame1.IconFrame:SetPoint("TOPLEFT", 10, -11)
   function __roll(i, rollID) local f = _G["GroupLootFrame" .. i] f:Hide() f.rollID = rollID f:Show() end
 `;
 
-// The line above roll window i: its text, whether it shows, and whether it sits on the window's top edge.
+// The line on roll window i: its text, whether it shows, and, once it has been placed, where it sits ("band": centred
+// on the window's top edge inside the panel's top band, clear of its border; "above": over the window by the gap at
+// least, for the game's own art) and how far in from the window's left and right edges it runs.
 const rollLine = (addon, i) => addon.eval(`local roll = _G["GroupLootFrame${i}"]
   local f = ns.FrameState("vgBestUseRoll")[roll]
   if not f then return false end
-  local fs = f.text
-  return { text = fs:GetText(), shown = fs:IsVisible() and true or false, above = math.abs(fs:GetBottom() - roll:GetTop() - ns.GetModule("BestUse").ROLL_GAP) < 0.01 }`);
+  local fs, pad, gap = f.text, ns.GetModule("Windows").PanelPad(roll), ns.GetModule("BestUse").ROLL_GAP
+  local top, bottom = fs:GetTop(), fs:GetBottom()
+  if not top then return { text = fs:GetText(), shown = fs:IsVisible() and true or false } end
+  local band = pad > 0 and math.abs((top + bottom) / 2 - roll:GetTop()) < 0.01 and top < roll:GetTop() + pad
+  local above = bottom >= roll:GetTop() + gap - 0.01
+  local spot = band and "band" or (above and "above") or "off"
+  return { text = fs:GetText(), shown = fs:IsVisible() and true or false, spot = spot,
+    inset = { fs:GetLeft() - roll:GetLeft(), roll:GetRight() - fs:GetRight() } }`);
 
 // A logged-in character with the TEST-ONLY items and roll windows.
 function roller(saved) {
@@ -160,11 +171,18 @@ function roller(saved) {
   return addon;
 }
 
-it("a loot roll shows the rolled item's verdict as one line above its roll window, not in chat", () => {
+it("a loot roll shows the rolled item's verdict as one line on its roll window, not in chat", () => {
   const addon = roller();
   addon.clearChat();
   addon.eval("__roll(1, 4)");
-  expect(rollLine(addon, 1), "the line, above the window").toEqual({ text: "Best use: auction it (~9s 50c)", shown: true, above: true });
+  expect(rollLine(addon, 1), "the line, on the panel's top band, lined up with the item icon").toEqual({ text: "Best use: auction it (~9s 50c)", shown: true, spot: "band", inset: [10, 10] });
+  const clear = addon.eval(`local fs, icon = ns.FrameState("vgBestUseRoll")[GroupLootFrame1].text, GroupLootFrame1.IconFrame
+    return fs:GetBottom() > icon:GetTop()`);
+  expect(clear, "and above the icon").toBe(true);
+  const oneLine = addon.eval(`local fs = ns.FrameState("vgBestUseRoll")[GroupLootFrame1].text
+    fs:SetText(string.rep("On your wanted list · Best use: wear it ", 4))
+    return { fs:CanWordWrap(), fs:GetTextScale() < 1 }`);
+  expect(oneLine, "a long line stays on one line and shrinks, never wrapping onto the icon or the border").toEqual([false, true]);
   expect(chatHas(addon, /Best use/), "no chat line").toBe(false);
   addon.eval("GroupLootFrame1:Hide()");
   expect(rollLine(addon, 1).shown, "it goes with its window").toBe(false);
@@ -185,6 +203,15 @@ it("the roll line shows in a fight too, and goes when Best use is switched off",
   expect(rollLine(addon, 2).shown, "off: the line goes").toBe(false);
   addon.eval("__roll(1, 4)");
   expect(rollLine(addon, 1), "and a new roll gets none").toBe(false);
+});
+
+it("a roll window with no item icon keeps the line a gap in; with Game windows' skin off it sits just above the window", () => {
+  const skinned = roller();
+  skinned.eval("__roll(2, 4)");
+  expect(rollLine(skinned, 2), "no icon: a gap in, on the panel's band").toMatchObject({ shown: true, spot: "band", inset: [8, 8] });
+  const plain = roller("VanguardDB.profiles = { Default = { modules = { Windows = false } } }");
+  plain.eval("__roll(1, 4)");
+  expect(rollLine(plain, 1), "the game's own art: above the window, lined up with the icon").toMatchObject({ shown: true, spot: "above", inset: [10, 10] });
 });
 
 it("with Best use off, no tooltip line and no roll line", () => {
