@@ -1031,12 +1031,14 @@ function corner.pointed(art, point)
 end
 
 -- Shows the four edges, except a side cut to a shield point (its two cuts meet at mid-height, so the frame has no
--- outer edge) or the bottom of a banner's hem (both corners pointed, meeting under the middle), judged from the
--- geometry, never the frame's size, which a fight may hide.
+-- outer edge), the bottom of a banner's hem (both corners pointed, meeting under the middle) or a bottom the shape
+-- leaves open (geo.openBottom: the info strip's, where the Standard dress's hem carries the outline on), judged from
+-- the geometry, never the frame's size, which a fight may hide.
 function corner.showEdges(e, geo)
   local art, pointed = type(geo) == "table" and geo.art or nil, corner.pointed
+  local open = type(geo) == "table" and geo.openBottom
   e.top:Show()
-  e.bottom:SetShown(not (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT")))
+  e.bottom:SetShown(not (open or (pointed(art, "BOTTOMLEFT") and pointed(art, "BOTTOMRIGHT"))))
   e.left:SetShown(not pointed(art, "TOPLEFT"))
   e.right:SetShown(not pointed(art, "TOPRIGHT"))
 end

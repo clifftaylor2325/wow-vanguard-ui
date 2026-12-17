@@ -34,9 +34,6 @@ IS.WIDTH, IS.ROW = 182, 18
 -- rows it shows, the room it keeps under its rows, and the gap from its last row down to the quest tracker's spot.
 IS.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -200 }
 IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
--- The hem the strip wears under the minimap's Standard dress (Modules/MinimapStandard.lua): how deep its two bottom
--- corners are cut to a point, and the room it adds under the rows so the cut stays clear of the last row's text.
-IS.HEM = { depth = 12, room = 4 }
 -- Where each block sits: row, and its side of the row (two columns, so no two blocks run together).
 IS.BLOCKS = {
   durability = { 1, "LEFT" }, bags = { 1, "RIGHT" },
@@ -498,11 +495,6 @@ function IS.Row()
   return math.floor(IS.ROW * textGrowth() + 0.5)
 end
 
--- The room the hem adds under the strip's rows: IS.HEM.room while it wears one (IS.SetHem), else none.
-function IS.HemRoom()
-  return IS.hem and IS.HEM.room or 0
-end
-
 -- The strip's width at the current Text size: from IS.WIDTH, or joined on under the map (IS.JoinUnder) from the map's
 -- width, unrounded, so at 100 % its sides run on from the map's.
 function IS.Width()
@@ -510,9 +502,19 @@ function IS.Width()
   return math.floor(IS.WIDTH * textGrowth() + 0.5)
 end
 
+-- The room over the strip's first row while it hangs from the minimap's Standard dress (IS.SetHem): the rod across
+-- the seam covers the strip's top, so the rows start under it. Small enough that the quest tracker, under the strip's
+-- tallest rows (IS.TRACKER_GAP), keeps its spot.
+IS.HEAD = 4
+
+-- The room over the first row now: IS.HEAD while the strip wears the dress's hem, else none.
+function IS.HeadRoom()
+  return IS.hem and IS.HEAD or 0
+end
+
 -- How far down from the strip's top a row's middle sits.
 local function rowY(row)
-  return -(row - 0.5) * IS.Row()
+  return -(row - 0.5) * IS.Row() - IS.HeadRoom()
 end
 
 -- How many rows have a block showing, counting the fixed rows down to upTo: the rows go up the strip with
@@ -589,7 +591,7 @@ end
 local function fitRows()
   local rows = rowsShown()
   IS.frame:SetShown(rows > 0 and V.Shows(IS.frame))
-  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE + IS.HemRoom())
+  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE + IS.HeadRoom())
   placeBlocks()
 end
 
@@ -1068,16 +1070,17 @@ function IS.JoinUnder(width)
   refit()
 end
 
--- The hem's shape (T.SetShape): both bottom corners cut IS.HEM.depth deep with the point art, the top ones square.
----@param frame table the strip
+-- The hem's shape (T.SetShape): four square corners and the bottom left open (no border or line along it), where
+-- the minimap's Standard dress hangs its pointed hem (Modules/MinimapStandard.lua) and carries the outline on.
 ---@return table
-function IS.HemShape(frame)
-  local depth = T.PixelRound(frame, IS.HEM.depth)
-  return { r = { TOPLEFT = 0, TOPRIGHT = 0, BOTTOMLEFT = depth, BOTTOMRIGHT = depth }, art = { BOTTOMLEFT = "point", BOTTOMRIGHT = "point" } }
+function IS.HemShape()
+  local geo = T.UniformCorners(0)
+  geo.openBottom = true
+  return geo
 end
 
--- Gives the strip its hem under the minimap's Standard dress, or takes it off: the cut corners and the room under
--- the rows (small enough that the quest tracker's spot, under the strip's tallest rows, stays put).
+-- Gives the strip its open bottom and the room under the rod (IS.HEAD) while it hangs from the minimap's Standard
+-- dress, or gives it back its own corners and rows.
 ---@param on boolean
 function IS.SetHem(on)
   if on == (IS.hem == true) then return end

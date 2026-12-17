@@ -104,13 +104,14 @@ const DRESS = `local MS = ns.GetModule("Minimap").Standard
   local corners = ns.GetModule("Minimap").corners
   local f = Vanguard_InfoStrip
   return { MS.plate ~= nil and MS.plate:IsShown(), MS.trim ~= nil and MS.trim:IsShown(), corners[1]:IsShown(), corners[2]:IsShown(),
-    tostring(ns.Theme.CornerLook(f, "BOTTOMLEFT")), f:GetHeight(), MS.barEdge and math.floor(MS.barEdge:GetRight() - f:GetRight() + 0.5) }`;
+    tostring(ns.Theme.CornerLook(f, "BOTTOMLEFT")), f:GetHeight(), MS.barEdge and math.floor(MS.barEdge:GetRight() - f:GetRight() + 0.5),
+    MS.hemFill and MS.hemFill:IsVisible() and math.floor(MS.hemFill:GetHeight() + 0.5) }`;
 it("the info strip joins on under a square minimap as one card in the Standard dress: square where they meet, the map's width", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
   addon.advance(0.1);
   expect(addon.eval(CARD_LOOK), "joined: no corner diamonds under the dress, the seam's corners square, one width").toEqual([true, false, false, false, false, "nil", "nil", true]);
   expect(addon.eval("return Vanguard_InfoStrip:GetTop() - Vanguard_Minimap:GetBottom()"), "the strip's top on the map's foot").toBeCloseTo(0, 6);
-  expect(addon.eval(DRESS), "dressed: the zone plate and the trim, no top diamonds, the hem's corners cut to points and 4 more under the rows, the crossbar 6 past the side (in whole pixels)").toEqual([true, true, false, false, "point", 80, 6]);
+  expect(addon.eval(DRESS), "dressed: the zone plate and the trim, no top diamonds, the strip's corners square over its pointed hem (16 deep), 4 more over its rows (under the rod), the rod 3 past the side (in whole pixels)").toEqual([true, true, false, false, "nil", 80, 3, 16]);
   expect(isTok(addon, addon.eval("return ns.GetModule('Minimap').Standard.bar.__vertexColor"), "accent"), "the crossbar wears the accent").toBe(true);
   addon.eval('ns.Theme.Settings().variant = "contrast" ns.Theme.Refresh()');
   expect(addon.eval(CARD_LOOK).slice(0, 5), "High contrast drops the dress: the bottom diamonds on the strip's foot").toEqual([true, false, false, true, true]);
@@ -123,6 +124,11 @@ it("the info strip joins on under a square minimap as one card in the Standard d
   expect(addon.eval(DRESS).slice(0, 6), "and undressed: the strip's own corners and height").toEqual([false, false, true, true, "rounded", 76]);
   expect(addon.eval("return Vanguard_InfoStrip:GetWidth()"), "the strip's own width again").toBe(182);
 });
+// Whether the zone name stands on the plate, how far the plate's top rises over the map's, and the zone button's top
+// click inset.
+const ZONE_SPOT = `local M = ns.GetModule("Minimap") local MS = M.Standard
+  local _, to = M.zone:GetPoint()
+  return { to == MS.plate, math.floor(MS.plate:GetTop() - M.holder:GetTop() + 0.5), math.floor(M.zoneButton.__hitInsets[3] + 0.5) }`;
 it("the Standard dress: the zone plate spans the zone name and its pads, kept to the name's room", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
   addon.advance(0.1);
@@ -131,7 +137,12 @@ it("the Standard dress: the zone plate spans the zone name and its pads, kept to
   addon.eval("GetMinimapZoneText = function() return 'Elwynn' end ns.GetModule('Minimap').UpdateZone()");
   expect(plate(), "a short name: the plate is its width").toBeCloseTo(addon.eval("return ns.GetModule('Minimap').zone:GetStringWidth()"), 0);
   addon.eval("GetMinimapZoneText = function() return string.rep('TEST-ONLY Long', 8) end ns.GetModule('Minimap').UpdateZone()");
-  expect(plate(), "a long name: no wider than the name's room").toBeLessThanOrEqual(addon.eval("local M = ns.GetModule('Minimap') return M.ZoneWidth(M.size)") + 1);
+  expect(plate() + 2 * addon.eval("return ns.GetModule('Minimap').Standard.PLATE.pad"), "a long name: the plate no wider than the name's room")
+    .toBeLessThanOrEqual(addon.eval("local M = ns.GetModule('Minimap') return M.ZoneWidth(M.size)") + 1);
+  expect(addon.eval(ZONE_SPOT), "the name on the plate, which rises 6 over the map's top, and the zone button's clicks reach up over it")
+    .toEqual([true, 6, -6]);
+  addon.eval('ns.SetMoverPoint("infostrip", "TOPRIGHT", "TOPRIGHT", -40, -500)');
+  expect(addon.eval(ZONE_SPOT), "undressed: the name back on the top band, the clicks on it alone").toEqual([false, 6, 0]);
 });
 it("the joined card: a hidden strip gives the map its foot back, and a UI scale change keeps the strip on the map's foot", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
@@ -313,7 +324,7 @@ it("the info strip at Text size 130 %: wider and taller rows, every block placed
     return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight(), IS.fonts.gold.__points.LEFT.y, Vanguard_InfoStripCalendar.__points.RIGHT.y }`);
   const mapWidth = addon.eval("return Vanguard_Minimap:GetWidth()");
   expect(layout[0], "13-point text: joined on under the map, 1.3 times the map's width").toBeCloseTo(mapWidth * 1.3, 6);
-  expect(layout.slice(1), "23-tall rows (four shown) and the hem's 4 under them, each row's middle a row lower").toEqual([100, -34.5, -80.5]);
+  expect(layout.slice(1), "23-tall rows (four shown) under the rod's 4, each row's middle a row lower").toEqual([100, -38.5, -84.5]);
   // Text widths as the client draws them at 13 points: the harness's 6 units a letter at 10, grown by 1.3.
   const drawn = (key) => block(addon, key).text.length * 6 * 1.3;
   const width = layout[0];
@@ -695,7 +706,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   const rates = () => ["xprate", "leveltime", "goldrate"].map((k) => block(addon, k).shown);
   // The strip's height (four rows with the date, or six with the two leveling rows).
   const height = () => addon.eval("return Vanguard_InfoStrip:GetHeight()");
-  expect([rates(), height()], "nothing to say yet: four rows and the hem under the map").toEqual([[false, false, false], 80]);
+  expect([rates(), height()], "nothing to say yet: four rows and the room under the rod").toEqual([[false, false, false], 80]);
   addon.eval("__xp = 1900");
   addon.fire("PLAYER_XP_UPDATE", "player");
   later(addon, 10);
