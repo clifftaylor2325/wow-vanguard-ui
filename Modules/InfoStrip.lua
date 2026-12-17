@@ -591,8 +591,10 @@ end
 local function fitRows()
   local rows = rowsShown()
   IS.frame:SetShown(rows > 0 and V.Shows(IS.frame))
+  IS.rows = rows
   IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE + IS.HeadRoom())
   placeBlocks()
+  if IS.hem then IS.FitHem() end
 end
 
 -- The button that goes with a block, by its key on IS: the calendar with the date, the clock's hit area with the time.
@@ -1079,13 +1081,28 @@ function IS.HemShape()
   return geo
 end
 
--- Gives the strip its open bottom and the room under the rod (IS.HEAD) while it hangs from the minimap's Standard
--- dress, or gives it back its own corners and rows.
+-- The strip's shape under the dress while its hem can't hang (IS.FitHem): four square corners, every edge drawn.
+---@return table
+function IS.ClosedShape()
+  return T.UniformCorners(0)
+end
+
+-- Opens the strip's bottom for the dress's hem while the hem has room over the quest tracker (fewer than the most rows:
+-- with all of them the strip's foot is IS.TRACKER_GAP over the tracker's spot), else closes it, and tells the dress
+-- (IS.onHem, set by Modules/MinimapStandard.lua) whether to hang the hem.
+function IS.FitHem()
+  local fits = (IS.rows or 0) < IS.MOST_ROWS
+  T.SetShape(IS.frame, fits and IS.HemShape or IS.ClosedShape)
+  if IS.onHem then IS.onHem(fits) end
+end
+
+-- Gives the strip the room under the rod (IS.HEAD) and its hem's open bottom while it hangs from the minimap's
+-- Standard dress, or gives it back its own corners and rows.
 ---@param on boolean
 function IS.SetHem(on)
   if on == (IS.hem == true) then return end
   IS.hem = on
-  T.SetShape(IS.frame, on and IS.HemShape or nil)
+  if not on then T.SetShape(IS.frame, nil) end
   refit()
 end
 

@@ -54,9 +54,9 @@ local function sizeShape(f, d, width, height)
   d.back:SetSize(w + past, h + past)
 end
 
--- A piece of the hem's art (a texture's path: HemFill or HemLine) on the trim's background layer, in a token's colour.
-local function hemArt(trim, texture, token)
-  local t = trim:CreateTexture(nil, "BACKGROUND")
+-- A piece of the hem's art (a texture's path: HemFill or HemLine) on its frame's background layer, in a token's colour.
+local function hemArt(parent, texture, token)
+  local t = parent:CreateTexture(nil, "BACKGROUND")
   t:SetTexture(texture)
   return T.Tint(t, token)
 end
@@ -124,6 +124,16 @@ local function addTassel(trim)
   return { cord = solid(trim, "BORDER", "accentDim"), weight = outlined(trim, T.Texture("Tassel"), "accent") }
 end
 
+-- The hem, on a frame of its own over the trim (the strip shows it while the hem has room, MS.ShowHem): its fill, its
+-- outline, its brass line and the stud.
+local function addHem(trim)
+  MS.hem = CreateFrame("Frame", nil, trim)
+  MS.hem:SetAllPoints(trim)
+  MS.hemFill, MS.hemEdge = hemArt(MS.hem, T.Texture("HemFill"), "panel"), hemArt(MS.hem, T.Texture("HemLine"), "edge")
+  MS.hemLine, MS.stud = hemArt(MS.hem, T.Texture("HemLine"), "accentDim"), outlined(MS.hem, T.Texture("Diamond"), "accent")
+  ns.GetModule("InfoStrip").onHem = MS.ShowHem
+end
+
 -- The trim on the strip, made once: the rod, a tassel (a cord and its weight) per side, and the hem (its fill, its
 -- outline, its brass line and the stud).
 local function addTrim(strip)
@@ -133,8 +143,7 @@ local function addTrim(strip)
   MS.trim = trim
   addRod(trim)
   MS.tassels = { LEFT = addTassel(trim), RIGHT = addTassel(trim) }
-  MS.hemFill, MS.hemEdge = hemArt(trim, T.Texture("HemFill"), "panel"), hemArt(trim, T.Texture("HemLine"), "edge")
-  MS.hemLine, MS.stud = hemArt(trim, T.Texture("HemLine"), "accentDim"), outlined(trim, T.Texture("Diamond"), "accent")
+  addHem(trim)
 end
 
 -- Sizes the plate's point diamonds and sets each MS.PLATE.tipIn inside its point.
@@ -255,6 +264,12 @@ end
 -- Whether the theme draws the dress: everything but High contrast (a flat variant drops decoration first).
 function MS.Allowed()
   return not (T.Variant() or T.NO_VARIANT).flat
+end
+
+-- Shows the hem while it has room under the strip (InfoStrip.lua IS.FitHem), or hides it.
+---@param fits boolean
+function MS.ShowHem(fits)
+  MS.hem:SetShown(fits)
 end
 
 -- Places every part for the scale now: the plate and the zone name on it, the rod and its ends, the tassels and the hem.

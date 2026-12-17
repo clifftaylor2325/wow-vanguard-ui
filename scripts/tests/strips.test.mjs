@@ -129,6 +129,19 @@ it("the info strip joins on under a square minimap as one card in the Standard d
 const ZONE_SPOT = `local M = ns.GetModule("Minimap") local MS = M.Standard
   local _, to = M.zone:GetPoint()
   return { to == MS.plate, math.floor(MS.plate:GetTop() - M.holder:GetTop() + 0.5), math.floor(M.zoneButton.__hitInsets[3] + 0.5) }`;
+it("the Standard dress: with all seven rows the hem steps aside, so it never hangs over the quest tracker under them", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  // Whether the hem shows, and whether the strip's bottom edge is drawn (the shape leaves it open under the hem).
+  const hem = (rows) => addon.eval(`local IS = ns.GetModule("InfoStrip") IS.rows = ${rows} IS.FitHem()
+    local f, drawn = IS.frame, false
+    for _, r in ipairs({ f:GetRegions() }) do
+      if r:IsShown() and r:GetObjectType() == "Texture" and r:GetHeight() < 2 and r:GetWidth() > 100 and math.abs(r:GetBottom() - f:GetBottom()) < 0.01 then drawn = true end
+    end
+    return { ns.GetModule("Minimap").Standard.hem:IsShown(), drawn }`);
+  expect(hem(7), "seven rows: no hem, the strip's own bottom edge").toEqual([false, true]);
+  expect(hem(4), "four rows: the hem hangs under an open bottom").toEqual([true, false]);
+});
 it("the Standard dress: the zone plate spans the zone name and its pads, kept to the name's room", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
   addon.advance(0.1);

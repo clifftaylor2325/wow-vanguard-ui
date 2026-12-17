@@ -433,12 +433,13 @@ function MM.FitPixels()
 end
 
 -- The map's default spot (its holder's top right), and where a square map's foot sits under it: the y offset of the
--- holder's bottom edge from the screen's top (the map and a screen pixel each side), where the info strip joins on.
+-- holder's bottom edge from the screen's top (the map and a screen pixel each side), where the info strip joins on: the
+-- size the map was built at (a new size waits for a reload) and the holder's own pixel, once it is built.
 MM.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -12 }
 ---@param settings table the module's settings (its size)
 ---@return number
 function MM.FootY(settings)
-  return MM.HOME[4] - settings.size - 2 * T.Pixel(UIParent)
+  return MM.HOME[4] - (MM.size or settings.size) - 2 * T.Pixel(MM.holder or UIParent)
 end
 
 -- The themed holder the minimap moves into; a round map's is a band taller, for the zone name above it.
