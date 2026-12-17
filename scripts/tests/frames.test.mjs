@@ -70,7 +70,8 @@ it("brass art: a calmer HUD, soft sparks, corner diamonds and role marks", () =>
   const map = loggedIn(UI_ENV);
   // Each corner diamond as [texture, color, width, the map corner it's centered on].
   const corners = () => map.eval("local out = {} for i, d in ipairs(ns.GetModule('Minimap').corners) do out[i] = { d.__texture, d.__vertexColor, d.__width, d.__points.CENTER.relPoint } end return out");
-  const four = corners();
+  // The map's own four come first; the info strip's two foot diamonds follow while it is joined on under the map.
+  const four = corners().slice(0, 4);
   expect(four.length === 4 && four.every((c) => /Textures\\Diamond$/.test(c[0]) && isTok(map, c[1], "accent") && c[2] === 8), "four accent diamonds on the minimap").toBeTruthy();
   expect(four.map((c) => c[3]).join(",") === "TOPLEFT,TOPRIGHT,BOTTOMLEFT,BOTTOMRIGHT", "one centered on each corner").toBeTruthy();
   map.eval("ns.Theme.SetAccent(0.1, 0.2, 0.3)");

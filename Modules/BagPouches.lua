@@ -4,9 +4,12 @@
 -- each such bag is a card of its own at the foot of the left column, titled with the bag's name, folding like any
 -- other (Modules/BagCards.lua lays it out). Its slots stay the game's buttons in the game's window: the window sits
 -- under the card with its own art and parts faded and taking no clicks, and its slots are placed on the card. The
--- window is raised one strata, so its slots stay over the bag when the bag is clicked. Vanguard lays them out after
--- the game places its bag windows (a hook on UpdateContainerFrameAnchors). Neither the windows nor their slots have a
--- protected or secure template, so this holds in combat too.
+-- window is raised one strata, and so is the game's frame that holds the bag windows (ContainerFrameContainer): the
+-- game draws a bag window in its holder's strata whatever its own says. Seen in game on WoW Forever with Vanguard
+-- 1.3.0: the pouch window at HIGH under its MEDIUM holder drew under the combined bag, so its card stood empty, and
+-- lifting the holder to HIGH showed its slots. Vanguard lays them out after the game places its bag windows (a hook on
+-- UpdateContainerFrameAnchors). Neither the windows nor their slots have a protected or secure template, so this holds
+-- in combat too.
 --
 -- On WoW Forever the game opens the fifth bag slot's window only for its all-bags key: the backpack key and button
 -- open the combined bag alone, the pouch's own bag bar button opens its small window alone, and closing the combined
@@ -23,9 +26,12 @@ local L = ns.L
 
 local BG = ns.GetModule("Bags")
 
--- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, clips, faded = { part ->
--- alpha }, deaf = { part -> true } } (pouch -> that).
+-- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, faded = { part -> alpha },
+-- deaf = { part -> true } } (pouch -> that).
 local vgDocked = ns.FrameState("vgPouchDocked")
+-- The strata of the game's bag window holder before a docked pouch raised it (holder -> strata), given back once no
+-- pouch is docked.
+local vgHolder = ns.FrameState("vgPouchHolder")
 
 -- The strata a docked pouch window takes: one above the bag windows' MEDIUM (ContainerFrame.xml).
 BG.POUCH_STRATA = "HIGH"
@@ -141,20 +147,29 @@ end
 local function dockedState(pouch)
   watchClose(pouch)
   if not vgDocked[pouch] then
-    local clips = pouch:DoesClipChildren() == true
-    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), clips = clips, faded = {}, deaf = {} }
+    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), faded = {}, deaf = {} }
   end
   return vgDocked[pouch]
 end
 
--- Docks a pouch window under its card: its look hidden, the window over the card's area, raised one strata, and
--- drawing its slots wherever they are placed (a window that cuts its children off at its edges draws none of them).
+-- Raises the game's bag window holder (ContainerFrameContainer) with a pouch it holds, noting its strata the first
+-- time: the game draws the pouch in the holder's strata (the file's header). A pouch under any other parent (the game
+-- moves its bag windows to a full-screen frame such as UIParent at times) leaves that parent alone.
+local function liftHolder(pouch)
+  local holder = pouch:GetParent()
+  if holder == nil or holder ~= _G.ContainerFrameContainer then return end
+  if vgHolder[holder] == nil then vgHolder[holder] = holder:GetFrameStrata() end
+  holder:SetFrameStrata(BG.POUCH_STRATA)
+end
+
+-- Docks a pouch window under its card: its look hidden, the window over the card's area, and it and its holder raised
+-- one strata over the bag.
 function BG.DockPouch(pouch, card)
   quietWindow(pouch, dockedState(pouch))
-  pouch:SetClipsChildren(false)
   pouch:EnableMouse(false)
   pouch:ClearAllPoints()
   pouch:SetAllPoints(card)
+  liftHolder(pouch)
   pouch:SetFrameStrata(BG.POUCH_STRATA)
 end
 
@@ -165,19 +180,28 @@ local function undock(pouch, state)
   for part, alpha in pairs(state.faded) do part:SetAlpha(alpha) end
   for part in pairs(state.deaf) do part:EnableMouse(true) end
   pouch:EnableMouse(state.mouse)
-  pouch:SetClipsChildren(state.clips)
   pouch:SetFrameStrata(state.strata)
   vgDocked[pouch] = nil
   for _, button in pouch:EnumerateValidItems() do button:Show() end
   if type(pouch.UpdateItemLayout) == "function" then pouch:UpdateItemLayout() end
 end
 
+-- Gives the bag window holder its own strata back once no pouch is docked (its windows take it again).
+local function lowerHolder()
+  if next(vgDocked) ~= nil then return end
+  for holder, strata in pairs(vgHolder) do
+    holder:SetFrameStrata(strata)
+    vgHolder[holder] = nil
+  end
+end
+
 -- Gives every docked pouch window its look back, or only those not in keep (pouch -> true): the bag closed, the cards
--- gave way to the plain grid, or a pouch closed.
+-- gave way to the plain grid, or a pouch closed. The holder comes down with the last of them.
 function BG.UndockPouches(keep)
   for pouch, state in pairs(vgDocked) do
     if not (keep and keep[pouch]) then undock(pouch, state) end
   end
+  lowerHolder()
 end
 
 -- After the game placed its bag windows: with the cards showing, the cards laid out again with the pouch cards

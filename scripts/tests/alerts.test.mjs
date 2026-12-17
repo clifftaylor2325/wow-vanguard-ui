@@ -34,7 +34,9 @@ it("game alerts: on a canvas under 962 wide the talking head moves left, clear o
     return [r.left, r.left + r.width <= addon.frame("Vanguard_Minimap").rect.left];
   };
   expect(at(1024, 768), "1024 wide: 186 in from the left, as before, clear of the minimap").toEqual([186, true]);
-  expect(at(835, 668), "835 wide: moved left until it clears the minimap's column").toEqual([835 - 206 - 570, true]);
+  const [left, clear] = at(835, 668);
+  expect(left, "835 wide: moved left until it clears the minimap's column (the strip joined on under the map takes its width, a fraction under 182)").toBeCloseTo(835 - 206 - 570, 0);
+  expect(clear, "835 wide: clear of the minimap").toBe(true);
 });
 it("game alerts: at a larger Text size the talking head keeps clear of the wider info strip, also when the size changes while playing", () => {
   // Whether the talking head's spot ends before the info strip's left edge.

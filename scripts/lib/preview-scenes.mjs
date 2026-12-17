@@ -318,6 +318,23 @@ export const SCENES = [
       UnitXP = function() return 3400 end UnitXPMax = function() return 9800 end GetXPExhaustion = function() return 4900 end
       UnitLevel = function() return 18 end GetMaxPlayerLevel = function() return 60 end
       C_DamageMeter = { GetCombatSessionFromType = function() return { combatSources = { { isLocalPlayer = true, amountPerSecond = 412.6 } } } end }` },
+  { name: "vanguard-minimap", caption: "The minimap and the info strip under it as one card: mail waiting as a slot with the envelope in the accent, tracking and the addon compartment on the bottom band, an addon's own map button gathered into the drawer (open, at the map's left), the bottom diamonds on the strip's foot; both moved down a little, out from under this caption (TEST-ONLY mail, button and numbers)",
+    lua: `__group({ "player", "party1", "party2" })
+      local M, MB = ns.GetModule("Minimap"), ns.GetModule("MinimapButtons")
+      ns.SetMoverPoint("minimap", "TOPRIGHT", "TOPRIGHT", -12, -60)
+      ns.SetMoverPoint("infostrip", "TOPRIGHT", "TOPRIGHT", -12, M.FootY and M.FootY(M.settings) - 48 or -248)
+      if MB.Toggle then MB.Toggle() end`,
+    before: `MinimapCluster.Tracking = CreateFrame("Frame", nil, MinimapCluster)
+      MinimapCluster.IndicatorFrame = CreateFrame("Frame", nil, MinimapCluster)
+      local mail = CreateFrame("Frame", nil, MinimapCluster.IndicatorFrame) MinimapCluster.IndicatorFrame.MailFrame = mail
+      mail:SetSize(20, 15) mail.MailIcon = mail:CreateTexture(nil, "ARTWORK") mail.MailIcon:SetAllPoints() mail.MailIcon:SetColorTexture(0.96, 0.94, 0.9, 1)
+      CreateFrame("Frame", "AddonCompartmentFrame", UIParent)
+      local guide = CreateFrame("Button", "TestOnlyGuideMapIcon", Minimap) guide:SetSize(32, 32) guide:SetPoint("CENTER", Minimap, "BOTTOMLEFT", 16, 16)
+      local ring = guide:CreateTexture(nil, "OVERLAY") ring:SetAllPoints() ring:SetColorTexture(0.95, 0.55, 0.1, 1)
+      GetInventoryItemDurability = function(slot) if slot == 1 then return 76, 100 end end
+      C_Container = C_Container or {} C_Container.GetContainerNumFreeSlots = function(bag) return bag == 0 and 11 or 8 end
+      GetFramerate = function() return 53 end GetNetStats = function() return 0, 0, 40, 94 end
+      GetMoney = function() return 1326044 end date = function() return "16:16" end` },
   { name: "vanguard-afk", caption: "The AFK screen: while you're away the screen dims to a card with your name, level and class, the zone, the time away, the clock and your XP (TEST-ONLY zone)",
     lua: '__group({ "player", "party1", "party2" }) UnitIsAFK = function() return true end __wfgStub.fire("PLAYER_FLAGS_CHANGED", "player") __wfgStub.advance(12, 1)',
     before: `GetRealZoneText = function() return "TEST-ONLY Vale" end GetSubZoneText = function() return "TEST-ONLY Hamlet" end date = function() return "21:04" end

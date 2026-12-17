@@ -29,7 +29,8 @@ local IS = ns.Module("InfoStrip", {
 
 -- The strip's width and row height with text at 100 %; a larger Text size widens and heightens them in step.
 IS.WIDTH, IS.ROW = 182, 18
--- Where the strip sits (just under a square minimap; IS.Home drops it under a round one's band), the most
+-- Where the strip sits (just under the minimap's spot; IS.Home joins it on under a square map, its top on the map's
+-- foot, and drops it under a round one's band), the most
 -- rows it shows, the room it keeps under its rows, and the gap from its last row down to the quest tracker's spot.
 IS.HOME = { "TOPRIGHT", "TOPRIGHT", -12, -200 }
 IS.MOST_ROWS, IS.EDGE, IS.TRACKER_GAP = 7, 4, 6
@@ -494,14 +495,26 @@ function IS.Row()
   return math.floor(IS.ROW * textGrowth() + 0.5)
 end
 
--- The strip's width at the current Text size.
+-- The strip's width at the current Text size: from IS.WIDTH, or joined on under the map (IS.JoinUnder) from the map's
+-- width, unrounded, so at 100 % its sides run on from the map's.
 function IS.Width()
+  if IS.under then return IS.under * textGrowth() end
   return math.floor(IS.WIDTH * textGrowth() + 0.5)
+end
+
+-- The room over the strip's first row while it hangs from the minimap's Standard dress (IS.SetHem): the rod across
+-- the seam covers the strip's top, so the rows start under it. Small enough that the quest tracker, under the strip's
+-- tallest rows (IS.TRACKER_GAP), keeps its spot.
+IS.HEAD = 4
+
+-- The room over the first row now: IS.HEAD while the strip wears the dress's hem, else none.
+function IS.HeadRoom()
+  return IS.hem and IS.HEAD or 0
 end
 
 -- How far down from the strip's top a row's middle sits.
 local function rowY(row)
-  return -(row - 0.5) * IS.Row()
+  return -(row - 0.5) * IS.Row() - IS.HeadRoom()
 end
 
 -- How many rows have a block showing, counting the fixed rows down to upTo: the rows go up the strip with
@@ -578,8 +591,10 @@ end
 local function fitRows()
   local rows = rowsShown()
   IS.frame:SetShown(rows > 0 and V.Shows(IS.frame))
-  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE)
+  IS.rows = rows
+  IS.frame:SetSize(stripWidth(), IS.Row() * math.max(rows, 2) + IS.EDGE + IS.HeadRoom())
   placeBlocks()
+  if IS.hem then IS.FitHem() end
 end
 
 -- The button that goes with a block, by its key on IS: the calendar with the date, the clock's hit area with the time.
@@ -987,10 +1002,23 @@ function IS.RoundExtra()
   return map and ns.ModuleLive("Minimap") and map.settings and map.IsRound(map.settings) and map.BAND.top or 0
 end
 
--- Where the strip sits by default: IS.HOME, lower by IS.RoundExtra (the map's shape is a reload setting, so this
--- needs no re-apply).
+-- The foot of Vanguard's square map at its default spot (Minimap.lua MM.FootY), or nil with a round map or none.
+local function squareFoot()
+  local map = ns.GetModule("Minimap")
+  if not (map and ns.ModuleLive("Minimap") and map.settings) or map.IsRound(map.settings) then return nil end
+  return map.FootY(map.settings)
+end
+
+-- How high the strip's default spot is (IS.Home), read without making a table: IS.Rehome asks on every rescale.
+function IS.HomeY()
+  return squareFoot() or IS.HOME[4] - IS.RoundExtra()
+end
+
+-- Where the strip sits by default: joined on under a square map (its top on the map's foot, so the two read as one
+-- card), else IS.HOME, lower by IS.RoundExtra (the map's shape is a reload setting, so this needs no re-apply; the
+-- foot moves a fraction with the UI scale, IS.Rehome).
 function IS.Home()
-  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], IS.HOME[4] - IS.RoundExtra() }
+  return { IS.HOME[1], IS.HOME[2], IS.HOME[3], IS.HomeY() }
 end
 
 -- The quest tracker's default spot: under the strip's last row at the current Text size, so a larger Text
@@ -1006,6 +1034,17 @@ function IS.MoveTracker()
   ns.SetMoverDefault("questtracker", IS.TrackerPoint())
 end
 
+-- Puts the strip's default spot on the map's foot again after a UI scale change (the map's edge is a screen pixel wide,
+-- so its foot moves a fraction), and the quest tracker's under it; a spot the player saved wins. Only when the foot
+-- moved: placing a mover rounds pixel sizes again, which tells the scale listeners again.
+function IS.Rehome()
+  local y = IS.HomeY()
+  if y == IS.homeY then return end
+  IS.homeY = y
+  ns.SetMoverDefault("infostrip", IS.Home())
+  ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
+end
+
 -- Lays the strip out again for the current Text size: its width, every block on its row and the
 -- calendar button beside the date (plain frames, so this is fine in a fight), then the rows that show.
 function IS.Layout()
@@ -1014,18 +1053,85 @@ function IS.Layout()
   ns.OutOfCombat(IS.MoveTracker, "infostrip-tracker")
 end
 
+-- The strip's top corners, square where it meets the map's foot.
+IS.SEAM = { TOPLEFT = true, TOPRIGHT = true }
+
+-- Lays the rows out again once the strip has its texts: the map can join it on while the strip is still being made
+-- (its mover is placed before the texts exist).
+local function refit()
+  if IS.fonts then fitRows() end
+end
+
+-- Joins the strip on under the map (width: the map's, in the strip's units), squaring its top corners and holding it
+-- at least as wide, or parts them (nil). Minimap.lua tells it whenever the two meet or part.
+---@param width number|nil
+function IS.JoinUnder(width)
+  if width == IS.under then return end
+  IS.under = width
+  T.SetSquare(IS.frame, width and IS.SEAM or nil)
+  refit()
+end
+
+-- The hem's shape (T.SetShape): four square corners and the bottom left open (no border or line along it), where
+-- the minimap's Standard dress hangs its pointed hem (Modules/MinimapStandard.lua) and carries the outline on.
+---@return table
+function IS.HemShape()
+  local geo = T.UniformCorners(0)
+  geo.openBottom = true
+  return geo
+end
+
+-- The strip's shape under the dress while its hem can't hang (IS.FitHem): four square corners, every edge drawn.
+---@return table
+function IS.ClosedShape()
+  return T.UniformCorners(0)
+end
+
+-- Opens the strip's bottom for the dress's hem while the hem has room over the quest tracker (fewer than the most rows:
+-- with all of them the strip's foot is IS.TRACKER_GAP over the tracker's spot), else closes it, and tells the dress
+-- (IS.onHem, set by Modules/MinimapStandard.lua) whether to hang the hem.
+function IS.FitHem()
+  local fits = (IS.rows or 0) < IS.MOST_ROWS
+  T.SetShape(IS.frame, fits and IS.HemShape or IS.ClosedShape)
+  if IS.onHem then IS.onHem(fits) end
+end
+
+-- Gives the strip the room under the rod (IS.HEAD) and its hem's open bottom while it hangs from the minimap's
+-- Standard dress, or gives it back its own corners and rows.
+---@param on boolean
+function IS.SetHem(on)
+  if on == (IS.hem == true) then return end
+  IS.hem = on
+  if not on then T.SetShape(IS.frame, nil) end
+  refit()
+end
+
+-- The strip's default spot as it is made, its height kept so IS.Rehome moves it only once the map's foot moves.
+local function firstHome()
+  local home = IS.Home()
+  IS.homeY = home[4]
+  return home
+end
+
+-- Joins the strip on under a built map now (Minimap.lua MM.PlaceFoot), so the card is whole when the login ends rather
+-- than a frame later.
+local function joinMap()
+  local map = ns.GetModule("Minimap")
+  if map and map.holder and map.PlaceFoot then map.PlaceFoot() end
+end
+
 -- The movable strip, just under the minimap.
 local function build()
   local f = T.HudPanel(CreateFrame("Frame", "Vanguard_InfoStrip", UIParent))
   IS.frame = f
   f:SetSize(IS.Width(), IS.Row() * 2 + IS.EDGE)
-  ns.Mover(f, "infostrip", L["Info strip"], IS.Home())
+  ns.Mover(f, "infostrip", L["Info strip"], firstHome())
   IS.fonts = {}
   for _, key in ipairs(sortedKeys(IS.BLOCKS)) do IS.fonts[key] = addText(key) end
-  addButtons(f)
-  ticker(f)
+  addButtons(f) ticker(f)
   IS.UpdateAll()
   watchVisibility(f)
+  joinMap()
 end
 
 -- Event -> the block it repaints.
@@ -1110,6 +1216,7 @@ function IS.Enable(settings)
   IS.StartSession()
   build()
   T.OnChanged(IS.Layout)
+  T.OnScale(IS.Rehome)
   watch()
   watchInvites()
 end

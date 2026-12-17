@@ -11,7 +11,7 @@ const DPS_ENV = `
   Enum = Enum or {} Enum.DamageMeterSessionType = { Current = 1 } Enum.DamageMeterType = { Dps = 1 }
   C_DamageMeter = { GetCombatSessionFromType = function(kind, what) __asked = { kind, what } return __dps end }
 `;
-it("the info strip and the quest tracker start under a round minimap's band; a square map keeps today's spot (B6-1)", () => {
+it("the info strip and the quest tracker start under a round minimap's band; under a square map the strip joins on at its foot (B6-1)", () => {
   // The strip's top, the map holder's bottom, and the tracker's default spot, for a profile's minimap shape.
   const spots = (shape) => loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV, { savedVariables: `VanguardDB.profiles = { Default = { Minimap = { shape = "${shape}" } } }` })
     .eval("return { Vanguard_InfoStrip:GetTop(), Vanguard_Minimap:GetBottom(), ns.GetModule('InfoStrip').TrackerPoint()[4], { ns.MoverPoint('infostrip') } }");
@@ -19,7 +19,8 @@ it("the info strip and the quest tracker start under a round minimap's band; a s
   expect(stripTop, "round: the strip starts at or under the holder's bottom, band included").toBeLessThanOrEqual(mapBottom);
   expect([spot[3], tracker], "round: the strip's home and the tracker's default spot drop by the 20-unit band").toEqual([-220, -220 - 18 * 7 - 4 - 6]);
   const square = spots("square");
-  expect([square[3][3], square[2]], "square: today's spots").toEqual([-200, -200 - 18 * 7 - 4 - 6]);
+  expect(square[0] - square[1], "square: the strip's top on the map's foot, so the two read as one card").toBeCloseTo(0, 6);
+  expect(square[2] - square[3][3], "square: the tracker's default spot 6 under the strip's seventh row").toBeCloseTo(-18 * 7 - 4 - 6, 6);
 });
 it("H47-10-4 a /reload in a fight with a round minimap still puts the strip's home under the band", () => {
   const sv = 'VanguardDB.profiles = { Default = { Minimap = { shape = "round" } } }';
@@ -90,6 +91,91 @@ it("the info strip's fight reads, shared with Fight history: your line and the f
   setCombat(addon, true);
   expect(read(), "in a fight nothing is read").toEqual([false, false, false, false]);
 });
+// The joined card's look: joined, the map's own foot diamonds shown, the strip's foot diamonds shown, the map's bottom
+// left and the strip's top right corner looks, and whether the strip is the map's width.
+const CARD_LOOK = `local M, T = ns.GetModule("Minimap"), ns.Theme
+  local strip = M.stripFoot or {}
+  return { M.StripDocked(), M.foot[1]:IsShown(), M.foot[2]:IsShown(), strip[1] ~= nil and strip[1]:IsShown(), strip[2] ~= nil and strip[2]:IsShown(),
+    tostring(T.CornerLook(Vanguard_Minimap, "BOTTOMLEFT")), tostring(T.CornerLook(Vanguard_InfoStrip, "TOPRIGHT")),
+    math.abs(Vanguard_InfoStrip:GetWidth() - Vanguard_Minimap:GetWidth()) < 0.001 }`;
+// The Standard dress: whether the plate and the strip's trim show, the top corner diamonds, the hem's corner look, the
+// strip's height, and how far the crossbar reaches past the strip's right edge.
+const DRESS = `local MS = ns.GetModule("Minimap").Standard
+  local corners = ns.GetModule("Minimap").corners
+  local f = Vanguard_InfoStrip
+  return { MS.plate ~= nil and MS.plate:IsShown(), MS.trim ~= nil and MS.trim:IsShown(), corners[1]:IsShown(), corners[2]:IsShown(),
+    tostring(ns.Theme.CornerLook(f, "BOTTOMLEFT")), f:GetHeight(), MS.barEdge and math.floor(MS.barEdge:GetRight() - f:GetRight() + 0.5),
+    MS.hemFill and MS.hemFill:IsVisible() and math.floor(MS.hemFill:GetHeight() + 0.5) }`;
+it("the info strip joins on under a square minimap as one card in the Standard dress: square where they meet, the map's width", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  expect(addon.eval(CARD_LOOK), "joined: no corner diamonds under the dress, the seam's corners square, one width").toEqual([true, false, false, false, false, "nil", "nil", true]);
+  expect(addon.eval("return Vanguard_InfoStrip:GetTop() - Vanguard_Minimap:GetBottom()"), "the strip's top on the map's foot").toBeCloseTo(0, 6);
+  expect(addon.eval(DRESS), "dressed: the zone plate and the trim, no top diamonds, the strip's corners square over its pointed hem (16 deep), 4 more over its rows (under the rod), the rod 3 past the side (in whole pixels)").toEqual([true, true, false, false, "nil", 80, 3, 16]);
+  expect(isTok(addon, addon.eval("return ns.GetModule('Minimap').Standard.bar.__vertexColor"), "accent"), "the crossbar wears the accent").toBe(true);
+  addon.eval('ns.Theme.Settings().variant = "contrast" ns.Theme.Refresh()');
+  expect(addon.eval(CARD_LOOK).slice(0, 5), "High contrast drops the dress: the bottom diamonds on the strip's foot").toEqual([true, false, false, true, true]);
+  expect(addon.eval(DRESS).slice(0, 6), "and the plate, the trim and the hem go, the top diamonds come back").toEqual([false, false, true, true, "rounded", 76]);
+  expect(isTok(addon, addon.eval("return ns.GetModule('Minimap').stripFoot[1].__vertexColor"), "accent"), "the strip's foot diamonds wear the accent").toBe(true);
+  addon.eval('ns.Theme.Settings().variant = "default" ns.Theme.Refresh()');
+  expect(addon.eval(DRESS).slice(0, 2), "the default look dresses it again").toEqual([true, true]);
+  addon.eval('ns.SetMoverPoint("infostrip", "TOPRIGHT", "TOPRIGHT", -40, -500)');
+  expect(addon.eval(CARD_LOOK), "dragged away: the map's own foot back, the strip's gone, round corners, its own width").toEqual([false, true, true, false, false, "rounded", "rounded", false]);
+  expect(addon.eval(DRESS).slice(0, 6), "and undressed: the strip's own corners and height").toEqual([false, false, true, true, "rounded", 76]);
+  expect(addon.eval("return Vanguard_InfoStrip:GetWidth()"), "the strip's own width again").toBe(182);
+});
+// Whether the zone name stands on the plate, how far the plate's top rises over the map's, and the zone button's top
+// click inset.
+const ZONE_SPOT = `local M = ns.GetModule("Minimap") local MS = M.Standard
+  local _, to = M.zone:GetPoint()
+  return { to == MS.plate, math.floor(MS.plate:GetTop() - M.holder:GetTop() + 0.5), math.floor(M.zoneButton.__hitInsets[3] + 0.5) }`;
+it("the Standard dress: with all seven rows the hem steps aside, so it never hangs over the quest tracker under them", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  // Whether the hem shows, and whether the strip's bottom edge is drawn (the shape leaves it open under the hem).
+  const hem = (rows) => addon.eval(`local IS = ns.GetModule("InfoStrip") IS.rows = ${rows} IS.FitHem()
+    local f, drawn = IS.frame, false
+    for _, r in ipairs({ f:GetRegions() }) do
+      if r:IsShown() and r:GetObjectType() == "Texture" and r:GetHeight() < 2 and r:GetWidth() > 100 and math.abs(r:GetBottom() - f:GetBottom()) < 0.01 then drawn = true end
+    end
+    return { ns.GetModule("Minimap").Standard.hem:IsShown(), drawn }`);
+  expect(hem(7), "seven rows: no hem, the strip's own bottom edge").toEqual([false, true]);
+  expect(hem(4), "four rows: the hem hangs under an open bottom").toEqual([true, false]);
+});
+it("the Standard dress: the zone plate spans the zone name and its pads, kept to the name's room", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  // The plate's width less its two pads.
+  const plate = () => addon.eval("local MS = ns.GetModule('Minimap').Standard return MS.plate:GetWidth() - 2 * MS.PLATE.pad");
+  addon.eval("GetMinimapZoneText = function() return 'Elwynn' end ns.GetModule('Minimap').UpdateZone()");
+  expect(plate(), "a short name: the plate is its width").toBeCloseTo(addon.eval("return ns.GetModule('Minimap').zone:GetStringWidth()"), 0);
+  addon.eval("GetMinimapZoneText = function() return string.rep('TEST-ONLY Long', 8) end ns.GetModule('Minimap').UpdateZone()");
+  expect(plate() + 2 * addon.eval("return ns.GetModule('Minimap').Standard.PLATE.pad"), "a long name: the plate no wider than the name's room")
+    .toBeLessThanOrEqual(addon.eval("local M = ns.GetModule('Minimap') return M.ZoneWidth(M.size)") + 1);
+  expect(addon.eval(ZONE_SPOT), "the name on the plate, which rises 6 over the map's top, and the zone button's clicks reach up over it")
+    .toEqual([true, 6, -6]);
+  addon.eval('ns.SetMoverPoint("infostrip", "TOPRIGHT", "TOPRIGHT", -40, -500)');
+  expect(addon.eval(ZONE_SPOT), "undressed: the name back on the top band, the clicks on it alone").toEqual([false, 6, 0]);
+});
+it("the joined card: a hidden strip gives the map its foot back, and a UI scale change keeps the strip on the map's foot", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  const IS = "ns.GetModule('InfoStrip')";
+  addon.eval(`${IS}.settings.visibility = "hidden" ${IS}.ApplyVisibility()`);
+  expect(addon.eval(CARD_LOOK).slice(0, 3), "the strip hidden: the map's own foot diamonds").toEqual([false, true, true]);
+  addon.eval(`${IS}.settings.visibility = "always" ${IS}.ApplyVisibility()`);
+  expect(addon.eval(CARD_LOOK)[0], "shown again: joined again").toBe(true);
+  const spot = "return { Vanguard_InfoStrip:GetHeight(), Vanguard_QuestTracker.__points.TOPRIGHT.y }";
+  const before = addon.eval(spot);
+  addon.eval("Vanguard_InfoStrip:SetAlpha(0)");
+  expect([addon.eval(CARD_LOOK)[0], addon.eval(spot)], "faded to nothing (On mouseover, the Calm HUD): still joined, the strip's height and the tracker's spot kept").toEqual([true, before]);
+  addon.eval("Vanguard_InfoStrip:SetAlpha(1)");
+  expect(addon.eval(CARD_LOOK)[0], "back in sight: joined").toBe(true);
+  addon.eval("UIParent:SetScale(0.8)");
+  addon.fire("UI_SCALE_CHANGED");
+  expect(addon.eval("return Vanguard_InfoStrip:GetTop() - Vanguard_Minimap:GetBottom()"), "after a scale change the strip's top is still on the map's foot").toBeCloseTo(0, 6);
+  expect(addon.eval(CARD_LOOK)[0], "and still joined").toBe(true);
+});
 it("the info strip under the minimap", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + CLICK_LUA);
   const dur = block(addon, "durability");
@@ -115,7 +201,8 @@ it("the info strip under the minimap", () => {
   addon.eval('ns.Options.Show("map")');
   addon.eval('__click("Gold")');
   expect(block(addon, "gold").shown, "a block turns off at once").toBe(false);
-  expect(addon.eval('return { ns.MoverPoint("infostrip") }'), "the strip is movable, under the minimap").toEqual(["TOPRIGHT", "TOPRIGHT", -12, -200]);
+  expect(addon.eval('local M = ns.GetModule("Minimap") local p, r, x, y = ns.MoverPoint("infostrip") return { p, r, x, y == M.FootY(M.settings) }'),
+    "the strip is movable, joined on under the minimap").toEqual(["TOPRIGHT", "TOPRIGHT", -12, true]);
 });
 it("the info strip lays its blocks out again only when a block's text width or shown state changed, not on every tick", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + CLICK_LUA);
@@ -248,7 +335,9 @@ it("the info strip at Text size 130 %: wider and taller rows, every block placed
   // The strip's width and height, a block's anchor offset down from the top, and the calendar button's.
   const layout = addon.eval(`local IS = ns.GetModule("InfoStrip")
     return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight(), IS.fonts.gold.__points.LEFT.y, Vanguard_InfoStripCalendar.__points.RIGHT.y }`);
-  expect(layout, "13-point text: 237 wide, 23-tall rows (four shown), each row's middle a row lower").toEqual([237, 96, -34.5, -80.5]);
+  const mapWidth = addon.eval("return Vanguard_Minimap:GetWidth()");
+  expect(layout[0], "13-point text: joined on under the map, 1.3 times the map's width").toBeCloseTo(mapWidth * 1.3, 6);
+  expect(layout.slice(1), "23-tall rows (four shown) under the rod's 4, each row's middle a row lower").toEqual([100, -38.5, -84.5]);
   // Text widths as the client draws them at 13 points: the harness's 6 units a letter at 10, grown by 1.3.
   const drawn = (key) => block(addon, key).text.length * 6 * 1.3;
   const width = layout[0];
@@ -256,20 +345,22 @@ it("the info strip at Text size 130 %: wider and taller rows, every block placed
   for (const [left, right] of pairs) expect(drawn(left) + drawn(right) + 12 + 8, `${block(addon, left).text} | ${block(addon, right).text}`).toBeLessThan(width);
   expect([block(addon, "clock").text, drawn("clock") + 8 + drawn("date") + 6 + 18 + 3 + 4 < width], "a 12-hour time, the date and the calendar button share the fourth row").toEqual(["12:59 PM", true]);
   addon.eval("ns.Theme.Settings().textScale = 0.8 ns.Theme.Refresh()");
-  expect(addon.eval("return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight() }"), "smaller text keeps today's strip").toEqual([182, 76]);
+  expect(addon.eval("return { Vanguard_InfoStrip:GetWidth(), Vanguard_InfoStrip:GetHeight() }"), "smaller text keeps today's strip, the map's width").toEqual([mapWidth, 80]);
 });
 it("the quest tracker's spot moves down with the info strip's taller rows, after a fight, unless it was moved", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV);
-  // How far down the quest tracker's spot sits.
-  const trackerY = () => addon.eval("return Vanguard_QuestTracker.__points.TOPRIGHT.y");
-  expect(trackerY(), "at 100 % it sits 6 under the seventh row (200 + 7 x 18 + 4)").toBe(-336);
+  addon.update(0);
+  const foot = addon.eval('local M = ns.GetModule("Minimap") return M.FootY(M.settings)');
+  // How far down the quest tracker's spot sits under the map's foot.
+  const trackerY = () => addon.eval("return Vanguard_QuestTracker.__points.TOPRIGHT.y") - foot;
+  expect(trackerY(), "at 100 % it sits 6 under the seventh row (the map's foot + 7 x 18 + 4)").toBeCloseTo(-136, 6);
   setCombat(addon, true);
   addon.eval("ns.Theme.Settings().textScale = 1.3 ns.Theme.Refresh()");
-  expect(trackerY(), "in a fight it waits: the game's tracker is pinned to it").toBe(-336);
+  expect(trackerY(), "in a fight it waits: the game's tracker is pinned to it").toBeCloseTo(-136, 6);
   setCombat(addon, false);
-  expect(trackerY(), "after it, 7 rows of 23 lower down").toBe(-371);
+  expect(trackerY(), "after it, 7 rows of 23 lower down").toBeCloseTo(-171, 6);
   addon.eval('ns.SetMoverPoint("questtracker", "TOPRIGHT", "TOPRIGHT", -40, -500) ns.Theme.Settings().textScale = 1 ns.Theme.Refresh()');
-  expect(trackerY(), "a spot the player picked stays").toBe(-500);
+  expect(trackerY() + foot, "a spot the player picked stays").toBe(-500);
 });
 it("the Bars and bags page's two tracker switches name the game's tracker, the one they change", () => {
   const addon = loggedIn(UI_ENV);
@@ -623,11 +714,12 @@ const LEVEL_ENV = `
 `;
 it("the info strip: XP and gold per hour, and time to level", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + LEVEL_ENV);
+  addon.update(0);
   // Whether each leveling block shows.
   const rates = () => ["xprate", "leveltime", "goldrate"].map((k) => block(addon, k).shown);
   // The strip's height (four rows with the date, or six with the two leveling rows).
   const height = () => addon.eval("return Vanguard_InfoStrip:GetHeight()");
-  expect([rates(), height()], "nothing to say yet: four rows").toEqual([[false, false, false], 76]);
+  expect([rates(), height()], "nothing to say yet: four rows and the room under the rod").toEqual([[false, false, false], 80]);
   addon.eval("__xp = 1900");
   addon.fire("PLAYER_XP_UPDATE", "player");
   later(addon, 10);
@@ -635,7 +727,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   expect(rates(), "the first minute's numbers jump about, so they wait").toEqual([false, false, false]);
   later(addon, 1790);
   addon.fire("PLAYER_XP_UPDATE", "player");
-  expect([block(addon, "xprate").text, block(addon, "leveltime").text, height()], "900 XP in half an hour; the strip grows a row").toEqual(["1.8K xp/h", "lvl 1h 44m", 94]);
+  expect([block(addon, "xprate").text, block(addon, "leveltime").text, height()], "900 XP in half an hour; the strip grows a row").toEqual(["1.8K xp/h", "lvl 1h 44m", 98]);
   addon.eval("__xp, __xpmax, __rested = 200, 6000, nil");
   addon.fire("PLAYER_XP_UPDATE", "player");
   expect([block(addon, "xprate").text, block(addon, "leveltime").text], "a level-up counts the old level's rest too").toEqual(["8.4K xp/h", "lvl 42m"]);
@@ -651,7 +743,7 @@ it("the info strip: XP and gold per hour, and time to level", () => {
   expect(rates(), "no XP numbers at the level cap").toEqual([false, false, true]);
   addon.eval("__money = 123407");
   addon.fire("PLAYER_MONEY");
-  expect([rates(), height()], "no change in gold, no gold rate; back to four rows").toEqual([[false, false, false], 76]);
+  expect([rates(), height()], "no change in gold, no gold rate; back to four rows").toEqual([[false, false, false], 80]);
   addon.eval('__level = 20 __xp = { __secret = true }');
   addon.fire("PLAYER_XP_UPDATE", "player");
   expect(rates(), "hidden XP: the rate so far stays, the time to level hides").toEqual([true, false, false]);
@@ -688,7 +780,7 @@ it("the info strip: a hidden middle block leaves no empty row (gold per hour sit
   addon.fire("PLAYER_LEVEL_UP");
   expect(block(addon, "xprate").shown, "at the cap the XP rows are gone").toBe(false);
   expect(middle("goldrate") - middle("clock"), "and gold per hour moves up to the row under the time").toBeCloseTo(row, 0);
-  expect(addon.eval("return Vanguard_InfoStrip:GetHeight()"), "the strip is one row shorter than with the XP rows").toBe(row * 5 + 4);
+  expect(addon.eval("return Vanguard_InfoStrip:GetHeight()"), "the strip is one row shorter than with the XP rows (and the room under the rod)").toBe(row * 5 + 4 + 4);
 });
 it("the info strip counts a whole level gained in one update, landing at or above the old XP", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + LEVEL_ENV);
@@ -862,8 +954,8 @@ it("the game's extras: duplicates hidden, minimap buttons on the map, menu strip
   addon.eval('MinimapCluster.Tracking:ClearAllPoints() MinimapCluster.Tracking:SetPoint("CENTER", UIParent, "CENTER", 0, 0)');
   expect(pinned(addon, "MinimapCluster.Tracking", overlay), "when the game moves one back, it returns to its corner").toEqual([true, "BOTTOMLEFT"]);
   const slots = addon.eval(`local t, a = MinimapCluster.Tracking, AddonCompartmentFrame
-    return { t:GetWidth(), t:GetScale(), ns.FrameState('vgGlyph')[t].__texture:match("(%a+)$"), ns.FrameState('vgGlyph')[a].__texture:match("(%a+)$"), ns.FrameState('vgSlot')[t] ~= nil, ns.FrameState('vgSlot')[MinimapCluster.IndicatorFrame.MailFrame] == nil }`);
-  expect(slots, "tracking and the addon compartment are 18-unit slot buttons with the theme's icons (unscaled); mail stays an indicator").toEqual([18, 1, "MinimapTracking", "MinimapAddons", true, true]);
+    return { t:GetWidth(), t:GetScale(), ns.FrameState('vgGlyph')[t].__texture:match("(%a+)$"), ns.FrameState('vgGlyph')[a].__texture:match("(%a+)$"), ns.FrameState('vgSlot')[t] ~= nil }`);
+  expect(slots, "tracking and the addon compartment are 18-unit slot buttons with the theme's icons (unscaled)").toEqual([18, 1, "MinimapTracking", "MinimapAddons", true]);
   expect(addon.eval("local a = AddonCompartmentFrame a.Text = a:CreateFontString() ns.GetModule('Minimap').SlotButton(a, 'MinimapAddons') return a.Text:GetAlpha()"), "the compartment's count is faded, not left hanging off the slot").toBe(0);
   addon.eval("local a = AddonCompartmentFrame a.__scripts.OnEnter(a)");
   expect(isTok(addon, addon.eval("return ns.FrameState('vgGlyph')[AddonCompartmentFrame].__vertexColor"), "accent"), "a slot button's icon lights in the accent under the mouse").toBe(true);

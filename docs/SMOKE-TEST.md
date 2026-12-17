@@ -9395,7 +9395,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1237 The herb pouch card never stands empty (WoW Forever)
 
 - Do: with herbs in the herb pouch, open and close the bag a few times by the backpack key, the all-bags key and the pouch's button on the bag bar, and once with the pouch card folded. Also open the bag, then click the pouch's button on the bag bar to close it, and open the bag again.
-- Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title.
+- Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title. (Failed on 1.3.0: the card's slots drew under the bag; 33.1326 checks that fix.)
 - If it fails, paste: the step id, a screenshot, and what these two print with the bag open: `/run for _,f in ipairs(ContainerFrameSettingsManager:GetBagsShown())do local b=f.Items and f.Items[1] print(f:GetName(),f:IsShown(),f:IsVisible(),f:GetAlpha(),b and b:IsShown(),b and b:GetAlpha(),b and b:GetLeft())end` and `/run local f,c=ContainerFrame6,ContainerFrameContainer print(f:DoesClipChildren(),f:GetWidth(),f:GetHeight(),c:DoesClipChildren(),c:GetAlpha(),c:GetScale(),f:GetEffectiveScale(),UIParent:GetEffectiveScale())`
 
 ### 33.1238 Places remembers where you met each NPC (WoW Forever and Retail)
@@ -9825,11 +9825,23 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the kill is counted (the number went up by one), and on your next visit the card's "Last time here" line includes it.
 - If it fails, paste: the dump before and after, and `/vg errors`.
 
+### 33.1326 The herb pouch's herbs show on its card (WoW Forever)
+
+- Do: with herbs in the herb pouch, open the bag by the backpack key, the all-bags key and the pouch's button on the bag bar; hover a herb and an empty pouch slot. Close the bag and open the game's options, the map and a vendor once, to see nothing else changed layer.
+- Expect: the Herb Pouch card shows its herbs and its empty slots, a herb shows its tooltip and an empty slot lights on hover (until 1.3.0 the card stood empty with a count in its title: the game drew the pouch under the bag). Once the bag is closed, `/run print(ContainerFrameContainer:GetFrameStrata())` prints MEDIUM.
+- If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run local c,p=ContainerFrameContainer,ContainerFrame6 print(c:GetFrameStrata(),p:GetFrameStrata(),p:GetParent()==c,p:IsVisible())`
+
 ### 33.1327 Best use line inside the loot roll card (WoW Forever)
 
 - Do: with Best use and Game windows on, in a group, roll on loot that has a Best use line (one you would sell or disenchant). Have two rolls up at once if you can.
 - Expect: the "Best use: ..." line sits inside the roll card's panel, between its top edge and the item's icon, with clear room above and below it; it starts at the same left edge as the icon and doesn't touch the panel's border, the dice or the pass button. With two rolls up, neither line reaches the other card.
 - If it fails, paste: a screenshot of the roll cards, the step id and `/vg errors`.
+
+### 33.1328 Minimap: one card with the info strip in the Standard dress, mail as a slot, other addons' own buttons in the drawer (WoW Forever and Retail)
+
+- Do: with the minimap and info strip at their usual spots (`/vg unlock`, right-click each handle, Reset, if you moved them), look at the map and the strip. Send yourself a letter (or log in with one waiting) and watch the map's top right corner as it comes. With an addon that puts its own button on the map (not in the drawer before), `/reload`, then open the drawer with the "..." button. Then `/vg unlock`, drag the strip away from the map and back, and change the UI scale in the game's settings.
+- Expect: the strip sits flush under the map, the same width, square where they meet, and the two wear the Standard dress: the zone name on a pointed plate that rises a little over the map's top (clicking it opens the world map), a dark edge with a brass line round the map, a brass rod across the seam with a knob, a diamond finial and a tassel with a bell weight past each side (both finials on the screen), a brass line inside the strip's border, the first row clear of the rod, and a shallow pointed hem under the strip with a brass line and a stud over its point, its outline meeting the strip's sides with no gap; no corner diamonds; with the High contrast look (`/vg`, Look) the dress goes and the two bottom diamonds sit on the strip's foot; mail waiting is an 18-unit slot with an envelope in your accent on the top band's right end (no white envelope and no flourish over it as the letter comes; its tooltip still names who wrote); the addon's button is in the drawer and no longer on the map's tracking button; dragged away, each has its own four corners and diamonds again, and it joins again at its reset spot; after the scale change the strip still sits on the map's foot; nothing new in `/vg errors`.
+- If it fails, paste: a screenshot of the map and strip, `/vg errors` and `/run print(Vanguard_InfoStrip:GetTop(), Vanguard_Minimap:GetBottom())`.
 
 ## 34. Retail
 

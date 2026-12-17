@@ -26,8 +26,8 @@ it("minimap", () => {
   expect(addon.eval("return ns.MoverList()[1] ~= nil") === true, "the minimap is movable").toBeTruthy();
   const M = "ns.GetModule('Minimap')";
   const bands = addon.eval(`local M = ${M} return { #M.bands, M.top.__color, M.top.__height, M.bottom.__height, M.bottom:IsShown(),
-    M.zone.__noWrap, M.zone.__width, M.zone.__points.CENTER.rel == M.zoneButton, M.coords.__points.CENTER.rel == M.bottom }`);
-  expect([bands[0], isTok(addon, bands[1], "panel"), bands[1][3], bands.slice(2)], "a see-through panel-colored band along the top and bottom edges, the zone name and coordinates centered on them; the name is clamped and doesn't wrap").toEqual([2, true, 0.7, [20, 24, true, true, 124, true, true]]);
+    M.zone.__noWrap, M.zone.__width, M.zone.__points.CENTER.rel == M.Standard.plate, M.coords.__points.CENTER.rel == M.bottom }`);
+  expect([bands[0], isTok(addon, bands[1], "panel"), bands[1][3], bands.slice(2)], "a see-through panel-colored band along the top and bottom edges, the zone name on the Standard dress's plate and the coordinates centered on the bottom band; the name is clamped inside the plate's pads and doesn't wrap").toEqual([2, true, 0.7, [20, 24, true, true, 96, true, true]]);
   addon.eval("ns.Theme.Settings().panel = { 0.1, 0.2, 0.3, 1 } ns.Theme.Refresh()");
   expect(addon.eval(`return ${M}.top.__color`), "the bands follow the panel color live").toEqual([0.1, 0.2, 0.3, 0.7]);
   addon.eval("__maps = 0 ToggleWorldMap = function() __maps = __maps + 1 end local b = Vanguard_MinimapZone b.__scripts.OnClick(b) b.__scripts.OnEnter(b)");
@@ -1392,6 +1392,36 @@ const DBICON_ENV = `
   lib.callbacks = LibStub("CallbackHandler-1.0"):New(lib)
   function __icon(name) local b = CreateFrame("Button", "LibDBIcon10_" .. name, Minimap) lib.callbacks:Fire("LibDBIcon_IconCreated", b, name) return b end
 `;
+it("minimap drawer: a button an addon makes itself, named and sized as a minimap button, joins it too, in name order; pins and other children stay", () => {
+  const addon = loggedIn(UI_ENV + DRAWER_ENV + `
+    CreateFrame("Button", "TestOnlyGuideMapIcon", Minimap):SetSize(32, 32)
+    CreateFrame("Button", "TestOnlyAlphaMinimapButton", Minimap):SetSize(31, 31)
+    CreateFrame("Button", "TestOnlyZetaMiniMapButton", Minimap):SetSize(36, 36)
+    CreateFrame("Button", "TestOnlyMinimapIcon", Minimap):SetSize(24, 24)
+    CreateFrame("Button", "TestOnlyNoteMapIcon", Minimap):SetSize(12, 12)
+    CreateFrame("Button", "TestOnlyBannerMapIcon", Minimap):SetSize(32, 16)
+    CreateFrame("Frame", "TestOnlyPlainMinimapButton", Minimap):SetSize(31, 31)`);
+  // A button's parent's name: the drawer once gathered.
+  const parent = (name) => addon.eval(`return ${name}:GetParent():GetName()`);
+  expect(["TestOnlyGuideMapIcon", "TestOnlyAlphaMinimapButton", "TestOnlyZetaMiniMapButton", "TestOnlyMinimapIcon"].map(parent), "each named as a minimap button is in the drawer")
+    .toEqual(["Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer", "Vanguard_MinimapDrawer"]);
+  expect(parent("TestOnlyOtherButton"), "a button named otherwise stays on the map").toBe("Minimap");
+  expect(["TestOnlyNoteMapIcon", "TestOnlyBannerMapIcon", "TestOnlyPlainMinimapButton"].map(parent), "a pin's size, a shape that isn't square, a frame that isn't a button: left on the map")
+    .toEqual(["Minimap", "Minimap", "Minimap"]);
+  const order = addon.eval(`local MB = ns.GetModule("MinimapButtons") local out = {} for _, b in ipairs(MB.buttons) do out[#out + 1] = b:GetName() end return out`);
+  expect(order, "in name order, the library's prefix left out of it").toEqual(["TestOnlyAlphaMinimapButton", "TestOnlyGuideMapIcon", "TestOnlyMinimapIcon", "LibDBIcon10_TestOnlyOne", "TestOnlyZetaMiniMapButton"]);
+});
+it("minimap: mail waiting is a slot on the top band, the theme's envelope lit in the accent; the game's envelope and its flourish stay out of sight", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + `local m = MinimapCluster.IndicatorFrame.MailFrame
+    m.MailIcon = m:CreateTexture(nil, "ARTWORK") m.NewMailFlipbook = m:CreateTexture(nil, "ARTWORK")`);
+  const mail = addon.eval(`local m = MinimapCluster.IndicatorFrame.MailFrame local p = m.__points.TOPRIGHT
+    return { m:GetWidth(), m:GetScale(), p.x, p.y, ns.FrameState('vgGlyph')[m].__texture:match("(%a+)$"), m.MailIcon.__vertexColor[4], m.NewMailFlipbook.__vertexColor[4] }`);
+  expect(mail, "an 18-unit slot (unscaled) in the top right corner, centred on the band, the Mail icon; the game's pictures clear").toEqual([18, 1, -3, -1, "Mail", 0, 0]);
+  expect(isTok(addon, addon.eval("return ns.FrameState('vgGlyph')[MinimapCluster.IndicatorFrame.MailFrame].__vertexColor"), "accent"), "lit in the accent: something waits").toBe(true);
+  addon.eval("ns.Theme.Settings().accent = { 0.1, 0.2, 0.3, 1 } ns.Theme.Refresh() MinimapCluster.IndicatorFrame.MailFrame.NewMailFlipbook:SetAlpha(1)");
+  expect(addon.eval("return MinimapCluster.IndicatorFrame.MailFrame.NewMailFlipbook.__vertexColor[4]"), "the game's flourish, played by an alpha animation, stays clear after a theme change").toBe(0);
+  expect(addon.eval("local o = MinimapCluster.IndicatorFrame.CraftingOrderFrame return { o.__points.TOPRIGHT.y }"), "the crafting-order icon sits under the band").toEqual([-22]);
+});
 it("minimap drawer: a button an addon makes later joins at once (after a fight), and a protected one is left on the map", () => {
   const addon = loggedIn(UI_ENV + DRAWER_ENV + DBICON_ENV);
   // The named button's parent.
