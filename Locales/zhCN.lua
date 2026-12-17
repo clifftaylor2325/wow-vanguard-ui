@@ -2346,6 +2346,7 @@ L["Search the inbox and send-to-alt presets beside the mail window (/vg mail)"] 
 L["Search the list"] = "搜索列表"
 L["Search your spells"] = "搜索你的法术"
 L["Search, Posting and Ledger pages"] = "搜索、上架和账簿页面"
+L["Searching the game's group list…"] = "正在搜索游戏的队伍查找器…"
 L["Secondary talents"] = "副天赋"
 L["Seconds a craft takes, for the per-hour ranking"] = "制造一次所需的秒数，用于每小时排名"
 L["Seconds per craft"] = "每次制造的秒数"

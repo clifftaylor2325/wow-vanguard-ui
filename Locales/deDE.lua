@@ -2346,6 +2346,7 @@ L["Search the inbox and send-to-alt presets beside the mail window (/vg mail)"] 
 L["Search the list"] = "Liste durchsuchen"
 L["Search your spells"] = "Deine Zauber durchsuchen"
 L["Search, Posting and Ledger pages"] = "Seiten „Suche“, „Einstellen“ und „Kassenbuch“"
+L["Searching the game's group list…"] = "Die Gruppensuche des Spiels wird durchsucht …"
 L["Secondary talents"] = "Sekundäre Talente"
 L["Seconds a craft takes, for the per-hour ranking"] = "Sekunden pro Herstellung, für die Rangliste pro Stunde"
 L["Seconds per craft"] = "Sekunden pro Herstellung"
