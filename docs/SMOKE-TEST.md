@@ -9215,7 +9215,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1207 Best use on the loot roll window (WoW Forever)
 
 - Do: with Best use on, in a group, roll on loot that drops (Need, Greed or Pass): one item you would sell and, if you can, one that beats what you wear and one you are wearing the same of. Have two rolls up at once if you can, and one during a fight. Look at chat.
-- Expect: each roll window has one small line just above its top edge, inside the window's width, "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
+- Expect: each roll window has one small line along its top, inside the panel (33.1327), "Best use: ..." (wear it in green, keep it in white, the value verdicts muted), in a fight too; none for an item you wear. The line goes when the roll ends and the next roll on that window has its own line. No "Best use for [item]" line in chat. Hovering the item still shows the tooltip's Best use line. The line doesn't cover the window above it.
 - If it fails, paste: a screenshot of the roll windows, the step id and `/vg errors`.
 
 ### 33.1208 Town run: Not for this reason (WoW Forever)
@@ -9830,6 +9830,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: with herbs in the herb pouch, open the bag by the backpack key, the all-bags key and the pouch's button on the bag bar; hover a herb and an empty pouch slot. Close the bag and open the game's options, the map and a vendor once, to see nothing else changed layer.
 - Expect: the Herb Pouch card shows its herbs and its empty slots, a herb shows its tooltip and an empty slot lights on hover (until 1.3.0 the card stood empty with a count in its title: the game drew the pouch under the bag). Once the bag is closed, `/run print(ContainerFrameContainer:GetFrameStrata())` prints MEDIUM.
 - If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run local c,p=ContainerFrameContainer,ContainerFrame6 print(c:GetFrameStrata(),p:GetFrameStrata(),p:GetParent()==c,p:IsVisible())`
+
+### 33.1327 Best use line inside the loot roll card (WoW Forever)
+
+- Do: with Best use and Game windows on, in a group, roll on loot that has a Best use line (one you would sell or disenchant). Have two rolls up at once if you can.
+- Expect: the "Best use: ..." line sits inside the roll card's panel, between its top edge and the item's icon, with clear room above and below it; it starts at the same left edge as the icon and doesn't touch the panel's border, the dice or the pass button. With two rolls up, neither line reaches the other card.
+- If it fails, paste: a screenshot of the roll cards, the step id and `/vg errors`.
 
 ### 33.1328 Minimap: one card with the info strip in the Standard dress, mail as a slot, other addons' own buttons in the drawer (WoW Forever and Retail)
 
