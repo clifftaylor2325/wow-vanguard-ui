@@ -161,6 +161,50 @@ it("Search the list asks the game from the board's button, in the category it le
   expect(chatHas(addon, /searched out of a fight/), "not in a fight").toBe(true);
 });
 
+// The loading bar and the line under the rows: [bar shown, note].
+const loading = (addon) => addon.eval("local f = Vanguard_GroupBoard return { f.loading:IsShown(), f.note:GetText() }");
+// Teaches the board the dungeons' category from the client's own activities, so Search the list searches.
+const teach = (addon) => addon.eval(`C_LFGList.GetAvailableCategories = function() return { 2 } end
+  C_LFGList.GetAvailableActivities = function() return { 10, 11 } end`);
+
+it("a search shows a loading bar over the rows until the game answers, says it failed, or takes too long", () => {
+  const addon = board();
+  teach(addon);
+  expect(loading(addon)[0], "no bar before a search").toBe(false);
+  click(addon, "Vanguard_GroupBoard", "search");
+  expect(loading(addon), "the bar, and the empty board says it is searching").toEqual([true, "Searching the game's group list…"]);
+  results(addon, `__results = { [1] = { leaderName = "Lead", activityIDs = { 10 }, numMembers = 1 } }`);
+  expect([loading(addon)[0], rows(addon).length], "the answer ends it, with its group on the board").toEqual([false, 1]);
+  click(addon, "Vanguard_GroupBoard", "search");
+  addon.fire("LFG_LIST_SEARCH_FAILED");
+  expect(loading(addon)[0], "a failed search ends it").toBe(false);
+  addon.fire("LFG_LIST_SEARCH_FAILED");
+  click(addon, "Vanguard_GroupBoard", "search");
+  addon.advance(addon.eval("return ns.GetModule('GroupBoard').SEARCH_WAIT") + 1);
+  expect(loading(addon)[0], "no answer: it gives up after SEARCH_WAIT").toBe(false);
+});
+
+it("the loading bar's piece slides across its track, and holds still across all of it with Reduce motion or in a fight", () => {
+  const addon = board();
+  const span = addon.eval("return Vanguard_GroupBoard.body:GetWidth()");
+  // One tick of the bar, dt seconds on: the piece's left edge, width and whether it shows.
+  const piece = (dt) => addon.eval(`local bar = Vanguard_GroupBoard.loading ns.GetModule("GroupBoard").LoadingTick(bar, ${dt})
+    local _, _, _, x = bar.piece:GetPoint(1) return { x, bar.piece:GetWidth(), bar.piece:IsShown() }`);
+  expect(addon.eval("local _, w = ns.GetModule('GroupBoard').PieceSpan(0) return w"), "it starts outside the track's left end").toBe(0);
+  expect(piece(0), "at the start, nothing of it is on the track").toEqual([0, 1, false]);
+  const cross = addon.eval("return ns.GetModule('GroupBoard').LOADING.cross");
+  const [x, w, shown] = piece(cross / 2);
+  expect([x > 0, x + w <= span, shown], "half way, it is on the track").toEqual([true, true, true]);
+  const [nearLeft, nearW] = addon.eval(`return { ns.GetModule("GroupBoard").PieceSpan(${cross} * 0.95) }`);
+  expect([nearLeft + nearW, nearW < span * 0.3], "near the end it is cut at the track's right end").toEqual([span, true]);
+  addon.eval("ns.Theme.Settings().reduceMotion = true");
+  expect(piece(0.3), "Reduce motion: still, across the whole track").toEqual([0, span, true]);
+  addon.eval("ns.Theme.Settings().reduceMotion = false");
+  setCombat(addon, true);
+  expect(piece(0.3), "in a fight: the same").toEqual([0, span, true]);
+  setCombat(addon, false);
+});
+
 it("List my group starts on your dungeon with the roles you lack; the line follows the choices", () => {
   const addon = board();
   addon.eval("ns.GetModule('GroupBoard').OnListingFailed()");

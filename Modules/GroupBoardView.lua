@@ -1,12 +1,13 @@
 -- The group board's window (Modules/GroupBoard.lua reads the posts): a title
 -- with the count, a filter button (all posts, looking for more, looking for a
 -- group, needs my role: posts that need your role first, the rest dimmed) and
--- the "only for my level" switch, then a row per post, newest first (the list scrolls past ten rows), from chat and
+-- the "only for my level" switch, then a row per post, newest first (the list scrolls past twelve rows), from chat and
 -- from the game's own group list (Modules/GroupBoardList.lua):
 -- the kind, the dungeon and its level range (in its difficulty color), the roles
 -- named, who posted and how long ago. Hover a row for the whole line; click it
 -- to open a whisper with a message filled in. Under the rows, Search the list and List my group
--- (Modules/GroupBoardForm.lua). /vg lfg opens and closes it.
+-- (Modules/GroupBoardForm.lua). A thin bar over the rows moves while a search of the game's group list runs. The board
+-- is dragged by any spot its rows and buttons leave free, and opens where it was dropped. /vg lfg opens and closes it.
 
 local ADDON, ns = ...
 
@@ -20,7 +21,7 @@ if not GB then return end
 
 -- The board's inset from its edges (T.SPACE.pad, a floating window's), how far across a row its cells run (the
 -- kind's left edge to the age's right edge) and how far in the first cell sits, which the note lines up with.
-local PAD, SPAN, INDENT = T.SPACE.pad, 436, 2
+local PAD, SPAN, INDENT = T.SPACE.pad, 536, 2
 -- Where the filter row starts, down from the top (a column under the title's line), where the rows start (a gap
 -- under its buttons), and the room under the rows for the note's two lines of small text and the hint's two
 -- (a translation of the hint wraps onto a second line).
@@ -32,7 +33,7 @@ local ACTIONS_H = T.BUTTON_H + T.SPACE.gap
 
 -- The board's width and height (the rows are T.ROW.height tall), the rows shown at most and the seconds between age updates.
 -- The width leaves the list's scroll thumb its column (T.SPACE.col out of the view), so it ends on the right pad line.
-GB.W, GB.ROW_H, GB.ROWS, GB.AGE_EVERY = SPAN + 2 * PAD + T.SPACE.col, T.ROW.height, 10, 10
+GB.W, GB.ROW_H, GB.ROWS, GB.AGE_EVERY = SPAN + 2 * PAD + T.SPACE.col, T.ROW.height, 12, 10
 -- Seconds between looks while the mouse is on a row: the board holds still, then redraws once it leaves.
 GB.HOLD = 0.5
 GB.H = BODY_TOP + GB.ROWS * GB.ROW_H + T.SPACE.tight + NOTE_H + T.SPACE.gap + ACTIONS_H + HINT_H + PAD
@@ -43,13 +44,16 @@ GB.FILTERS = {
   all = { "LFM", L["All posts"] }, LFM = { "LFG", L["Looking for more"] }, LFG = { "role", L["Looking for a group"] },
   role = { "all", L["Needs my role"] },
 }
--- Where each cell of a row starts and how wide it is (units, across SPAN): the roles keep their words, so the sender
--- cell, which a name of up to twelve letters fits in, gives them its room.
-GB.CELLS = { kind = { 2, 34 }, dungeon = { 40, 148 }, roles = { 192, 102 }, sender = { 298, 80 }, age = { 382, 54 } }
+-- Where each cell of a row starts and how wide it is (units, across SPAN): the sender cell holds a name with a surname
+-- ("Gimli Aleguard"), the dungeon cell the longest dungeon name with its range, and the roles keep their words.
+GB.CELLS = { kind = { 2, 34 }, dungeon = { 40, 176 }, roles = { 220, 106 }, sender = { 330, 150 }, age = { 484, 52 } }
 -- The row's cells drawn in the text colour (the kind and the dungeon have colours of their own).
 GB.PLAIN_CELLS = { "roles", "sender", "age" }
 -- How wide the bar along a fitting post's left edge is (units).
 GB.FIT_BAR = 2
+-- The loading bar in the gap over the rows: how tall it is (units), how much of the track its moving piece covers and
+-- how long the piece takes to cross (seconds).
+GB.LOADING = { h = 2, piece = 0.3, cross = 1.2 }
 
 -- Building -------------------------------------------------------------------------------------
 
@@ -130,6 +134,41 @@ local function addFilters(f)
   f.mine:SetPoint("LEFT", f.filter, "RIGHT", T.SPACE.gap, 0)
 end
 
+-- Where the loading bar's piece is, t seconds into a crossing: its left edge and width on the track, cut to the track
+-- at either end (it slides in at the left edge and out past the right).
+function GB.PieceSpan(t)
+  local w = SPAN * GB.LOADING.piece
+  local x = (SPAN + w) * t / GB.LOADING.cross - w
+  local left, right = math.max(0, x), math.min(SPAN, x + w)
+  return left, math.max(0, right - left)
+end
+
+-- Moves the loading bar's piece across the track and round again; with Reduce motion or in a fight it holds still,
+-- filling the track (docs/THEME.md, Motion and sound).
+function GB.LoadingTick(bar, dt)
+  local still = T.Settings().reduceMotion or ns.Fighting()
+  bar.t = still and 0 or ((bar.t or 0) + dt) % GB.LOADING.cross
+  local left, w = GB.PieceSpan(bar.t)
+  if still then left, w = 0, SPAN end
+  bar.piece:SetShown(w > 0)
+  bar.piece:SetWidth(math.max(w, 1))
+  bar.piece:SetPoint("LEFT", bar, "LEFT", left, 0)
+end
+
+-- The loading bar, hidden until a search runs: a track (inset) across the rows' width in the gap over them, and a piece
+-- of the accent that crosses it.
+local function addLoading(f)
+  local bar = CreateFrame("Frame", nil, f)
+  bar:SetSize(SPAN, GB.LOADING.h)
+  bar:SetPoint("BOTTOMLEFT", f.body, "TOPLEFT", 0, (T.SPACE.gap - GB.LOADING.h) / 2)
+  W.Flat(bar, "BACKGROUND", "inset"):SetAllPoints()
+  bar.piece = W.Flat(bar, "ARTWORK", "accent")
+  bar.piece:SetHeight(GB.LOADING.h)
+  bar:SetScript("OnUpdate", GB.LoadingTick)
+  bar:Hide()
+  f.loading = bar
+end
+
 -- The rows' area, a scroll view GB.ROWS rows tall (the wheel and its thumb reach the rest), and the line under it
 -- (a status: small text2).
 local function addBody(f)
@@ -140,6 +179,39 @@ local function addBody(f)
   f.note = T.Text(f:CreateFontString(nil, "OVERLAY"), "small", "text2")
   f.note:SetPoint("TOPLEFT", f.body, "BOTTOMLEFT", INDENT, -T.SPACE.tight)
   f.note:SetWidth(SPAN - INDENT)
+  addLoading(f)
+end
+
+-- Shows the loading bar while a search of the game's group list runs (GB.searching), and the line under the rows.
+function GB.ShowSearching()
+  local f = GB.frame
+  if not f then return end
+  f.loading:SetShown(GB.searching == true)
+  GB.Refresh()
+end
+
+-- The board was dropped (or hid while held): it stops moving, and the spot it is on is saved as its mover's, held to the
+-- nearest edge of the screen as unlock mode keeps a spot (ns.Layout.Anchor), so it opens there again.
+function GB.Dropped(f)
+  if not f.vgHeld then return end
+  f.vgHeld = nil
+  f:StopMovingOrSizing()
+  local rect, screen = ns.Layout.FrameRect(f), ns.Layout.FrameRect(UIParent)
+  if not (rect and screen) then return end
+  local point, x, y = ns.Layout.Anchor(rect, screen)
+  ns.SetMoverPoint("groupboard", point, point, x, y)
+end
+
+-- Lets the board be dragged by any spot its rows and buttons leave free (the title's line, the edges, between the
+-- buttons); it is kept on the screen. Closed while held (Escape), it is dropped where it is.
+local function makeDraggable(f)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:SetClampedToScreen(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", ns.Guard("drag group board", function() f.vgHeld = true f:StartMoving() end))
+  f:SetScript("OnDragStop", ns.Guard("drop group board", function() GB.Dropped(f) end))
+  f:HookScript("OnHide", ns.Guard("hide group board", function() GB.Dropped(f) end))
 end
 
 -- The hint along the bottom: a note (small muted), wrapped inside the board's width.
@@ -185,12 +257,13 @@ local function ageTick(f, dt)
   if not reading then GB.Refresh() end
 end
 
--- Builds the board (hidden), movable, closed by Escape; at a dialog's opacity (T.ALPHA.dialog), since a click hands you to the chat box.
+-- Builds the board (hidden), dragged and moved in unlock mode, closed by Escape; opaque (T.ALPHA.opaque), so a card
+-- under it (Where next, whose Board button opens it) never shows through.
 function GB.Build()
-  local f = T.Panel(CreateFrame("Frame", "Vanguard_GroupBoard", UIParent), { alpha = T.ALPHA.dialog, shadow = true })
-  f:EnableMouse(true) f:SetSize(GB.W, GB.H)
-  f:SetFrameStrata("HIGH")
+  local f = T.Panel(CreateFrame("Frame", "Vanguard_GroupBoard", UIParent), { alpha = T.ALPHA.opaque, shadow = true })
+  f:SetSize(GB.W, GB.H) f:SetFrameStrata("HIGH")
   GB.Adopt(f)
+  makeDraggable(f)
   addTop(f)
   addFilters(f)
   addBody(f)
@@ -290,6 +363,7 @@ end
 -- Under the rows: why the board is empty (nothing while there are posts; the rest are a scroll away).
 local function noteText(shown, total)
   if shown > 0 then return "" end
+  if GB.searching then return L["Searching the game's group list…"] end
   if total > 0 then return L["No posts match. Show all posts, or turn off Only dungeons for my level."] end
   return ns.Format(L["No posts yet. {summary} More: /vg lfg probe."], { summary = GB.Summary() })
 end

@@ -9831,6 +9831,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the Herb Pouch card shows its herbs and its empty slots, a herb shows its tooltip and an empty slot lights on hover (until 1.3.0 the card stood empty with a count in its title: the game drew the pouch under the bag). Once the bag is closed, `/run print(ContainerFrameContainer:GetFrameStrata())` prints MEDIUM.
 - If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run local c,p=ContainerFrameContainer,ContainerFrame6 print(c:GetFrameStrata(),p:GetFrameStrata(),p:GetParent()==c,p:IsVisible())`
 
+### 33.1328 Group board: drag it, names fit, nothing shows through, a bar while it searches (WoW Forever)
+
+- Do: open the quest log's Where next card, press a dungeon's Board button, then drag the group board by its title line to another spot and close it with its X. Open it again with `/vg lfg`, press Search the list (once the game's group window has been searched once), and watch the thin bar over the rows. Turn on Reduce motion (General → Motion and sound) and search again.
+- Expect: the board follows the mouse and opens where it was dropped (also after `/reload`); nothing of the Where next card shows through the board; twelve posts show before the list scrolls, and a name with a surname ("Gimli Aleguard") shows whole; while the search runs a brass piece slides across the bar over the rows (an empty board says "Searching the game's group list…"), and it goes when the groups arrive. With Reduce motion the bar stands still, filled.
+- If it fails, paste: the step id, a screenshot, and `/run local f=Vanguard_GroupBoard print(f:GetAlpha(),f:GetFrameStrata(),f.loading:IsShown())`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
