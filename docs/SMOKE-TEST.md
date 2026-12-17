@@ -9849,6 +9849,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: the board follows the mouse and opens where it was dropped (also after `/reload`); nothing of the Where next card shows through the board; twelve posts show before the list scrolls, and a name with a surname ("Gimli Aleguard") shows whole; while the search runs a brass piece slides across the bar over the rows (an empty board says "Searching the game's group list…"), and it goes when the groups arrive. With Reduce motion the bar stands still, filled.
 - If it fails, paste: the step id, a screenshot, and `/run local f=Vanguard_GroupBoard print(f:GetAlpha(),f:GetFrameStrata(),f.loading:IsShown())`
 
+### 33.1330 No dark box round the herb pouch card (WoW Forever)
+
+- Do: with herbs in the herb pouch, `/reload`, then open the bag by the backpack key, close it and open it again by the all-bags key.
+- Expect: the Herb Pouch card looks like every other card, its herbs and empty slots on it; no dark shadow or box round it or over the bag's left edge (1.4.0 showed one), each time the bag opens.
+- If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run local p=ContainerFrame6 print(p:GetAlpha(),p.Items[1]:IsIgnoringParentAlpha(),p:GetFrameStrata())`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.

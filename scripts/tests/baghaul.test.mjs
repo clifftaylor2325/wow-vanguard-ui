@@ -501,6 +501,18 @@ it("a docked pouch lifts the game's holder of bag windows over the bag with it, 
   expect(strata(addon), "the bag closed: the holder and the pouch as the game made them").toEqual(["MEDIUM", "MEDIUM"]);
 });
 
+// The herb pouch window's alpha, then whether its first and last slots draw at their own alpha.
+const slotAlpha = (addon) => Object.values(addon.eval(`return { __herb:GetAlpha(), __slots.p5s1:IsIgnoringParentAlpha(), __slots.p5s12:IsIgnoringParentAlpha() }`));
+
+it("a docked pouch window shows nothing but its slots, and is as the game made it once given back", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  openAll(addon);
+  expect(slotAlpha(addon), "docked: the window unseen (a shadow painted on it later too), its slots at their own alpha").toEqual([0, true, true]);
+  addon.eval("ContainerFrameCombinedBags:Hide()");
+  addon.update(0.01);
+  expect(slotAlpha(addon), "the bag closed: the window and its slots as the game made them").toEqual([1, false, false]);
+});
+
 it("a pouch under another parent leaves that parent alone", () => {
   const addon = loggedIn(BAG_ENV + POUCH_ENV + "__herb:SetParent(UIParent) __ring:SetParent(UIParent)");
   openAll(addon);
