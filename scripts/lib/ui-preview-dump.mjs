@@ -21,7 +21,7 @@ for i, w in ipairs(__wfgStub.frames) do
     borderColor = w.__borderColor, texture = w.__texture, color = w.__color,
     vertexColor = w.__vertexColor, alpha = w.__alpha, rotation = w.__rotation, texCoord = w.__texCoord,
     strata = w.__strata, scrollChild = ref(w.__scrollChild), scroll = w.__scroll, clips = w.__clips,
-    fontSize = w.__font and w.__font[2], fontPath = w.__font and w.__font[1], fontFlags = w.__font and w.__font[3], value = w.__value, min = w.__min, max = w.__max,
+    fontSize = w.__font and w.__font[2] and w.__font[2] * (w.__textScale or 1), fontPath = w.__font and w.__font[1], fontFlags = w.__font and w.__font[3], value = w.__value, min = w.__min, max = w.__max,
     barColor = w.__barColor, barTexture = w.__barTexture and w.__barTexture.__texture, messages = w.__messages, checked = w.__checked,
     checkedTexture = w.__parent ~= nil and w.__parent.__checkedTexture == w or nil,
     barFill = w.__parent ~= nil and w.__parent.__barTexture == w or nil,

@@ -1,9 +1,11 @@
 -- The minimap's Standard dress (a part of the Minimap module, MM.Standard; Minimap.lua's MM.PlaceFoot puts it on and
 -- takes it off). While the info strip is joined on under the square map, the two hang like the Standards banners: the
--- zone name on a plate pointed at both ends that straddles the map's top edge, a diamond in each point; a brass line
+-- zone name on a plate pointed at both ends that straddles the map's top edge, a diamond in each point (the name
+-- shrinks to fit it, no smaller than the small text); a brass line
 -- inside the map's border and the strip's; a brass rod across the seam with a knob and a diamond finial past each
 -- side and a tassel hanging from each; and the strip as the cloth, a shade under the rod and a pointed hem under its
--- foot (a shallow V with its own outline and brass line, and a stud over the point). High contrast drops the dress.
+-- foot (a shallow V whose edge and brass line carry on the strip's own side by side, and a stud over the point).
+-- High contrast drops the dress.
 
 local ADDON, ns = ...
 local T = ns.Theme
@@ -12,9 +14,9 @@ local MM = ns.GetModule("Minimap")
 local MS = {}
 MM.Standard = MS
 
--- The zone plate: its height, how far it reaches past the zone name's ends, how far it rises over the map's top edge
--- and its point diamonds' size and inset from each point, in units.
-MS.PLATE = { height = 16, pad = 14, rise = 6, tip = 5, tipIn = 4 }
+-- The zone plate: its height, how far it reaches past the zone name's ends (its point, 8 deep, and a little more),
+-- how far it rises over the map's top edge and its point diamonds' size and inset from each point, in units.
+MS.PLATE = { height = 16, pad = 9, rise = 6, tip = 5, tipIn = 4 }
 -- The rod across the seam: its height, how far it runs past each side, its knobs' and finials' sizes and their
 -- centres' distance past the side (the finial, a spear point wider than tall, keeps its far point inside the map's
 -- 12 units to the screen's edge), the gleam on each knob and the shade under the rod on the cloth.
@@ -22,9 +24,13 @@ MS.ROD = { height = 5, overhang = 3, knob = 7, knobAt = 4, finialWidth = 6, fini
 -- The tassels: the cord's distance past the side and its length under the rod, the knot on its end, and the weight's
 -- width and height.
 MS.TASSEL = { at = 4, cord = 16, knot = 3, width = 6, height = 10 }
--- The hem under the strip: how deep its point hangs, how much shallower its brass line's V is, and the stud's size
--- and its centre's height over the point.
-MS.HEM = { depth = 16, inner = 3, stud = 7, studUp = 8 }
+-- The hem under the strip: about how deep its point hangs, and the stud's size and its centre's height over the point.
+MS.HEM = { depth = 16, stud = 7, studUp = 8 }
+-- The hem's outline art by how many bands tall it is (its band, along the slants, is the top one): laid that many
+-- pixels tall, its band is one pixel, as the strip's own lines.
+MS.HEM_LINES = {
+  [16] = T.Texture("HemLine16"), [24] = T.Texture("HemLine24"), [32] = T.Texture("HemLine32"), [48] = T.Texture("HemLine48"),
+}
 -- How many frame levels the rod and the hem stand over the strip (over its texts' frame, under the buttons on it),
 -- and the outline's width round a knob, finial, weight or stud, in pixels.
 MS.LEVEL, MS.OUTLINE = 3, 1
@@ -55,9 +61,10 @@ local function sizeShape(f, d, width, height)
   d.back:SetSize(w + past, h + past)
 end
 
--- A piece of the hem's art (a texture's path: HemFill or HemLine) on its frame's background layer, in a token's colour.
-local function hemArt(parent, texture, token)
-  local t = parent:CreateTexture(nil, "BACKGROUND")
+-- A piece of the hem's art (a texture's path: HemFill or HemLine) on its frame's background layer at a sublevel (the
+-- higher over the lower), in a token's colour.
+local function hemArt(parent, texture, sublevel, token)
+  local t = parent:CreateTexture(nil, "BACKGROUND", nil, sublevel)
   t:SetTexture(texture)
   return T.Tint(t, token)
 end
@@ -136,12 +143,13 @@ local function addTassel(trim)
 end
 
 -- The hem, on a frame of its own over the trim (the strip shows it while the hem has room, MS.ShowHem): its fill, its
--- outline, its brass line and the stud.
+-- edge and brass line over the fill, and the stud.
 local function addHem(trim)
   MS.hem = CreateFrame("Frame", nil, trim)
   MS.hem:SetAllPoints(trim)
-  MS.hemFill, MS.hemEdge = hemArt(MS.hem, T.Texture("HemFill"), "panel"), hemArt(MS.hem, T.Texture("HemLine"), "edge")
-  MS.hemLine, MS.stud = hemArt(MS.hem, T.Texture("HemLine"), "accentDim"), outlined(MS.hem, T.Texture("Diamond"), "accent")
+  MS.hemFill = hemArt(MS.hem, T.Texture("HemFill"), 1, "panel")
+  MS.hemEdge, MS.hemLine = hemArt(MS.hem, MS.HEM_LINES[16], 2, "edge"), hemArt(MS.hem, MS.HEM_LINES[16], 3, "accentDim")
+  MS.stud = outlined(MS.hem, T.Texture("Diamond"), "accent")
   ns.GetModule("InfoStrip").onHem = MS.ShowHem
 end
 
@@ -167,28 +175,45 @@ local function placeTips(plate)
   end
 end
 
--- Spans the plate over the zone name's ends, MS.PLATE.pad past each, kept to the name's room (MM.ZoneWidth), centred
--- on the map and risen MS.PLATE.rise over its top edge. Again after every zone change (MM.UpdateZone).
+-- The room the zone name has on the plate: the zone button's width (clear of the top corners' slots) less the pads.
+---@return number
+function MS.NameRoom()
+  return MM.ZoneWidth(MM.size) - 2 * MS.PLATE.pad
+end
+
+-- Fits the zone name to its room on the plate: shrunk while it is wider, down to the small text's size (the zone's
+-- bold 13 to 10, the smallest text Vanguard writes), past which the client cuts it short. Returns its shown width.
+local function fitName(room)
+  local natural, floor = T.FullWidth(MM.zone), T.ROLES.small.size / T.ROLES.zone.size
+  local scale = natural > room and math.max(floor, room / natural) or 1
+  MM.zone:SetTextScale(scale)
+  MM.zone:SetWidth(room)
+  return math.min(natural * scale, room)
+end
+
+-- Fits the zone name and spans the plate over its ends, MS.PLATE.pad past each (no wider than the zone button),
+-- centred on the map and risen MS.PLATE.rise over its top edge. Again after every zone change (MM.UpdateZone), while
+-- the dress is on.
 function MS.FitPlate()
-  if not MS.plate then return end
+  if not (MS.plate and MS.plate:IsShown()) then return end
   local p = MS.PLATE
-  local shown = ns.PlainNumber(MM.zone:GetStringWidth()) or 0
-  local width = math.min(shown, MM.ZoneWidth(MM.size) - 2 * p.pad) + 2 * p.pad
   MS.plate:ClearAllPoints()
   MS.plate:SetPoint("TOP", MM.holder, "TOP", 0, T.PixelRound(MS.plate, p.rise))
-  MS.plate:SetSize(T.PixelRound(MS.plate, width), T.PixelRound(MS.plate, p.height))
+  MS.plate:SetSize(T.PixelRound(MS.plate, fitName(MS.NameRoom()) + 2 * p.pad), T.PixelRound(MS.plate, p.height))
   placeTips(MS.plate)
 end
 
 -- Sets the zone name on the plate, raising its frame's top and widening the zone button's clicks over the plate's
--- rise (on), or gives all three back to the top band (off).
+-- rise (on), or gives all three back to the top band, the name at its full size and the band's width (off).
 local function liftZone(on)
   local rise = on and T.PixelRound(MM.zoneButton, MS.PLATE.rise) or 0
   MM.zoneLift:SetPoint("TOPLEFT", MM.overlay, "TOPLEFT", 0, rise)
   MM.zone:ClearAllPoints()
   MM.zone:SetPoint("CENTER", on and MS.plate or MM.zoneButton, "CENTER")
-  MM.zone:SetWidth(MM.ZoneWidth(MM.size) - (on and 2 * MS.PLATE.pad or 0))
   MM.zoneButton:SetHitRectInsets(0, 0, -rise, 0)
+  if on then return end
+  MM.zone:SetTextScale(1)
+  MM.zone:SetWidth(MM.ZoneWidth(MM.size))
 end
 
 -- Pins a texture between two points of other regions (the rod's parts span the strip, each end on its own anchor).
@@ -260,24 +285,40 @@ local function hangTassels(strip)
   for side, t in pairs(MS.tassels) do hangTassel(strip, side, t) end
 end
 
--- Lays one piece of the hem's art from the strip's foot down `depth`, `inset` in from each side.
-local function placeHemArt(strip, t, inset, depth)
+-- Lays a piece of the hem's art across the strip's width less `inset` each side: its top `top` over the strip's foot,
+-- `height` tall.
+local function placeHemArt(strip, t, inset, top, height)
   t:ClearAllPoints()
-  t:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", inset, 0) t:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", -inset, 0)
-  t:SetHeight(T.PixelRound(strip, depth))
+  t:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", inset, top) t:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", -inset, top)
+  t:SetHeight(height)
 end
 
--- Hangs the hem under the strip's open foot: its fill in the panel's colour and its outline, both the strip's width,
--- the brass line's shallower V starting on the strip's own brass line a pixel inside its sides, and the stud over
--- the point.
+-- The hem's outline art for the screen's pixel (the one whose bands, less the one it is laid higher, come nearest
+-- MS.HEM.depth), and how deep the hem then hangs: that many pixels less one.
+---@return string texture
+---@return number depth
+function MS.HemLine(px)
+  local best
+  for bands in pairs(MS.HEM_LINES) do
+    if not best or math.abs((bands - 1) * px - MS.HEM.depth) < math.abs((best - 1) * px - MS.HEM.depth) then best = bands end
+  end
+  return MS.HEM_LINES[best], (best - 1) * px
+end
+
+-- Hangs the hem under the strip's open foot: its fill (in the panel's colour) from the foot to the point; its edge, a
+-- band along the slants from the strip's outer corners to the point; and its brass line, the same band just inside
+-- the edge, from the strip's brass line a pixel in from its sides. Edge and line keep to their depth all along, side
+-- by side, a pixel each as the strip's own run down its sides; and the stud over the point.
 local function placeHem(strip)
-  local px, h = T.Pixel(strip), MS.HEM
-  local r, g, b, a = T.PanelColor()
-  MS.hemFill:SetVertexColor(r, g, b, a)
-  placeHemArt(strip, MS.hemFill, 0, h.depth) placeHemArt(strip, MS.hemEdge, 0, h.depth)
-  placeHemArt(strip, MS.hemLine, px, h.depth - h.inner)
-  sizeShape(strip, MS.stud, h.stud)
-  MS.stud:ClearAllPoints() MS.stud:SetPoint("CENTER", strip, "BOTTOM", 0, T.PixelRound(strip, h.studUp - h.depth))
+  local band = T.Pixel(strip)
+  local art, depth = MS.HemLine(band)
+  MS.hemEdge:SetTexture(art) MS.hemLine:SetTexture(art)
+  MS.hemFill:SetVertexColor(T.PanelColor())
+  placeHemArt(strip, MS.hemFill, 0, 0, depth)
+  placeHemArt(strip, MS.hemEdge, 0, band, depth + band)
+  placeHemArt(strip, MS.hemLine, band, 2 * band, depth + band)
+  sizeShape(strip, MS.stud, MS.HEM.stud)
+  MS.stud:ClearAllPoints() MS.stud:SetPoint("CENTER", strip, "BOTTOM", 0, T.PixelRound(strip, MS.HEM.studUp) - depth)
 end
 
 -- The brass line inside the strip's border (a token, or nil to give it back to the HUD look's); the map's is the
@@ -300,7 +341,7 @@ end
 
 -- Places every part for the scale now: the plate and the zone name on it, the rod and its ends, the tassels and the hem.
 local function place(strip)
-  MS.FitPlate() liftZone(true)
+  liftZone(true) MS.FitPlate()
   for side in pairs(MS.CARD_SIDES) do placeCardSide(side, T.Pixel(strip)) end
   placeRod(strip) lightRod(strip) placeEnd(strip, "LEFT") placeEnd(strip, "RIGHT")
   hangTassels(strip) placeHem(strip)
