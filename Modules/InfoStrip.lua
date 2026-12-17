@@ -1113,6 +1113,13 @@ local function firstHome()
   return home
 end
 
+-- Joins the strip on under a built map now (Minimap.lua MM.PlaceFoot), so the card is whole when the login ends rather
+-- than a frame later.
+local function joinMap()
+  local map = ns.GetModule("Minimap")
+  if map and map.holder and map.PlaceFoot then map.PlaceFoot() end
+end
+
 -- The movable strip, just under the minimap.
 local function build()
   local f = T.HudPanel(CreateFrame("Frame", "Vanguard_InfoStrip", UIParent))
@@ -1121,10 +1128,10 @@ local function build()
   ns.Mover(f, "infostrip", L["Info strip"], firstHome())
   IS.fonts = {}
   for _, key in ipairs(sortedKeys(IS.BLOCKS)) do IS.fonts[key] = addText(key) end
-  addButtons(f)
-  ticker(f)
+  addButtons(f) ticker(f)
   IS.UpdateAll()
   watchVisibility(f)
+  joinMap()
 end
 
 -- Event -> the block it repaints.

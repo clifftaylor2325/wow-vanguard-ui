@@ -780,7 +780,7 @@ it("the info strip: a hidden middle block leaves no empty row (gold per hour sit
   addon.fire("PLAYER_LEVEL_UP");
   expect(block(addon, "xprate").shown, "at the cap the XP rows are gone").toBe(false);
   expect(middle("goldrate") - middle("clock"), "and gold per hour moves up to the row under the time").toBeCloseTo(row, 0);
-  expect(addon.eval("return Vanguard_InfoStrip:GetHeight()"), "the strip is one row shorter than with the XP rows").toBe(row * 5 + 4);
+  expect(addon.eval("return Vanguard_InfoStrip:GetHeight()"), "the strip is one row shorter than with the XP rows (and the room under the rod)").toBe(row * 5 + 4 + 4);
 });
 it("the info strip counts a whole level gained in one update, landing at or above the old XP", () => {
   const addon = loggedIn(UNITS_ENV + STRIP_ENV + LEVEL_ENV);

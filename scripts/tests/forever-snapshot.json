@@ -685,7 +685,7 @@
     "(Frame 21 of nil)": {"kind":"Frame","shown":true,"visible":true,"size":[0,0],"scale":1,"alpha":1,"strata":"MEDIUM","level":1,"anchors":[],"texts":[]},
     "(Frame 22 of UIParent)": {"kind":"Frame","shown":false,"visible":false,"size":[524,188],"scale":1,"alpha":1,"strata":"HIGH","level":52,"anchors":[{"point":"BOTTOMLEFT","relativeTo":"UIParent","relativePoint":"BOTTOMLEFT","x":40,"y":32}],"texts":["Chat"]},
     "(Frame 22 of nil)": {"kind":"Frame","shown":true,"visible":true,"size":[0,0],"scale":1,"alpha":1,"strata":"MEDIUM","level":1,"anchors":[],"texts":[]},
-    "(Frame 23 of UIParent)": {"kind":"Frame","shown":false,"visible":false,"size":[182,58],"scale":1,"alpha":1,"strata":"HIGH","level":52,"anchors":[{"point":"TOPRIGHT","relativeTo":"UIParent","relativePoint":"TOPRIGHT","x":-12,"y":-193.42}],"texts":["Info strip"]},
+    "(Frame 23 of UIParent)": {"kind":"Frame","shown":false,"visible":false,"size":[181.42,62],"scale":1,"alpha":1,"strata":"HIGH","level":52,"anchors":[{"point":"TOPRIGHT","relativeTo":"UIParent","relativePoint":"TOPRIGHT","x":-12,"y":-193.42}],"texts":["Info strip"]},
     "(Frame 23 of nil)": {"kind":"Frame","shown":true,"visible":true,"size":[0,0],"scale":1,"alpha":1,"strata":"MEDIUM","level":1,"anchors":[],"texts":[]},
     "(Frame 24 of UIParent)": {"kind":"Frame","shown":false,"visible":false,"size":[128,18],"scale":1,"alpha":1,"strata":"HIGH","level":52,"anchors":[{"point":"TOP","relativeTo":"UIParent","relativePoint":"TOP","x":-200,"y":0}],"texts":["Broker strip"]},
     "(Frame 24 of nil)": {"kind":"Frame","shown":true,"visible":true,"size":[0,0],"scale":1,"alpha":1,"strata":"MEDIUM","level":1,"anchors":[],"texts":[]},

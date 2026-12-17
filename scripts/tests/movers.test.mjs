@@ -752,7 +752,6 @@ it("hunt H44-11-2: a screen change with the grid hidden draws no grid", () => {
   const addon = loggedIn("__wfgStub.setScreen(1920, 1080)");
   addon.slash("unlock");
   addon.slash("lock");
-  addon.advance(0.1);
   // The grid lines showing: white hairlines wider than 100.
   const shown = () => addon.eval(`local n = 0 for _, w in ipairs(__wfgStub.frames) do if w.__kind == "Texture" and w:IsVisible() and w.__texture == ns.Theme.WHITE and w:GetHeight() < 2 and w:GetWidth() > 100 then n = n + 1 end end return n`);
   const before = shown();
