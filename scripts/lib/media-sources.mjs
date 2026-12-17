@@ -187,6 +187,23 @@ function stripes() {
 // A clamp to 0..1, for coverage.
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
+// A banner's pointed hem (the minimap's Standard dress, Modules/MinimapStandard.lua): a wide shallow V on a 256 x 32
+// canvas, its top edge the canvas's top and its point the bottom middle, stretched to the hem's width and depth. With
+// `band` set (texels down from the slanted edges) it is only that band along the two edges: the hem's outline.
+function hem(band) {
+  const SS = 4;
+  // How far down the V's slanted edge is at x.
+  const edge = (x) => 32 * (1 - Math.abs(x - 128) / 128);
+  return fill(image(256, 32), (x, y) => {
+    let hits = 0;
+    for (let i = 0; i < SS * SS; i++) {
+      const sx = x + ((i % SS) + 0.5) / SS, sy = y + (Math.floor(i / SS) + 0.5) / SS;
+      if (sy <= edge(sx) && !(band && sy <= edge(sx) - band)) hits++;
+    }
+    return [1, 1, 1, hits / (SS * SS)];
+  });
+}
+
 // A capsule (a pill) on a 64 x 32 canvas: its round ends have radius 16, its middle runs flat between them. With
 // `ring` set (texels) it is only the outline, that wide: 2 is about one pixel on a switch's 18-unit track, 4 one
 // pixel on a slider's 8-unit track.
@@ -257,6 +274,11 @@ export const TEXTURES = {
   Dot: () => draw(image(16, 16), 16, [poly(arc(8, 8, 7, 7, 0, 360, 32))]),
   // A small filled diamond (minimap corners, the assist mark), on a 16-unit grid.
   Diamond: () => draw(image(16, 16), 16, [poly([[8, 1], [15, 8], [8, 15], [1, 8]])]),
+  // The minimap's Standard dress: the strip's hem (a shallow V) and its outline, two texels deep along the slants.
+  HemFill: () => hem(0),
+  HemLine: () => hem(2),
+  // Its tassels' weight: a bell, wide at the cord and narrower at its foot, on a 16 x 32 canvas.
+  Tassel: () => draw(image(16, 32), 16, [poly([[1, 1], [15, 1], [11.5, 31], [4.5, 31]])]),
   // Shadow (filled) and glow (hollow) share the soft falloff.
   Shadow: () => softBox(64, 16, 6, [0, 0, 0], 0.8, false),
   Glow: () => softBox(64, 16, 5, [1, 1, 1], 0.9, true),
@@ -376,6 +398,8 @@ const ICON_SHAPES = {
   // Reset (an options row's changed-setting mark: click to put the default back): a round arrow turning back
   // (anticlockwise), from the top right round to the right, its filled head pointing up.
   Reset: [path(arc(8, 8.5, 5, 5, 45, 345, 20), STROKE), poly([[13, 4], [10.5, 8.5], [15, 8.5]])],
+  // Mail (the minimap's mail slot while letters wait): an envelope, its flap a V to the middle at 45 degrees.
+  Mail: [rect(2, 4, 14, 12), path([[2.5, 4.5], [8, 10], [13.5, 4.5]], STROKE)],
   // Copy (the chat bar's Copy tile): two sheets, the front one whole over the back one's corner, all on whole units.
   Copy: [rect(2, 5, 11, 14), crisp([[5, 5], [5, 2], [14, 2], [14, 11], [11, 11]])],
   // Raid marks, filled so they read at 10 px: a tank's shield, a healer's cross,

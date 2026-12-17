@@ -180,6 +180,7 @@ Modules/KeybindsWizard.lua
 Modules/KeybindsLearn.lua
 Modules/SpecialBars.lua
 Modules/Minimap.lua
+Modules/MinimapStandard.lua
 Modules/Waypoints.lua
 Modules/Probe.lua
 Modules/ProbeParty.lua
