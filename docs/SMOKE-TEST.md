@@ -9395,7 +9395,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1237 The herb pouch card never stands empty (WoW Forever)
 
 - Do: with herbs in the herb pouch, open and close the bag a few times by the backpack key, the all-bags key and the pouch's button on the bag bar, and once with the pouch card folded. Also open the bag, then click the pouch's button on the bag bar to close it, and open the bag again.
-- Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title.
+- Expect: whenever the bag shows a herb pouch card, its herbs (and its empty slots) show on it, and hovering a herb shows its tooltip; when the pouch is shut, its card is gone within a frame, never left empty with a count in its title. (Failed on 1.3.0: the card's slots drew under the bag; 33.1326 checks that fix.)
 - If it fails, paste: the step id, a screenshot, and what these two print with the bag open: `/run for _,f in ipairs(ContainerFrameSettingsManager:GetBagsShown())do local b=f.Items and f.Items[1] print(f:GetName(),f:IsShown(),f:IsVisible(),f:GetAlpha(),b and b:IsShown(),b and b:GetAlpha(),b and b:GetLeft())end` and `/run local f,c=ContainerFrame6,ContainerFrameContainer print(f:DoesClipChildren(),f:GetWidth(),f:GetHeight(),c:DoesClipChildren(),c:GetAlpha(),c:GetScale(),f:GetEffectiveScale(),UIParent:GetEffectiveScale())`
 
 ### 33.1238 Places remembers where you met each NPC (WoW Forever and Retail)
@@ -9824,6 +9824,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: with **Dungeon card** on, inside a dungeon `/reload` during a boss fight and kill the boss; then `/dump VanguardCharDB.dungeonRuns[select(8, GetInstanceInfo())].kills`.
 - Expect: the kill is counted (the number went up by one), and on your next visit the card's "Last time here" line includes it.
 - If it fails, paste: the dump before and after, and `/vg errors`.
+
+### 33.1326 The herb pouch's herbs show on its card (WoW Forever)
+
+- Do: with herbs in the herb pouch, open the bag by the backpack key, the all-bags key and the pouch's button on the bag bar; hover a herb and an empty pouch slot. Close the bag and open the game's options, the map and a vendor once, to see nothing else changed layer.
+- Expect: the Herb Pouch card shows its herbs and its empty slots, a herb shows its tooltip and an empty slot lights on hover (until 1.3.0 the card stood empty with a count in its title: the game drew the pouch under the bag). Once the bag is closed, `/run print(ContainerFrameContainer:GetFrameStrata())` prints MEDIUM.
+- If it fails, paste: the step id, a screenshot, and what this prints with the bag open: `/run local c,p=ContainerFrameContainer,ContainerFrame6 print(c:GetFrameStrata(),p:GetFrameStrata(),p:GetParent()==c,p:IsVisible())`
 
 ## 34. Retail
 

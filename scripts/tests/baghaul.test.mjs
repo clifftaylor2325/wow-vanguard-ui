@@ -213,7 +213,7 @@ it("no ribbon in a fight or with its switch off; the loot still counts, and swit
 
 // TEST-ONLY bag windows the game keeps out of its combined bag, as Blizzard_UIPanels_Game Mainline/ContainerFrame.lua
 // builds them: bag 5's (an herb pouch of 12 slots holding 3 herbs) and the keyring's (4 slots, 1 key), in MEDIUM strata
-// as ContainerFrame.xml has them, each with its title, its background art, a close button, its slots and its own grid
+// under the game's holder of bag windows (ContainerFrameContainer, MEDIUM too) as ContainerFrame.xml has them, each with its title, its background art, a close button, its slots and its own grid
 // (UpdateItemLayout, counted in __layouts); the game's list of the bag windows it shows; and its placing of them
 // (UpdateContainerFrameAnchors, counted in __anchors), a column right of the screen, also as a window hides
 // (ContainerFrame_OnHide). Then the game's bag calls over them, as that file has them with the combined bag on:
@@ -228,8 +228,10 @@ const POUCH_ENV = `
   __wfgWorld.bagSizes[-2], __wfgWorld.bags[-2] = 4, { { itemID = 90011 } }
   __wfgWorld.bagNames[5], __wfgWorld.bagNames[-2] = "TEST-ONLY Herb Pouch", "TEST-ONLY Keyring"
   __layouts = 0
+  ContainerFrameContainer = CreateFrame("Frame", "ContainerFrameContainer", UIParent)
+  ContainerFrameContainer:SetAllPoints() ContainerFrameContainer:SetFrameStrata("MEDIUM")
   local function pouch(name, bag, size)
-    local p = CreateFrame("Frame", name, UIParent) p:SetSize(186, 60 + 42 * math.ceil(size / 4)) p:SetFrameStrata("MEDIUM") p:EnableMouse(true) p:Hide()
+    local p = CreateFrame("Frame", name, ContainerFrameContainer) p:SetSize(186, 60 + 42 * math.ceil(size / 4)) p:SetFrameStrata("MEDIUM") p:EnableMouse(true) p:Hide()
     p.GetBagID = function() return bag end
     p.TitleText, p.Bg = p:CreateFontString(nil, "OVERLAY"), p:CreateTexture(nil, "BACKGROUND")
     p.CloseButton = CreateFrame("Button", nil, p) p.CloseButton:SetSize(20, 20) p.CloseButton:SetPoint("TOPRIGHT")
@@ -485,12 +487,24 @@ it("a pouch window that shuts with nothing laying the bag out after it: a frame 
   expect([shown(addon), herbCard(addon)], "the next frame: the bag without the pouch's card").toEqual([[true, false, false], false]);
 });
 
-it("a docked pouch window draws its slots past its own edges, and clips again once given back", () => {
-  const addon = loggedIn(BAG_ENV + POUCH_ENV + "__herb:SetClipsChildren(true)");
-  act(addon, "ToggleBackpack()");
-  expect(addon.eval("return __herb:DoesClipChildren()"), "docked: nothing of its slots cut off").toBe(false);
-  act(addon, "ToggleBackpack()");
-  expect([shown(addon)[1], addon.eval("return __herb:DoesClipChildren()")], "the bag closed: the pouch shut, as the game made it").toEqual([false, true]);
+// The holder's strata now, then the herb pouch window's.
+const strata = (addon) => Object.values(addon.eval("return { ContainerFrameContainer:GetFrameStrata(), __herb:GetFrameStrata() }"));
+
+it("a docked pouch lifts the game's holder of bag windows over the bag with it, and the holder comes down with the last pouch", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV);
+  openAll(addon);
+  expect(strata(addon), "docked: the game draws the pouch in its holder's strata, so both are over the bag").toEqual(["HIGH", "HIGH"]);
+  addon.eval("__ring:Hide() UpdateContainerFrameAnchors()");
+  expect(strata(addon), "the keyring gone, the herb pouch still docked: the holder stays up").toEqual(["HIGH", "HIGH"]);
+  addon.eval("ContainerFrameCombinedBags:Hide()");
+  addon.update(0.01);
+  expect(strata(addon), "the bag closed: the holder and the pouch as the game made them").toEqual(["MEDIUM", "MEDIUM"]);
+});
+
+it("a pouch under another parent leaves that parent alone", () => {
+  const addon = loggedIn(BAG_ENV + POUCH_ENV + "__herb:SetParent(UIParent) __ring:SetParent(UIParent)");
+  openAll(addon);
+  expect([addon.eval("return UIParent:GetFrameStrata()"), strata(addon)], "UIParent keeps its strata; the pouch still rises").toEqual(["MEDIUM", ["MEDIUM", "HIGH"]]);
 });
 
 it("a pouch window given back to the game shows every slot again, the ones its folded card hid too", () => {
