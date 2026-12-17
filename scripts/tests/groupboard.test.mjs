@@ -235,7 +235,7 @@ it("group board: the filter, the level switch, the note, more posts than rows, a
   for (let i = 1; i <= 12; i++) post(addon, `LFG MC ${i}`, `Raider${i}`);
   addon.update(0);
   expect([rows(addon).length, status(addon)], "a row for every post, none cut off; a raid shows one level").toEqual([13, ["13 posts", ""]]);
-  expect(addon.eval(`local v = Vanguard_GroupBoard.body return { v.child:GetHeight(), v:GetHeight(), v.thumb:IsShown() }`), "the content is taller than the view, so the thumb shows").toEqual([13 * 28, 10 * 28, true]);
+  expect(addon.eval(`local v = Vanguard_GroupBoard.body return { v.child:GetHeight(), v:GetHeight(), v.thumb:IsShown() }`), "the content is taller than the view, so the thumb shows").toEqual([13 * 28, 12 * 28, true]);
   expect(addon.eval(`local f, v = Vanguard_GroupBoard, Vanguard_GroupBoard.body return { f:GetRight() - v.thumb:GetRight(), ns.Theme.SPACE.pad }`), "H66-f-9: the thumb ends on the right pad line, not 4 units from the edge").toEqual([16, 16]);
   addon.eval("local v = Vanguard_GroupBoard.body v.__scripts.OnMouseWheel(v, -1)");
   expect(addon.eval("return Vanguard_GroupBoard.body:GetVerticalScroll()"), "the wheel scrolls toward the posts past the tenth").toBeGreaterThan(0);
@@ -374,17 +374,17 @@ const rowLook = (addon, row) => addon.eval(`local r = ${row}
   local hover = ns.Theme.RowParts(r).hover.__vertexColor
   return { r:GetHeight(), hover, r.rail ~= nil and r.wash ~= nil, r.rail:IsShown() or r.wash:IsShown() }`);
 
-it("group board: a window title with its count and X, a dialog's opacity, T.SPACE.pad in from every edge, Escape closes it", () => {
+it("group board: a window title with its count and X, opaque, T.SPACE.pad in from every edge, Escape closes it", () => {
   const addon = board();
   post(addon, "LFM SFK need heals", "Lightmend-Ruleset");
   addon.slash("lfg");
-  const [pad, , , , dialog, inset, titleSize, smallSize] = tokens(addon);
+  const [pad, , , , , inset, titleSize, smallSize] = tokens(addon);
   expect(titleOf(addon, "Vanguard_GroupBoard"), "the display role in text, T.SPACE.pad in, on the X's line").toEqual({ size: titleSize, text: true, left: pad, mid: -inset });
   const count = addon.frame("Vanguard_GroupBoard.count");
   expect([count.text, count.font.size, isTok(addon, count.textColor, "text2")], "the count beside it, small text2").toEqual(["1 posts", smallSize, true]);
   const px = addon.eval("return ns.Theme.PixelRound(Vanguard_GroupBoard, ns.Theme.CONTROL.inset)");
   expect(closeOf(addon, "Vanguard_GroupBoard", "close"), "the X where every window has it").toEqual([px, px, true]);
-  expect(alphaOf(addon, "Vanguard_GroupBoard"), "T.ALPHA.dialog (it was 0.97)").toBe(dialog);
+  expect(alphaOf(addon, "Vanguard_GroupBoard"), "opaque, so the Where next card under it never shows through (it was T.ALPHA.dialog)").toBe(1);
   const [filter, body, hint] = ["filter", "body", "hint"].map((part) => insets(addon, `Vanguard_GroupBoard.${part}`, "Vanguard_GroupBoard"));
   const col = addon.eval("return ns.Theme.SPACE.col");
   expect([filter[0], body[0], body[2], hint[0], hint[3]], "buttons, rows and hint T.SPACE.pad in from the edges; the rows' right side leaves the scroll thumb its column (H66-f-9)").toEqual([pad, pad, pad + col, pad, pad]);
@@ -579,4 +579,41 @@ it("H57-65 the group board takes the mouse, so a click on a gap does not reach t
   const addon = board();
   addon.slash("lfg");
   expect(addon.eval("return Vanguard_GroupBoard:IsMouseClickEnabled()")).toBe(true);
+});
+
+// The board's mover spot as saved ([point, x, y]), or null when it was never moved.
+const savedSpot = (addon) => addon.eval(`local p = ns.Settings("positions").groupboard
+  if type(p) ~= "table" then return nil end return { p.point, p.x, p.y }`);
+
+it("group board: dragged by its free space, kept where it is dropped, and opened there again", () => {
+  const addon = board();
+  addon.slash("lfg");
+  // Runs one of the board's drag scripts, as the game does when the left button drags it.
+  const drag = (event) => addon.eval(`local f = Vanguard_GroupBoard f:GetScript("${event}")(f, "LeftButton")`);
+  // Where the mouse carried it: its top-left corner that far from the screen's.
+  const moveTo = (x, y) => addon.eval(`Vanguard_GroupBoard:ClearAllPoints() Vanguard_GroupBoard:SetPoint("TOPLEFT", UIParent, "TOPLEFT", ${x}, ${y})`);
+  expect(addon.eval("local f = Vanguard_GroupBoard return { f:GetScript('OnDragStart') ~= nil, f:IsMouseEnabled() }"), "it takes a drag").toEqual([true, true]);
+  drag("OnDragStart");
+  expect(addon.eval("return Vanguard_GroupBoard.__moving"), "a drag moves it").toBe(true);
+  moveTo(100, -100);
+  drag("OnDragStop");
+  expect([addon.eval("return Vanguard_GroupBoard.__moving"), savedSpot(addon)], "dropped: it stops, and the spot is its mover's").toEqual([false, ["TOPLEFT", 100, -100]]);
+  addon.slash("lfg");
+  addon.slash("lfg");
+  // Its top-left corner from the screen's: [left, top].
+  const corner = () => addon.eval("return { Vanguard_GroupBoard:GetLeft(), Vanguard_GroupBoard:GetTop() - UIParent:GetTop() }");
+  expect(corner(), "it opens where it was dropped").toEqual([100, -100]);
+  drag("OnDragStart");
+  moveTo(200, -150);
+  addon.slash("lfg");
+  expect(addon.eval("return Vanguard_GroupBoard.__moving"), "closed while held: it lets go").toBe(false);
+  addon.slash("lfg");
+  expect(corner(), "and opens where it was let go (its spot held to the nearer edge, as unlock mode keeps one)").toEqual([200, -150]);
+});
+
+it("group board: closing it without a drag saves no spot", () => {
+  const addon = board();
+  addon.slash("lfg");
+  addon.slash("lfg");
+  expect(savedSpot(addon), "never moved, it keeps its default").toBe(null);
 });

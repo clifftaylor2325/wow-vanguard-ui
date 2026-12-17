@@ -118,8 +118,10 @@ local function heldIds()
   return out
 end
 
--- Takes the earlier results off the board; the chat posts that were also listed are no longer marked so.
+-- Takes the earlier results off the board and forgets their IDs; the chat posts that were also listed are no longer
+-- marked so.
 local function dropListed()
+  GB.listed = {}
   local keep = {}
   for _, e in ipairs(GB.entries) do
     if e.source ~= "list" then e.both, keep[#keep + 1] = nil, e end
@@ -150,7 +152,6 @@ function GB.ReadList()
   if not GB.Active() then return end
   local before, now = GB.listed, GetTime()
   dropListed()
-  GB.listed = {}
   for _, id in ipairs(heldIds()) do
     local e = GB.ListEntry(id)
     if e then GB.listed[id] = before[id] or now GB.AddListed(e, before[id]) end
@@ -166,6 +167,30 @@ end
 
 -- Searching ----------------------------------------------------------------------------------------
 
+-- Seconds the board shows a search as running before it gives up on the answer.
+GB.SEARCH_WAIT = 15
+
+-- Whether a search of the game's group list runs: from the click that started it until the game answers (GB.ReadList),
+-- says it failed, or GB.SEARCH_WAIT passes. The board shows its loading bar meanwhile (GB.ShowSearching).
+function GB.SetSearching(on)
+  GB.searching = on or nil
+  if on then ns.AfterStill("groupboard search", GB.SEARCH_WAIT, function() GB.SetSearching(false) end) end
+  if not on then ns.Every("groupboard search", nil) end
+  if GB.ShowSearching then GB.ShowSearching() end
+end
+
+-- The game answered a search, or said it failed: the board stops showing it as running. (A change to one group of an
+-- earlier search, LFG_LIST_SEARCH_RESULT_UPDATED, is no answer: a search pressed meanwhile still runs.)
+function GB.SearchEnded()
+  if GB.searching then GB.SetSearching(false) end
+end
+
+-- The game's answer to a search: it ends the search, and the board reads the results.
+function GB.OnSearchAnswered()
+  GB.SearchEnded()
+  GB.OnListResults()
+end
+
 -- The board's Search button (a click: the game allows the search only from one): asks the game's group list for its
 -- dungeon groups, in the category the results or the game's activities taught. Says why when it can't.
 function GB.SearchList()
@@ -175,6 +200,7 @@ function GB.SearchList()
   if not category then return ns.Chat(L["Vanguard doesn't know the game's group list yet: search once in the game's group window."]) end
   local ok = pcall(C_LFGList.Search, category, 0, 0)
   if not ok then return ns.Chat(L["The game's group list didn't take the search."]) end
+  GB.SetSearching(true)
   ns.Witness("33.1288")
 end
 
@@ -186,8 +212,9 @@ end
 
 -- The group list's events, through the board's scope (GB.Enable).
 function GB.ListEnable(scope)
-  scope:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", GB.OnListResults)
+  scope:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", GB.OnSearchAnswered)
   scope:On("LFG_LIST_SEARCH_RESULT_UPDATED", GB.OnListResults)
+  scope:On("LFG_LIST_SEARCH_FAILED", GB.SearchEnded)
   scope:On("LFG_LIST_ACTIVE_ENTRY_UPDATE", GB.OnListingChanged)
   scope:On("LFG_LIST_ENTRY_CREATION_FAILED", GB.OnListingFailed)
 end

@@ -2346,6 +2346,7 @@ L["Search the inbox and send-to-alt presets beside the mail window (/vg mail)"] 
 L["Search the list"] = "목록 검색"
 L["Search your spells"] = "내 주문 검색"
 L["Search, Posting and Ledger pages"] = "검색, 등록, 장부 페이지"
+L["Searching the game's group list…"] = "게임의 파티 찾기를 검색하는 중…"
 L["Secondary talents"] = "보조 특성"
 L["Seconds a craft takes, for the per-hour ranking"] = "시간당 순위용 제작 1회 소요 시간(초)"
 L["Seconds per craft"] = "제작당 초"
