@@ -7432,5 +7432,33 @@
     "date": "2026-12-16",
     "result": "partial",
     "note": "Test mode, played on 1.60.1 (71427) WoW Forever: seen 18 times, 17 in a fight, in 2 session(s), 2 with no error caught; seen in play, not the whole step. First 2026-12-16 17:15:55, last 2026-12-16 17:47:20."
+  },
+  {
+    "step": "33.1326",
+    "build": "1.4.0",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.0 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “ok, after herb pouch fix, merge everything and cut minor release”."
+  },
+  {
+    "step": "33.1327",
+    "build": "1.4.0",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.0 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “ok, after herb pouch fix, merge everything and cut minor release”."
+  },
+  {
+    "step": "33.1328",
+    "build": "1.4.0",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.0 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “ok, after herb pouch fix, merge everything and cut minor release”."
+  },
+  {
+    "step": "33.1329",
+    "build": "1.4.0",
+    "date": "2026-12-17",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.0 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “ok, after herb pouch fix, merge everything and cut minor release”."
   }
 ]

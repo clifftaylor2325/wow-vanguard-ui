@@ -4,6 +4,28 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.4.0
+
+<!-- SMOKE steps 33.1326 to 33.1329 -->
+
+The minimap and the info strip become one card, the group board can be dragged and waits for its search, and the herb pouch card finally shows its herbs.
+
+### Minimap and info strip (1.4.0)
+
+- Under a square minimap the info strip joins on as one card, in the Standard dress: the zone name on a pointed plate over the map, a brass rod across the seam with tassels, and the strip hanging as the cloth with a pointed hem. Dragging the strip away or hiding it parts them again; a round map is unchanged. High contrast keeps the plain corners.
+- Mail waiting is a small lit slot on the map's top band instead of the game's envelope.
+- The minimap drawer also gathers the buttons other addons make themselves, so they no longer sit over the map's own buttons.
+
+### Group board (1.4.0)
+
+- The group board drags by its title and edges and opens where you left it. It is opaque, wider, so names fit, and shows 12 rows before it scrolls.
+- After **Search the list**, a thin bar runs over the rows until the game answers, and an empty board says it is searching.
+
+### Fixes (1.4.0)
+
+- The herb pouch card shows its herbs. The game drew the pouch under the bag window; the bag window's holder now rises while a pouch is docked.
+- On a loot roll, the Best use line sits inside the roll card, lined up with the item icon, on one line.
+
 ## 1.3.0
 
 <!-- SMOKE steps 33.1233 to 33.1325 -->
