@@ -176,6 +176,9 @@ it("a search shows a loading bar over the rows until the game answers, says it f
   results(addon, `__results = { [1] = { leaderName = "Lead", activityIDs = { 10 }, numMembers = 1 } }`);
   expect([loading(addon)[0], rows(addon).length], "the answer ends it, with its group on the board").toEqual([false, 1]);
   click(addon, "Vanguard_GroupBoard", "search");
+  addon.fire("LFG_LIST_SEARCH_RESULT_UPDATED", 1);
+  addon.advance(0.5);
+  expect(loading(addon)[0], "a change to a group of the last search is no answer: it still runs").toBe(true);
   addon.fire("LFG_LIST_SEARCH_FAILED");
   expect(loading(addon)[0], "a failed search ends it").toBe(false);
   addon.fire("LFG_LIST_SEARCH_FAILED");

@@ -156,7 +156,6 @@ function GB.ReadList()
     local e = GB.ListEntry(id)
     if e then GB.listed[id] = before[id] or now GB.AddListed(e, before[id]) end
   end
-  if GB.searching then GB.SetSearching(false) end
   if GB.Changed then GB.Changed() end
   ns.Witness("33.1287")
 end
@@ -180,9 +179,16 @@ function GB.SetSearching(on)
   if GB.ShowSearching then GB.ShowSearching() end
 end
 
--- The game says the search failed: the board stops showing it as running.
-function GB.OnSearchFailed()
+-- The game answered a search, or said it failed: the board stops showing it as running. (A change to one group of an
+-- earlier search, LFG_LIST_SEARCH_RESULT_UPDATED, is no answer: a search pressed meanwhile still runs.)
+function GB.SearchEnded()
   if GB.searching then GB.SetSearching(false) end
+end
+
+-- The game's answer to a search: it ends the search, and the board reads the results.
+function GB.OnSearchAnswered()
+  GB.SearchEnded()
+  GB.OnListResults()
 end
 
 -- The board's Search button (a click: the game allows the search only from one): asks the game's group list for its
@@ -206,9 +212,9 @@ end
 
 -- The group list's events, through the board's scope (GB.Enable).
 function GB.ListEnable(scope)
-  scope:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", GB.OnListResults)
+  scope:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", GB.OnSearchAnswered)
   scope:On("LFG_LIST_SEARCH_RESULT_UPDATED", GB.OnListResults)
-  scope:On("LFG_LIST_SEARCH_FAILED", GB.OnSearchFailed)
+  scope:On("LFG_LIST_SEARCH_FAILED", GB.SearchEnded)
   scope:On("LFG_LIST_ACTIVE_ENTRY_UPDATE", GB.OnListingChanged)
   scope:On("LFG_LIST_ENTRY_CREATION_FAILED", GB.OnListingFailed)
 end
