@@ -189,11 +189,13 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 // A banner's pointed hem (the minimap's Standard dress, Modules/MinimapStandard.lua): a wide shallow V on a 256 x 32
 // canvas, its top edge the canvas's top and its point the bottom middle, stretched to the hem's width and depth. With
-// `band` set (texels down from the slanted edges) it is only that band along the two edges: the hem's outline.
-function hem(band) {
-  const SS = 4;
+// `bands` set it is only the top one of that many equal bands down the canvas, laid along the two slants, which start
+// a band down at the canvas's sides: whole right to the top corners, where it meets the strip's own side lines (the
+// hem's outline, laid a band higher than the V it outlines, the art `bands` pixels tall so its band is one pixel).
+function hem(bands) {
+  const SS = 4, band = bands ? 32 / bands : 0;
   // How far down the V's slanted edge is at x.
-  const edge = (x) => 32 * (1 - Math.abs(x - 128) / 128);
+  const edge = (x) => band + (32 - band) * (1 - Math.abs(x - 128) / 128);
   return fill(image(256, 32), (x, y) => {
     let hits = 0;
     for (let i = 0; i < SS * SS; i++) {
@@ -274,9 +276,13 @@ export const TEXTURES = {
   Dot: () => draw(image(16, 16), 16, [poly(arc(8, 8, 7, 7, 0, 360, 32))]),
   // A small filled diamond (minimap corners, the assist mark), on a 16-unit grid.
   Diamond: () => draw(image(16, 16), 16, [poly([[8, 1], [15, 8], [8, 15], [1, 8]])]),
-  // The minimap's Standard dress: the strip's hem (a shallow V) and its outline, two texels deep along the slants.
+  // The minimap's Standard dress: the strip's hem (a shallow V) and its outline, a band along the slants one 16th, 24th,
+  // 32nd or 48th of the art's height (the one whose pixel band leaves the hem nearest its depth at the UI scale).
   HemFill: () => hem(0),
-  HemLine: () => hem(2),
+  HemLine16: () => hem(16),
+  HemLine24: () => hem(24),
+  HemLine32: () => hem(32),
+  HemLine48: () => hem(48),
   // Its tassels' weight: a bell, wide at the cord and narrower at its foot, on a 16 x 32 canvas.
   Tassel: () => draw(image(16, 32), 16, [poly([[1, 1], [15, 1], [11.5, 31], [4.5, 31]])]),
   // Shadow (filled) and glow (hollow) share the soft falloff.

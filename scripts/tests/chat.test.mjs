@@ -27,7 +27,7 @@ it("minimap", () => {
   const M = "ns.GetModule('Minimap')";
   const bands = addon.eval(`local M = ${M} return { #M.bands, M.top.__color, M.top.__height, M.bottom.__height, M.bottom:IsShown(),
     M.zone.__noWrap, M.zone.__width, M.zone.__points.CENTER.rel == M.Standard.plate, M.coords.__points.CENTER.rel == M.bottom }`);
-  expect([bands[0], isTok(addon, bands[1], "panel"), bands[1][3], bands.slice(2)], "a see-through panel-colored band along the top and bottom edges, the zone name on the Standard dress's plate and the coordinates centered on the bottom band; the name is clamped inside the plate's pads and doesn't wrap").toEqual([2, true, 0.7, [20, 24, true, true, 96, true, true]]);
+  expect([bands[0], isTok(addon, bands[1], "panel"), bands[1][3], bands.slice(2)], "a see-through panel-colored band along the top and bottom edges, the zone name on the Standard dress's plate and the coordinates centered on the bottom band; the name is clamped inside the plate's pads and doesn't wrap").toEqual([2, true, 0.7, [20, 24, true, true, 106, true, true]]);
   addon.eval("ns.Theme.Settings().panel = { 0.1, 0.2, 0.3, 1 } ns.Theme.Refresh()");
   expect(addon.eval(`return ${M}.top.__color`), "the bands follow the panel color live").toEqual([0.1, 0.2, 0.3, 0.7]);
   addon.eval("__maps = 0 ToggleWorldMap = function() __maps = __maps + 1 end local b = Vanguard_MinimapZone b.__scripts.OnClick(b) b.__scripts.OnEnter(b)");

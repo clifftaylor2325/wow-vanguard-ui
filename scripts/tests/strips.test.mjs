@@ -142,20 +142,41 @@ it("the Standard dress: with all seven rows the hem steps aside, so it never han
   expect(hem(7), "seven rows: no hem, the strip's own bottom edge").toEqual([false, true]);
   expect(hem(4), "four rows: the hem hangs under an open bottom").toEqual([true, false]);
 });
-it("the Standard dress: the zone plate spans the zone name and its pads, kept to the name's room", () => {
+it("the Standard dress: the hem's outline art keeps its lines a pixel and the hem near 16 deep at every UI scale", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
   addon.advance(0.1);
-  // The plate's width less its two pads.
-  const plate = () => addon.eval("local MS = ns.GetModule('Minimap').Standard return MS.plate:GetWidth() - 2 * MS.PLATE.pad");
-  addon.eval("GetMinimapZoneText = function() return 'Elwynn' end ns.GetModule('Minimap').UpdateZone()");
-  expect(plate(), "a short name: the plate is its width").toBeCloseTo(addon.eval("return ns.GetModule('Minimap').zone:GetStringWidth()"), 0);
-  addon.eval("GetMinimapZoneText = function() return string.rep('TEST-ONLY Long', 8) end ns.GetModule('Minimap').UpdateZone()");
-  expect(plate() + 2 * addon.eval("return ns.GetModule('Minimap').Standard.PLATE.pad"), "a long name: the plate no wider than the name's room")
-    .toBeLessThanOrEqual(addon.eval("local M = ns.GetModule('Minimap') return M.ZoneWidth(M.size)") + 1);
+  // The outline art's name and the hem's depth, in whole units, for a pixel that many units wide.
+  const pick = (px) => addon.eval(`local art, depth = ns.GetModule("Minimap").Standard.HemLine(${px}) return { art:match("HemLine%d+"), math.floor(depth + 0.5) }`);
+  expect([1, 0.711, 0.5, 0.36].map(pick), "a unit a pixel, 1080p at scale 1, 4K at scale 1.4 and at 1")
+    .toEqual([["HemLine16", 15], ["HemLine24", 16], ["HemLine32", 16], ["HemLine48", 17]]);
+});
+it("the Standard dress: the zone plate spans the zone name and its pads, the name shrinking to fit the zone button's room", () => {
+  const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
+  addon.advance(0.1);
+  // The plate's width less its two pads, the zone name's text scale and how much narrower than the zone button it is.
+  const plate = () => addon.eval(`local M = ns.GetModule('Minimap') local MS = M.Standard
+    return { MS.plate:GetWidth() - 2 * MS.PLATE.pad, M.zone:GetTextScale(), M.zoneButton:GetWidth() - MS.plate:GetWidth() }`);
+  // Stands in a zone of that name.
+  const zone = (name) => addon.eval(`GetMinimapZoneText = function() return '${name}' end ns.GetModule('Minimap').UpdateZone()`);
+  zone("Elwynn");
+  const short = plate();
+  expect(short[0], "a short name: the plate is its width").toBeCloseTo(addon.eval("return ns.GetModule('Minimap').zone:GetUnboundedStringWidth()"), 0);
+  expect(short[1], "at its full size").toBe(1);
+  zone("TEST-ONLY Featherton Hold");
+  const longer = plate();
+  expect(longer[1], "a longer name shrinks, no smaller than the small text (10 of the zone's 13)").toBeLessThan(1);
+  expect(longer[1]).toBeGreaterThanOrEqual(10 / 13 - 1e-9);
+  expect(longer[0], "and fills the room").toBeCloseTo(addon.eval("return ns.GetModule('Minimap').Standard.NameRoom()"), 0);
+  zone(`${"TEST-ONLY Long".repeat(8)}`);
+  const longest = plate();
+  expect(longest[1], "a very long name stops at the floor and is cut short").toBe(10 / 13);
+  expect(longest[2], "the plate no wider than the zone button (to a pixel), clear of the top corners' slots").toBeGreaterThan(-1);
   expect(addon.eval(ZONE_SPOT), "the name on the plate, which rises 6 over the map's top, and the zone button's clicks reach up over it")
     .toEqual([true, 6, -6]);
   addon.eval('ns.SetMoverPoint("infostrip", "TOPRIGHT", "TOPRIGHT", -40, -500)');
   expect(addon.eval(ZONE_SPOT), "undressed: the name back on the top band, the clicks on it alone").toEqual([false, 6, 0]);
+  expect(addon.eval("local M = ns.GetModule('Minimap') return { M.zone:GetTextScale(), M.zone:GetWidth() }"),
+    "at its full size and the band's width again").toEqual([1, addon.eval("local M = ns.GetModule('Minimap') return M.ZoneWidth(M.size)")]);
 });
 it("the joined card: a hidden strip gives the map its foot back, and a UI scale change keeps the strip on the map's foot", () => {
   const addon = loggedIn(UI_ENV + TIDY_ENV + UNITS_ENV + STRIP_ENV);
