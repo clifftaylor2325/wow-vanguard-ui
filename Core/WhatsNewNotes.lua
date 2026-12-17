@@ -10,6 +10,20 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.4.0", groups = {
+    { module = "Other", label = "Minimap", items = {
+      { text = "The info strip joins a square minimap as one card, with the zone on a plate and a brass rod." },
+      { text = "Mail waiting is a lit slot on the map, and the drawer gathers more addons' own buttons." },
+    } },
+    { module = "GroupBoard", label = "Group board", items = {
+      { text = "Drag the group board where you like; it is opaque and wider, so names fit." },
+      { text = "A thin bar runs over the list while the game searches for groups." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "The herb pouch card shows its herbs." },
+      { text = "The Best use line on a loot roll sits inside the roll card, lined up with the icon." },
+    } },
+  } },
   { version = "1.3.0", groups = {
     { module = "Other", label = "Town and errands", items = {
       { text = "Places remembers where you met each NPC; Show sets the waypoint back to them." },
