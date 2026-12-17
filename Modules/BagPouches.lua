@@ -26,8 +26,8 @@ local L = ns.L
 
 local BG = ns.GetModule("Bags")
 
--- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, faded = { part -> alpha },
--- deaf = { part -> true } } (pouch -> that).
+-- Each docked pouch window's own look, given back when it leaves the bag: { strata, mouse, alpha, faded = { part ->
+-- alpha }, deaf = { part -> true } } (pouch -> that).
 local vgDocked = ns.FrameState("vgPouchDocked")
 -- The strata of the game's bag window holder before a docked pouch raised it (holder -> strata), given back once no
 -- pouch is docked.
@@ -147,7 +147,9 @@ end
 local function dockedState(pouch)
   watchClose(pouch)
   if not vgDocked[pouch] then
-    vgDocked[pouch] = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), faded = {}, deaf = {} }
+    local own = { strata = pouch:GetFrameStrata(), mouse = pouch:IsMouseEnabled(), alpha = pouch:GetAlpha() }
+    own.faded, own.deaf = {}, {}
+    vgDocked[pouch] = own
   end
   return vgDocked[pouch]
 end
@@ -162,10 +164,19 @@ local function liftHolder(pouch)
   holder:SetFrameStrata(BG.POUCH_STRATA)
 end
 
+-- Lets only a docked pouch window's slots show: the window itself drawn at alpha 0 and its slots drawing at their own
+-- alpha. Whatever else the window holds stays unseen, the parts Vanguard's window skin paints on it after it docked
+-- too (its panel's shadow showed round the card on 1.4.0, the window lifted over the bag).
+local function onlySlotsShow(pouch)
+  pouch:SetAlpha(0)
+  for _, button in pouch:EnumerateValidItems() do button:SetIgnoreParentAlpha(true) end
+end
+
 -- Docks a pouch window under its card: its look hidden, the window over the card's area, and it and its holder raised
 -- one strata over the bag.
 function BG.DockPouch(pouch, card)
   quietWindow(pouch, dockedState(pouch))
+  onlySlotsShow(pouch)
   pouch:EnableMouse(false)
   pouch:ClearAllPoints()
   pouch:SetAllPoints(card)
@@ -173,16 +184,25 @@ function BG.DockPouch(pouch, card)
   pouch:SetFrameStrata(BG.POUCH_STRATA)
 end
 
--- Gives one docked pouch window its own look back: its parts' alpha and clicks, its own clicks and strata, and its
--- slots, every one shown again (a folded card hid them; the game shows them only as it opens the window), in its own
--- grid (the game's layout call).
+-- A given-back pouch window's slots: every one following the window's alpha again and shown (a folded card hid them;
+-- the game shows them only as it opens the window).
+local function slotsBack(pouch)
+  for _, button in pouch:EnumerateValidItems() do
+    button:SetIgnoreParentAlpha(false)
+    button:Show()
+  end
+end
+
+-- Gives one docked pouch window its own look back: its parts' alpha and clicks, its own clicks, alpha and strata, and
+-- its slots (slotsBack), in its own grid (the game's layout call).
 local function undock(pouch, state)
   for part, alpha in pairs(state.faded) do part:SetAlpha(alpha) end
   for part in pairs(state.deaf) do part:EnableMouse(true) end
   pouch:EnableMouse(state.mouse)
+  pouch:SetAlpha(state.alpha)
   pouch:SetFrameStrata(state.strata)
   vgDocked[pouch] = nil
-  for _, button in pouch:EnumerateValidItems() do button:Show() end
+  slotsBack(pouch)
   if type(pouch.UpdateItemLayout) == "function" then pouch:UpdateItemLayout() end
 end
 

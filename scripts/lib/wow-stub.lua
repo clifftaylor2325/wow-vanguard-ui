@@ -419,6 +419,9 @@ function methods:SetCancelAuraButtons(buttons) self.__cancelButtons = buttons en
 -- Records the (possibly hidden) boolean a region's alpha follows.
 function methods:SetAlphaFromBoolean(v) self.__alphaFromBoolean = v end
 function methods:GetAlpha() return self.__alpha or 1 end
+-- Whether a widget draws at its own alpha, not its parent's (the client keeps it until set again).
+function methods:SetIgnoreParentAlpha(on) self.__ignoreParentAlpha = on == true end
+function methods:IsIgnoringParentAlpha() return self.__ignoreParentAlpha == true end
 function methods:SetTexCoord(...) self.__texCoord = { ... } end
 function methods:SetScale(s) self.__scale = s end
 function methods:GetScale() return self.__scale or 1 end
