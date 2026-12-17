@@ -30,8 +30,10 @@ WL.SIZE, WL.GAP, WL.MOST, WL.SEEN_MOST = 32, 4, 12, 60
 WL.EVERY = 5
 -- What makes the lines change, besides your auras.
 WL.EVENTS = { "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
--- The spot up and right of your character (the room every setup layout leaves).
-WL.SPOT = { "TOP", "TOP", 312, -248 }
+-- The spot over your character, just above the Cooldown Manager's tracked buffs row (Modules/GameTools.lua: 278, 24
+-- tall; Cliff, 2026-12-17: the top of the screen was awkward). It rises with the block around your character and
+-- clears every setup layout, solo to 40-man; it is only as wide as the gap there, so the Smart buttons row stays up top.
+WL.SPOT = { "BOTTOM", "BOTTOM", 0, 308 }
 -- How each kind of line can tell you, in the order its menu lists them (the first is a new line's): a buff you keep up
 -- or watch, a proc the game lights, a cooldown of yours, your debuff on your target.
 WL.KINDS = {

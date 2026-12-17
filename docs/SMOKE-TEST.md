@@ -9491,7 +9491,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1270 Watch list: a missing buff by your character (WoW Forever and Retail)
 
 - Do: on a character that keeps a class buff up (a warrior's Battle Shout, a mage's Arcane Intellect, a priest's Fortitude), let it run out or cancel it, out of a fight. Then put it back. Do it again during a fight, then end the fight. In a dungeon, cancel it and pull.
-- Expect: a moment after it goes, its icon shows greyed with a red "!" up and right of your character, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
+- Expect: a moment after it goes, its icon shows greyed with a red "!" over your character, just above the tracked buffs row, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
 - If it fails, paste: a screenshot, the step id, your class and `/vg errors`.
 
 ### 33.1271 Watch list: speech, a line you add, and a weapon line (WoW Forever)
@@ -9623,7 +9623,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1292 Watch list: a proc the game lights (WoW Forever and Retail)
 
 - Do: on a class with a proc the game lights on its buttons (a warrior's Overpower after a dodge, a paladin's Hammer of Wrath, or any proc your action bar glows for), fight until it lights once. On Combat tools → Watch list open the menu under the lines and pick it (it reads "<spell> (proc)"). Fight until it lights again.
-- Expect: the menu offered it only after the game lit it. While it is lit its icon shows in colour up and right of your character and the alert sound plays once (or the voice says "<spell> can be used" with **Say it aloud**); the icon goes when the light goes. The row has no menu of ways. If the game never lights it on Forever, note that: it means the proc signal is Retail's only.
+- Expect: the menu offered it only after the game lit it. While it is lit its icon shows in colour over your character and the alert sound plays once (or the voice says "<spell> can be used" with **Say it aloud**); the icon goes when the light goes. The row has no menu of ways. If the game never lights it on Forever, note that: it means the proc signal is Retail's only.
 - If it fails, paste: the step id, your class, the spell and `/vg errors`.
 
 ### 33.1293 Watch list: a cooldown (WoW Forever and Retail)
@@ -9860,6 +9860,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Do: with the minimap and info strip joined in the Standard dress (33.1328), look closely at the strip's foot, and stand where the zone name is long (Feathermoon Stronghold) and then where it is short (Goldshire).
 - Expect: under the strip, the hem's dark edge and its brass line run on from the strip's own sides at its corners, side by side and the same width all the way down to the point (no gap opening between them toward the middle, no thin spot at the corners). The zone name shows whole on the plate: a long one a little smaller, with the plate stopping short of the mail slot; a short one at its full size on a short plate.
 - If it fails, paste: a screenshot of the map and strip (zoomed in on the foot or the plate), the zone's name and `/vg errors`.
+
+### 33.1332 The Watch list over your character (WoW Forever and Retail)
+
+- Do: with the Watch list not moved in `/vg unlock`, `/reload` and cancel one of your class's buffs out of a fight, in each setup layout you use, solo and in a group. Then talk to a quest giver.
+- Expect: the greyed icon sits centred over your character, just above the tracked buffs row (nothing of the Watch list at the top of the screen any more; the Smart buttons row stays there). It touches none of your frames, bars, cooldown rows, combo points or a group's raid frames. The quest dialog may cover it while it is open.
+- If it fails, paste: the step id, a screenshot of the whole screen and the layout's name.
 
 ## 34. Retail
 
