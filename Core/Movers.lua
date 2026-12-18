@@ -113,10 +113,13 @@ end
 -- shorter than h, else the default itself. Most narrow spots name a canvas no bigger than 1365 x 768, so the
 -- screens the layout is made for keep every default as it is (the meter's, 1838 wide, needs more room beside the bars).
 -- A narrow w may be a function, for a spot whose width depends on another module (target of target and the meter).
+-- A narrow when(screen) decides by itself instead, for room that comes and goes with the block's rise (the Watch list).
 local function spotOn(default, screen)
   local n = default.narrow
-  local w = n and (type(n.w) == "function" and n.w() or n.w) or 0
-  if n and (screen.w < w or screen.h < (n.h or 0)) then return n.spot end
+  if not n then return default end
+  if n.when then return n.when(screen) and n.spot or default end
+  local w = type(n.w) == "function" and n.w() or n.w or 0
+  if screen.w < w or screen.h < (n.h or 0) then return n.spot end
   return default
 end
 

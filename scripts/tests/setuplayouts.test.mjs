@@ -182,9 +182,10 @@ function layoutProblems(rects, sw, sh) {
 }
 // The whole HUD logged in on a new account (on the screen `screen`'s Lua sets, else the harness's 1920 x 1080),
 // party pets and targets on, the info strip at its tallest (with the leveling and DPS rows), the roll tracker at its
-// most lines and the bag and menu bar at its laid-out size (404 wide, 68 tall: the bags row over the menu row's 14 slots).
+// most lines, the bag and menu bar at its laid-out size (404 wide, 68 tall: the bags row over the menu row's 14 slots)
+// and the Watch list switched on (it starts off), so its spot is checked too.
 function wholeHud(screen = "", hud = "PartyExtras = { show = true }") {
-  const addon = loggedIn(screen + UI_ENV + ACTIONS_ENV + UNITS_ENV + RAID_ENV + SWING_ENV + TOOLS_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + SPECIAL_BARS_ENV + "TakeTaxiNode = function() end", { firstRun: true, savedVariables: `VanguardDB = { profiles = { Default = { ${hud} } } }` });
+  const addon = loggedIn(screen + UI_ENV + ACTIONS_ENV + UNITS_ENV + RAID_ENV + SWING_ENV + TOOLS_ENV + TIDY_ENV + MICRO_ENV + STRIPS_ENV + SPECIAL_BARS_ENV + "TakeTaxiNode = function() end", { firstRun: true, savedVariables: `VanguardDB = { profiles = { Default = { modules = { WatchList = true }, ${hud} } } }` });
   addon.eval("Vanguard_InfoStrip:SetHeight(68)");
   addon.eval('local R = ns.GetModule("Rolls") Vanguard_Rolls:SetHeight(R.LINES * R.LINE + 2 * R.PAD)');
   addon.eval("__menuButtons(14) MicroMenuContainer:Layout() BagsBar:Layout()");

@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT, createAddon } from "../lib/lua-harness.mjs";
+import { moduleOn } from "./lifecycle-helpers.mjs";
 import { BUFF_NAMES, CLICK_LUA, DATA_ENV, FAKE_FADES, UI_ENV, UNITS_ENV, bars, borderOf, button, calls, chatHas, expectErrors, isTok, key, loggedIn, marks, px, setCombat, spellNames, tok, tooltip, SETUP_DONE } from "./helpers.mjs";
 
 it("options window", () => {
@@ -684,7 +685,8 @@ it("options: each Modules card leads with a switch for every module in its area,
   expect([click("Unit frames"), unit()], "off: all of them").toEqual([false, [false, false, false]]);
 });
 it("options: a Modules area switch made in a fight waits for its end, as each module's own switch does", () => {
-  const addon = loggedIn(CLICK_LUA);
+  // Every module in More on (the Watch list starts off), so the area's switch turns them off.
+  const addon = loggedIn(CLICK_LUA, { savedVariables: moduleOn("WatchList") });
   addon.eval('ns.Options.Show("modules")');
   // The note beside What's this?'s name on the page, as shown.
   const note = () => addon.eval('for _, w in ipairs(__wfgStub.frames) do if w.source and w.source[1] == "module" and w.source[7] == "WhatsThis" and w.ownSwitch then return w.ownSwitch:GetText() end end');

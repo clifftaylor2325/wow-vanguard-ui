@@ -9490,8 +9490,8 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 
 ### 33.1270 Watch list: a missing buff by your character (WoW Forever and Retail)
 
-- Do: on a character that keeps a class buff up (a warrior's Battle Shout, a mage's Arcane Intellect, a priest's Fortitude), let it run out or cancel it, out of a fight. Then put it back. Do it again during a fight, then end the fight. In a dungeon, cancel it and pull.
-- Expect: a moment after it goes, its icon shows greyed with a red "!" over your character, just above the tracked buffs row, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
+- Do: with **Watch list** switched on on the Modules page (it starts off), on a character that keeps a class buff up (a warrior's Battle Shout, a mage's Arcane Intellect, a priest's Fortitude), let it run out or cancel it, out of a fight. Then put it back. Do it again during a fight, then end the fight. In a dungeon, cancel it and pull.
+- Expect: a moment after it goes, its icon shows greyed with a red "!" just under your action bars, chat says "Watch list: <buff> is missing." once and the alert sound plays once; it goes when the buff is back. In the open-world fight nothing shows until the fight ends, then the same. In the dungeon fight nothing changes and `/vg errors` stays empty. `/vg unlock` shows a Watch list handle that moves the icons.
 - If it fails, paste: a screenshot, the step id, your class and `/vg errors`.
 
 ### 33.1271 Watch list: speech, a line you add, and a weapon line (WoW Forever)
@@ -9623,7 +9623,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1292 Watch list: a proc the game lights (WoW Forever and Retail)
 
 - Do: on a class with a proc the game lights on its buttons (a warrior's Overpower after a dodge, a paladin's Hammer of Wrath, or any proc your action bar glows for), fight until it lights once. On Combat tools → Watch list open the menu under the lines and pick it (it reads "<spell> (proc)"). Fight until it lights again.
-- Expect: the menu offered it only after the game lit it. While it is lit its icon shows in colour over your character and the alert sound plays once (or the voice says "<spell> can be used" with **Say it aloud**); the icon goes when the light goes. The row has no menu of ways. If the game never lights it on Forever, note that: it means the proc signal is Retail's only.
+- Expect: the menu offered it only after the game lit it. While it is lit its icon shows in colour in the Watch list row and the alert sound plays once (or the voice says "<spell> can be used" with **Say it aloud**); the icon goes when the light goes. The row has no menu of ways. If the game never lights it on Forever, note that: it means the proc signal is Retail's only.
 - If it fails, paste: the step id, your class, the spell and `/vg errors`.
 
 ### 33.1293 Watch list: a cooldown (WoW Forever and Retail)
@@ -9870,7 +9870,7 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 ### 33.1334 The Watch list: off at first, under the action bars (WoW Forever and Retail)
 
 - Do: on a profile that never set the Watch list's switch, `/reload` and look for its icons. Then switch **Watch list** on on the Modules page, leave its spot unmoved in `/vg unlock`, and cancel one of your class's buffs out of a fight, solo and in a group, in each setup layout you use.
-- Expect: before you switch it on, no Watch list icon shows anywhere, and no "is missing" line or sound comes. Once on, the greyed icon sits centred just under your action bars, above the XP or reputation bar, touching neither (on a screen whose UI is 768 tall, as at UI scale 1, there is no room under the bars, so it sits over the bottom bar's lower edge; move it with `/vg unlock`). Nothing shows at the top of the screen.
+- Expect: before you switch it on, no Watch list icon shows anywhere, and no "is missing" line or sound comes. Once on, the greyed icon sits centred just under your action bars (and under The keep's wall), above the XP or reputation bar, touching none of them. On a screen whose UI is under about 930 tall (768 at UI scale 1) or from about 985 to 1150 tall (1080), where there is no room under the bars, it sits over your character instead, just above the tracked buffs row, clear of every frame. Nothing shows at the top of the screen.
 - If it fails, paste: the step id, a screenshot of the whole screen, the layout's name and `/vg errors`.
 
 ## 34. Retail

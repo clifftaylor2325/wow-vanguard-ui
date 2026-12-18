@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 import { CLICK_LUA, chatHas, loggedIn, setCombat } from "./helpers.mjs";
-import { lifecycleCases } from "./lifecycle-helpers.mjs";
+import { lifecycleCases, moduleOn } from "./lifecycle-helpers.mjs";
 
 // TEST-ONLY speech: the game's voices and every line said.
 const SPEECH = `
@@ -24,9 +24,12 @@ const ICONS = `
 // The icons as a list (an empty Lua table reads as {}).
 const icons = (addon) => { const r = addon.eval(ICONS); return Array.isArray(r) ? r : []; };
 
-// A level 60 mage who knows Arcane Intellect, logged in, the watch list checked once.
+// The Watch list switched on: it starts off until the player asks for it.
+const WATCH_ON = moduleOn("WatchList");
+
+// A level 60 mage who knows Arcane Intellect, logged in with the watch list on, the list checked once.
 function mage(extra = "", saved = "") {
-  const addon = loggedIn(`${CLICK_LUA} ${SPEECH} ${extra}`, { savedVariables: saved });
+  const addon = loggedIn(`${CLICK_LUA} ${SPEECH} ${extra}`, { savedVariables: saved + WATCH_ON });
   addon.eval('__wfgWorld.learn(1459, { name = "Arcane Intellect" })');
   addon.update(0.05);
   return addon;
@@ -63,7 +66,7 @@ it("watch list: a missing icon stays through a fight and is not told again after
 });
 
 it("watch list: a starter line stays quiet until you know its spell, and a fight waits to say a buff is missing", () => {
-  const addon = loggedIn(`${CLICK_LUA} ${SPEECH}`);
+  const addon = loggedIn(`${CLICK_LUA} ${SPEECH}`, { savedVariables: WATCH_ON });
   addon.update(0.05);
   expect(icons(addon), "a mage who knows neither spell: nothing").toEqual([]);
   addon.eval('__wfgWorld.learn(1459, { name = "Arcane Intellect" })');
@@ -109,7 +112,7 @@ it("watch list: a buff you have had can be added from the page, shown while you 
 });
 
 it("H80-S1-3 watch list: a 'while you have it' line is not looked at on your aura changes in a fight while aura values are hidden", () => {
-  const addon = loggedIn("");
+  const addon = loggedIn("", { savedVariables: WATCH_ON });
   addon.world.setUnit("player", { class: "WARRIOR", className: "Warrior" });
   addon.eval(`__wfgWorld.learn(12345, { name = "TEST-ONLY Enrage" })
     VanguardCharDB.watchList = { lines = { { ids = { 12345 }, when = "have" } }, seeded = true }`);
@@ -126,7 +129,7 @@ it("H80-S1-3 watch list: a 'while you have it' line is not looked at on your aur
 });
 
 it("watch list: a rogue's poison line waits for Poisons, then names the weapon without its oil, stone or poison", () => {
-  const addon = loggedIn(`${CLICK_LUA}`, { savedVariables: "" });
+  const addon = loggedIn(`${CLICK_LUA}`, { savedVariables: WATCH_ON });
   addon.world.setUnit("player", { class: "ROGUE", className: "Rogue" });
   addon.eval("VanguardCharDB.watchList = nil");
   const WL = 'local WL = ns.GetModule("WatchList")';
@@ -137,7 +140,27 @@ it("watch list: a rogue's poison line waits for Poisons, then names the weapon w
   expect(icons(addon), "the sword, greyed").toEqual([["TEST-ONLY-sword", true, "!"]]);
 });
 
-lifecycleCases("WatchList", (saved = "") => loggedIn("", { savedVariables: saved }));
+// Where the Watch list's row stands on a canvas w x h: its mover's point, relative point, x and y.
+function watchSpot(addon, w, h) {
+  addon.eval(`__wfgStub.setScreen(${w}, ${h})`);
+  addon.fire("UI_SCALE_CHANGED"); addon.fire("DISPLAY_SIZE_CHANGED"); addon.advance(1);
+  return addon.eval('return { ns.MoverPoint("watchlist") }');
+}
+
+it("watch list: off until you switch it on, then just under the action bars (and The keep's wall) where they have risen clear of the XP bar, over your character where they have not", () => {
+  const addon = loggedIn(`${CLICK_LUA}`);
+  expect(addon.eval('return { ns.ModuleEnabled("WatchList"), ns.Settings("modules").WatchList == nil }'), "never set: off").toEqual([false, true]);
+  expect(addon.eval("return Vanguard_WatchList == nil or not Vanguard_WatchList:IsShown()"), "no row").toBe(true);
+  addon.eval('ns.SetModuleEnabled("WatchList", true)');
+  expect(addon.eval('return { ns.ModuleEnabled("WatchList"), Vanguard_WatchList:IsShown() }'), "switched on").toEqual([true, true]);
+  expect(watchSpot(addon, 2560, 1440), "1440 tall: 36 under the bars' base, lifted 152 with them").toEqual(["BOTTOM", "BOTTOM", 0, 116]);
+  expect(watchSpot(addon, 1600, 960), "960 tall: lifted 64, room enough").toEqual(["BOTTOM", "BOTTOM", 0, 28]);
+  expect(watchSpot(addon, 1920, 1080), "1080 tall: lifted only 32, over the tracked buffs risen with the block").toEqual(["BOTTOM", "BOTTOM", 0, 412]);
+  expect(watchSpot(addon, 1365, 768), "768 tall: no room under the bars, over the tracked buffs").toEqual(["BOTTOM", "BOTTOM", 0, 308]);
+  expect(watchSpot(addon, 1280, 1024), "1024 tall: the bars rose too little, over the tracked buffs risen with the block").toEqual(["BOTTOM", "BOTTOM", 0, 393]);
+});
+
+lifecycleCases("WatchList", (saved = "") => loggedIn("", { savedVariables: WATCH_ON + saved }));
 
 // Smart buttons ------------------------------------------------------------------------------------
 

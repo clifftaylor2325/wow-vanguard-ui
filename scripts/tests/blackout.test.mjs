@@ -19,6 +19,7 @@ import { caught } from "../lib/error-guard.mjs";
 import { luaValue } from "../lib/lua-emit.mjs";
 import { createdAddons, root } from "../lib/lua-harness.mjs";
 import { loggedIn } from "./helpers.mjs";
+import { moduleOn } from "./lifecycle-helpers.mjs";
 
 const digest = JSON.parse(fs.readFileSync(path.join(root, DIGEST), "utf8"));
 const plan = blackoutPlan(digest, addonSource(root));
@@ -103,7 +104,7 @@ const WIDGETS_LUA = '__wfgWorld.secretGeometry("strict") __wfgWorld.secretAspect
 // (errors), the planned calls the world lacks (missing) and the planned calls and events the addon was given hidden
 // (reached).
 function runPass(marks, client = NO_CONTAINERS) {
-  const addon = loggedIn(client, { blackout: PLAN_LUA });
+  const addon = loggedIn(client, { blackout: PLAN_LUA, savedVariables: moduleOn("WatchList") });
   scene(addon);
   addon.eval(`__wfgWorld.blackout(${luaValue(marks.filter((mark) => mark !== WIDGETS))})`);
   if (marks.includes(WIDGETS) || marks.includes(ALL)) addon.eval(WIDGETS_LUA);
