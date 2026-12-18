@@ -1386,6 +1386,16 @@ it("minimap drawer: addon buttons gathered beside the map", () => {
   const off = loggedIn(UI_ENV + DRAWER_ENV, { savedVariables: "VanguardDB.profiles = { Default = { MinimapButtons = { drawer = false } } }" });
   expect(off.eval("return { LibDBIcon10_TestOnlyOne:GetParent():GetName(), Vanguard_MinimapDrawer == nil }"), "switched off, they stay on the map").toEqual(["Minimap", true]);
 });
+it("minimap drawer: a gathered button draws over the drawer's panel, though its addon fixed its strata and level", () => {
+  const addon = loggedIn(UI_ENV + DRAWER_ENV + `local b = CreateFrame("Button", "LibDBIcon10_TestOnlyLow", Minimap)
+    b:SetFrameStrata("MEDIUM") b:SetFixedFrameStrata(true) b:SetFrameLevel(8) b:SetFixedFrameLevel(true)`);
+  // How far each button sits over the drawer, in frame levels.
+  const over = () => addon.eval("local d = Vanguard_MinimapDrawer:GetFrameLevel() return { LibDBIcon10_TestOnlyLow:GetFrameLevel() - d, LibDBIcon10_TestOnlyOne:GetFrameLevel() - d }");
+  expect(addon.eval("local b = LibDBIcon10_TestOnlyLow return { b.__fixedStrata == nil, b.__fixedLevel == nil, b:GetFrameStrata() }"), "LibDBIcon's fixed strata and level let go, so the drawer's own take").toEqual([true, true, "HIGH"]);
+  expect(over(), "LibDBIcon's level 8 is lifted over the panel, so its fill no longer dims the icons").toEqual([3, 3]);
+  addon.eval("ns.MoverFrame('minimap'):SetFrameLevel(40) LibDBIcon10_TestOnlyLow:SetFrameLevel(8) local t = Vanguard_MinimapDrawerToggle t.__scripts.OnClick(t)");
+  expect(over(), "opened after the map was raised, they are lifted again").toEqual([3, 3]);
+});
 // TEST-ONLY LibDBIcon-1.0 as another addon would load it: __icon(name) makes a button and fires its callback.
 const DBICON_ENV = `
   local lib = LibStub:NewLibrary("LibDBIcon-1.0", 1)

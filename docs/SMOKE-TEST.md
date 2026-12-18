@@ -9861,11 +9861,17 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: under the strip, the hem's dark edge and its brass line run on from the strip's own sides at its corners, side by side and the same width all the way down to the point (no gap opening between them toward the middle, no thin spot at the corners). The zone name shows whole on the plate: a long one a little smaller, with the plate stopping short of the mail slot; a short one at its full size on a short plate.
 - If it fails, paste: a screenshot of the map and strip (zoomed in on the foot or the plate), the zone's name and `/vg errors`.
 
-### 33.1332 The Watch list over your character (WoW Forever and Retail)
+### 33.1333 Minimap drawer: the addon buttons in full colour (WoW Forever and Retail)
 
-- Do: with the Watch list not moved in `/vg unlock`, `/reload` and cancel one of your class's buffs out of a fight, in each setup layout you use, solo and in a group. Then talk to a quest giver.
-- Expect: the greyed icon sits centred over your character, just above the tracked buffs row (nothing of the Watch list at the top of the screen any more; the Smart buttons row stays there). It touches none of your frames, bars, cooldown rows, combo points or a group's raid frames. The quest dialog may cover it while it is open.
-- If it fails, paste: the step id, a screenshot of the whole screen and the layout's name.
+- Do: with a few addons that put a round button on the minimap (a boss mod, a guide, a crafting addon), open the drawer with the "..." button on the map's left edge, and look at the buttons, with your buffs showing beside the map's top.
+- Expect: each button shows its icon and its gold ring as bright as on the map, over the drawer's dark panel; no buff icon shows through a button or the panel, and every button still clicks, drags and shows its tooltip.
+- If it fails, paste: a screenshot of the open drawer, the addons whose buttons it holds and `/vg errors`.
+
+### 33.1334 The Watch list: off at first, under the action bars (WoW Forever and Retail)
+
+- Do: on a profile that never set the Watch list's switch, `/reload` and look for its icons. Then switch **Watch list** on on the Modules page, leave its spot unmoved in `/vg unlock`, and cancel one of your class's buffs out of a fight, solo and in a group, in each setup layout you use.
+- Expect: before you switch it on, no Watch list icon shows anywhere, and no "is missing" line or sound comes. Once on, the greyed icon sits centred just under your action bars, above the XP or reputation bar, touching neither (on a screen whose UI is 768 tall, as at UI scale 1, there is no room under the bars, so it sits over the bottom bar's lower edge; move it with `/vg unlock`). Nothing shows at the top of the screen.
+- If it fails, paste: the step id, a screenshot of the whole screen, the layout's name and `/vg errors`.
 
 ## 34. Retail
 

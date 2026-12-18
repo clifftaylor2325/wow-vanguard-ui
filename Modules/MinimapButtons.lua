@@ -30,6 +30,8 @@ MB.OWN_NAMES = { "MinimapButton$", "MiniMapButton$", "MinimapIcon$", "MapIcon$" 
 MB.BUTTON_SIZE, MB.SQUARE = { 20, 40 }, 4
 -- A second look shortly after login, for addons that make their buttons late.
 MB.RESCAN_AFTER = 3
+-- How many levels a gathered button sits over the drawer, clear of the panel's own frames.
+MB.LIFT = 3
 
 MB.buttons = {}
 
@@ -64,10 +66,15 @@ end
 -- The pin of a hidden button: it stays where it is until its addon shows it again.
 local function noCell() end
 
--- Puts every shown gathered button in its cell, in name order, each kept there when its addon moves it again.
+-- Sets a gathered button over the drawer's panel (MB.LIFT), so it draws in full and not under the panel's fill.
+local function lift(b)
+  b:SetFrameLevel((ns.PlainNumber(MB.drawer:GetFrameLevel()) or 0) + MB.LIFT)
+end
+
+-- Puts every shown gathered button in its cell, in name order, over the panel, each kept there when its addon moves it again.
 local function arrange()
   table.sort(MB.buttons, function(a, b) return vgGathered[a] < vgGathered[b] end)
-  for _, b in ipairs(MB.buttons) do ns.Pin(b, noCell) end
+  for _, b in ipairs(MB.buttons) do ns.Pin(b, noCell) lift(b) end
   for n, b in ipairs(shownButtons()) do ns.Pin(b, function(f) cell(f, n) end) end
   fit()
 end
@@ -86,6 +93,13 @@ local function watchShown(b)
   end
 end
 
+-- Lets the drawer set a button's strata and level: LibDBIcon fixes both (MEDIUM, level 8), and a fixed button kept
+-- them, so it drew under the drawer's panel, dimmed by its fill.
+local function unfix(b)
+  b:SetFixedFrameStrata(false)
+  b:SetFixedFrameLevel(false)
+end
+
 -- Takes one addon button into the drawer, keeping its place in the name order (its addon's name without
 -- the library's prefix, in lower case); true when it was new.
 local function gather(b)
@@ -93,6 +107,7 @@ local function gather(b)
   vgGathered[b] = (b:GetName():gsub(MB.NAME, "")):lower()
   MB.buttons[#MB.buttons + 1] = b
   b:SetParent(MB.drawer)
+  unfix(b)
   b:SetFrameStrata(MB.drawer:GetFrameStrata())
   watchShown(b)
   return true
