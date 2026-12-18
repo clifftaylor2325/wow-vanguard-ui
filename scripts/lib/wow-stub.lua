@@ -793,6 +793,8 @@ function methods:SetToplevel(on) self.__toplevel = on and true or nil end
 function methods:IsToplevel() return self.__toplevel == true end
 -- Keeps a frame's strata when it is reparented.
 function methods:SetFixedFrameStrata(on) self.__fixedStrata = on and true or nil end
+-- Records whether a frame's level is fixed (the tests read __fixedLevel; levels are not inherited here anyway).
+function methods:SetFixedFrameLevel(on) self.__fixedLevel = on and true or nil end
 -- Records whether a frame is drawn into its own buffer.
 function methods:SetIsFrameBuffer(on) self.__frameBuffer = on end
 -- The scroll frame each scroll child belongs to (the layout asks for it often).
