@@ -10,6 +10,7 @@
 
 local ADDON, ns = ...
 
+local T = ns.Theme
 local GB = ns.GetModule("GroupBoard")
 
 -- WoW Forever only: the board isn't registered on another client, and neither is this.
@@ -44,13 +45,29 @@ function GB.QuestDungeon(id)
   return GB.Dungeon(GB.Words((ns.PlainText(zone) or "") .. " " .. (ns.PlainText(title) or "")))
 end
 
--- Opens the board on one dungeon's posts alone (Find a group), none dimmed for your role.
-function GB.FindFor(dungeon)
+-- Opened from a window it would cover (the quest log): the board moves beside it, to its right where the screen has
+-- room, else its left, tops in line; with room on neither side it stays where it is, in front. For this time only:
+-- its saved spot stays where the player put it, and a drag saves the new one as ever.
+function GB.OpenBeside(window)
+  local f, Lay = GB.frame, ns.Layout
+  local r, t, screen = Lay.FrameRect(f), Lay.FrameRect(window), Lay.FrameRect(UIParent)
+  if not (r and t and screen and Lay.Overlaps(r, t)) then return end
+  local left = Lay.BesideLeft(r, t, screen, T.SPACE.gap)
+  if not left then return end
+  local s = ns.PlainNumber(f:GetScale()) or 1
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / s, (t.bottom + t.h) / s)
+end
+
+-- Opens the board on one dungeon's posts alone (Find a group), none dimmed for your role; beside the window it was
+-- opened from (the quest log), when given.
+function GB.FindFor(dungeon, window)
   if not GB.Active() then return end
   if not GB.frame then GB.Build() end
   GB.focus, GB.filter = dungeon.name, "all"
   GB.frame.filter.text:SetText(dungeon.name)
   GB.frame:Show()
+  if window then GB.OpenBeside(window) end
   GB.Refresh()
   ns.Witness("33.1246")
 end

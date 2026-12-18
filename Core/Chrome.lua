@@ -89,6 +89,15 @@ function ns.CloseOnEscape(frame)
   table.insert(UISpecialFrames, name)
 end
 
+-- Keeps a window in front of the others of its strata: raised each time it opens, and on a click (the game raises a
+-- toplevel frame then). Two windows on one level draw their parts in turns, the text of the one under over the fill
+-- of the one above, so the window in front seemed to let the other show through.
+---@param frame table  a window Vanguard made
+function ns.KeepInFront(frame)
+  frame:SetToplevel(true)
+  frame:HookScript("OnShow", ns.Guard("raise window", function(f) f:Raise() end))
+end
+
 -- A window's or card's title line. opts.kind: "window" (the default; the title role) or "card" (the heading
 -- role), both in the text colour. opts.align: "left" (the default) or "center". opts.count: a second string
 -- (a quest count, a subtitle) beside the title, or under it with opts.countUnder. opts.onClose: a function; a close button is placed and its

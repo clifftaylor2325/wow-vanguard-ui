@@ -258,7 +258,8 @@ local function ageTick(f, dt)
 end
 
 -- Builds the board (hidden), dragged and moved in unlock mode, closed by Escape; opaque (T.ALPHA.opaque), so a card
--- under it (Where next, whose Board button opens it) never shows through.
+-- under it (Where next, whose Board button opens it) never shows through, and in front of the quest log when it opens
+-- or is clicked (ns.KeepInFront), so neither shows through the other.
 function GB.Build()
   local f = T.Panel(CreateFrame("Frame", "Vanguard_GroupBoard", UIParent), { alpha = T.ALPHA.opaque, shadow = true })
   f:SetSize(GB.W, GB.H) f:SetFrameStrata("HIGH")
@@ -272,9 +273,10 @@ function GB.Build()
   GB.Finish(f)
 end
 
--- The age tick while it shows; the board starts hidden.
+-- The age tick while it shows; kept in front of the quest log; the board starts hidden.
 function GB.Finish(f)
   f:SetScript("OnUpdate", ageTick)
+  ns.KeepInFront(f)
   f:Hide()
 end
 

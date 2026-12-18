@@ -787,6 +787,10 @@ function methods:Raise()
   end
   self.__level = math.max(self:GetFrameLevel(), top + 1)
 end
+-- Records whether a frame raises itself when it is clicked (SimpleFrameAPIDocumentation.lua: SetToplevel).
+function methods:SetToplevel(on) self.__toplevel = on and true or nil end
+-- Whether a frame raises itself when it is clicked.
+function methods:IsToplevel() return self.__toplevel == true end
 -- Keeps a frame's strata when it is reparented.
 function methods:SetFixedFrameStrata(on) self.__fixedStrata = on and true or nil end
 -- Records whether a frame is drawn into its own buffer.
