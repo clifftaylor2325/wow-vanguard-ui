@@ -9867,6 +9867,12 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each button shows its icon and its gold ring as bright as on the map, over the drawer's dark panel; no buff icon shows through a button or the panel, and every button still clicks, drags and shows its tooltip.
 - If it fails, paste: a screenshot of the open drawer, the addons whose buttons it holds and `/vg errors`.
 
+### 33.1334 Group board beside the quest log, nothing showing through (WoW Forever)
+
+- Do: with the group board not moved since 1.4.1 (or after `/vg unlock` → Reset on it), open the quest log on a dungeon quest (Elven Legends) and press **Find a group**. Then click the quest log, then the board; with the log in front, press Find a group again. Then drag the board over the log, close it and press Find a group again.
+- Expect: the board opens to the right of the quest log (on a narrow screen to its left, or over it when neither side has room), tops in line, touching none of it. Whichever window you clicked last is wholly in front: none of the other's text, buttons, sword crest or edge shows through it. After the drag the board comes beside the log again. Closed, then opened with `/vg lfg` (also after `/reload`), it is where you dropped it.
+- If it fails, paste: the step id, a screenshot, and `/run local b,q=Vanguard_GroupBoard,Vanguard_QuestLog print(b:GetFrameLevel(),q:GetFrameLevel(),b:GetLeft(),q:GetRight())`
+
 ## 34. Retail
 
 Run these on a Retail 12.1.5 client with the same Vanguard folder, after 33. Each step says what the code intends; none of it has been seen in the game. Every step ends with `/vg errors`: an error there is a failure even when the step looks right. Every section 33 step marked Retail, or Forever and Retail, also runs on this client.
