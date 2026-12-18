@@ -45,28 +45,37 @@ function GB.QuestDungeon(id)
   return GB.Dungeon(GB.Words((ns.PlainText(zone) or "") .. " " .. (ns.PlainText(title) or "")))
 end
 
--- Opened from a window it would cover (the quest log): the board moves beside it, to its right where the screen has
--- room, else its left, tops in line; with room on neither side it stays where it is, in front. For this time only:
--- its saved spot stays where the player put it, and a drag saves the new one as ever.
-function GB.OpenBeside(window)
+-- Moves the board beside a window it covers (the quest log): to its right where the screen has room, else its left,
+-- tops in line; with room on neither side it stays where it is. For this time only: its saved spot stays where the
+-- player put it (GB.Toggle opens it there), and a drag saves the new one as ever. False while the client can't
+-- say where either is yet.
+function GB.MoveBeside(window)
   local f, Lay = GB.frame, ns.Layout
   local r, t, screen = Lay.FrameRect(f), Lay.FrameRect(window), Lay.FrameRect(UIParent)
-  if not (r and t and screen and Lay.Overlaps(r, t)) then return end
-  local left = Lay.BesideLeft(r, t, screen, T.SPACE.gap)
-  if not left then return end
+  if not (r and t and screen) then return false end
+  local left = Lay.Overlaps(r, t) and Lay.BesideLeft(r, t, screen, T.SPACE.gap)
+  if not left then return true end
   local s = ns.PlainNumber(f:GetScale()) or 1
   f:ClearAllPoints()
   f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / s, (t.bottom + t.h) / s)
+  return true
 end
 
--- Opens the board on one dungeon's posts alone (Find a group), none dimmed for your role; beside the window it was
--- opened from (the quest log), when given.
+-- The board beside a window (GB.MoveBeside), now or, on the board's first open, once the client has placed it.
+function GB.OpenBeside(window)
+  if GB.MoveBeside(window) then return end
+  ns.Soon("groupboard beside", function() GB.MoveBeside(window) end)
+end
+
+-- Opens the board on one dungeon's posts alone (Find a group), none dimmed for your role, in front of everything
+-- (open already, it may be under the window it was opened from); beside that window (the quest log), when given.
 function GB.FindFor(dungeon, window)
   if not GB.Active() then return end
   if not GB.frame then GB.Build() end
   GB.focus, GB.filter = dungeon.name, "all"
   GB.frame.filter.text:SetText(dungeon.name)
   GB.frame:Show()
+  GB.frame:Raise()
   if window then GB.OpenBeside(window) end
   GB.Refresh()
   ns.Witness("33.1246")

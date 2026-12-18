@@ -486,6 +486,14 @@ function ns.MoverPoint(key)
   if movers[key] then return pointFor(movers[key]) end
 end
 
+-- Anchors a mover's frame at its point again (saved, or its default), after its module moved it for a while (the
+-- group board beside the quest log). Nothing for an unknown key.
+---@param key string
+function ns.ReturnToMover(key)
+  local m = movers[key]
+  if m then anchor(m.frame, m) end
+end
+
 -- Pinning the game's frames ------------------------------------------------------------------
 
 -- Pin state lives here, never on the game's frames (a field stored on one of

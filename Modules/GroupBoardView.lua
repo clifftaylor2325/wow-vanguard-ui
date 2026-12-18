@@ -411,12 +411,14 @@ function GB.CycleFilter()
   GB.Refresh()
 end
 
--- Opens or closes the board (built the first time), opening on every post; says so when the module is off.
+-- Opens or closes the board (built the first time), opening on every post at its own spot (Find a group may have
+-- moved it beside the quest log); says so when the module is off.
 function GB.Toggle()
   if not GB.Active() then return ns.Chat(L["The group board is off (/vg > Modules)."]) end
   if not GB.frame then GB.Build() end
   if GB.frame:IsShown() then return GB.frame:Hide() end
   if GB.focus then GB.CycleFilter() end
+  ns.ReturnToMover("groupboard")
   GB.frame:Show()
   GB.Refresh()
 end

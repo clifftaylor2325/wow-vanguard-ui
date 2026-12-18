@@ -99,6 +99,40 @@ it("Find a group leaves the board where it is when it covers none of the log, or
   expect(inFront(narrow, "Vanguard_GroupBoard", "Vanguard_QuestLog"), "and in front of it").toBe(true);
 });
 
+it("after Find a group, the board opens at its own spot again from /vg lfg", () => {
+  const addon = player();
+  findGroup(addon, 1);
+  addon.click("Vanguard_QuestLog.findGroup");
+  const beside = rects(addon)[0];
+  addon.eval("Vanguard_GroupBoard:Hide()");
+  addon.slash("lfg");
+  expect(rects(addon)[0], "moved off the beside spot").not.toEqual(beside);
+  expect(rects(addon)[0], "back at its default spot").toEqual(addon.eval(`local f, r = Vanguard_GroupBoard, ns.Layout.FrameRect(UIParent)
+    local GB = ns.GetModule("GroupBoard") local w, h = f:GetWidth(), f:GetHeight()
+    return { r.w / 2 + GB.SPOT[3] - w / 2, r.h / 2 + GB.SPOT[4] - h / 2, w, h }`));
+});
+
+it("Find a group brings an open board out from under the quest log, even when it stays where it is", () => {
+  const addon = loggedIn(ENV + "__wfgStub.setScreen(1000, 768)");
+  addon.eval(post("Shadowfang Keep", "TEST-ONLY Bo"));
+  addon.slash("lfg");
+  findGroup(addon, 1);
+  expect(inFront(addon, "Vanguard_QuestLog", "Vanguard_GroupBoard"), "the log opened over the board").toBe(true);
+  addon.click("Vanguard_QuestLog.findGroup");
+  expect(inFront(addon, "Vanguard_GroupBoard", "Vanguard_QuestLog"), "the board in front again").toBe(true);
+});
+
+it("on the board's first open, before the client can say where it is, it moves beside the log a frame later", () => {
+  const addon = player();
+  findGroup(addon, 1);
+  addon.eval(`local real, asked = ns.Layout.FrameRect, 0
+    ns.Layout.FrameRect = function(f) asked = asked + 1 if asked == 1 then return nil end return real(f) end`);
+  addon.click("Vanguard_QuestLog.findGroup");
+  expect(rects(addon)[2], "over the log at first").toBe(true);
+  addon.advance(0.1);
+  expect(rects(addon)[2], "beside it a frame later").toBe(false);
+});
+
 it("an invite from a player whispered from the board brings the door card now, for that dungeon", () => {
   const addon = player();
   addon.eval("ns.GetModule('GroupBoard').Toggle() for i = 1, Vanguard_GroupBoard.rows.used do local b = Vanguard_GroupBoard.rows[i] if b.entry.sender == 'TEST-ONLY Thane-Azjol-Nerub' then b.__scripts.OnClick(b, 'LeftButton') end end");
