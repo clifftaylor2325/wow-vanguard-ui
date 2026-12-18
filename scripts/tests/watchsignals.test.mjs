@@ -3,6 +3,7 @@
 
 import { expect, it } from "vitest";
 import { loggedIn } from "./helpers.mjs";
+import { moduleOn } from "./lifecycle-helpers.mjs";
 
 // TEST-ONLY speech: every line said.
 const SPEECH = `
@@ -29,9 +30,9 @@ const choices = (addon) => { const r = addon.eval('local out = {} for i, c in ip
 
 const WL = 'local WL = ns.GetModule("WatchList")';
 
-// A warrior with Say it aloud ticked, Overpower, Recklessness and Rend learned, the list checked once.
+// A warrior with the Watch list switched on (it starts off) and Say it aloud ticked, Overpower, Recklessness and Rend learned, the list checked once.
 function warrior() {
-  const addon = loggedIn(SPEECH, { savedVariables: "VanguardDB.profiles = { Default = { WatchList = { speak = true } } }" });
+  const addon = loggedIn(SPEECH, { savedVariables: "VanguardDB.profiles = { Default = { WatchList = { speak = true } } }" + moduleOn("WatchList") });
   addon.world.setUnit("player", { class: "WARRIOR", className: "Warrior" });
   addon.eval(`__wfgWorld.learn(7384, { name = "Overpower", icon = "TEST-ONLY-overpower" })
     __wfgWorld.learn(1719, { name = "Recklessness", icon = "TEST-ONLY-reckless" })

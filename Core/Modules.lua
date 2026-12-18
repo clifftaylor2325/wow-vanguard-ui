@@ -1,5 +1,5 @@
 -- Modules: each feature (unit frames, action bars, ...) registers itself here
--- and is enabled at PLAYER_LOGIN unless the profile turns it off. A module
+-- and is enabled at PLAYER_LOGIN unless the profile turns it off (or it starts off, def.off). A module
 -- that errors is reported (chat, /vg errors, the game's error handler) and
 -- skipped; the others still load. A module that declares live = true also goes on
 -- and off mid-session, out of combat, its parents first (docs/design/MODULE-LIFECYCLE.md);
@@ -72,11 +72,12 @@ end
 -- true says it goes on and off at once, def.reload = L["why"] says why it waits for a reload (neither: it waits, as
 -- every module did before); def.afterOff = L["what stays"] is the line a live module prints when it stops. A live
 -- module that declares def.fight = "asleep" does nothing in a fight, and def.Woke(settings, missed) runs once after
--- one when it missed something (Core/ModuleScope.lua, "Asleep in a fight"). Returns
+-- one when it missed something (Core/ModuleScope.lua, "Asleep in a fight"). def.off = true starts it off in a
+-- profile whose switch for it was never set (ns.ModuleEnabled). Returns
 -- def so the module file can add functions to it. On a client it isn't for, nothing is registered: ns.GetModule
 -- gives nil, ns.ModuleNames leaves it out, it is never built, and its options rows and /vg words don't show.
 ---@param name string
----@alias ModuleDef {defaults: table?, clients: table?, requires: table?, live: boolean?, reload: string?, afterOff: string?}
+---@alias ModuleDef {defaults: table?, clients: table?, requires: table?, live: boolean?, reload: string?, afterOff: string?, off: boolean?}
 ---@param def ModuleDef|{fight: string?, Enable: function?, Disable: function?, Woke: function?}
 ---@return table def  the same table, with name set
 function ns.Module(name, def)
@@ -102,12 +103,14 @@ function ns.ModuleNames()
   return { unpack(order) }
 end
 
--- Whether the profile has the module on (on unless turned off).
+-- Whether the profile has the module on: its switch, or while the switch was never set, on unless the module
+-- starts off (def.off, a module that waits for the player to ask for it).
 ---@param name string
 ---@return boolean
 function ns.ModuleEnabled(name)
-  local enabled = ns.Settings("modules")
-  return enabled[name] ~= false
+  local switch = ns.Settings("modules")[name]
+  if switch ~= nil then return switch ~= false end
+  return not (modules[name] and modules[name].off)
 end
 
 -- Whether every module def requires passes test(name).

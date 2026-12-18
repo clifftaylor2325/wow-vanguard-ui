@@ -3,6 +3,7 @@
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT } from "../lib/lua-harness.mjs";
 import { CLICK_LUA, loggedIn } from "./helpers.mjs";
+import { moduleOn } from "./lifecycle-helpers.mjs";
 
 // The row widget with this caption on the open page, its tab shown, as Lua source: `w`.
 const FIND = (caption) => `local w for _, x in ipairs(__wfgStub.frames) do if x.label and x.label.__text == "${caption}" and ns.Options.RevealRow(x) then w = x end end`;
@@ -101,7 +102,8 @@ it("options: a shared button size other than 38 marks no bar's Button size chang
 });
 
 it("options: the Modules page is grouped like the nav, and a filter shows the ones on or off", () => {
-  const addon = loggedIn(CLICK_LUA);
+  // The Watch list, which starts off, switched on: Chat is then the only module off.
+  const addon = loggedIn(CLICK_LUA, { savedVariables: moduleOn("WatchList") });
   // The Modules page's rows as "kind|caption".
   const rows = () => addon.eval(`local out = {} for _, r in ipairs(ns.Options.PAGES[2].rows()) do out[#out + 1] = r[1] .. "|" .. tostring(r[2]) end return out`);
   const all = rows();

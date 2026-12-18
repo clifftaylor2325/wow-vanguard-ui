@@ -3,6 +3,7 @@
 import { expect, it } from "vitest";
 import { RETAIL_CLIENT, createAddon } from "../lib/lua-harness.mjs";
 import { CLICK_LUA, FOREVER_ENV, HEALING_ENV, NO_RAID, expectErrors, SETUP_DONE, SWING_ENV, TICKS_ENV, TOTEMS_ENV, UNITS_ENV, bars, borderOf, button, isTok, key, later, loggedIn, marks, putAway, setCombat, spark, tok, totemCell, unitEvents } from "./helpers.mjs";
+import { moduleOn } from "./lifecycle-helpers.mjs";
 
 // A frame's state for the unit-frame tests.
 const ufState = (addon, key) => addon.eval(`
@@ -887,7 +888,7 @@ it("a unit tooltip whose shown state the client hides gets no extra line and rai
 
 it("unit events: combo points, the druid's mana, power ticks and threat ask the client for your own units only", () => {
   const addon = loggedIn(UNITS_ENV + EXTRAS_ENV + TICKS_ENV + `__units.player.class = "DRUID" __cp = 2
-    GetComboPoints = function() return __cp end`, NO_RAID);
+    GetComboPoints = function() return __cp end`, { savedVariables: NO_RAID.savedVariables + moduleOn("WatchList") });
   // Who hears the event (see unitEvents).
   const heard = (event) => unitEvents(addon, event);
   const frameUnits = ["boss1", "boss2", "boss3", "boss4", "boss5", "focus", "focustarget", "party1", "party2", "party3", "party4", "pet", "player", "target", "targettarget"];

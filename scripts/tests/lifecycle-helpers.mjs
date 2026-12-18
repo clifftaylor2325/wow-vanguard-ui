@@ -45,11 +45,17 @@ export function footprint(addon, { frames = false } = {}) {
 // The saved variables now (the account's and the character's), as plain data.
 export const savedNow = (addon) => addon.eval("return { account = VanguardDB, character = VanguardCharDB }");
 
-// Lua for a saved-variables tail that switches `name` off in the Default profile.
-export const moduleOff = (name) => `\nVanguardDB.profiles = VanguardDB.profiles or {}
+// Lua for a saved-variables tail that sets `name`'s switch in the Default profile (`on` is "true" or "false").
+const moduleSwitch = (name, on) => `\nVanguardDB = VanguardDB or {}
+VanguardDB.profiles = VanguardDB.profiles or {}
 VanguardDB.profiles.Default = VanguardDB.profiles.Default or {}
 VanguardDB.profiles.Default.modules = VanguardDB.profiles.Default.modules or {}
-VanguardDB.profiles.Default.modules.${name} = false`;
+VanguardDB.profiles.Default.modules.${name} = ${on}`;
+
+// Lua for a saved-variables tail that switches `name` off in the Default profile.
+export const moduleOff = (name) => moduleSwitch(name, "false");
+// The same, switching it on: for a module that starts off (def.off) until the player asks for it.
+export const moduleOn = (name) => moduleSwitch(name, "true");
 
 // Lua that switches a module off and on.
 const toggle = (name) => `ns.SetModuleEnabled("${name}", false) ns.SetModuleEnabled("${name}", true)`;

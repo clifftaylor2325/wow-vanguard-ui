@@ -18,7 +18,8 @@ local L = ns.L
 local A = ns.Auras
 local T, W, O = ns.Theme, ns.Widgets, ns.Options
 
-local WL = ns.Module("WatchList", { defaults = { sound = true, speak = false }, live = true })
+-- Off until the player switches it on (Cliff, 2026-12-18: most players never need it).
+local WL = ns.Module("WatchList", { defaults = { sound = true, speak = false }, live = true, off = true })
 
 O.MODULE_INFO.WatchList = {
   L["Watch list"], L["Icons by your character for a buff that is missing, a proc the game lights, a cooldown and your debuff on your target."],
@@ -30,8 +31,23 @@ WL.SIZE, WL.GAP, WL.MOST, WL.SEEN_MOST = 32, 4, 12, 60
 WL.EVERY = 5
 -- What makes the lines change, besides your auras.
 WL.EVENTS = { "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
--- The spot up and right of your character (the room every setup layout leaves).
-WL.SPOT = { "TOP", "TOP", 312, -248 }
+-- The spot just under the action bars (Cliff, 2026-12-18: the top of the screen was awkward). It sits 36 below the
+-- stack's base, under The keep's wall too (its foot is 24 under the bars, Modules/UnitFrameLayouts.lua), and rises
+-- with the stack (underFrames), so it needs a lift of at least UNDER_LIFT to clear the XP and reputation bars on the
+-- screen's edge (Modules/DataBars.lua: the reputation bar's top at 18). On a canvas whose lift is smaller (up to about
+-- 930 tall, and from about 985 to 1150, where the cooldown row takes its own line) there is no room under the bars, and
+-- it sits over your character instead, just above the tracked buffs row, which clears every setup layout.
+WL.UNDER_LIFT = 56
+-- Whether a canvas has no room under the action bars (WL.UNDER_LIFT).
+---@param screen table the canvas, { w, h }
+---@return boolean
+function WL.NoRoomUnder(screen)
+  return ns.Layout.HudLift(WL.SPOT, screen.h) < WL.UNDER_LIFT
+end
+WL.SPOT = {
+  "BOTTOM", "BOTTOM", 0, -36, underFrames = true,
+  narrow = { when = WL.NoRoomUnder, spot = { "BOTTOM", "BOTTOM", 0, 308 } },
+}
 -- How each kind of line can tell you, in the order its menu lists them (the first is a new line's): a buff you keep up
 -- or watch, a proc the game lights, a cooldown of yours, your debuff on your target.
 WL.KINDS = {

@@ -99,7 +99,7 @@ it("/vg report names the modules turned off and the skinned addons, with any tha
     savedVariables: 'VanguardDB = { version = 2, setupDone = true, profiles = { Default = { modules = { RaidFrames = false }, skins = { Muted = false } } } }',
   });
   const inner = body(report(addon));
-  expect(inner.find((l) => l.startsWith("Modules off:")), "the module turned off").toBe("Modules off: RaidFrames");
+  expect(inner.find((l) => l.startsWith("Modules off:")), "the module turned off, and the Watch list, which starts off").toBe("Modules off: RaidFrames, WatchList");
   expect(inner.find((l) => l.startsWith("Skins:")), "every skin, marked where it is off or failed").toBe("Skins: Good, Broken (failed), Muted (off)");
 });
 
