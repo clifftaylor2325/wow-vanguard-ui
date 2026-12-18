@@ -10,6 +10,15 @@
 local ADDON, ns = ...
 
 ns.WHATS_NEW = {
+  { version = "1.4.2", groups = {
+    { module = "Other", label = "Changes", items = {
+      { text = "The Watch list starts off and sits under the action bars; turn it on under Modules." },
+      { text = "Find a group opens the group board beside the quest log, in front of it." },
+    } },
+    { module = "Other", label = "Fixes", items = {
+      { text = "The minimap drawer's addon buttons draw in full colour over the drawer." },
+    } },
+  } },
   { version = "1.4.1", groups = {
     { module = "Other", label = "Fixes", items = {
       { text = "The herb pouch card no longer has a dark box round it." },

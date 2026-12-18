@@ -7474,5 +7474,26 @@
     "date": "2026-12-17",
     "result": "skip",
     "note": "Not run: Cliff cut 1.4.1 as soon as the fixes merged, to play the step on it. His words, 2026-12-17: “cut 1.4.1”."
+  },
+  {
+    "step": "33.1333",
+    "build": "1.4.2",
+    "date": "2026-12-18",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.2 as soon as the fixes merged, to play the step on it. His words, 2026-12-18: “once that's done, cut 1.4.2”."
+  },
+  {
+    "step": "33.1334",
+    "build": "1.4.2",
+    "date": "2026-12-18",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.2 as soon as the fixes merged, to play the step on it. His words, 2026-12-18: “once that's done, cut 1.4.2”."
+  },
+  {
+    "step": "33.1335",
+    "build": "1.4.2",
+    "date": "2026-12-18",
+    "result": "skip",
+    "note": "Not run: Cliff cut 1.4.2 as soon as the fixes merged, to play the step on it. His words, 2026-12-18: “once that's done, cut 1.4.2”."
   }
 ]
