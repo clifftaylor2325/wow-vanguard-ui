@@ -4,6 +4,21 @@ What changed for players in each release, newest first. In game, the What's new 
 
 Vanguard is made by one person. Every change runs through a headless copy of the game client before it ships, and what has been checked in the game itself is recorded, step by step, in [smoke-results.json](smoke-results.json) against [SMOKE-TEST.md](SMOKE-TEST.md). If something looks wrong, `/vg feedback` writes the report for you.
 
+## 1.4.2
+
+<!-- SMOKE steps 33.1333 to 33.1335 -->
+
+The Watch list now starts off and sits under the action bars, and two windows draw cleanly over what is behind them.
+
+### Changes (1.4.2)
+
+- The **Watch list** starts off, also on a profile that never switched it. Turn it on under Modules; your lines are kept. Its spot is just under the action bars, or above your tracked buffs where the screen is too short.
+- The **group board** opened from the quest log's **Find a group** sits beside the log and in front of it, and `/vg lfg` opens it at its own spot again.
+
+### Fixes (1.4.2)
+
+- The minimap drawer's addon buttons draw in full colour over the drawer, with nothing behind showing through.
+
 ## 1.4.1
 
 <!-- SMOKE steps 33.1330 to 33.1331 -->
