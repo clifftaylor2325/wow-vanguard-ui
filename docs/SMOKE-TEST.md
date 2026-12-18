@@ -9867,7 +9867,13 @@ Not built yet: the offer to turn off the game's tutorials in setup (decision 14a
 - Expect: each button shows its icon and its gold ring as bright as on the map, over the drawer's dark panel; no buff icon shows through a button or the panel, and every button still clicks, drags and shows its tooltip.
 - If it fails, paste: a screenshot of the open drawer, the addons whose buttons it holds and `/vg errors`.
 
-### 33.1334 The Watch list: off at first, under the action bars (WoW Forever and Retail)
+### 33.1334 Group board beside the quest log, nothing showing through (WoW Forever)
+
+- Do: with the group board not moved since 1.4.1 (or after `/vg unlock` → Reset on it), open the quest log on a dungeon quest (Elven Legends) and press **Find a group**. Then click the quest log, then the board; with the log in front, press Find a group again. Then drag the board over the log, close it and press Find a group again.
+- Expect: the board opens to the right of the quest log (on a narrow screen to its left, or over it when neither side has room), tops in line, touching none of it. Whichever window you clicked last is wholly in front: none of the other's text, buttons, sword crest or edge shows through it. After the drag the board comes beside the log again. Closed, then opened with `/vg lfg` (also after `/reload`), it is where you dropped it.
+- If it fails, paste: the step id, a screenshot, and `/run local b,q=Vanguard_GroupBoard,Vanguard_QuestLog print(b:GetFrameLevel(),q:GetFrameLevel(),b:GetLeft(),q:GetRight())`
+
+### 33.1335 The Watch list: off at first, under the action bars (WoW Forever and Retail)
 
 - Do: on a profile that never set the Watch list's switch, `/reload` and look for its icons. Then switch **Watch list** on on the Modules page, leave its spot unmoved in `/vg unlock`, and cancel one of your class's buffs out of a fight, solo and in a group, in each setup layout you use.
 - Expect: before you switch it on, no Watch list icon shows anywhere, and no "is missing" line or sound comes. Once on, the greyed icon sits centred just under your action bars (and under The keep's wall), above the XP or reputation bar, touching none of them. On a screen whose UI is under about 930 tall (768 at UI scale 1) or from about 985 to 1150 tall (1080), where there is no room under the bars, it sits over your character instead, just above the tracked buffs row, clear of every frame. Nothing shows at the top of the screen.

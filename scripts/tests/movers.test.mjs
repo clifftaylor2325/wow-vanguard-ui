@@ -279,6 +279,16 @@ it("layout: rects, clamping to the screen, and the nearest side", () => {
   expect([side(720, 505), side(300, 505), side(550, 560), side(550, 400)], "right, left, above and below another frame").toEqual(["RIGHT", "LEFT", "TOP", "BOTTOM"]);
 });
 
+it("layout: whether two rects overlap, and where a rect goes beside another", () => {
+  const addon = loggedIn();
+  // Whether a 100 x 50 rect at left, bottom covers some of a 200 x 100 one at 500, 500.
+  const overlaps = (l, b) => addon.eval(`return ns.Layout.Overlaps({ left = ${l}, bottom = ${b}, w = 100, h = 50 }, { left = 500, bottom = 500, w = 200, h = 100 })`);
+  expect([overlaps(450, 480), overlaps(650, 580), overlaps(400, 520), overlaps(550, 600)], "over a corner, inside, edge to edge (twice)").toEqual([true, true, false, false]);
+  // The left edge for a 300-wide rect beside a 400-wide one at left, gap 8 apart, on a screen w wide; false for none.
+  const beside = (l, w) => addon.eval(`return ns.Layout.BesideLeft({ left = 0, bottom = 0, w = 300, h = 10 }, { left = ${l}, bottom = 0, w = 400, h = 10 }, { w = ${w}, h = 768 }, 8) or false`);
+  expect([beside(100, 1365), beside(700, 1365), beside(200, 800)], "right with room, else left, else none").toEqual([508, 392, false]);
+});
+
 it("a frame anchored to a mover saved off the screen follows where the client draws it, on the screen", () => {
   const addon = loggedIn(BOX + DEP);
   addon.eval("ns.SetMoverAnchor('dep', 'box', 'LEFT', -4, 0) ns.SetMoverPoint('box', 'BOTTOM', 'BOTTOM', 1200, 100)");

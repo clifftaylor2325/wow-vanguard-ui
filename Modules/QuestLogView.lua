@@ -123,7 +123,7 @@ end
 local function addFindGroup(f)
   f.findGroup = ns.WidenToLabel(ns.DialogButton(f.detail, L["Find a group"], 0))
   f.findGroup:SetPoint("TOPLEFT", f.history, "BOTTOMLEFT", 0, -TITLE_GAP)
-  f.findGroup:SetScript("OnClick", ns.Guard("click find a group", function(b) ns.GetModule("GroupBoard").FindFor(b.dungeon) end))
+  f.findGroup:SetScript("OnClick", ns.Guard("click find a group", function(b) ns.GetModule("GroupBoard").FindFor(b.dungeon, f) end))
   f.findGroup:Hide()
 end
 
@@ -222,7 +222,8 @@ end
 local RIGHT_X = DETAIL_W - (#QL.BUTTONS - 1) * QL.BUTTON_W - (#QL.BUTTONS - 2) * QL.BUTTON_GAP
 
 -- The details buttons: Abandon alone at the far left of the details column, the others in a row ending at its
--- right edge (the footer rule of docs/THEME.md); the window starts hidden.
+-- right edge (the footer rule of docs/THEME.md); the window is kept in front of the group board (ns.KeepInFront)
+-- and starts hidden.
 function QL.Finish(f)
   local i = 0
   for _, spec in ipairs(QL.BUTTONS) do
@@ -230,6 +231,7 @@ function QL.Finish(f)
     addButton(f, spec, far and 0 or RIGHT_X + i * (QL.BUTTON_W + QL.BUTTON_GAP))
     if not far then i = i + 1 end
   end
+  ns.KeepInFront(f)
   f:Hide()
 end
 

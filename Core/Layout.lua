@@ -153,6 +153,20 @@ function L.FitShift(r, screen, room)
   return dx, dy
 end
 
+-- Whether two rects ({ left, bottom, w, h }) cover any of the same ground.
+function L.Overlaps(a, b)
+  return a.left < b.left + b.w and b.left < a.left + a.w and a.bottom < b.bottom + b.h and b.bottom < a.bottom + a.h
+end
+
+-- The left edge for rect r beside rect t, gap apart, on a screen ({ w, h }): right of t where the screen has room,
+-- else left of it; nil with room on neither side.
+function L.BesideLeft(r, t, screen, gap)
+  local right = t.left + t.w + gap
+  if right + r.w <= screen.w then return right end
+  local left = t.left - gap - r.w
+  return left >= 0 and left or nil
+end
+
 -- The side of rect t ("LEFT", "RIGHT", "TOP" or "BOTTOM") that rect r is nearest to.
 function L.NearestSide(r, t)
   local dx = (r.left + r.w / 2) - (t.left + t.w / 2)
